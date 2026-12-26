@@ -1,17 +1,18 @@
 import express from 'express';
 import request from 'supertest';
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ProjectTrustManager, WorkspaceManager } from '@ai-harness/core';
+import { ProjectTrustManager, WorkspaceManager, type Session } from '@ai-harness/core';
 import { createWorkspaceRouter } from './workspace-routes.js';
 import { authenticationMiddleware, requireCapability } from '../security/request-security.js';
 import type { RuntimeServices } from '../runtime/services.js';
 
 const roots: string[] = [];
 afterEach(async () => { vi.unstubAllEnvs(); await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
-async function fixture(kind: 'relative' | 'missing' | 'file' | 'escape' = 'relative') {
+async function fixture(kind: 'relative' | 'missing' | 'file' | 'escape' = 'relative', projectPaths?: () => Promise<string[]>) {
   vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'admin');
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-default-http-'));
   roots.push(root);
@@ -23,8 +24,11 @@ async function fixture(kind: 'relative' | 'missing' | 'file' | 'escape' = 'relat
   await workspaceManager.initialize();
   const trustManager = new ProjectTrustManager(path.join(root, 'trust.json')); await trustManager.load();
   const app = express(); app.use(express.json()); app.use(authenticationMiddleware());
-  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(Promise.resolve({ workspaceManager, trustManager } as RuntimeServices)));
-  return { app, cwd, home, root, trustManager };
+  const sessions: Session[] = [];
+  const services = Object.assign({ workspaceManager, trustManager } as RuntimeServices,
+    { sessionManager: { list: () => sessions, lastConversationMessageAt: () => undefined }, agentRuntime: { listRunning: () => [] } });
+  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(Promise.resolve(services), {}, projectPaths));
+  return { app, cwd, home, root, trustManager, sessions };
 }
 const get = (app: express.Express) => request(app).get('/api/workspaces/default').set('Authorization', 'Bearer user');
 const validate = (app: express.Express, cwd: string) => request(app).post('/api/workspaces/validate').set('Authorization', 'Bearer user').send({ cwd });
@@ -39,6 +43,61 @@ describe('default workspace HTTP contract', () => {
     expect((await validate(f.app, '.').expect(200)).body).toEqual(initial.body);
     expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
     await request(f.app).get('/api/workspaces/default').expect(401);
+  });
+
+  it('only publishes allowed checkout titles, with bounded pages and no trust or transcript fields', async () => {
+    const f = await fixture();
+    execFileSync('git', ['init', '-q', '-b', 'main', f.cwd]);
+    const paths = [path.join(f.root, 'outside'), f.cwd, ...Array.from({ length: 12 }, (_, i) => path.join(f.home, `missing-${i}`))];
+    for (const [i, cwd] of paths.entries()) f.sessions.push({ id: `library-${i}`, title: `Title ${i}`, cwd,
+      messages: [], createdAt: new Date(0), updatedAt: new Date(0), metadata: { privateNote: 'not library data' } });
+    const list = (offset: string) => request(f.app).get('/api/workspaces/session-library').query({ offset }).set('Authorization', 'Bearer user');
+    await request(f.app).get('/api/workspaces/session-library').expect(401);
+    await list('-1').expect(400);
+    const first = (await list('0').expect(200).expect('Cache-Control', 'no-store')).body;
+    expect(first.next).toBe(12);
+    const second = (await list(String(first.next)).expect(200)).body;
+    expect(second.next).toBeUndefined();
+    const groups = [...first.checkouts, ...second.checkouts];
+    expect(groups.map(g => g.cwd)).toEqual(paths.slice(1));
+    expect(groups[0]).toMatchObject({ missing: false, projectId: `cwd:${f.cwd}`, sessions: [{ id: 'library-1', title: 'Title 1' }] });
+    expect(groups.slice(1).every(g => g.missing)).toBe(true);
+    expect(JSON.stringify(groups)).not.toMatch(/outside|privateNote|messages/);
+    expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
+    const approve = (role: 'user' | 'admin') => request(f.app).post('/api/workspaces/trust')
+      .set('Authorization', `Bearer ${role}`).send({ cwd: f.cwd, confirm: true });
+    await approve('user').expect(403);
+    expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
+    await approve('admin').expect(200);
+    const allowed = (await list('0').expect(200)).body.checkouts[0];
+    expect(allowed).toMatchObject({ cwd: f.cwd, projectId: expect.stringMatching(/^[a-f0-9]{24}$/), branch: 'main' });
+  });
+
+  it('rechecks saved empty checkout paths and preserves session groups when organisation is unreadable', async () => {
+    const saved: string[] = []; let unavailable = false;
+    const f = await fixture('relative', async () => { if (unavailable) throw Error('unreadable'); return saved; });
+    saved.push(f.cwd, f.home, path.join(f.root, 'outside'), path.join(f.home, 'escape'), path.join(f.home, 'missing'));
+    f.sessions.push({ id: 'existing', cwd: f.home, messages: [], createdAt: new Date(0), updatedAt: new Date(0) });
+    const list = () => request(f.app).get('/api/workspaces/session-library').set('Authorization', 'Bearer user').expect(200);
+    expect((await list()).body).toMatchObject({ checkouts: [{ cwd: f.cwd, missing: false, sessions: [] },
+      { cwd: f.home, sessions: [{ id: 'existing' }] }] });
+    expect(await f.trustManager.isTrusted(f.cwd)).toBe(false);
+    unavailable = true;
+    expect((await list()).body).toMatchObject({ savedProjectsUnavailable: true, checkouts: [{ cwd: f.home, sessions: [{ id: 'existing' }] }] });
+  });
+
+  it('charges saved paths to the same 64-record budget without reading a later session cwd', async () => {
+    const saved: string[] = [], f = await fixture('relative', async () => saved);
+    saved.push(f.cwd);
+    const summary = { messages: [], createdAt: new Date(0), updatedAt: new Date(0) };
+    for (let i = 0; i < 64; i++) f.sessions.push({ ...summary, id: `row-${i}`, cwd: f.home });
+    const laterCwd = vi.fn(() => f.cwd);
+    f.sessions.push({ ...summary, id: 'later', get cwd() { return laterCwd(); } });
+    const list = (offset: number) => request(f.app).get('/api/workspaces/session-library').query({ offset }).set('Authorization', 'Bearer user').expect(200);
+    const first = (await list(0)).body; expect(first.next).toBe(64); expect(laterCwd).not.toHaveBeenCalled();
+    expect(first.checkouts[0]).toMatchObject({ cwd: f.cwd, sessions: [] }); expect(first.checkouts[1].sessions).toHaveLength(63);
+    const next = (await list(first.next)).body; expect(next.next).toBeUndefined();
+    expect(next.checkouts[1]).toMatchObject({ cwd: f.cwd, sessions: [{ id: 'later' }] });
   });
 
   it.each([

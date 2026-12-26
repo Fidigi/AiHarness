@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal fr 320 › removes only the selected attachment from the draft (560ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal en 390 › removes only the selected attachment from the draft (542ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal en 1440 › removes only the selected attachment from the draft (527ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal fr 1440 › removes only the selected attachment from the draft (459ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal fr 320 › removes only the selected attachment from the draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      308 |     const target = (await remove.boundingBox())!;
+      309 |     if (touch) {
+    > 310 |       expect(target.width).toBeGreaterThanOrEqual(44);
+          |                            ^
+      311 |       expect(target.height).toBeGreaterThanOrEqual(44);
+      312 |       await expect(remove).toBeInViewport({ ratio: 1 });
+      313 |       await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
+        at /app/e2e/keyboard-responsive.spec.ts:310:28
+
+    Error Context: test-results/keyboard-responsive-attach-3a2bf-d-attachment-from-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-attach-3a2bf-d-attachment-from-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-attach-3a2bf-d-attachment-from-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal en 390 › removes only the selected attachment from the draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      308 |     const target = (await remove.boundingBox())!;
+      309 |     if (touch) {
+    > 310 |       expect(target.width).toBeGreaterThanOrEqual(44);
+          |                            ^
+      311 |       expect(target.height).toBeGreaterThanOrEqual(44);
+      312 |       await expect(remove).toBeInViewport({ ratio: 1 });
+      313 |       await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
+        at /app/e2e/keyboard-responsive.spec.ts:310:28
+
+    Error Context: test-results/keyboard-responsive-attach-6a4dd-d-attachment-from-the-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-attach-6a4dd-d-attachment-from-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-attach-6a4dd-d-attachment-from-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal fr 320 › removes only the selected attachment from the draft 
+    [chromium] › e2e/keyboard-responsive.spec.ts:287:3 › attachment removal en 390 › removes only the selected attachment from the draft 
+  2 passed (4.9s)

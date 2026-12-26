@@ -1,0 +1,15 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/files.spec.ts:6:3 › Explorer, Git et viewer › affiche badges/diffs/aperçus, ouvre les liens file: à la ligne et importe un fichier (2.1s)
+  ✓   2 [chromium] › e2e/files.spec.ts:396:5 › touch file controls › visible mention and reachable upload/viewer controls: light (1.2s)
+  ✓   3 [chromium] › e2e/files.spec.ts:396:5 › touch file controls › visible mention and reachable upload/viewer controls: dark (1.3s)
+  ✓   4 [chromium] › e2e/files.spec.ts:575:3 › reader semantic colors and text contrast: light (1.7s)
+  ✓   5 [chromium] › e2e/files.spec.ts:575:3 › reader semantic colors and text contrast: dark (1.8s)
+  ✓   6 [chromium] › e2e/files.spec.ts:575:3 › reader semantic colors and text contrast: mist (1.8s)
+  ✓   7 [chromium] › e2e/files.spec.ts:575:3 › reader semantic colors and text contrast: rose (1.8s)
+  ✓   8 [chromium] › e2e/files.spec.ts:575:3 › reader semantic colors and text contrast: pine (1.7s)
+  ✓   9 [chromium] › e2e/files.spec.ts:575:3 › reader semantic colors and text contrast: system-light (1.7s)
+  ✓  10 [chromium] › e2e/files.spec.ts:575:3 › reader semantic colors and text contrast: system-dark (1.7s)
+
+  10 passed (19.2s)

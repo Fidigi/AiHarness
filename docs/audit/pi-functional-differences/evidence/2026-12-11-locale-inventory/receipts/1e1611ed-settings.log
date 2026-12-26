@@ -1,0 +1,16 @@
+
+Running 11 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/settings-locale-asset-load.spec.ts:34:3 › Settings entry failure evidence stays value-free while auth is pending (10.7s)
+  ✓   2 [chromium] › e2e/settings-locale-asset-load.spec.ts:34:3 › Pending Sidebar leaves chat Stop and Settings drafts usable (2.6s)
+  ✓   3 [chromium] › e2e/settings-locale-asset-load.spec.ts:34:3 › Settings entry failure evidence stays value-free while settings is pending (5.3s)
+  ✓   4 [chromium] › e2e/settings-locale-asset-load.spec.ts:123:1 › closed Settings fetches no feature copy; opening and reopening register real dictionaries once (1.9s)
+  ✓   5 [chromium] › e2e/settings-locale-asset-load.spec.ts:151:3 › delayed actual Settings copy (en) has translated loading/close and palette; completion renders no transient English (811ms)
+  ✓   6 [chromium] › e2e/settings-locale-asset-load.spec.ts:183:3 › failed actual Settings copy (en) is visible, closable and does not mount business controls on reopen (1.7s)
+  ✓   7 [chromium] › e2e/settings-locale-asset-load.spec.ts:151:3 › delayed actual Settings copy (fr) has translated loading/close and palette; completion renders no transient English (783ms)
+  ✓   8 [chromium] › e2e/settings-locale-asset-load.spec.ts:183:3 › failed actual Settings copy (fr) is visible, closable and does not mount business controls on reopen (1.7s)
+  ✓   9 [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after close cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat (838ms)
+  ✓  10 [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after session cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat (849ms)
+  ✓  11 [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after workspace cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat (999ms)
+
+  11 passed (30.1s)

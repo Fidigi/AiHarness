@@ -1,0 +1,20 @@
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 0 false 2026-12-25T02:46:29.366203177Z 2026-12-25T02:47:09.223237287Z
+4 1 262 {"conversation-live.spec.ts":101,"copilot-subscription-live.spec.ts":18,"extension-execution-live.spec.ts":12,"extension-oauth-live.spec.ts":2,"file-previews-live.spec.ts":4,"file-tabs.spec.ts":1}
+4 2 262 {"file-tabs.spec.ts":13}
+4 3 261 {}
+4 4 261 {}
+5 1 211 {"conversation-live.spec.ts":101}
+5 2 209 {"copilot-subscription-live.spec.ts":18,"extension-execution-live.spec.ts":12,"extension-oauth-live.spec.ts":2,"file-previews-live.spec.ts":4,"file-tabs.spec.ts":14}
+5 3 208 {}
+5 4 209 {}
+5 5 209 {}
+1046 exact identities; disjoint within each layout; first stock shard matches retained catalog
+6611d6e045431c26e01c0c8873076b3013b9672aea9c2fcd94bffebd6165f7d6  4-1.json
+2f8175ec96d1a46f6493f4287712f05fdfba8e7776c2b76532aa3b99444157f0  4-2.json
+ae1428a722176c6a0601e99b63a072668fbd781d760f9fca04995d856e967ebf  4-3.json
+8bb944b7c29354c4d2892d3fd6a34f755d76286712b35f37b81970d3ba075480  4-4.json
+7dd640d70948982c40a742fad2134a6bd4d0519712df270daaf49e0729322073  5-1.json
+a388b153e09c9f3258fc5129a846772c3316a980f229abce8af9fae898746801  5-2.json
+d13027138784e351913fd2757866665fbd251470e80bfc8c8f6e949228937e00  5-3.json
+1be2a1652b7de0a5126307c074a2f0238ba5318f0c5395c72f07a6bd2ccf48ff  5-4.json
+c2a436023d7ee4c9e15fbb77a38cfa636c7535cd23000fe91a26cbe18e4dd1a8  5-5.json

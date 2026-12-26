@@ -1,0 +1,65 @@
+2026-12-23T18:40:29Z 0387dc55 types exit 0; prior qualification has terminal results
+2026-12-23T18:40:30Z start architecture
+2026-12-23T18:41:03Z exit architecture 0
+2026-12-23T18:41:04Z start accessibility
+2026-12-23T18:42:27Z exit accessibility 2
+2026-12-23T18:42:28Z start full-e2e
+2026-12-23T19:07:32Z exit full-e2e 2
+2026-12-23T19:07:35Z start parity
+2026-12-23T20:17:15Z exit parity 2
+2026-12-23T20:17:18Z start root
+Original terminal browser reports
+7bc742827cf1ace798f212438985037b0dc7cb856c5d38e52592fc6192835836  e2e-accounting.json
+2823dbcd426ea51562a40c88a4d0d2a834e90859802aeed31c12f3608e828810  e2e-container.json
+2642e3d63b935b138e10820e2c901b32aa0281b032c400a7b118a781790d2d55  e2e-export.json
+7d0a146aea3e5087ab7cd01aa9f4c578dab91fc02d3a20e063bd0aecb7a754af  e2e-suites.json
+18029f24033cfee6c3b05c85baf6b385fd317f26dda95d0171e1ff94c372c534  demo/report.json
+f329c5965d714360893d1a5fd8a48e929e23b9c99ede4ed63bce6b48e8fcb170  interactions/report.json
+8f9e884e92f51fd9fc78c4f1376fa7aa71b4921aa41606c5a385de9fb34b8d92  linked/report.json
+5b09fd25a2de6843478187d415a7e1250a50b6759f9db6dd47d603453f67723c  locale/report.json
+d494ffb00a96455a89ca5adca6493ebb4f3f5a408c0a1695bd41fff7f58819be  pane/report.json
+d7390a45dc314e3c8e40abbe2e65f07aa9a8919235c1a80c621ed0bcad4add4f  progress/report.json
+014619dd1e25d346b7f08ee2e84000674599002152b11c0a1c1d4e681bdf7873  title/report.json
+ef0f4158972c118d3ecb23bdaa4d5a1a21163212b80f1b02a7e0c00f4786ab48  workspace/report.json
+b11f0f40d2cf339839acfdbdb1d54f35d9f54cd23be4e28b8e55050d1f26427a  demo/demo-desktop-light-respons-9a972-ual-axe-and-overflow-matrix/trace.zip
+Diagnostic copies and subsequent byte comparisons (0 means identical)
+2026-12-23T18:42:32Z aiharness-test-qa01-0387dc55-e2e-1332488 ledger-184232
+2026-12-23T18:43:33Z aiharness-test-qa01-0387dc55-e2e-1332488 ledger-184333
+2026-12-23T18:44:34Z aiharness-test-qa01-0387dc55-e2e-1332488 ledger-184434
+f329c5965d714360893d1a5fd8a48e929e23b9c99ede4ed63bce6b48e8fcb170  observed/interactions.json
+2026-12-23T18:45:05Z aiharness-test-qa01-0387dc55-e2e-1332488 ledger-184505
+5b09fd25a2de6843478187d415a7e1250a50b6759f9db6dd47d603453f67723c  observed/locale.json
+2026-12-23T18:45:37Z aiharness-test-qa01-0387dc55-e2e-1332488 ledger-184537
+ef0f4158972c118d3ecb23bdaa4d5a1a21163212b80f1b02a7e0c00f4786ab48  observed/workspace.json
+2026-12-23T18:46:08Z aiharness-test-qa01-0387dc55-e2e-1332488 ledger-184608
+d494ffb00a96455a89ca5adca6493ebb4f3f5a408c0a1695bd41fff7f58819be  observed/pane.json
+2026-12-23T18:49:10Z aiharness-test-qa01-0387dc55-e2e-1332488 ledger-184910
+8f9e884e92f51fd9fc78c4f1376fa7aa71b4921aa41606c5a385de9fb34b8d92  observed/linked.json
+014619dd1e25d346b7f08ee2e84000674599002152b11c0a1c1d4e681bdf7873  observed/title.json
+2026-12-23T19:07:02Z aiharness-test-qa01-0387dc55-e2e-1332488 ledger-190702
+d7390a45dc314e3c8e40abbe2e65f07aa9a8919235c1a80c621ed0bcad4add4f  observed/progress.json
+browser command finished
+2026-12-23T19:07:34Z full-e2e make=2
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+browser check=0
+observed interactions comparison=0
+observed locale comparison=0
+observed workspace comparison=0
+observed pane comparison=0
+observed linked comparison=0
+observed title comparison=0
+observed progress comparison=0
+Independent report reconciliation (process image/exit/OOM; no aggregate counts)
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+inspect demo ('05384557491ebd602dd7-c8132df52c5e8e26e044', '', 0) demo.spec.ts desktop-light responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix unexpected [('failed', 0, 2)]
+attempt 350cc935-6a56-46d1-be12-fbe67fcfe5d3 complete False unaccounted ['standard']
+export True {'available': 1, 'unavailable': 0} container sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 1 False
+interactions complete True {'expected': 70} unreported 0 global errors 0
+locale complete True {'expected': 11} unreported 0 global errors 0
+workspace complete True {'expected': 17} unreported 0 global errors 0
+pane complete True {'expected': 19} unreported 0 global errors 0
+linked complete True {'expected': 45} unreported 0 global errors 0
+title complete True {'expected': 3} unreported 0 global errors 0
+progress complete True {'expected': 37} unreported 0 global errors 0
+demo complete True {'expected': 7, 'unexpected': 1} unreported 0 global errors 0
+unexpected without trace 0

@@ -1,0 +1,63 @@
+2026-12-24T08:18:09Z start desktop
+2026-12-24T08:19:28Z end desktop Make=0
+2026-12-24T08:19:30Z start parity
+2026-12-24T08:35:55Z end parity Make=2
+8ad31199689318a68a171ff7885f5aae49e5643c667e1d1e4165b7f68b4d02ce  parity.log
+[installed-fixture-phase] {"phase":"setup","elapsedMs":55159.800148,"executionBudgetMs":110000,"hookBudgetMs":120000}
+  code: null,
+  signal: 'SIGSEGV',
+  testName: 'CLI-RUN-01 genuine locally packed installed executable > owns native run delivery/recovery/results outside the checkout (fullscreen/queues)'
+  code: null,
+  signal: 'SIGABRT',
+  testName: 'dispatches mixed OpenRouter A/C/I/T through one installed SDK without overlapping cache or authentication'
+[installed-fixture-phase] {"phase":"cleanup","elapsedMs":227.03387200005818}
+ FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > owns native run delivery/recovery/results outside the checkout (fullscreen/queues)
+ ❯ tests/functional-parity/installed-executable.test.ts:495:8
+ FAIL  tests/functional-parity/installed-executable.test.ts > dispatches mixed OpenRouter A/C/I/T through one installed SDK without overlapping cache or authentication
+ ❯ succeed tests/functional-parity/installed-executable.test.ts:132:97
+ ❯ tests/functional-parity/installed-executable.test.ts:3881:17
+ Test Files  1 failed | 3 passed (4)
+      Tests  2 failed | 530 passed (532)
+   Duration  983.91s (tests 100%)
+make: *** [Makefile:212: test-parity] Error 1
+Initial local observer (incorrect path, not a missing Make export):
+Make exit: 2
+sha256sum: work/unit-test-results/qa01-commit-focus-996c3e7a-parity/vitest.json: No such file or directory
+Corrected read-only lookup in parity-prefixed directory:
+Make exit: 2
+7af3b63a8e025b25ef4264b9697ffd5d0f2d4ba385754f8a9fbf341c8fa4f599  work/unit-test-results/parity-qa01-commit-focus-996c3e7a-parity/vitest.json
+cd89485258e3d566df66c9a11dbb03d1b483e4c77e10d3bab86e16e7d702718d  work/unit-test-results/parity-qa01-commit-focus-996c3e7a-parity/outcomes.json
+29ce6e86ad1898beb4bce3b996117b36b598f2aabfa9d41d15161f567c4cb0cc  work/unit-test-results/parity-qa01-commit-focus-996c3e7a-parity/progress.jsonl
+d73f104cc81c029d6371925535fe6587983caed4954a00ec61e6619bfe50c0bf  work/unit-test-results/parity-qa01-commit-focus-996c3e7a-parity/accounting.json
+fc1840f0b188f7cfeaf33130d53f41ae7e4c462e88ab6770258b6f4c6a1590d0  work/unit-test-results/parity-qa01-commit-focus-996c3e7a-parity/container.json
+1b9e3143054340bca6c11605504d4c2007e9d45c0acf219287489adcc3169ed9  work/unit-test-results/parity-qa01-commit-focus-996c3e7a-parity/export.json
+==> work/unit-test-results/parity-qa01-commit-focus-996c3e7a-parity/container.json <==
+{"imageId":"sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-24T08:19:31.311074135Z","finishedAt":"2026-12-24T08:35:55.601420142Z"}
+
+==> work/unit-test-results/parity-qa01-commit-focus-996c3e7a-parity/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false
+ca3d99de sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 52565217-4613-45be-85c5-248b946e15e0
+container exit 0 oomKilled False final 0 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 0
+Vitest success True modules {'passed': 4}
+unique collected identities 532 terminal {'passed': 532} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 532 0 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 30}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 482}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+934c84d8 sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 676e5fc0-8edf-4b87-8572-16405374c97f
+container exit 1 oomKilled False final 1 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 1
+Vitest success False modules {'passed': 3, 'failed': 1}
+unique collected identities 532 terminal {'passed': 530, 'failed': 2} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 530 2 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 30}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 480, 'failed': 2}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+file/id/full name/mode: common 532 union 532
+states by invocation in column order: ca3d99de 934c84d8
+passed failed 989839312_0_47 CLI-RUN-01 genuine locally packed installed executable > owns native run delivery/recovery/results outside the checkout (fullscreen/queues)
+passed failed 989839312_13 dispatches mixed OpenRouter A/C/I/T through one installed SDK without overlapping cache or authentication

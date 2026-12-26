@@ -1,0 +1,54 @@
+sha256:b1b817df3f31d0cb07096fbd11e8c808eca14acc2eb4ad5823c5bd8fa13dd9f1
+d49306e3aaabbacb5921e956da82c498c79ec4edfb407bc83cc8ae5e2ba4089e  candidate/inputs.sha256
+1ddf92ed22e3d042e990d32957684a5f705af2537fd4e655c1a4b6a9fc312311  candidate/types.log
+2026-12-24T11:24:47Z start red
+2026-12-24T11:25:01Z red attach 1
+2026-12-24T11:25:01Z red copy /tmp/result.json 0
+2026-12-24T11:25:01Z red copy /app/test-results 0
+2026-12-24T11:25:01Z start build/types
+2026-12-24T11:26:44Z types exit 0
+2026-12-24T11:26:45Z start candidate
+2026-12-24T11:29:16Z candidate attach 0
+2026-12-24T11:29:16Z candidate copy /tmp/result.json 0
+2026-12-24T11:29:16Z candidate copy /app/test-results 0
+2026-12-24T11:29:19Z start architecture
+2026-12-24T11:29:52Z end architecture Make=0
+2026-12-24T11:29:52Z start web
+2026-12-24T11:29:54Z end web Make=0
+==> candidate/browser.state <==
+sha256:b1b817df3f31d0cb07096fbd11e8c808eca14acc2eb4ad5823c5bd8fa13dd9f1 exited 0 false 2026-12-24T11:26:45.120499342Z 2026-12-24T11:29:16.46518305Z
+
+==> candidate/budget.state <==
+sha256:b1b817df3f31d0cb07096fbd11e8c808eca14acc2eb4ad5823c5bd8fa13dd9f1 0 false
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+{"eagerGzip":184295,"limit":184320,"entry":143288,"files":5}
+ℹ pass 8
+  "errors": []
+==> candidate/work/unit-test-results/qa01-commit-focus-settled-scroll-web/container.json <==
+{"imageId":"sha256:b1b817df3f31d0cb07096fbd11e8c808eca14acc2eb4ad5823c5bd8fa13dd9f1","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-24T11:29:53.445298947Z","finishedAt":"2026-12-24T11:29:53.929610192Z"}
+
+==> candidate/work/unit-test-results/qa01-commit-focus-settled-scroll-web/export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+f5c0f2e33695fb3fa4e08661947f49cb4ff90b7248a31c9eaa9a0b24727456ec  candidate/work/unit-test-results/qa01-commit-focus-settled-scroll-web/accounting.json
+f491768b1ae22b6c184c977a60ed18578d569b65836f48a6700845cb5ee93400  candidate/work/unit-test-results/qa01-commit-focus-settled-scroll-web/container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  candidate/work/unit-test-results/qa01-commit-focus-settled-scroll-web/export.json
+85f50b0234289d115881d13d9921dc786e441939458b8bebfdaef0ea2fa7a1e2  candidate/work/unit-test-results/qa01-commit-focus-settled-scroll-web/outcomes.json
+1d2408ff101d18b32ec99685127f2048a3b90b37b71580282e7bb4945faa109d  candidate/work/unit-test-results/qa01-commit-focus-settled-scroll-web/progress.jsonl
+47b12b689e4e3a03539b7505f38e9263edbecf641140c7eefb74e1570558dbad  candidate/work/unit-test-results/qa01-commit-focus-settled-scroll-web/vitest.json
+a9471652-73eb-44c4-8350-abf2b73c22f5 {"passed":12}
+397a7895a118fce35df0faf78689c44ff93412eb9bf320dafe658e9b7fa8ab1c  candidate/result.json
+a6fb221473d538a8f05a-7f67c8fe7f2d580e8593 external extension usage appears once in Information after reload (en) expected [ [ 'passed', 0 ] ]
+a6fb221473d538a8f05a-64da29c97753bea0f9eb external extension usage appears once in Information after reload (fr) expected [ [ 'passed', 0 ] ]
+a6fb221473d538a8f05a-1453e5479a4d82d1f998 inserts inert text and retires the exact pending edit expected [ [ 'passed', 0 ] ]
+a6fb221473d538a8f05a-888d82aafa223c6e3b2c inserts inert text and retires the exact pending edit expected [ [ 'passed', 0 ] ]
+316fd374235e8aec2ba4-15a18e5c5d99994b8b4d charge un historique long par fenêtres, rejoint une entrée exacte et préserve l’ancre expected [ [ 'passed', 0 ] ]
+316fd374235e8aec2ba4-72bc9f35d944891ee6c6 restaure la dernière conversation et navigue précédent/suivant sans état fantôme expected [ [ 'passed', 0 ] ]
+316fd374235e8aec2ba4-2ed5b7569edbee18dd11 restaure la position de lecture virtualisée après navigation et rechargement expected [ [ 'passed', 0 ] ]
+  ✓  1 [chromium] › e2e/interaction-live-boundary.spec.ts:19:3 › installed Web argument completion en › inserts inert text and retires the exact pending edit (2.1s)
+  ✓  2 [chromium] › e2e/interaction-live-boundary.spec.ts:19:3 › installed Web argument completion fr › inserts inert text and retires the exact pending edit (2.6s)
+  ✓  3 [chromium] › e2e/interaction-live-boundary.spec.ts:138:104 › external extension usage appears once in Information after reload (en) (1.8s)
+  ✓  4 [chromium] › e2e/interaction-live-boundary.spec.ts:138:104 › external extension usage appears once in Information after reload (fr) (1.8s)
+  ✓  5 [chromium] › e2e/sessions.spec.ts:720:3 › Sessions › charge un historique long par fenêtres, rejoint une entrée exacte et préserve l’ancre (1.8s)
+  ✓  6 [chromium] › e2e/sessions.spec.ts:754:3 › Sessions › restaure la dernière conversation et navigue précédent/suivant sans état fantôme (1.5s)
+  ✓  7 [chromium] › e2e/sessions.spec.ts:777:3 › Sessions › restaure la position de lecture virtualisée après navigation et rechargement (2.8s)
+  7 passed (2.5m)

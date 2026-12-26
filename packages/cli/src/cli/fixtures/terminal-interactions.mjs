@@ -66,10 +66,17 @@ if (process.argv[3] === 'release-notes') {
     const child=pty.spawn(command??process.execPath,[...(command?[]:['/app/packages/cli/dist/index.js']),'--offline','--approve','--no-context-files','--no-extensions','-e',entry,'-e',publisher,'--session-dir',sessions,'--no-builtin-tools','--model','dialogfixture/fixture','--tui-mode',mode,'--verbose',...extra],
       {cwd:work,cols:160,rows:35,env:{PATH:process.env.PATH,HOME:root,AI_HARNESS_AGENT_DIR:agent,TERM:'xterm-256color',NO_COLOR:'1'}});
     child.onData(value=>{text+=value;});child.onExit(value=>{exit=value;});
-    const wait=async(predicate)=>{const end=Date.now()+6000;while(!await predicate()){if(exit||Date.now()>end)throw new Error('Notes PTY: '+text);await new Promise(resolve=>setTimeout(resolve,10));}};
+    const wait=async(predicate)=>{
+      const end=Date.now()+6000;
+      while(!await predicate()) {
+        if(exit||Date.now()>end)throw new Error('Notes PTY: '+(exit?JSON.stringify(exit):'timeout')+'\n'+text);
+        await new Promise(resolve=>setTimeout(resolve,10));
+      }
+    };
     try {
       await wait(async()=>text.includes('editor ready · Enter send')&&Object.values(JSON.parse(await readFile(path.join(agent,'plugins.json'),'utf8').catch(()=> '{}')).releaseNoteVersions??{}).includes(seen));
-      child.write('/exit\r');await wait(()=>exit);assert.equal(exit.exitCode,0);return text;
+      child.write('/exit\r');await wait(()=>exit);
+      assert.equal(exit.exitCode,0,JSON.stringify(exit));assert(!exit.signal,JSON.stringify(exit));return text;
     } finally {if(!exit)child.kill();}
   };
   try {
@@ -111,6 +118,8 @@ try {
     ['escape','\x1b',{cancelled:true}],['stop','\x03',{cancelled:true}],['timeout','',{cancelled:true}],['close','',{cancelled:true}],['update','\r',{cancelled:false,value:'new'}],
     ['input','界👩‍💻\x7ftext\r',{cancelled:false,value:'界text'}],
     ['editor-prefill','\x7f!\rline2\x13',{cancelled:false,value:'Initial !\nline2'}],
+    ['input-shift-xterm','\x1b[27;2;65~\x1b[27;2;34~\x1b[27;2;58~xy\x1b[27;2;127~\x1b[D\x1b[3;2~\r',{cancelled:false,value:'A":'}],
+    ['input-shift-kitty','\x1b[97:65;2u\x1b[39:34;2u\x1b[59:58;2uxy\x1b[127;2u\x1b[D\x1b[57349;2u\r',{cancelled:false,value:'A":'}],
     ['confirm-paste','\x1b[200~y\n/quit\x1b[201~',{cancelled:false,value:false}],
     ['input-paste','\x1b[200~first\n/quit\x1b[201~',{cancelled:false,value:'first /quit'}],
     ['editor-paste','\x1b[200~first\n/quit\x1b[201~',{cancelled:false,value:'first\n/quit'}],

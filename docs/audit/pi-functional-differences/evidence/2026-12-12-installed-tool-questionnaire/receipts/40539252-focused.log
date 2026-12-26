@@ -1,0 +1,15 @@
+
+Running 8 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:753:3 › native tool questionnaire fr/320 › returns the exact browser answer through its original tool call (1.1s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:753:3 › native tool questionnaire en/390 › returns the exact browser answer through its original tool call (761ms)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:753:3 › native tool questionnaire en/1440 › returns the exact browser answer through its original tool call (774ms)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:753:3 › native tool questionnaire fr/1440 › returns the exact browser answer through its original tool call (1.7s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:753:3 › native tool questionnaire fr/320 cancel › cancels the original request without sending the form values (937ms)
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:753:3 › native tool questionnaire en/1440 cancel › cancels the original request without sending the form values (872ms)
+  ✓  7 [chromium] › e2e/conversation-live.spec.ts:753:3 › native tool questionnaire fr/320 package › returns the exact browser answer through its original tool call (1.5s)
+  ✓  8 [chromium] › e2e/conversation-live.spec.ts:753:3 › native tool questionnaire en/1440 package › returns the exact browser answer through its original tool call (1.3s)
+
+  8 passed (2.2m)

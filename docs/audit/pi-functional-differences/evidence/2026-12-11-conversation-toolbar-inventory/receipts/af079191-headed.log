@@ -1,0 +1,102 @@
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=1201 pid=36 comm="/usr/bin/python3 -c from gi.repository import Gio;" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'ca.desrt.dconf'
+dbus-daemon[9]: [session uid=1201 pid=9] Activating service name='org.a11y.Bus' requested by ':1.4' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+dbus-daemon[9]: [session uid=1201 pid=9] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[77]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1201 pid=60 comm="/usr/bin/python3 /usr/bin/orca --replace --enable=" label="kernel")
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+dbus-daemon[77]: Successfully activated service 'org.a11y.atspi.Registry'
+✔ reader evidence requires the actual utterance and subsequent module acceptance (0.44052ms)
+✔ a native termination is never success even if a reporter already printed passes (0.080948ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43.187399
+
+Running 2 tests using 1 worker
+
+dbus-run-session: ignoring unknown child process 225
+dbus-run-session: ignoring unknown child process 227
+dbus-run-session: ignoring unknown child process 231
+dbus-run-session: ignoring unknown child process 230
+dbus-run-session: ignoring unknown child process 371
+  ✘  1 tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar en: native 200% More and Information (8.6s)
+dbus-run-session: ignoring unknown child process 599
+dbus-run-session: ignoring unknown child process 601
+dbus-run-session: ignoring unknown child process 605
+dbus-run-session: ignoring unknown child process 744
+dbus-run-session: ignoring unknown child process 604
+  ✘  2 tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar fr: native 200% More and Information (8.6s)
+dbus-run-session: ignoring unknown child process 165
+
+
+  1) tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar en: native 200% More and Information 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('.chat-toolbar').getByRole('button', { name: 'More conversation actions', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('.chat-toolbar').getByRole('button', { name: 'More conversation actions', exact: true }) with timeout 5000ms
+      - waiting for locator('.chat-toolbar').getByRole('button', { name: 'More conversation actions', exact: true })
+        14 × locator resolved to <button type="button" aria-expanded="false" class="conversation-more" aria-label="More conversation actions" aria-controls="conversation-actions-list">…</button>
+           - unexpected value "inactive"
+
+
+      26 |     const mark = desktop.mark();
+      27 |     await desktop.key('Tab');
+    > 28 |     await expect(more).toBeFocused();
+         |                        ^
+      29 |     await expect(more).toHaveAttribute('aria-expanded', 'false');
+      30 |     if (!fr) await desktop.spoken(mark, `${moreName} collapsed push button`);
+      31 |     await desktop.key('Return');
+        at /app/tests/desktop-accessibility/toolbar-zoom.spec.ts:28:24
+
+    attachment #1: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/toolbar-zoom-Toolbar-en-native-200-More-and-Information/attachments/native-zoom-menu-088e2b59a78bd10e39f9b0e4e779f4fe10c42af6.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/toolbar-zoom-Toolbar-en-native-200-More-and-Information/error-context.md
+
+  2) tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar fr: native 200% More and Information 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('.chat-toolbar').getByRole('button', { name: 'Autres actions de conversation', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('.chat-toolbar').getByRole('button', { name: 'Autres actions de conversation', exact: true }) with timeout 5000ms
+      - waiting for locator('.chat-toolbar').getByRole('button', { name: 'Autres actions de conversation', exact: true })
+        14 × locator resolved to <button type="button" aria-expanded="false" class="conversation-more" aria-controls="conversation-actions-list" aria-label="Autres actions de conversation">…</button>
+           - unexpected value "inactive"
+
+
+      26 |     const mark = desktop.mark();
+      27 |     await desktop.key('Tab');
+    > 28 |     await expect(more).toBeFocused();
+         |                        ^
+      29 |     await expect(more).toHaveAttribute('aria-expanded', 'false');
+      30 |     if (!fr) await desktop.spoken(mark, `${moreName} collapsed push button`);
+      31 |     await desktop.key('Return');
+        at /app/tests/desktop-accessibility/toolbar-zoom.spec.ts:28:24
+
+    attachment #1: native-zoom-menu (image/png) ────────────────────────────────────────────────────
+    ../tmp/desktop-accessibility/results/toolbar-zoom-Toolbar-fr-native-200-More-and-Information/attachments/native-zoom-menu-57259151245f13c5511ff88bd71ec3f87ce7eb4e.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../tmp/desktop-accessibility/results/toolbar-zoom-Toolbar-fr-native-200-More-and-Information/error-context.md
+
+  2 failed
+    tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar en: native 200% More and Information 
+    tests/desktop-accessibility/toolbar-zoom.spec.ts:6:3 › Toolbar fr: native 200% More and Information 
+X connection to :99 broken (explicit kill or server shutdown).
+dbus-run-session: ignoring unknown child process 79

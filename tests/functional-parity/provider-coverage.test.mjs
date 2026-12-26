@@ -44,6 +44,9 @@ describe('native typed catalogue coverage', () => {
       const cloudflare = report.rows.find(item => item.provider === 'cloudflare-workers-ai' && item.type === 'classifier');
       expect(cloudflare.sdk).toMatchObject({ constructor: 'CloudflareWorkersAiProvider', nativeScalarQuestions: true });
       expect(cloudflare.hosts.custom.nativeScalarQuestions).toBe(false);
+      const systemOneVision = report.rows.filter(item => ['typesafe', 'cloudflare-workers-ai'].includes(item.provider) && item.type === 'classifier');
+      expect(systemOneVision).toHaveLength(4);
+      expect(systemOneVision.every(item => item.metadata.imageInput && item.operations.classify && !item.operations.chat)).toBe(true);
       const mistral = report.rows.find(item => item.provider === 'mistral');
       expect(mistral.hosts.factory.apiMatch).toBe(true); expect(mistral.hosts.automaticCli).toBeNull();
       expect(mistral.hosts.builtinChatRecord).toEqual({ slot: 'mistral-conversations', modelAdmitted: false });
@@ -52,14 +55,18 @@ describe('native typed catalogue coverage', () => {
       expect(cerebras.hosts.builtinChatRecord).toEqual({ slot: 'cerebras', modelAdmitted: false });
       expect(chat.hosts.builtinChatRecord).toEqual({ slot: 'openai', modelAdmitted: true });
       expect(report.rows.filter(item => item.provider === 'qwen-token-plan').every(item => item.coverage === 'missing' && item.sdk === null)).toBe(true);
-      const refusedVision = report.rows.filter(item => item.provider === 'openrouter' && item.type === 'classifier' && item.declaredImages);
-      expect(refusedVision).toHaveLength(6);
-      expect(refusedVision.every(item => item.metadata.imageInput === false
-        && item.coverage === 'transport-only-or-partial-profile' && item.operations.classify
-        && item.operations.classifyNativeQuestions && !item.hosts.custom.nativeScalarQuestions)).toBe(true);
+      const routerVision = report.rows.filter(item => item.provider === 'openrouter' && item.type === 'classifier' && item.declaredImages);
+      expect(routerVision).toHaveLength(6);
+      expect(routerVision.filter(item => item.metadata.imageInput && item.coverage === 'native-declaration')).toHaveLength(4);
+      expect(routerVision.filter(item => !item.metadata.imageInput && item.coverage === 'transport-only-or-partial-profile').map(item => item.model))
+        .toEqual(['~perplexity/pplx-decider-27b-latest', 'perplexity/pplx-decider-v1.1-27b']);
+      expect(routerVision.every(item => item.operations.classify && item.operations.classifyNativeQuestions && !item.hosts.custom.nativeScalarQuestions)).toBe(true);
       expect(report.rows.filter(item => item.provider === 'nvidia' && item.metadata.pricing === null)).toHaveLength(19);
       const overlaps = report.rows.filter(item => item.provider === 'openrouter' && item.type === 'image');
       expect(overlaps.every(image => image.operations.generateNativeImages && !image.hosts.custom.nativeImageRequest)).toBe(true);
+      // Do not mistake explicitly selectable legacy support for the mixed custom proxy's new default.
+      expect(overlaps.filter(image => !image.hosts.custom.apiMatch)).toHaveLength(42);
+      expect(overlaps.find(image => image.model === 'black-forest-labs/flux-3-image')?.hosts.custom.apiMatch).toBe(false);
       expect(overlaps.some(image => report.rows.some(item => item.provider === image.provider && item.model === image.model
         && item.type === 'chat' && item.api !== image.api && item.sdk.apiMatch && image.sdk.apiMatch))).toBe(true);
       expect(network).not.toHaveBeenCalled();

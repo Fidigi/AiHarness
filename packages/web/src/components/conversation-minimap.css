@@ -1,0 +1,36 @@
+.conversation-minimap { position: absolute; z-index: 10; top: 6px; right: .6rem; bottom: 6px; width: min(220px, calc(100% - 1.2rem)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-control); border-radius: 8px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 12px 35px #0009; backdrop-filter: blur(8px); }
+.conversation-minimap header { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; padding: .55rem; border-bottom: 1px solid var(--border-subtle); }
+.conversation-minimap header span { grid-column: 1 / -1; color: var(--text-secondary); font-size: .68rem; }
+.conversation-minimap header button { grid-area: 1 / 2; border: 0; color: inherit; background: none; cursor: pointer; }
+.conversation-minimap nav { flex: 1; overflow-y: auto; padding: .35rem; }
+.conversation-minimap .minimap-entry { width: 100%; display: grid; grid-template-columns: 6px minmax(0, 1fr); align-items: center; gap: .4rem; padding: .25rem .35rem; border: 0; border-radius: 3px; color: var(--text-secondary); background: transparent; text-align: left; cursor: pointer; }
+.conversation-minimap .minimap-entry:hover, .conversation-minimap .minimap-entry:focus-visible { color: var(--text-primary); background: var(--surface-hover); }
+.conversation-minimap .minimap-entry > span[aria-hidden="true"] { width: 5px; height: 14px; border-radius: 3px; background: var(--text-secondary); }
+.conversation-minimap .minimap-entry.user > span[aria-hidden="true"] { background: var(--status-warning); }
+.conversation-minimap .minimap-entry.assistant > span[aria-hidden="true"] { background: var(--text-link); }
+.conversation-minimap .minimap-entry.tool > span[aria-hidden="true"] { background: var(--status-success); }
+/* Accessible role prefixes must not become a third grid cell and hide previews. */
+.conversation-minimap .minimap-entry > .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.conversation-minimap .minimap-entry small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-minimap .minimap-gap { display: block; padding: .1rem; color: var(--text-secondary); text-align: center; }
+.conversation-minimap footer { display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .45rem; border-top: 1px solid var(--border-subtle); }
+.conversation-minimap footer button, .conversation-minimap footer a { padding: .3rem .4rem; border: 0; color: var(--text-secondary); background: transparent; font-size: .7rem; cursor: pointer; }
+@media (max-width: 959px) {
+  .conversation-minimap { right: .4rem; width: min(280px, calc(100% - .8rem)); }
+}
+.messages-region:has(> .conversation-minimap) { container-type: inline-size; }
+@container (min-width: 720px) {
+  .conversation-minimap { position: relative; inset: auto; order: 1; flex: 0 0 220px; margin: 6px .6rem 6px 0; box-shadow: none; }
+  .conversation-minimap + .messages-container { min-width: 0; }
+}
+@media (max-width: 480px) {
+  .messages-region:has(> .conversation-minimap) { container-type: size; flex-direction: column; }
+  @container (min-height: 470px) {
+    .conversation-minimap { position: relative; inset: auto; width: auto; flex: 0 0 44%; margin: 6px .4rem 0; box-shadow: none; }
+  }
+}
+@media (pointer: coarse) {
+  .conversation-minimap :is(header button, .minimap-entry, footer button, footer a) { min-width: 44px; min-height: 44px; }
+  .conversation-minimap :is(header span, .minimap-entry small, footer button, footer a) { font-size: .8rem; }
+  .conversation-minimap footer :is(button, a) { display: grid; align-content: center; }
+}

@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:2669:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (6.1s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:2863:1 › native side tool status follows the exact active call through reload and settlement (1.1s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:2904:1 › native side reasoning resumes from the active snapshot without duplicating text (932ms)
+
+  3 passed (1.2m)

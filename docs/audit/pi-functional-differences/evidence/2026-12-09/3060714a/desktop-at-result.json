@@ -1,0 +1,24 @@
+{
+  "types": {
+    "code": 0,
+    "signal": null
+  },
+  "controls": {
+    "code": 0,
+    "signal": null
+  },
+  "browser": {
+    "code": 1,
+    "signal": null
+  },
+  "audio": {
+    "recorderExit": {
+      "code": 0,
+      "signal": null
+    },
+    "controlledStop": true,
+    "ok": false
+  },
+  "status": 1,
+  "scope": "Automated Linux Chromium/Orca only; not human usability or NVDA/VoiceOver qualification"
+}

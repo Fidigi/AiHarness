@@ -1,0 +1,48 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/320 › returns the exact browser answer through its original tool call (896ms)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/390 › returns the exact browser answer through its original tool call (805ms)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/1440 › returns the exact browser answer through its original tool call (765ms)
+  ✘  4 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/1440 › returns the exact browser answer through its original tool call (1.0m)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/1440 › returns the exact browser answer through its original tool call 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for locator('.language-selector select')
+
+
+      740 |       if (fr) {
+      741 |         if (phone) await page.locator('.mobile-menu').tap();
+    > 742 |         await page.locator('.language-selector select').selectOption(locale);
+          |                                                         ^
+      743 |         if (phone) await page.locator('.mobile-menu').tap();
+      744 |       }
+      745 |       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        at /app/e2e/conversation-live.spec.ts:742:57
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/attachments/canonical-failure-state-a6b7810fbb256ec5b02371a10c61c1345a87d733.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-t-19fe9-ough-its-original-tool-call-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/1440 › returns the exact browser answer through its original tool call 
+  3 passed (1.2m)

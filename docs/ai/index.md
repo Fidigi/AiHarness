@@ -46,7 +46,7 @@ Provider execution, physical model policy, credentials and issuer-specific hosts
 | Provider Tests | [provider-tests.md](./topics/providers/provider-tests.md) | ~109 lines |
 | AI Providers and Models | [providers.md](./topics/providers/providers.md) | ~158 lines |
 | Request Admission | [request-admission.md](./topics/providers/request-admission.md) | ~76 lines |
-| Specialized Services | [specialized-services.md](./topics/providers/specialized-services.md) | ~150 lines |
+| Specialized Services | [specialized-services.md](./topics/providers/specialized-services.md) | ~168 lines |
 | Subscription Providers | [subscription-providers.md](./topics/providers/subscription-providers.md) | ~90 lines |
 | Vertex Authentication | [vertex-authentication.md](./topics/providers/vertex-authentication.md) | ~134 lines |
 | xAI | [xai.md](./topics/providers/xai.md) | ~78 lines |
@@ -91,9 +91,9 @@ CLI startup, resource administration, automation protocols and terminal assets.
 | Automation Contracts | [automation-contracts.md](./topics/cli/automation-contracts.md) | ~86 lines |
 | CLI Invocation Contract | [cli-invocation-contract.md](./topics/cli/cli-invocation-contract.md) | ~134 lines |
 | CLI Interface | [cli-reference.md](./topics/cli/cli-reference.md) | ~188 lines |
-| Native Configuration Editor Schemas | [editor-schemas.md](./topics/cli/editor-schemas.md) | ~83 lines |
+| Native Configuration Editor Schemas | [editor-schemas.md](./topics/cli/editor-schemas.md) | ~92 lines |
 | Resources And Settings | [resources-and-settings.md](./topics/cli/resources-and-settings.md) | ~133 lines |
-| Startup And Authentication | [startup-and-authentication.md](./topics/cli/startup-and-authentication.md) | ~144 lines |
+| Startup And Authentication | [startup-and-authentication.md](./topics/cli/startup-and-authentication.md) | ~148 lines |
 | Native terminal editor and settings contract | [terminal-contract.md](./topics/cli/terminal-contract.md) | ~152 lines |
 | Terminal theme sources | [themes.md](./topics/cli/themes.md) | ~82 lines |
 

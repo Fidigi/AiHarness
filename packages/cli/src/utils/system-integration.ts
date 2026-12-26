@@ -20,7 +20,7 @@ export async function copyToClipboard(text: string, current = () => true): Promi
     : process.platform === 'win32'
       ? [['clip', []]]
       : [
-          ['wl-copy', []],
+          ['wl-copy', ['-t', 'text/plain']],
           ['xclip', ['-selection', 'clipboard']],
           ['xsel', ['--clipboard', '--input']],
           ['clip.exe', []],

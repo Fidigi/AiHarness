@@ -1,0 +1,43 @@
+ddfceddf4dbfcea6d26ef63871a7abd92096b379a9f7c576ec753eade5252aef
+2568034e4b9184f47db6c59e68ea0d24d53e0321fae814f1d657705091dabde6
+02974051f160119288fee4b9f4079351c7897f109a49926ad4f89f0788024356
+7caf722a5afd0e73aa1d640ad9f1fd544de2aa260a362e9b2b2ee3748a7dbdde
+display: 0
+
+  ✓  1 [chromium] › e2e/main-copy.spec.ts:9:3 › en-1440-light › reports the exact message copy outcome without renaming or moving focus (1.0s)
+  ✓  2 [chromium] › e2e/main-copy.spec.ts:9:3 › fr-1440-dark › reports the exact message copy outcome without renaming or moving focus (894ms)
+  ✓  3 [chromium] › e2e/main-copy.spec.ts:9:3 › fr-320-light › reports the exact message copy outcome without renaming or moving focus (904ms)
+  ✓  4 [chromium] › e2e/main-copy.spec.ts:9:3 › en-390-dark › reports the exact message copy outcome without renaming or moving focus (948ms)
+
+  4 passed (5.5s)
+chat: 0
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:852:3 › Conversation detached agent › rend Markdown, tableau, raisonnement, outils et HTML comme texte sûr (976ms)
+
+  1 passed (2.9s)
+native: 0
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop light (2.5s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop dark (2.4s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile light (2.4s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile dark (2.3s)
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:1337:1 › native history search, branch and cold anchor restoration preserve the source journal (2.7s)
+
+  6 passed (1.4m)
+owners: 0
+ [32m✓[39m packages/web/src/components/history-reading.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 22:24:22
+[2m   Duration [22m 796ms[2m (import 45%, transform 31%, tests 22%, worker 2%)[22m
+
+typecheck: 0
+npm notice run @ai-harness/cli@0.1.0 typecheck
+npm notice run node ../../scripts/run-typescript.mjs --noEmit
+npm notice run @ai-harness/core@0.1.0 typecheck
+npm notice run @ai-harness/server@0.1.0 typecheck
+npm notice run @ai-harness/web@0.1.0 typecheck
+npm notice run ai-harness@0.1.0 typecheck:parity
+npm notice run node scripts/run-typescript.mjs --noEmit -p tests/functional-parity/tsconfig.json

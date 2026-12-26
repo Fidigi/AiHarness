@@ -1,0 +1,71 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:356:3 › information close target fr 320 › closes the named session panel without disturbing the conversation (902ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:356:3 › information close target en 390 › closes the named session panel without disturbing the conversation (890ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:356:3 › information close target en 1440 › closes the named session panel without disturbing the conversation (803ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:356:3 › information close target fr 1440 › closes the named session panel without disturbing the conversation (728ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:356:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+
+    Error: Information Copy touch target
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    15
+
+      420 |       await expect(button).toBeInViewport({ ratio: 1 });
+      421 |       const target = (await button.boundingBox())!;
+    > 422 |       expect(Math.min(target.width, target.height), 'Information Copy touch target').toBeGreaterThanOrEqual(44);
+          |                                                                                      ^
+      423 |       const point = { x: target.x + target.width / 2, y: target.y + target.height - 2 };
+      424 |       expect(await button.evaluate((element, { x, y }) => element.contains(document.elementFromPoint(x, y)), point)).toBe(true);
+      425 |       await page.touchscreen.tap(point.x, point.y);
+        at activateCopy (/app/e2e/keyboard-responsive.spec.ts:422:86)
+        at /app/e2e/keyboard-responsive.spec.ts:427:5
+
+    Error Context: test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:356:3 › information close target en 390 › closes the named session panel without disturbing the conversation 
+
+    Error: Information Copy touch target
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    15
+
+      420 |       await expect(button).toBeInViewport({ ratio: 1 });
+      421 |       const target = (await button.boundingBox())!;
+    > 422 |       expect(Math.min(target.width, target.height), 'Information Copy touch target').toBeGreaterThanOrEqual(44);
+          |                                                                                      ^
+      423 |       const point = { x: target.x + target.width / 2, y: target.y + target.height - 2 };
+      424 |       expect(await button.evaluate((element, { x, y }) => element.contains(document.elementFromPoint(x, y)), point)).toBe(true);
+      425 |       await page.touchscreen.tap(point.x, point.y);
+        at activateCopy (/app/e2e/keyboard-responsive.spec.ts:422:86)
+        at /app/e2e/keyboard-responsive.spec.ts:427:5
+
+    Error Context: test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:356:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+    [chromium] › e2e/keyboard-responsive.spec.ts:356:3 › information close target en 390 › closes the named session panel without disturbing the conversation 
+  2 passed (6.4s)

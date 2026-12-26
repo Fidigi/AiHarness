@@ -1,0 +1,31 @@
+v24.15.0
+d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c  /usr/local/bin/node
+/usr/bin/addr2line
+node::NodePlatform::GetStackTracePrinter()::{lambda()#1}::_FUN()
+node_platform.cc:?
+V8_Fatal(char const*, ...)
+??:?
+v8::internal::compiler::Schedule::AddBranch(v8::internal::compiler::BasicBlock*, v8::internal::compiler::Node*, v8::internal::compiler::BasicBlock*, v8::internal::compiler::BasicBlock*)
+:?
+v8::internal::compiler::CFGBuilder::ConnectBlocks(v8::internal::compiler::Node*)
+:?
+v8::internal::compiler::CFGBuilder::Run()
+:?
+v8::internal::compiler::Scheduler::BuildCFG()
+:?
+v8::internal::compiler::Scheduler::ComputeSchedule(v8::internal::Zone*, v8::internal::compiler::TFGraph*, v8::base::Flags<v8::internal::compiler::Scheduler::Flag, int, int>, v8::internal::TickCounter*, v8::internal::ProfileDataFromFile const*)
+:?
+v8::internal::compiler::PipelineImpl::ComputeScheduledGraph()
+:?
+v8::internal::compiler::PipelineImpl::OptimizeTurbofanGraph(v8::internal::compiler::Linkage*)
+:?
+v8::internal::compiler::PipelineCompilationJob::ExecuteJobImpl(v8::internal::RuntimeCallStats*, v8::internal::LocalIsolate*)
+:?
+v8::internal::OptimizedCompilationJob::ExecuteJob(v8::internal::RuntimeCallStats*, v8::internal::LocalIsolate*)
+:?
+v8::internal::OptimizingCompileTaskExecutor::CompileTask::Run(v8::JobDelegate*)
+:?
+v8::platform::DefaultJobWorker::Run()
+:?
+node::(anonymous namespace)::PlatformWorkerThread(void*)
+node_platform.cc:?

@@ -1,0 +1,23 @@
+Previous tracked references:
+0f0de37369f296902b8da3f4462d61fef23df7551772149b33d69ec37f3910e6  e2e/defaults.spec.ts-snapshots/composer-defaults-mobile-light-chromium-linux.png
+3a1a77fa1186d2b196f4806e9b19f2a94521e2f8963c3a487c6b91e4e0ba874c  e2e/defaults.spec.ts-snapshots/composer-defaults-mobile-dark-chromium-linux.png
+7deb66909b0b6e70c13dce8ad533e8101f61d6329ca4e0e1868a20b71393afcb  e2e/markdown.spec.ts-snapshots/markdown-desktop-light-chromium-linux.png
+78b0285b98967e9987c6972d9e07aa49e515c6ce7e35ccc3db181496874d4c2e  e2e/markdown.spec.ts-snapshots/markdown-desktop-dark-chromium-linux.png
+aa8521d06361696b3f046f519f3f9347c8ef5da4ff4795abe7a03389fd9fc331  e2e/markdown.spec.ts-snapshots/markdown-mobile-light-chromium-linux.png
+d333df2a520a2f409ad3fb609f7b564f3a0e4a18719eb1fd8cda0eff72f3361a  e2e/markdown.spec.ts-snapshots/markdown-mobile-dark-chromium-linux.png
+898520b11b57e397b616ca8305ce6f3f4a091692731685c28b0d40875ea7222d  e2e/markdown.spec.ts-snapshots/markdown-renderer-desktop-light-chromium-linux.png
+ac2fbb499823ebe4686456c98699413ccac0209c5f2d07ad7dc364c32e9c7e6a  e2e/markdown.spec.ts-snapshots/markdown-renderer-desktop-dark-chromium-linux.png
+5da9319081d033417f009766c1f17d6600b30e284ea2bcdd6f852277acc6b574  e2e/markdown.spec.ts-snapshots/markdown-renderer-mobile-light-chromium-linux.png
+65bd399cfa257f5c43462367b570970cfdc905ddc37320a15c2acde711ceaeaa  e2e/markdown.spec.ts-snapshots/markdown-renderer-mobile-dark-chromium-linux.png
+
+Approved references:
+5b7b002617966feba95fb7ec92e1e9a6393d3691b23da09a83a8a556f1cb034f  e2e/defaults.spec.ts-snapshots/composer-defaults-mobile-light-chromium-linux.png
+fdfeeecd31635c6ca1c282c1358a2deb5e1dcc0813135d9cc6f28627bd571a4c  e2e/defaults.spec.ts-snapshots/composer-defaults-mobile-dark-chromium-linux.png
+fa9fd08b1a060214d9a9fd4bddd7eb9a6d219ac36414825a249205ab867715ca  e2e/markdown.spec.ts-snapshots/markdown-desktop-light-chromium-linux.png
+6af5c696b6a1c102460a2ea2d4a7bf2dc962bd6b3303c20b0c6a86b3b52fa7bd  e2e/markdown.spec.ts-snapshots/markdown-desktop-dark-chromium-linux.png
+ab1f361583854b87c1e7521e98548d4aa01d4a4c781f9ed17e15e0c2390531ff  e2e/markdown.spec.ts-snapshots/markdown-mobile-light-chromium-linux.png
+49772b808c86ec9ead16767eff469b2631fdf74dd76b7dbdc70d5f368ed01118  e2e/markdown.spec.ts-snapshots/markdown-mobile-dark-chromium-linux.png
+556b4de0ecee8afd71aa91b5bea5cfff011f2fe9d1ac2643754e2b2df30dfb0d  e2e/markdown.spec.ts-snapshots/markdown-renderer-desktop-light-chromium-linux.png
+c4eaf53c8bd4ea7f197285b355b84abcc673087915eb846352f6ed6c3c559afe  e2e/markdown.spec.ts-snapshots/markdown-renderer-desktop-dark-chromium-linux.png
+344d2b16f20f43f763b4ec1f1f56a10b06a9a684f3285fe2dce6aa9270829d24  e2e/markdown.spec.ts-snapshots/markdown-renderer-mobile-light-chromium-linux.png
+1ec6f0f7299c0553eb215a16c661d25ecf521dfe8300b329fed1bee4d326063f  e2e/markdown.spec.ts-snapshots/markdown-renderer-mobile-dark-chromium-linux.png

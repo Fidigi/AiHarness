@@ -1,0 +1,12 @@
+1ea39988cd6bae3ee1a59769921810515e2838c7a58f5d340740f5be1bf9f4a1  ./README.md
+3d79732b37c68bc293ddae4704f2185796c031b2de675cc950a425cc52fd6a51  ./captures/en-to-fr-1440-dark.jpg
+338805692ab7f477c368ebc6a52b9d5620a27749bbd8f52a97028b820294ae6e  ./captures/fr-to-en-320-light.jpg
+eda8f69594f4e241d6b5040f01760ae19b8607d5e157e298209043ac84845f88  ./history-locale.config.ts
+53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./receipts/b719ce25-build.exit
+58e6762f7a3d5dbc2a849b6f60b5dec57ac41bf090eb5f9e5a02d522074dc97e  ./receipts/b719ce25-build.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/baseline-history.exit
+eebff832716567f9029739395538fbd9f5bba93bdda94c3d7391ea61e3578b62  ./receipts/baseline-history.log
+0b45312ded8d1a6896dcf8eb74261e3b1d61ee4209b49ba482bdd838b48c7c15  ./receipts/red-network.log
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./receipts/red.exit
+4aa74a6263ef40552c59ec5e75517f751a79925738e9aa8556e39979ab37120f  ./receipts/red.log
+b175f97be42e09223e8a9c927848c66add12b2b0df7b8dce1174396f111310e1  ./receipts/restored.txt

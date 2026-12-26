@@ -1,0 +1,143 @@
+{
+  "platform": "native",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "metrics": {
+        "editor": {
+          "x": 440,
+          "y": 754.015625,
+          "width": 820,
+          "height": 49.1875
+        },
+        "shell": {
+          "x": 350,
+          "y": 737.015625,
+          "width": 1000,
+          "height": 162.984375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "font": "16px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "metrics": {
+        "editor": {
+          "x": 440,
+          "y": 754.015625,
+          "width": 820,
+          "height": 49.1875
+        },
+        "shell": {
+          "x": 350,
+          "y": 737.015625,
+          "width": 1000,
+          "height": 162.984375
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "font": "16px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "metrics": {
+        "editor": {
+          "x": 12,
+          "y": 734.8125,
+          "width": 366,
+          "height": 49.1875
+        },
+        "shell": {
+          "x": 0,
+          "y": 721.8125,
+          "width": 390,
+          "height": 122.1875
+        },
+        "sidebar": {
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844
+        },
+        "font": "16px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "metrics": {
+        "editor": {
+          "x": 12,
+          "y": 734.8125,
+          "width": 366,
+          "height": 49.1875
+        },
+        "shell": {
+          "x": 0,
+          "y": 721.8125,
+          "width": 390,
+          "height": 122.1875
+        },
+        "sidebar": {
+          "x": -357,
+          "y": 0,
+          "width": 340,
+          "height": 844
+        },
+        "font": "16px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}

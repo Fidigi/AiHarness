@@ -4,11 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { start, stop } from '../packages/server/dist/index.js';
 import { expect, test } from './fixtures/test-budget';
-import { closeSettings, selectCustomModel } from './fixtures/settings-navigation';
+import { closeSettings, selectCustomModel, selectModelSettings } from './fixtures/settings-navigation';
 
 test('explicit DeepSeek is saved in Settings, imports two native chats and reloads private native history', async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-ds-web-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const model = 'deepseek-flash', key = 'disposable-ds-web-key';
+  const signatures = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `private-ds-web-${index}` }));
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
   process.env.AI_HARNESS_AUTH_TOKEN = 'ds-user'; process.env.AI_HARNESS_ADMIN_TOKEN = 'ds-admin';
@@ -21,7 +22,8 @@ test('explicit DeepSeek is saved in Settings, imports two native chats and reloa
       const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
       const body = JSON.parse(Buffer.concat(chunks).toString()); calls.push({ url: request.url, headers: request.headers, body });
       response.setHeader('content-type', 'text/event-stream');
-      response.end([{ model: body.model, choices: [{ index: 0, delta: { content: 'Native DeepSeek wire received.' } }] },
+      response.end([...(calls.length === 1 ? signatures.map(detail => ({ choices: [{ index: 0, delta: { reasoning_details: [detail] } }] })) : []),
+        { model: body.model, choices: [{ index: 0, delta: { content: 'Native DeepSeek wire received.' } }] },
         { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } },
       ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid DeepSeek browser fixture'); }
@@ -76,6 +78,20 @@ test('explicit DeepSeek is saved in Settings, imports two native chats and reloa
     for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(calls[0]?.headers[name]).toBeUndefined();
     await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1);
     await expect(page.locator('.message.assistant')).toContainText('Native DeepSeek wire received.'); expect(calls).toHaveLength(1);
+    await expect(page.locator('.message.assistant')).not.toContainText('private-ds-web-');
+    await page.locator('.sidebar').getByRole('button', { name: 'Settings', exact: true }).click();
+    await selectModelSettings(page, 'providers');
+    await page.getByLabel('Select the AI Provider').selectOption('ds-native');
+    await selectModelSettings(page, 'model');
+    await page.getByLabel('Select the model', { exact: true }).selectOption(model);
+    await closeSettings(page);
+    const composer = page.getByRole('textbox', { name: 'Message composer' });
+    await composer.fill('Continue after reload'); await composer.press('Enter');
+    await expect(page.locator('.message.assistant')).toHaveCount(2);
+    await expect(page.locator('.message.assistant').last()).toContainText('Native DeepSeek wire received.');
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.body.messages).toContainEqual(expect.objectContaining({ role: 'assistant',
+      reasoning_details: signatures.map(detail => ({ ...detail, text: '' })) }));
     expect(fixtureError).toBeUndefined();
     for (const file of ['providers.json', 'provider-secrets.enc']) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);
     expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain(key);

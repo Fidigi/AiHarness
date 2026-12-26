@@ -1,0 +1,8 @@
+desktop-light: identical to existing reference
+desktop-dark: identical to existing reference
+tablet-light: identical to existing reference
+tablet-dark: identical to existing reference
+mobile-light: identical to existing reference
+mobile-dark: identical to existing reference
+fr-desktop-dark: identical to previous localized capture
+fr-mobile-light: identical to previous localized capture

@@ -7,6 +7,16 @@ interface Tier extends Required<ModelPricing> { inputTokensAbove: number; known:
 export interface OpenRouterUserPrices { readonly rates: Rates; readonly known: boolean; readonly tiers: readonly Tier[] }
 export interface OpenRouterUserModel { readonly id: string; readonly contextWindow?: number; readonly maxOutputTokens?: number; readonly prices?: OpenRouterUserPrices }
 const knownIds = new Set([...OPENROUTER_COMPLETION_MODELS, ...OPENROUTER_MESSAGE_MODELS].map(model => model.id));
+// Keep published and wildcard order stable. Only a personalized, unpinned fallback
+// can select an addition ahead of an existing row (Messages precede Completions).
+const completionOrder = [...OPENROUTER_COMPLETION_MODELS].sort((a, b) => a.id.localeCompare(b.id, 'en'));
+export function openRouterPersonalFallback(current: ReadonlyMap<string, OpenRouterUserModel>): string | undefined {
+  const first = completionOrder.find(row => current.has(row.id));
+  if (first?.chatOnly && !current.has('moonshotai/kimi-k2.7-code')) {
+    return OPENROUTER_MESSAGE_MODELS.find(row => current.has(row.id))?.id ?? first.id;
+  }
+  return [...knownIds].find(id => current.has(id));
+}
 const scoped = new WeakMap<object, OpenRouterUserModel>();
 export function bindOpenRouterUserModel(owner: object, model: OpenRouterUserModel): void { scoped.set(owner, model); }
 export function openRouterUserModel(owner: object, model: string): OpenRouterUserModel | undefined { const value = scoped.get(owner); return value?.id === model ? value : undefined; }

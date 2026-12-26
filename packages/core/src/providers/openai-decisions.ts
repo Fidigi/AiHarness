@@ -3,8 +3,8 @@ import type { GeneratedImage } from './specialized-models.js';
 /** Reviewed pinned classifier profile; base descriptor prices and strict all-input tier threshold. */
 export const OPENAI_DECISIONS_MODEL = Object.freeze({ id: 'gpt-6-luna', type: 'classifier' as const, name: 'GPT-6 Luna',
   api: 'openai-decisions', imageInput: true, contextWindow: 922_000,
-  pricing: Object.freeze({ inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 }),
-  pricingTiers: Object.freeze([Object.freeze({ inputTokensAbove: 272_000, inputPerMillion: 0.2, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 })]),
+  pricing: Object.freeze({ inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0.1, cacheWritePerMillion: 0.1 }),
+  pricingTiers: Object.freeze([Object.freeze({ inputTokensAbove: 272_000, inputPerMillion: 0.2, outputPerMillion: 0, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0.2 })]),
 });
 
 export interface NativeWireQuestion { type: string; instructions: string; criteria: Record<string, string> | string[] }

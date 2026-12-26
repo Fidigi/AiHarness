@@ -1,0 +1,31 @@
+E2E suite: standard
+Running 1042 tests using 1 worker
+  57 failed
+  985 passed (2.0h)
+E2E suite: interactions
+Error: Process from config.webServer was not able to start. Exit code: 139
+E2E suite: locale
+Running 11 tests using 1 worker
+  11 passed (34.0s)
+E2E suite: workspace
+Running 17 tests using 1 worker
+::error file=e2e/workspace-asset-load.spec.ts,title=[chromium] › e2e/workspace-asset-load.spec.ts:229:3 › palette optional asset: delayed import cancels with Escape without suspending composer or stopping its run::  1) [chromium] › e2e/workspace-asset-load.spec.ts:229:3 › palette optional asset: delayed import cancels with Escape without suspending composer or stopping its run %0A    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+  1 failed
+  16 passed (21.6s)
+E2E suite: pane
+Running 19 tests using 1 worker
+  19 passed (27.8s)
+E2E suite: linked
+Running 45 tests using 1 worker
+  45 passed (3.1m)
+E2E suite: title
+Running 3 tests using 1 worker
+  3 passed (2.6s)
+E2E suite: progress
+Running 37 tests using 1 worker
+······E2E subprocess terminated by SIGSEGV (exitCode=null).
+E2E suite: demo
+Running 8 tests using 1 worker
+  8 passed (33.3s)
+E2E_EXPORT_INCOMPLETE: keep native failure and available bounded diagnostics; never infer complete reports.
+make: *** [Makefile:230: test-e2e] Error 1

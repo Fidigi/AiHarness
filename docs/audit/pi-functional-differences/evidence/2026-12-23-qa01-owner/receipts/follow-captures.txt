@@ -1,0 +1,112 @@
+==> before/paired-ledger.txt <==
+native-plugin-phone capture 1
+native-plugin-desktop capture 1
+native-plugin-reading capture 0
+
+==> after/paired-ledger.txt <==
+native-plugin-phone capture 0
+native-plugin-desktop capture 0
+native-plugin-reading capture 0
+
+==> delayed/paired-ledger.txt <==
+native-plugin-desktop capture 0
+
+==> before/pair-native.image <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1
+
+==> after/pair-native.image <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63
+
+==> delayed/pair-native.image <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63
+99230acfce160ddce56dbb6201502aabdea20a6e4172abe2a5c37e467a8eee90  before/effects/scripts/fixture.mjs
+42560a1089b646227b5fdb5914a645d047524c9cb7f621bb8d06b78aed8543aa  before/effects/scripts/phone-workflows.mjs
+f81b60f4a86031fbda211fdaada232f45a5f93e72564ad8b36c3d6f3599f18bb  before/effects/scripts/native-extension-final.mjs
+64b8d44ff278baf2ee42b84a2c98cdb83ce19aa6f2e3692033bfe4b03546502b  before/effects/scripts/native-card.mjs
+99230acfce160ddce56dbb6201502aabdea20a6e4172abe2a5c37e467a8eee90  after/effects/scripts/fixture.mjs
+42560a1089b646227b5fdb5914a645d047524c9cb7f621bb8d06b78aed8543aa  after/effects/scripts/phone-workflows.mjs
+f81b60f4a86031fbda211fdaada232f45a5f93e72564ad8b36c3d6f3599f18bb  after/effects/scripts/native-extension-final.mjs
+64b8d44ff278baf2ee42b84a2c98cdb83ce19aa6f2e3692033bfe4b03546502b  after/effects/scripts/native-card.mjs
+99230acfce160ddce56dbb6201502aabdea20a6e4172abe2a5c37e467a8eee90  delayed/effects/scripts/fixture.mjs
+04c4735f89ddd636c98f56d0b66c72b79caf50453e4b071f9fc43eeada37cae6  delayed/effects/scripts/phone-workflows.mjs
+f81b60f4a86031fbda211fdaada232f45a5f93e72564ad8b36c3d6f3599f18bb  delayed/effects/scripts/native-extension-final.mjs
+64b8d44ff278baf2ee42b84a2c98cdb83ce19aa6f2e3692033bfe4b03546502b  delayed/effects/scripts/native-card.mjs
+b8470c938de2c669f3344b8f82e013fd0c1b2fbd73d064ca2a99b98251bdd85c  before/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop.zip
+8a490dcc7a6847d0374069802a9a21534eeaf03fcc121ace54fe250d0fb85651  before/native-plugin-phone-results/workflows-native-plugin-phone/plugin-phone.zip
+719cca9aa58ad45a523a734d065a2d56f7e9307e8b521ea2594216b1584ed5c0  before/native-plugin-reading-results/workflows-native-plugin-reading/plugin-reading.zip
+77644ceb02685be215bfd6efb7298249b36c752fed71259158c3347b13f3b4a0  before/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-failure.png
+77644ceb02685be215bfd6efb7298249b36c752fed71259158c3347b13f3b4a0  before/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-tool.png
+3f2fe8d274a435bc951df23832ecdea0ec05f998bc7f25f16ed031a093c7359e  before/native-plugin-phone-results/workflows-native-plugin-phone/plugin-phone-failure.png
+33d5342536a85f44ed8b58140326345b74c8928e14f5d29525baad2e539ec345  before/native-plugin-phone-results/workflows-native-plugin-phone/plugin-phone-tool.png
+363c19998f15601ef67d80ece9637d3f5eb1871ea0844663f00c44c9b3e434c9  before/native-plugin-reading-results/workflows-native-plugin-reading/plugin-reading-after-stop.png
+b09e37e2a5c8f0e0f49a9364cfcc8798ecc1763c33be7ec79cbe4b7b1e5ce1e8  before/native-plugin-reading-results/workflows-native-plugin-reading/plugin-reading-counter.png
+efc9a2377ec35c073b3563e38ef8a89657efe55247cb4172f4a43d06a485624d  before/native-plugin-reading-results/workflows-native-plugin-reading/plugin-reading-tool.png
+55c46697aa3d84c3092509b46d0493b3bfff73ca88bddd19e98984f27591e833  after/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop.zip
+44fd2ca44d043a6c0e4253cdbd8a4d161488d08f24472e0cff6efd5bda5b8344  after/native-plugin-phone-results/workflows-native-plugin-phone/plugin-phone.zip
+1b5df31976ec6fad9ba6b5bff373ac133f11c34116555b102c471f75fdeaa576  after/native-plugin-reading-results/workflows-native-plugin-reading/plugin-reading.zip
+825c9a52ea21177d8df4fb7d94e3a520cd5c0fe3f27ffb1692928f3bc44a738e  after/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-after-stop.png
+09ecfb5cd16843ef6876510ff0f8f99a2ab4adba55d14425c73f98eb8a74f818  after/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-counter.png
+b8e15a47e70a51e0a2d3ba2c2d7717fb9b14308c60b1d641ad7d9dca4a770a25  after/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-tool.png
+20e28e64662f7893f1c640d1ca7c2ac32b1a14ed9b07dfaa9d683c7df355170f  after/native-plugin-phone-results/workflows-native-plugin-phone/plugin-phone-after-stop.png
+50972474a201c7bd5fa579ae8b283801a338238331885f02dcbaf184feb4b13b  after/native-plugin-phone-results/workflows-native-plugin-phone/plugin-phone-counter.png
+fd36b9fe6c752934829530d5249a9922b217f50256cfeb2f2adc949ed0bfad06  after/native-plugin-phone-results/workflows-native-plugin-phone/plugin-phone-tool.png
+306da528eff8e522f7d226430f76f798783d0ac5eca8612014e54b8812b96dda  after/native-plugin-reading-results/workflows-native-plugin-reading/plugin-reading-after-stop.png
+e0b3a0cd79a2c4601862537ebc17a0200f60a6afd8c420eb9d02ceef3145ae5c  after/native-plugin-reading-results/workflows-native-plugin-reading/plugin-reading-counter.png
+2ccb166ff6e615eceae34ae45a38f389307fa6a790bb42370f5d694ff39f2760  after/native-plugin-reading-results/workflows-native-plugin-reading/plugin-reading-tool.png
+3188fb6a58bba157c3e3d89a93afc44cbc1fdc3dcbf97ce3104d491f5a44d9d3  delayed/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop.zip
+a7cf9c63cba3187a4782ed4a26cefd4f2b5374b0b4d232bbad34ec3864847786  delayed/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-after-stop.png
+d0d635ca7f4f028aed77e1b0242f72ad8f9741b10c95b22feebeee79263e42e0  delayed/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-counter.png
+fadce38e67a148fdea5fdec51c9775a981bd946a8fbd9f3fca2d4042a9c0ab8b  delayed/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-resumed.png
+bc2954c6f66a923d9e1a8e0ed8045a9cdf39c21a8dac67f8c9e6a1e93f6d41a0  delayed/native-plugin-desktop-results/workflows-native-plugin-desktop/plugin-desktop-tool.png
+219356af5779834a79fe949d37748e022ae83258dd266a26586c4b18715c4db3  frozen-results/conversation-live-installe-a30e2-and-nonblocking-command-tab-chromium/isolated-tool-card.png
+6805afa49dd455d19d5688de5888ac605914296ef5f285044bc6f8e05ff4324f  frozen-results/conversation-live-installe-a30e2-and-nonblocking-command-tab-chromium/nonblocking-web-panel.png
+b485f35da3ce83e4b969bb9e0cbe481b7bc67aae084790ccdc9ad028b55e2094  frozen-results/conversation-live-native-v-42f18-nded-virtual-history-window-chromium/virtual-history-copy.png
+64081dd7c2e22202dc4704180e96f57a9455445c1e05285a99f96cc80406fb68  frozen-results/conversation-live-native-v-691d0-nded-virtual-history-window-chromium/virtual-history-copy.png
+faf75288885b41a8bf73d90f28a91c688ce04ef9411be1bbf6b9114b858ea607  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-child-details.png
+f58a1a9cb22bf12bb16507e6c8b3d982e70bd326c332096c557b6ca6bbbd7a1a  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-child-preview.png
+8030c6f24787cf00d2fa01c66e4c3e3690a6ee6f166dc9d4cb20d79c3a774f39  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-files-terminal.png
+42cdd5217d22458ce87eb11167948d934c786c8397a26d9d3ba24b2e8cedbe3a  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-parent-return.png
+b430f969d13321bbf2ba100f675b8064609cbc6cdb3c6399322d280242f0d61f  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-settled-reload.png
+9b8ba4f15d63b917f162d6051df4ddcbcfd1df389c28d4466237cd154ed3f052  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-archived-row.png
+0b82e2321b57929f491974ca7f490cdb441f3d12b041d96aeb5f636141b10b03  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-older-anchor.png
+8002673e2908fc945b3c5c7d7920bba02e35b53b8e8e90514c22edacc28ff6fd  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-older-search.png
+fe7bf9b1494b316d59302084f54d375dbf13212979f7b001591a5bb19db27735  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-own-source.png
+fd91b537fc370ac71dc1acac94a4ec6957e9e32577cdc58c18b72730f9fddee5  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-read-only-recovery.png
+750e9280fce87f6e53b1f743f22caa43b582e45bdc35744823955bc648e313a7  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-recovery-ready.png
+ad987466f80df964763ef78be3486001b1a7dfb8a187866b180bfb44bfeebc2b  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-independent-project.png
+62cb715708caa0fcb828e8b929b94512014b9deea663d2c3f39f85a3231e2665  frozen-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-side-checkout-read.png
+before/native-plugin-phone.log
+START native plugin-phone
+[[0,0,658,658,0,false,false],[121,0,620,620,0,false,false],[174,3,620,822,96,false,false],[188,23,620,918,192,false,true],[205,53,568,993,267,true,true],[221,66,568,993,267,true,true],[238,74,568,993,267,true,true],[254,78,568,993,267,true,true],[271,80,568,993,267,true,true],[287,82,568,993,267,true,true]]
+END native plugin-phone FAILED AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+AUDIT_WORKFLOWS_COMPLETE native 0/1
+before/native-plugin-desktop.log
+START native plugin-desktop
+[[0,0,693,693,0,false,false],[466,0,693,761,175,false,true],[482,0,693,779,193,false,true]]
+END native plugin-desktop FAILED AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+AUDIT_WORKFLOWS_COMPLETE native 0/1
+before/native-plugin-reading.log
+START native plugin-reading
+[[0,0,606,2769,0,true,false],[129,0,568,2769,0,true,false],[162,0,568,2861,0,true,false],[463,0,568,2982,96,true,false],[479,0,568,3078,192,true,true],[495,0,568,3153,267,true,true]]
+END native plugin-reading OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE native 1/1
+after/native-plugin-phone.log
+START native plugin-phone
+[[0,0,658,658,0,false,false],[119,0,620,620,0,false,false],[173,202,620,822,96,false,false],[186,202,620,918,192,false,true],[204,298,568,993,267,true,true],[236,425,568,993,267,true,true],[252,373,620,993,267,false,true]]
+END native plugin-phone OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE native 1/1
+after/native-plugin-desktop.log
+START native plugin-desktop
+[[0,0,693,693,0,false,false],[470,0,693,693,79,false,false],[486,0,693,761,175,false,true],[504,68,693,779,193,false,true],[537,86,693,779,193,false,true]]
+END native plugin-desktop OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE native 1/1
+after/native-plugin-reading.log
+START native plugin-reading
+[[0,0,606,2769,0,true,false],[112,0,568,2769,0,true,false],[176,0,568,2861,0,true,false],[461,0,568,2982,96,true,false],[476,0,568,3078,192,true,true],[493,0,568,3153,267,true,true]]
+END native plugin-reading OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE native 1/1
+delayed/native-plugin-desktop.log
+START native plugin-desktop
+[[0,1495,693,2188,0,false,false],[155,1495,693,2265,0,false,false],[172,1498,693,2265,0,false,false],[192,1656,693,2349,79,false,false],[305,0,693,2349,79,false,false],[323,0,645,2349,79,true,false],[522,0,645,2445,175,true,true],[539,0,645,2463,193,true,true]]
+END native plugin-desktop OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE native 1/1

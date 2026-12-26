@@ -38,7 +38,10 @@ it.each([['regular', 'kitty'], ['fullscreen', 'iterm2'], ['fullscreen', 'kitty']
       await new Promise<void>(resolve => wire.listen(0, '127.0.0.1', resolve));
       const base = `https://127.0.0.1:${(wire.address() as { port: number }).port}/prefix`;
       const preload = path.join(root, 'transport.mjs');
-      await writeFile(preload, `const fetcher=fetch;globalThis.fetch=(url,init)=>{if(!String(url).startsWith(${JSON.stringify(base + '/')}))throw new Error('Non-fixture transport');return fetcher(url,init);};`);
+      // Exercise the highest allocatable ID rather than relying on a random sample.
+      await writeFile(preload, `import crypto from 'node:crypto';import {syncBuiltinESMExports} from 'node:module';
+        const random=crypto.randomInt;crypto.randomInt=(...args)=>args.length===2&&args[0]===1&&args[1]>=2**31?args[1]-1:random(...args);
+        syncBuiltinESMExports();const fetcher=fetch;globalThis.fetch=(url,init)=>{if(!String(url).startsWith(${JSON.stringify(base + '/')}))throw new Error('Non-fixture transport');return fetcher(url,init);};`);
       terminal = spawnPty(process.execPath, [cli, '--approve', '--no-extensions', '-e', extension, '--no-context-files', '--no-session',
         '--model', `minimax/${model}`, '--thinking', 'off', '--verbose', '--theme', 'dark', '--tui-mode', mode], { cwd, cols: 160, rows: 34,
         env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, NODE_OPTIONS: '--import=' + preload,
@@ -62,7 +65,11 @@ it.each([['regular', 'kitty'], ['fullscreen', 'iterm2'], ['fullscreen', 'kitty']
       terminal.write('/quit\r');
       await vi.waitFor(() => expect(exited).toBe(0), { timeout: 4_000 });
       if (mode === 'fullscreen') expect(output.split('\x1b[?1049l')[1]).not.toMatch(/\x1b_Ga=T|\x1b\]1337;File=/u);
-      if (mode === 'fullscreen' && protocol === 'kitty') expect(output).toContain('\x1b_Ga=d,d=I');
+      if (protocol === 'kitty') {
+        expect(output).toContain('\x1b_Ga=T,t=d,f=100,q=2,i=2147483647,');
+        if (mode === 'fullscreen') expect(output).toContain('\x1b_Ga=d,d=I,q=2,i=2147483647');
+        else expect(output).not.toMatch(/\x1b\[[23]J/u);
+      }
     } finally {
       if (terminal && exited === undefined) terminal.kill();
       wire.closeAllConnections(); if (wire.listening) await new Promise<void>(resolve => wire.close(() => resolve()));

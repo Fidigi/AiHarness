@@ -18,7 +18,7 @@ export async function nativeMcpInheritance(request: APIRequestContext) {
   const globalFile = path.join(data, 'mcp.json'), projectFile = path.join(cwd, '.ai-harness/mcp.json');
   const peer = fileURLToPath(new URL('../../packages/core/src/mcp/fixtures/test-server.mjs', import.meta.url));
   const webRoot = fileURLToPath(new URL('../../packages/web/dist/', import.meta.url));
-  const globalBytes = JSON.stringify({ version: 1, mcpServers: { shared: {
+  const globalBytes = JSON.stringify({ $schema: 'mcp.schema.json', version: 1, mcpServers: { shared: {
     command: process.execPath, args: [wrapper], enabled: false, exposure: 'hidden', toolExposure: { '*': 'hidden' },
     env: { MCP_TEST_CALL_LOG: log, INHERITED_SECRET: 'GLOBAL_INHERITANCE_BROWSER_PRIVATE' },
   } } });

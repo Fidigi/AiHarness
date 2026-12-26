@@ -1,0 +1,87 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/320 › tabs to the owned history download without sending the draft (1.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/390 › tabs to the owned history download without sending the draft (1.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/1440 › tabs to the owned history download without sending the draft (1.4s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/1440 › tabs to the owned history download without sending the draft (1.7s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/320 › tabs to the owned history download without sending the draft 
+
+    Error: History link touch target
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    17
+
+      770 |     if (phone) {
+      771 |       const target = (await link.boundingBox())!;
+    > 772 |       expect(Math.min(target.width, target.height), 'History link touch target').toBeGreaterThanOrEqual(44);
+          |                                                                                  ^
+      773 |       expect(await link.evaluate(element => {
+      774 |         const box = element.getBoundingClientRect();
+      775 |         const panel = element.closest('.session-info')!;
+        at /app/e2e/conversation-live.spec.ts:772:82
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/attachments/canonical-failure-state-5878c4a8ecb42848acca0a3809ea4b144be2b6f9.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-I-9fa24-d-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/390 › tabs to the owned history download without sending the draft 
+
+    Error: History link touch target
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    17
+
+      770 |     if (phone) {
+      771 |       const target = (await link.boundingBox())!;
+    > 772 |       expect(Math.min(target.width, target.height), 'History link touch target').toBeGreaterThanOrEqual(44);
+          |                                                                                  ^
+      773 |       expect(await link.evaluate(element => {
+      774 |         const box = element.getBoundingClientRect();
+      775 |         const panel = element.closest('.session-info')!;
+        at /app/e2e/conversation-live.spec.ts:772:82
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/attachments/canonical-failure-state-3258e70015fa9f89ed449a2d0d629c23c48172ce.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-I-da96a-d-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download fr/320 › tabs to the owned history download without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:729:3 › native Information download en/390 › tabs to the owned history download without sending the draft 
+  2 passed (19.6s)

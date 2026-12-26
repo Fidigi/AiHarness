@@ -1,0 +1,5 @@
+Preparing worktree (new branch 'feature/a')
+Preparing worktree (new branch 'feature/b')
+[Server] AiHarness application configured for http://127.0.0.1:3088
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+AUDIT_FIXTURE_READY native

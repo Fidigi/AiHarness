@@ -1,4 +1,8 @@
 import { expect, it, vi } from 'vitest';
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { webComponentOwners } from '../extensions/web-component-asset.js';
 import { TerminalComponentHost } from './terminal-component-host.js';
 import type { ExtensionInteractionSnapshot } from './events.js';
 import type { TerminalComponent, TerminalComponentContext } from '../extensions/terminal-component.js';
@@ -83,6 +87,48 @@ it('bounds output, cleans failure and never publishes factory callbacks or arbit
   const pending = f.host.bind('session')(control => { ctx = control; return { render: () => ['PRIVATE'.repeat(10000)] }; }, { title: 'Limit' });
   expect(await pending).toEqual({ status: 'failed', code: 'TERMINAL_COMPONENT_FAILED' }); expect(ctx.requestRender()).toBe(false);
   expect(f.host.snapshots('session')).toEqual([]); expect(JSON.stringify(f.publish.mock.calls)).not.toContain('PRIVATE');
+});
+
+it('binds a packaged Web asset and JSON replies to the exact live panel and retires it with its owner', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-web-component-'));
+  const f = fixture(), owner = new AbortController(), session = new AbortController(), operation = new AbortController();
+  const entry = 'render.mjs', moduleFile = path.join(root, 'extension.mjs'), title = 'Panel';
+  const module = 'export function mount() {}';
+  await writeFile(path.join(root, entry), module);
+  await symlink(path.join(root, entry), path.join(root, 'link.mjs'));
+  const bind = f.host.bindPanel('session', session.signal, () => true, operation.signal);
+  const receive = vi.fn(), factory = vi.fn(() => ({ render: () => ['terminal'], renderWeb: () => ({ count: receive.mock.calls.length }), handleWebMessage: receive }));
+  try {
+    expect(await bind(factory, { title, web: { entry } })).toBe(false);
+    for (const bad of ['../render.mjs', 'link.mjs', 'extension.mjs']) {
+      const opts = { title, web: { entry: bad } };
+      webComponentOwners.set(opts, { moduleFile, signal: owner.signal });
+      expect(await bind(factory, opts)).toBe(false);
+    }
+    expect(factory).not.toHaveBeenCalled();
+    const opts = { title, web: { entry } };
+    webComponentOwners.set(opts, { moduleFile, signal: owner.signal });
+    expect(await bind(factory, opts)).toBe(true);
+    operation.abort(); // Finished command HTTP lifetime is not the committed panel lifetime.
+    const frame = await f.frame(), input = { revision: frame.revision, webMessage: '{"name":"choix"}' };
+    expect(frame.web).toEqual({ placement: 'panel', state: '{"count":0}' });
+    const asset = await f.host.moduleSource('session', frame.id, frame.cwd);
+    expect(asset.source).toBe(module); expect(asset.current()).toBe(true);
+    expect(JSON.stringify(f.publish.mock.calls)).not.toContain(module);
+    await expect(f.host.moduleSource('other', frame.id, frame.cwd)).rejects.toMatchObject({ status: 404 });
+    await expect(f.host.moduleSource('session', frame.id, '/other')).rejects.toMatchObject({ status: 404 });
+    await expect(f.host.input('session', frame.id, { ...input, webMessage: '{"value":"\\u0050RIVATE"}' })).rejects.toMatchObject({ status: 400 });
+    await expect(f.host.input('session', frame.id, { ...input, webMessage: JSON.stringify('é'.repeat(8_193)) })).rejects.toMatchObject({ status: 400 });
+    await expect(f.host.input('session', frame.id, { ...input, keys: ['j'] })).rejects.toMatchObject({ status: 400 });
+    expect(receive).not.toHaveBeenCalled();
+    await f.host.input('session', frame.id, input);
+    expect(receive).toHaveBeenCalledExactlyOnceWith({ name: 'choix' });
+    expect((await f.frame()).web?.state).toBe('{"count":1}');
+    await expect(f.host.input('session', frame.id, input)).rejects.toMatchObject({ status: 409 });
+    owner.abort(); expect(asset.current()).toBe(false);
+    await expect(f.host.moduleSource('session', frame.id, frame.cwd)).rejects.toMatchObject({ status: 404 });
+    expect(f.host.snapshots('session')).toEqual([]);
+  } finally { f.host.shutdown(); await rm(root, { force: true, recursive: true }); }
 });
 
 it('does not execute a factory when authorization resolves after owner retirement', async () => {

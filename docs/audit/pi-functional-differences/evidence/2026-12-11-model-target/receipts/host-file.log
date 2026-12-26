@@ -1,0 +1,6 @@
+Host inspection transcript summary (not a browser receipt):
+for f in "$s/before"/*/model-target.png; do file "$f"; done
+/bin/bash: line 1: file: command not found
+/bin/bash: line 1: file: command not found
+/bin/bash: line 1: file: command not found
+/bin/bash: line 1: file: command not found

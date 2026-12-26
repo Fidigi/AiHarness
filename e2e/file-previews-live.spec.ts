@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { start, stop } from '../packages/server/dist/index.js';
@@ -12,7 +12,7 @@ const exec = promisify(execFile);
 for (const scenario of [
   { locale: 'en', theme: 'light', width: 1280 }, { locale: 'en', theme: 'dark', width: 390 },
   { locale: 'fr', theme: 'light', width: 390 }, { locale: 'fr', theme: 'dark', width: 1280 },
-] as const) test(`native file previews ${scenario.locale}/${scenario.theme}/${scenario.width}`, async ({ page }) => {
+] as const) test(`native file previews ${scenario.locale}/${scenario.theme}/${scenario.width}`, async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   const { locale, theme, width } = scenario;
   const copy = locale === 'fr' ? { explorer: 'Explorateur du workspace', preview: 'Aperçu', download: 'Télécharger', next: 'Page suivante', pageText: 'Texte de la page', failed: 'Aperçu indisponible', changes: 'Modifications' }
@@ -29,7 +29,8 @@ for (const scenario of [
     await writeFile(path.join(cwd, 'data.csv'), csv);
     await writeFile(path.join(cwd, 'data.tsv'), 'name\tvalue\nTSV\t=SUM(1,2)\n');
     await writeFile(path.join(cwd, 'report.docx'), docxDocument());
-    await writeFile(path.join(cwd, 'report.pdf'), pdfDocument());
+    // Keep the PDF pager test scrollable even when the phone reader uses the full height.
+    await writeFile(path.join(cwd, 'report.pdf'), pdfDocument(2, width === 390 ? 720 : 200));
     await writeFile(path.join(cwd, 'bad.docx'), 'PRIVATE-DOCX-PARSER-DETAIL');
     const unicodeHtml = '<script>window.fileEncodingExecuted=true</script>';
     const unicodeText = `Journal Windows 😀\n${unicodeHtml}\n`
@@ -82,7 +83,9 @@ for (const scenario of [
       if (workerAsset.test(new URL(request.url()).pathname)) sourceWorkers.push(request.url());
     });
     await page.goto(`${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`);
-    await expect(page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer', exact: true })).toBeVisible();
+    const draft = page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await expect(draft).toBeVisible();
+    const inspectCatalogue = locale === 'en' ? width === 1280 : width === 390;
     const explorer = page.getByRole('region', { name: copy.explorer });
     const panel = page.getByRole('complementary', { name: locale === 'fr' ? 'Lecteur de fichiers' : 'File reader' });
     if (!await explorer.isVisible()) await page.keyboard.press('Control+Shift+F');
@@ -102,12 +105,164 @@ for (const scenario of [
     await expect(panel.locator('.docx-preview script, .docx-preview a, .docx-preview iframe')).toHaveCount(0);
     await open('report.pdf');
     await expect(panel.locator('.pdf-preview canvas')).toBeVisible();
-    await panel.getByText(copy.pageText, { exact: true }).click();
-    await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 1');
-    await panel.getByRole('button', { name: copy.next, exact: true }).click();
+    const pageText = panel.locator('.pdf-preview summary').filter({ hasText: copy.pageText });
+    const nextPage = panel.getByRole('button', { name: copy.next, exact: true });
+    const previousPage = panel.getByRole('button', { name: locale === 'fr' ? 'Page précédente' : 'Previous page', exact: true });
+    const touch = width === 390 ? await page.context().newCDPSession(page) : undefined;
+    await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    try {
+      await pageText.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: testInfo.outputPath('pdf-page-text.png'), animations: 'disabled', caret: 'hide' });
+      if (touch) {
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+        const box = (await pageText.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        await pageText.click({ trial: true, position: { x: 8, y: box.height - 2 } });
+      }
+      await pageText.press('Enter');
+      await expect(pageText).toBeFocused();
+      const pageContent = panel.locator('.pdf-preview pre');
+      await expect(pageContent).toContainText('Read-only PDF page 1');
+      if (touch) {
+        await page.setViewportSize({ width, height: 640 });
+        await pageContent.scrollIntoViewIfNeeded();
+        const reader = panel.locator('.viewer-content');
+        const controls = panel.locator('.pdf-controls');
+        expect(await reader.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+        await page.screenshot({ path: testInfo.outputPath('pdf-pager-scrolled.png'), animations: 'disabled', caret: 'hide' });
+        expect(await controls.evaluate(element => {
+          const frame = element.closest('.viewer-content')!.getBoundingClientRect();
+          const text = element.parentElement!.querySelector('pre')!.getBoundingClientRect();
+          const pager = element.getBoundingClientRect();
+          return { text: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
+            buttons: [...element.querySelectorAll('button')].map(button => {
+              const box = button.getBoundingClientRect();
+              return box.top >= frame.top - 1 && box.bottom <= frame.bottom
+                && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            }) };
+        })).toEqual({ text: true, buttons: [true, true] });
+        await page.setViewportSize({ width: 320, height: 640 });
+        await pageContent.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath('pdf-pager-320.png'), animations: 'disabled', caret: 'hide' });
+        await expect(pageText).toBeFocused();
+        await expect(pageText).toHaveCSS('outline-style', 'solid');
+        const { outlineBottom, textTop } = await pageText.evaluate(summary => {
+          const style = getComputedStyle(summary);
+          return {
+            outlineBottom: summary.getBoundingClientRect().bottom + parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth),
+            textTop: summary.parentElement!.querySelector('pre')!.getBoundingClientRect().top,
+          };
+        });
+        expect(outlineBottom).toBeLessThanOrEqual(textTop);
+        expect(await controls.evaluate(element => {
+          const pager = element.getBoundingClientRect();
+          const children = [...element.children].map(child => child.getBoundingClientRect());
+          const text = element.parentElement!.querySelector('pre')!.getBoundingClientRect();
+          const frame = element.closest('.viewer-content')!.getBoundingClientRect();
+          return {
+            singleRow: children.every(box => Math.abs(box.top + box.height / 2 - (pager.top + pager.height / 2)) < 1),
+            widthFits: children.every(box => box.left >= pager.left && box.right <= pager.right),
+            targets: [children[0]!, children[2]!].every(box => Math.min(box.width, box.height) >= 44),
+            textVisible: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
+          };
+        })).toEqual({ singleRow: true, widthFits: true, targets: true, textVisible: true });
+        await expect(explorer).toBeHidden();
+        const address = page.url();
+        const notice = page.locator('.pwa-status');
+        await expect(notice).toHaveCount(0);
+        const fileRequests: string[] = [];
+        page.on('request', request => {
+          const pathname = new URL(request.url()).pathname;
+          if (pathname === '/api/files/preview' || (pathname.startsWith('/api/files/') && request.method() !== 'GET')) fileRequests.push(pathname);
+        });
+        await page.context().setOffline(true);
+        try {
+          await expect(notice).toContainText(locale === 'fr' ? 'Hors ligne' : 'Offline');
+          for (const phoneWidth of [390, 320]) {
+            await page.setViewportSize({ width: phoneWidth, height: 640 });
+            await pageContent.scrollIntoViewIfNeeded();
+            await expect(pageText).toBeFocused();
+            await expect(pageContent).toHaveText('Read-only PDF page 1');
+            expect(await reader.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+            await page.screenshot({ path: testInfo.outputPath(`pdf-pager-offline-${phoneWidth}.png`), animations: 'disabled', caret: 'hide' });
+            expect(await controls.evaluate(element => {
+              const frame = element.closest('.viewer-content')!.getBoundingClientRect();
+              const text = element.parentElement!.querySelector('pre')!.getBoundingClientRect();
+              const pager = element.getBoundingClientRect();
+              const status = document.querySelector('.pwa-status')!.getBoundingClientRect();
+              return {
+                text: text.top >= pager.bottom && text.bottom <= frame.bottom + 1,
+                noticeBelowReader: frame.bottom <= status.top,
+                buttons: [...element.querySelectorAll('button')].map(button => {
+                  const box = button.getBoundingClientRect();
+                  return Math.min(box.width, box.height) >= 44 && box.top >= frame.top - 1 && box.bottom <= frame.bottom
+                    && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+                }),
+              };
+            })).toEqual({ text: true, noticeBelowReader: true, buttons: [true, true] });
+          }
+          const box = (await nextPage.boundingBox())!;
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await expect(pageContent).toHaveText('Read-only PDF page 2');
+          await expect(nextPage).toBeDisabled();
+          await previousPage.press('Enter');
+          await expect(pageContent).toHaveText('Read-only PDF page 1');
+          await expect(previousPage).toBeFocused();
+          await expect(previousPage).toBeDisabled();
+          await expect(panel.getByRole('tab', { name: 'report.pdf', selected: true, exact: true })).toBeVisible();
+          await expect(page).toHaveURL(address);
+          expect(fileRequests).toEqual([]);
+        } finally { await page.context().setOffline(false); }
+        await expect(notice).toHaveCount(0);
+        await panel.getByRole('button', { name: locale === 'fr' ? 'Retour aux fichiers' : 'Back to files', exact: true }).press('Enter');
+        const explorerHeader = explorer.locator('header');
+        await expect(explorerHeader).toBeVisible();
+        for (const phoneWidth of [320, 390]) {
+          await page.setViewportSize({ width: phoneWidth, height: 640 });
+          expect(await explorerHeader.evaluate((element, singleRow) => {
+            const frame = element.getBoundingClientRect();
+            const buttons = [...element.querySelectorAll('button')];
+            const top = buttons[0]!.getBoundingClientRect().top;
+            return buttons.map(button => {
+              const box = button.getBoundingClientRect();
+              const row = singleRow ? top : button.parentElement!.firstElementChild!.getBoundingClientRect().top;
+              return Math.abs(box.top - row) < 1 && box.left >= frame.left && box.right <= frame.right
+                && Math.min(box.width, box.height) >= 44
+                && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            });
+          }, phoneWidth === 390)).toEqual([true, true, true, true, true, true]);
+        }
+      }
+    } finally {
+      await touch?.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      if (touch) await page.setViewportSize({ width, height: 900 });
+      await touch?.detach();
+    }
+    await nextPage.press('Enter');
     await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 2');
+    await page.mouse.move(0, 0);
+    await page.screenshot({ path: testInfo.outputPath('pdf-page-navigation.png'), animations: 'disabled', caret: 'hide' });
+    const pageDetails = panel.locator('.pdf-preview details');
+    await expect(pageDetails).toHaveJSProperty('open', true);
+    await expect(pageDetails.locator('pre')).toBeVisible();
+    await expect(nextPage).toBeFocused();
+    await expect(nextPage).toBeDisabled();
+    await page.keyboard.press('Enter');
+    await expect(panel.locator('.pdf-preview canvas')).toHaveAccessibleName('Page 2');
+    await pageText.press('Enter');
+    await expect(pageDetails).toHaveJSProperty('open', false);
+    await previousPage.press('Enter');
+    await expect(panel.locator('.pdf-preview pre')).toContainText('Read-only PDF page 1');
+    await expect(pageDetails).toHaveJSProperty('open', false);
+    await expect(previousPage).toBeFocused();
+    await expect(previousPage).toBeDisabled();
+    await page.keyboard.press('Enter');
+    await expect(panel.locator('.pdf-preview canvas')).toHaveAccessibleName('Page 1');
     expect(await page.evaluate(() => 'web04Executed' in globalThis)).toBe(false); expect(external).toEqual([]);
     await open('bad.docx'); await expect(panel.getByRole('alert')).toContainText(copy.failed);
+    await expect(panel.getByRole('tab', { name: 'bad.docx', selected: true, exact: true })).toBeInViewport({ ratio: 1 });
     await expect(panel).not.toContainText('PRIVATE-DOCX-PARSER-DETAIL');
     // Inactive tabs cache no document bytes: returning requires a fresh native read.
     const fresh = csv + 'fresh,canonical read\r\n'; await writeFile(path.join(cwd, 'data.csv'), fresh);
@@ -194,7 +349,10 @@ for (const scenario of [
         await expect(panel.locator('#source-line-1 code')).toHaveText('Journal Windows 😀');
       } finally { releasePreview.resolve(); await page.unroute(delayedPreview); }
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
-      await panel.getByRole('button', { name: 'Copy', exact: true }).click();
+      const copySource = panel.getByRole('button', { name: 'Copy', exact: true });
+      await copySource.press('Enter');
+      await expect(panel.getByRole('status')).toHaveText('File source copied.');
+      await expect(copySource).toBeFocused();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(unicodeText);
       const unicodeDownload = page.waitForEvent('download');
       await panel.getByRole('link', { name: copy.download, exact: true }).click();
@@ -321,6 +479,104 @@ for (const scenario of [
       const removed = page.waitForResponse(response => response.request().method() === 'DELETE' && response.url().endsWith('/api/workspaces/worktrees') && response.status() === 200);
       await remove.click(); await removed; page.off('dialog', accept);
       await expect(remove).toHaveCount(0); expect(await readFile(path.join(cwd, 'data.csv'), 'utf8')).toBe(fresh);
+    }
+    if (inspectCatalogue) {
+      const fr = locale === 'fr', unsent = 'Unsent catalogue draft — été';
+      const address = page.url();
+      if (fr) await page.keyboard.press('Control+Shift+F');
+      await draft.fill(unsent);
+      if (fr) {
+        await page.setViewportSize({ width: 320, height: 900 });
+        await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true });
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+        await page.keyboard.press('Control+Shift+F');
+      }
+      const prefix = `catalogue/${'archive-'.repeat(12)}lot local`;
+      const alpha = `${prefix}/witness-alpha.txt`, omega = `${prefix}/witness-omega.txt`, beta = `${prefix}/witness-beta.txt`;
+      await mkdir(path.join(cwd, prefix), { recursive: true });
+      await Promise.all(Array.from({ length: 140 }, (_, index) => writeFile(path.join(cwd, 'catalogue',
+        `catalogue-item-${String(index).padStart(3, '0')}.txt`), 'Catalogue fixture.\n')));
+      await writeFile(path.join(cwd, alpha), 'Alpha evidence.\n');
+      await writeFile(path.join(cwd, omega), 'Exact omega evidence.\n');
+      const options = explorer.getByRole('button', { name: fr ? 'Options des fichiers' : 'File options', exact: true });
+      await options.press('Enter');
+      await expect(explorer.getByRole('checkbox', { name: fr ? 'Afficher les fichiers cachés' : 'Show hidden files' })).toBeInViewport({ ratio: 1 });
+      await options.press('Escape');
+      await expect(options).toBeFocused();
+      await explorer.getByRole('button', { name: fr ? 'Fichiers' : 'Files', exact: true }).click();
+      const refresh = explorer.getByRole('button', { name: fr ? 'Actualiser les fichiers' : 'Refresh files', exact: true });
+      await refresh.press('Enter');
+      const tree = explorer.locator('.file-tree');
+      const folder = tree.locator('.file-name[title="catalogue"]');
+      await expect(folder).toHaveAccessibleName('catalogue •');
+      await folder.press('Enter');
+      await expect(tree.getByRole('button', { name: /^catalogue-item-\d{3}\.txt/ })).toHaveCount(140);
+      const tail = tree.getByRole('button', { name: /^catalogue-item-139\.txt/ });
+      await tail.focus();
+      await expect(tail).toBeInViewport({ ratio: 1 });
+      expect(await tree.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      const search = explorer.getByRole('searchbox');
+      await search.fill('catalogue-item');
+      await expect(tree.getByRole('button', { name: /^catalogue\/catalogue-item-\d{3}\.txt$/ })).toHaveCount(100);
+      const limited = tree.getByRole('status').filter({ hasText: fr ? 'Résultats potentiellement incomplets' : 'Search results may be incomplete' });
+      await expect(limited).toBeVisible();
+      await search.fill('witness-');
+      await expect(limited).toHaveCount(0);
+      const hit = (file: string) => tree.getByRole('button', { name: file, exact: true });
+      for (const file of [alpha, omega]) {
+        const row = hit(file);
+        await row.scrollIntoViewIfNeeded();
+        await expect(row).toBeInViewport({ ratio: 1 });
+        // The identifying suffix must actually paint within the control, not just exist in its name.
+        expect(await row.evaluate((button, name) => {
+          const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+          for (let node = text.nextNode(); node; node = text.nextNode()) {
+            const index = node.textContent?.lastIndexOf(name) ?? -1;
+            if (index < 0) continue;
+            const range = document.createRange(); range.setStart(node, index); range.setEnd(node, index + name.length);
+            const box = button.getBoundingClientRect();
+            const lines = [...range.getClientRects()];
+            return lines.length > 0 && lines.every(line => line.left >= box.left && line.right <= box.right && line.bottom <= box.bottom);
+          }
+          return false;
+        }, path.basename(file))).toBe(true);
+      }
+      await page.screenshot({ path: testInfo.outputPath('catalogue-paths.png'), animations: 'disabled', caret: 'hide' });
+      const reads: string[] = [], writes: string[] = [];
+      page.on('request', request => {
+        const url = new URL(request.url());
+        if (url.pathname === '/api/files/content') reads.push(url.searchParams.get('path') ?? '');
+        if (request.method() !== 'GET' && /^\/api\/(files|agent\/(runs|commands))(\/|$)/.test(url.pathname)) writes.push(url.pathname);
+      });
+      await hit(omega).press('Enter');
+      await expect(panel.locator('.viewer-path')).toHaveText(omega);
+      await expect(panel.locator('.source-view')).toContainText('Exact omega evidence.');
+      if (fr) {
+        await panel.getByRole('button', { name: 'Retour aux fichiers', exact: true }).press('Enter');
+        await expect(hit(omega)).toBeFocused();
+      }
+      await rename(path.join(cwd, alpha), path.join(cwd, beta));
+      await refresh.press('Enter');
+      await expect(hit(beta)).toBeVisible();
+      await expect(hit(alpha)).toHaveCount(0);
+      await expect(hit(omega)).toHaveAttribute('aria-current', 'true');
+      await expect(search).toHaveValue('witness-');
+      await expect(refresh).toBeFocused();
+      const mention = tree.getByRole('button', { name: `${fr ? 'Mentionner' : 'Mention'} ${omega}`, exact: true });
+      const resultBox = (await hit(omega).boundingBox())!, mentionBox = (await mention.boundingBox())!;
+      expect(mentionBox.x).toBeGreaterThanOrEqual(resultBox.x + resultBox.width);
+      if (fr) expect(Math.min(mentionBox.width, mentionBox.height)).toBeGreaterThanOrEqual(44);
+      await mention.click({ trial: true });
+      await mention.press('Enter');
+      await expect(draft).toHaveValue(`${unsent} @"${omega}" `);
+      if (fr) await expect(panel).toBeHidden();
+      await expect(page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', includeHidden: true })
+        .locator('.viewer-path')).toHaveText(omega);
+      await expect(page).toHaveURL(address);
+      expect(reads).toEqual([omega]);
+      expect(writes).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath('catalogue-refreshed.png'), animations: 'disabled', caret: 'hide' });
     }
   } finally {
     await stop(); await rm(root, { recursive: true, force: true });

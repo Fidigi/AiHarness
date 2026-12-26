@@ -1,0 +1,128 @@
+{
+  "platform": "native",
+  "id": "ae629297-2dc3-4d48-a736-3b64cfc77253",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "terminalRequests": [
+        {
+          "path": "/api/terminals",
+          "method": "GET"
+        }
+      ],
+      "error": "TimeoutError: page.waitForResponse: Timeout 30000ms exceeded while waiting for event \"response\""
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "terminalRequests": [
+        {
+          "path": "/api/terminals",
+          "method": "GET"
+        }
+      ],
+      "error": "TimeoutError: page.waitForResponse: Timeout 30000ms exceeded while waiting for event \"response\""
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "terminalRequests": [
+        {
+          "path": "/api/terminals",
+          "method": "GET"
+        }
+      ],
+      "error": "TimeoutError: page.waitForResponse: Timeout 30000ms exceeded while waiting for event \"response\""
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "validate"
+        },
+        {
+          "kind": "lease"
+        },
+        {
+          "kind": "read-receipt"
+        }
+      ],
+      "terminalRequests": [
+        {
+          "path": "/api/terminals",
+          "method": "GET"
+        }
+      ],
+      "error": "TimeoutError: page.waitForResponse: Timeout 30000ms exceeded while waiting for event \"response\""
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129",
+  "fixtureTrust": {
+    "cwd": "/audit-fixture/project",
+    "status": 200
+  }
+}

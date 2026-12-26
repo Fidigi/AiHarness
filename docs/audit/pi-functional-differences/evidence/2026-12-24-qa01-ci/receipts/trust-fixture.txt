@@ -1,0 +1,45 @@
+==> baseline.state <==
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 1 false 2026-12-24T09:43:45.768392874Z 2026-12-24T09:44:56.08034553Z
+
+==> trusted.state <==
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T09:44:57.039515518Z 2026-12-24T09:46:07.895986535Z
+9a21d06eca505d3bf3378c74d601222f59a54ba13d89d63e384ccb236030ee63  baseline-cases.json
+936d1ea5b86af362519f4eb09d29a21efca153b6cc9aadae18da49d001f2c2c5  trusted-cases.json
+5b412d8f9158541ca0825dd0e7d700c12631cee13fdc8a1fbb5c2694b71ed5ae  trusted.ts
+baseline {
+  startTime: '2026-12-24T09:43:46.279Z',
+  duration: 69789.701,
+  expected: 0,
+  skipped: 0,
+  unexpected: 4,
+  flaky: 0
+}
+a6fb221473d538a8f05a-7f67c8fe7f2d580e8593 external extension usage appears once in Information after reload (en) unexpected timedOut 0
+a6fb221473d538a8f05a-64da29c97753bea0f9eb external extension usage appears once in Information after reload (fr) unexpected timedOut 0
+a6fb221473d538a8f05a-1453e5479a4d82d1f998 inserts inert text and retires the exact pending edit unexpected failed 0
+a6fb221473d538a8f05a-888d82aafa223c6e3b2c inserts inert text and retires the exact pending edit unexpected failed 0
+trusted {
+  startTime: '2026-12-24T09:44:57.497Z',
+  duration: 70388.56,
+  expected: 4,
+  skipped: 0,
+  unexpected: 0,
+  flaky: 0
+}
+a6fb221473d538a8f05a-7f67c8fe7f2d580e8593 external extension usage appears once in Information after reload (en) expected passed 0
+a6fb221473d538a8f05a-64da29c97753bea0f9eb external extension usage appears once in Information after reload (fr) expected passed 0
+a6fb221473d538a8f05a-1453e5479a4d82d1f998 inserts inert text and retires the exact pending edit expected passed 0
+a6fb221473d538a8f05a-888d82aafa223c6e3b2c inserts inert text and retires the exact pending edit expected passed 0
+2026-12-24T09:53:06Z start types
+2026-12-24T09:54:49Z types exit 0
+2026-12-24T09:54:50Z start source owners
+2026-12-24T09:55:00Z source owners exit 139
+2026-12-24T09:55:00Z copy /tmp/cases.json exit 1
+2026-12-24T09:55:01Z copy /app/test-results exit 1
+aebdfbb016c0252b7dd0075a6a3ca18de2991bdd962f5d38e97388036096b1bd  trust-candidate/inputs.sha256
+4669cbcf6b0fd05065fcf24058f3fa5bc5f7a5b9fa75dca88d6b91634921fc9a  trust-candidate/owners.log
+==> trust-candidate/image.txt <==
+sha256:417f45cfa9b135b0895580597e44b764cb6ad56675c0d71e3fb12e5b92af1968
+
+==> trust-candidate/owners.state <==
+sha256:417f45cfa9b135b0895580597e44b764cb6ad56675c0d71e3fb12e5b92af1968 exited 139 false 2026-12-24T09:54:50.446473665Z 2026-12-24T09:55:00.836191478Z

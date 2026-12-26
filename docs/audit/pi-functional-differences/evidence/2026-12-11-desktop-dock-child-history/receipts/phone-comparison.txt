@@ -1,0 +1,12 @@
+Different encoded PNG bytes: en-dark-390-actual
+65339638bfedd9de92622305583a3184a4abe68c5d31f99fb2ffe74d647ef548  /tmp/aih-child-dock.DgZenD/84d864d9-child-phone-controls/subagent-lifecycle-live-na-42ba6-pens-durable-linked-history-chromium/children-en-dark-390-actual.png
+7899446a4445219c4b3ea8ec828894c10e6f9ddf32f2c422b16478f33c49f835  /tmp/aih-child-dock.DgZenD/8ab06105-children/subagent-lifecycle-live-na-42ba6-pens-durable-linked-history-chromium/children-en-dark-390-actual.png
+Identical PNG bytes: en-dark-390-diff
+a5354776c36e92115566e21d5f9a7352a350babee33a79e7380466e732d36378  /tmp/aih-child-dock.DgZenD/84d864d9-child-phone-controls/subagent-lifecycle-live-na-42ba6-pens-durable-linked-history-chromium/children-en-dark-390-diff.png
+a5354776c36e92115566e21d5f9a7352a350babee33a79e7380466e732d36378  /tmp/aih-child-dock.DgZenD/8ab06105-children/subagent-lifecycle-live-na-42ba6-pens-durable-linked-history-chromium/children-en-dark-390-diff.png
+Identical PNG bytes: fr-light-390-actual
+e9289d1a1f8786c1fd6c62aacaa81ac48296364933881dcadc56f6482f141690  /tmp/aih-child-dock.DgZenD/84d864d9-child-phone-controls/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/children-fr-light-390-actual.png
+e9289d1a1f8786c1fd6c62aacaa81ac48296364933881dcadc56f6482f141690  /tmp/aih-child-dock.DgZenD/8ab06105-children/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/children-fr-light-390-actual.png
+Identical PNG bytes: fr-light-390-diff
+aae53eb70c40cfdb346962e871318832a30ff52078c79947c218243197bb42bc  /tmp/aih-child-dock.DgZenD/84d864d9-child-phone-controls/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/children-fr-light-390-diff.png
+aae53eb70c40cfdb346962e871318832a30ff52078c79947c218243197bb42bc  /tmp/aih-child-dock.DgZenD/8ab06105-children/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/children-fr-light-390-diff.png

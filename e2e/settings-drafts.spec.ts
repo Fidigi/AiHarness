@@ -287,6 +287,7 @@ test('Settings document departure protects dirty owners without saving or persis
 test('Pending palette Escape does not ask to discard Settings drafts', async ({ page }) => {
   const target = mockSession('palette-draft-target', 'Saved palette target');
   const api = await installMockApi(page, { sessions: [target] });
+  const sessionLeases = () => api.requests.filter(request => request.method === 'POST' && request.path === `/api/agent/sessions/${target.id}/lease`);
   let release!: () => void, entered!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
   const requested = new Promise<void>(resolve => { entered = resolve; });
@@ -342,6 +343,8 @@ test('Pending palette Escape does not ask to discard Settings drafts', async ({ 
     await prompt.getByRole('button', { name: 'Discard edits', exact: true }).click();
     await expect(page).toHaveURL(/\/chat\/palette-draft-target\?cwd=/);
     await expect(page.locator('.settings-dialog')).toHaveCount(0);
+    // Observe the lazy lease while this conversation still owns the view.
+    await expect.poll(() => sessionLeases().length).toBeGreaterThan(0);
     await page.goto('/settings#providers'); await selectProviderCredential(page, 'OpenAI');
     await expect(credential).toHaveValue('');
     await page.keyboard.press('Control+k'); await search.fill('Saved palette target'); await page.keyboard.press('Enter');
@@ -354,8 +357,8 @@ test('Pending palette Escape does not ask to discard Settings drafts', async ({ 
     await expect(page.locator('.settings-dialog')).toHaveCount(0);
     expect(await page.evaluate(async path => (await import(path)).useSessionStore.getState().sessions.map((session: { id: string }) => session.id), '/src/store/session-store.ts')).toHaveLength(2);
     await expect(page).toHaveURL(/\/chat\/(?!palette-draft-target)[^?]+\?cwd=/);
-    const leases = api.requests.filter(request => request.method === 'POST' && request.path === `/api/agent/sessions/${target.id}/lease`);
-    expect(leases.length).toBeGreaterThan(0); expect(leases.map(request => request.body)).toEqual(leases.map(() => undefined));
+    const leases = sessionLeases();
+    expect(leases.map(request => request.body)).toEqual(leases.map(() => undefined));
     expect(api.requests.filter(request => request.method !== 'GET' && !leases.includes(request)
       && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
     expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain('SYNTHETIC_PENDING_PALETTE_SECRET');
@@ -399,7 +402,7 @@ test('Access drafts stop guarding after explicit Apply; browser preferences rema
   const access = page.locator('#authentication'), token = access.locator('input[type="password"]');
   await token.fill('SYNTHETIC_ACCESS_EDIT_NOT_APPLIED');
   await selectGeneralSettings(page, 'appearance');
-  await page.locator('#appearance').getByRole('combobox').selectOption('dark');
+  await page.locator('#appearance').getByRole('radio', { name: 'Sombre', exact: true }).check();
   await page.locator('.settings-dialog-header button').click();
   const prompt = page.getByRole('alertdialog', { name: 'Abandonner les modifications non enregistrées des paramètres ?', exact: true });
   await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Continuer la modification', exact: true }).click();

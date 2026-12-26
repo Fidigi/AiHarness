@@ -256,12 +256,12 @@ for (const close of ['Escape', 'Control+k'] as const) {
       await page.goto('/settings#appearance');
       const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
       await expect(settings).toBeVisible();
-      const theme = settings.getByRole('combobox', { name: 'Theme', exact: true });
+      const theme = settings.getByRole('radio', { name: 'Dark', exact: true });
       await theme.focus();
       await page.keyboard.press('Control+k');
       await expect.poll(() => Boolean(held)).toBe(true);
       await expect(settings).toHaveJSProperty('inert', false);
-      await theme.selectOption('dark');
+      await theme.check();
       await theme.focus();
       await page.keyboard.press('Escape');
       await expect(settings).toBeVisible();
@@ -274,7 +274,7 @@ for (const close of ['Escape', 'Control+k'] as const) {
 }
 
 for (const locale of ['en', 'fr'] as const) {
-  test(`palette optional asset: rejected import (${locale}) reports locally, stays rejected until reload and leaves chat usable`, async ({ page }) => {
+  test(`palette optional asset: rejected import (${locale}) reports locally, stays rejected until reload and leaves chat usable`, async ({ page }, testInfo) => {
     await page.addInitScript(locale => localStorage.setItem('ai-harness-locale', locale), locale);
     await page.route(paletteJs, route => route.abort('failed'));
     await product(page);
@@ -283,6 +283,7 @@ for (const locale of ['en', 'fr'] as const) {
     page.on('request', request => { if (paletteJs.test(request.url())) assets.push(request.url()); });
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
+    expect(assets).toEqual([]);
     const input = page.locator('.input-container textarea');
     await expect(input).toBeVisible();
     await input.fill('Preserve my draft');
@@ -296,11 +297,17 @@ for (const locale of ['en', 'fr'] as const) {
     await expect(input).toHaveValue('Preserve my draft');
     await expect(input).toBeFocused();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    expect(assets).toHaveLength(1);
+    // A refused modulepreload and the import can produce separate requests
+    // for the same chunk. Reopening must not issue another request at all.
+    const refused = [...assets];
+    expect(new Set(refused).size).toBe(1);
+    await page.screenshot({ path: testInfo.outputPath(`palette-refused-${locale}.png`), animations: 'disabled', caret: 'hide' });
     await notice.getByRole('button', { name: locale === 'fr' ? 'Fermer' : 'Close', exact: true }).click();
+    await expect(notice).toHaveCount(0);
     await page.keyboard.press('Control+k');
     await expect(notice).toBeVisible();
-    expect(assets).toHaveLength(1);
+    await settle(page);
+    expect(assets).toEqual(refused);
     expect(errors).toEqual([]);
     await page.unroute(paletteJs);
     // A real document reload resets ESM failure; no retry of the failed promise.
@@ -308,7 +315,7 @@ for (const locale of ['en', 'fr'] as const) {
     await expect(input).toBeVisible();
     await page.keyboard.press('Control+k');
     await expect(page.getByRole('dialog', { name: locale === 'fr' ? 'Palette de commandes' : 'Command palette', exact: true })).toBeVisible();
-    expect(assets).toHaveLength(2);
+    expect(assets).toEqual([...refused, refused[0]]);
   });
 }
 

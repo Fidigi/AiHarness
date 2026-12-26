@@ -7,6 +7,7 @@ import {
   processExtensionInput,
   ProcessAbortedError,
   createExtensionHostControl,
+  createExtensionHostUsage,
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
@@ -36,8 +37,11 @@ import {
   cleanupExpiredProcessOutputs,
   createProtocolModelDescriptor,
   createProviderBranchSummarizer,
-  createTemporaryProcessOutput,
+  createShellOutputCapture,
+  type ShellOutputRetention,
   discoverProviderModelIds,
+  GitHubCopilotProvider,
+  getWithdrawnChatModel,
   getPublishedModelMetadata,
   getProviderPublishedModel,
   getProviderPublishedModels,
@@ -79,6 +83,7 @@ import { JsonEventStream, toJsonProtocolMessage } from '../cli/json-output.js';
 import { renderSessionHtml, sanitizeFilename } from '../utils/session-export.js';
 import { EXPORT_PRIVACY_WARNING } from '../security/privacy-warnings.js';
 import { parseResourceCommandLine, type ResourceManager } from '../resources/resource-manager.js';
+import { includeExplicitModels } from '../providers/configured-providers.js';
 
 const FOREGROUND_SAFE_COMMANDS = new Set([
   'abort', 'abort_retry', 'get_state', 'get_session_stats', 'get_entries', 'get_tree',
@@ -113,7 +118,7 @@ export interface RpcControllerContext {
   providers?: Map<string, AiProvider>;
   sessionManager: SessionManager;
   sessionId: string;
-  sessionDir?: string;
+  sessionFile?(sessionId: string): string | undefined;
   extensionRegistry: ExtensionRegistry;
   resourceManager?: ResourceManager;
   toolContext: ExtensionRuntimeContext;
@@ -325,6 +330,7 @@ function toRpcBashMessage(command: ShellCommandRecord): Record<string, unknown> 
     cancelled: command.status === 'cancelled',
     truncated: command.truncated ?? false,
     ...(command.downloadPath ? { fullOutputPath: command.downloadPath } : {}),
+    ...(command.fullOutputError ? { fullOutputError: command.fullOutputError } : {}),
     ...(command.excludedFromContext !== undefined ? { excludeFromContext: command.excludedFromContext } : {}),
     timestamp: command.timestamp.getTime(),
   };
@@ -818,23 +824,25 @@ export class RpcController {
           const sources = new Map(this.context.providers ?? [[this.context.providerName, this.context.provider]]);
           const available = await this.availableModels();
           if (!this.hasModelSources(sources)) return failure(id, command, 'Model catalogue changed during selection.');
-          if (!selected || !available.some(model => model.provider === provider && model.id === modelId)) {
+          const explicit = includeExplicitModels(available, sources, [modelId], provider);
+          if (!selected || !explicit.some(model => model.provider === provider && model.id === modelId)) {
             return failure(id, command, `Model not found: ${provider}/${modelId}`);
           }
           await this.selectModel(provider, modelId, selected);
-          return success(id, command, createProtocolModelDescriptor(provider, modelId, selected.getModelApi?.(modelId), getProviderPublishedModels(selected)));
+          return success(id, command, this.modelDescriptor(provider, modelId, selected));
         }
         case 'cycle_model': {
           const sources = new Map(this.context.providers ?? [[this.context.providerName, this.context.provider]]);
           const available = await this.availableModels();
           if (!this.hasModelSources(sources)) return failure(id, command, 'Model catalogue changed during selection.');
-          const explicitScope = this.context.scopedModels ?? [];
+          const explicitScope = this.context.scopedModels ?? [], patterns = this.context.scopedModelPatterns ?? [];
+          const scopedModels = includeExplicitModels(available, sources, explicitScope.map(candidate => `${candidate.provider}/${candidate.id}`));
           const scoped = explicitScope.length > 0
             ? explicitScope.flatMap(candidate => {
-                const model = available.find(item => item.provider === candidate.provider && item.id === candidate.id);
+                const model = scopedModels.find(item => item.provider === candidate.provider && item.id === candidate.id);
                 return model ? [{ model, thinkingLevel: candidate.thinkingLevel }] : [];
               })
-            : resolveSharedModelScope(this.context.scopedModelPatterns ?? [], available).models;
+            : resolveSharedModelScope(patterns, available, reference => includeExplicitModels(available, sources, [reference])).models;
           const hasScope = explicitScope.length > 0 || (this.context.scopedModelPatterns?.length ?? 0) > 0;
           if (hasScope && scoped.length === 0) {
             return failure(id, command, 'No models match the active model scope.');
@@ -843,17 +851,20 @@ export class RpcController {
             model,
             thinkingLevel: undefined as ThinkingLevel | undefined,
           }));
-          if (models.length <= 1) return success(id, command, null);
+          if (!models.length) return success(id, command, null);
           const current = models.findIndex(item => (
             item.model.provider === this.context.providerName && item.model.id === this.model
           ));
+          if (models.length === 1 && (current === 0 || !(sources.get(models[0]!.model.provider) instanceof GitHubCopilotProvider))) {
+            return success(id, command, null);
+          }
           const next = models[(current + 1 + models.length) % models.length]!;
           const selected = this.configuredProvider(next.model.provider);
           if (!selected) return failure(id, command, `Model not found: ${next.model.provider}/${next.model.id}`);
           await this.selectModel(next.model.provider, next.model.id, selected);
           if (next.thinkingLevel) await this.selectThinking(next.thinkingLevel);
           return success(id, command, {
-            model: createProtocolModelDescriptor(next.model.provider, next.model.id, this.context.provider.getModelApi?.(next.model.id), getProviderPublishedModels(this.context.provider)),
+            model: this.modelDescriptor(next.model.provider, next.model.id, selected),
             thinkingLevel: this.thinking,
             isScoped: hasScope,
           });
@@ -913,15 +924,14 @@ export class RpcController {
           const controller = new AbortController(), admissionSignal = this.hostControlLifetime.signal;
           const operatorContext = {...this.context.toolContext,currentSessionId:this.currentSessionId,
             provider:this.context.provider,providerName:this.context.providerName,hostControl:this.createHostControl(controller.signal)};
-          const outputCapture = await createTemporaryProcessOutput({
+          const outputCapture = await createShellOutputCapture({
             prefix: BASH_OUTPUT_DIRECTORY_PREFIX,
             retentionMs: fullOutputRetentionMs(this.context),
           });
-          const fullOutputPath = outputCapture.filePath;
           const capturedChunks: Buffer[] = [];
           let capturedBytes = 0;
           let captureTruncated = false;
-          let retainFullOutput = false;
+          let retention: Promise<ShellOutputRetention> | undefined;
           let bashOutputTail = Promise.resolve();
           const bashRedactor = this.context.createTextRedactor?.();
           const capture = (delta: string): void => {
@@ -951,10 +961,14 @@ export class RpcController {
               delta,
             });
           };
-          const flushOutput = async (): Promise<void> => {
+          // The built-in tool journals inside executeOperatorShell. Close before publishing
+          // a path there; replacement tools and the RPC reply use the same receipt.
+          const finishOutput = (truncated?: boolean) => retention ??= (async () => {
+            await bashOutputTail;
             const finalDelta = bashRedactor?.flush() ?? '';
             if (finalDelta) await deliverOutput(finalDelta);
-          };
+            return outputCapture.finalize(truncated ?? (captureTruncated || truncateToolTail(capturedOutput()).truncated));
+          })();
           let finishBash!: () => void;
           const bashDone = new Promise<void>(resolve => { finishBash = resolve; });
           const activeBash: ActiveBash = { controller, done: bashDone };
@@ -965,42 +979,38 @@ export class RpcController {
               excludeFromContext: request.excludeFromContext === true,
             }, {
               ...operatorContext,
-              processOutputPath: fullOutputPath,
+              processOutputPath: undefined,
               onProcessOutput: delta => {
                 bashOutputTail = bashOutputTail.then(() => deliverOutput(
                   bashRedactor?.push(delta) ?? this.context.redactText?.(delta) ?? delta,
                 ));
                 return bashOutputTail;
               },
-            }, controller.signal, admissionSignal);
-            await bashOutputTail;
-            await flushOutput();
+            }, controller.signal, admissionSignal, finishOutput);
             const safeResult = this.context.redactJson?.(result) ?? result;
             const details = safeResult.details && typeof safeResult.details === 'object'
               ? safeResult.details as Record<string, unknown>
               : {};
             const truncated = details.truncated === true;
-            retainFullOutput = truncated;
+            const receipt = await finishOutput(truncated);
             return success(id, command, {
               output: safeResult.content,
               exitCode: typeof details.exitCode === 'number' ? details.exitCode : safeResult.isError ? 1 : 0,
               cancelled: false,
               truncated,
-              ...(truncated ? { fullOutputPath } : {}),
+              ...receipt,
             });
           } catch (error) {
             if (controller.signal.aborted || error instanceof ProcessAbortedError || error instanceof AgentAbortError) {
-              await bashOutputTail;
-              await flushOutput();
+              const receipt = await finishOutput();
               const truncation = truncateToolTail(capturedOutput());
               const truncated = captureTruncated || truncation.truncated;
-              retainFullOutput = truncated;
               return success(id, command, {
                 output: truncation.content,
                 exitCode: 130,
                 cancelled: true,
                 truncated,
-                ...(truncated ? { fullOutputPath } : {}),
+                ...receipt,
               });
             }
             throw error;
@@ -1008,7 +1018,7 @@ export class RpcController {
             if (this.activeBash === activeBash) this.activeBash = undefined;
             try {
               await bashOutputTail.catch(() => undefined);
-              await outputCapture.finalize(retainFullOutput).catch(() => undefined);
+              await outputCapture.finalize(false).catch(() => undefined);
             } finally {
               finishBash();
             }
@@ -1502,7 +1512,12 @@ export class RpcController {
             cacheWarming:settings?.cacheWarming, codemodeMode:settings?.codemode?.mode, branchSummarySkipPrompt:settings?.branchSummary?.skipPrompt,
             blockImages:settings?.images?.blockImages})};},
     });
-    return Object.freeze({scope,selection,activity,context,...(command?{session:this.createSessionControl(session,cwd)}:{}),...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
+    const idle = () => current() && !this.activeRun && !this.promptAdmission && !this.activeNavigation && !this.activeContextReload
+      && !this.activeBash && !this.compacting;
+    const recordExternalUsage = command ? createExtensionHostUsage({scope,sessionManager:this.context.sessionManager,signal,
+      authorize: async (_scope,caller) => idle() && !caller.aborted && await resolveCwd(cwd) === cwd && await trust(cwd) && idle(),
+    }) : undefined;
+    return Object.freeze({scope,selection,activity,context,...(recordExternalUsage?{recordExternalUsage}:{}),...(command?{session:this.createSessionControl(session,cwd)}:{}),...(this.context.refreshMcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal}) => message === undefined
       ? Promise.resolve({status:'refused' as const}) : invoke(message,options),stop:(options?:{signal?:AbortSignal}) => invoke(undefined,options)});
   }
 
@@ -2339,7 +2354,25 @@ export class RpcController {
     return providers.size === sources.size && [...sources].every(([name, provider]) => providers.get(name) === provider);
   }
 
+  private modelDescriptor(name: string, id: string, provider: AiProvider) {
+    const exact = getWithdrawnChatModel(provider, id);
+    return createProtocolModelDescriptor(name, id, provider.getModelApi?.(id), exact ? [exact] : getProviderPublishedModels(provider));
+  }
+
   private async availableModels(): Promise<Array<Record<string, unknown> & { provider: string; id: string }>> {
+    const sources = new Map(this.context.providers ?? [[this.context.providerName, this.context.provider]]);
+    let rows = await this.cachedModelDeclarations();
+    // Cache declarations, not Copilot account authority. Do not refresh unrelated providers.
+    for (const [name, provider] of sources) {
+      if (!(provider instanceof GitHubCopilotProvider)) continue;
+      const enabled = new Set(this.context.offline ? [] : await discoverProviderModelIds(provider, { retries: 0 }).catch(() => []));
+      if (!this.hasModelSources(sources)) throw new Error('Model catalogue changed during discovery.');
+      rows = rows.filter(row => row.provider !== name || enabled.has(row.id));
+    }
+    return rows;
+  }
+
+  private async cachedModelDeclarations(): Promise<Array<Record<string, unknown> & { provider: string; id: string }>> {
     const cacheMs = this.context.modelDiscoveryCacheMs ?? 30_000;
     if (!Number.isSafeInteger(cacheMs) || cacheMs < 0) {
       throw new Error('modelDiscoveryCacheMs must be a non-negative safe integer.');
@@ -2382,7 +2415,7 @@ export class RpcController {
       let configured = false;
       try { configured = provider.validateConfig(); } catch { /* Invalid providers remain listed but unavailable. */ }
       let discoveredModels: string[] = [];
-      if (!this.context.offline && provider.canDiscoverModels()) {
+      if (!this.context.offline && !(provider instanceof GitHubCopilotProvider) && provider.canDiscoverModels()) {
         try {
           discoveredModels = await discoverProviderModelIds(provider, { retries: 0 });
         } catch { /* Published/configured metadata remains usable when live discovery is unavailable. */ }
@@ -2446,6 +2479,9 @@ export class RpcController {
   }
 
   private async selectModel(providerName: string, modelId: string, provider: AiProvider): Promise<void> {
+    if (provider instanceof GitHubCopilotProvider && (!await provider.isAccountModelEnabled(modelId) || this.configuredProvider(providerName) !== provider)) {
+      throw new Error('GitHub Copilot subscription or model is unavailable.');
+    }
     const previousProvider = this.context.providerName, previousModel = this.model ?? null;
     const previousThinking = this.thinking;
     provider.setConfiguredModel(modelId);
@@ -2485,13 +2521,13 @@ export class RpcController {
   private state(): Record<string, unknown> {
     const session = this.session();
     return {
-      model: this.model ? createProtocolModelDescriptor(this.context.providerName, this.model, this.context.provider.getModelApi?.(this.model), getProviderPublishedModels(this.context.provider)) : null,
+      model: this.model ? this.modelDescriptor(this.context.providerName, this.model, this.context.provider) : null,
       thinkingLevel: this.thinking,
       isStreaming: this.activeRun !== undefined,
       isCompacting: this.compacting,
       steeringMode: this.messageQueue.getMode('steer'),
       followUpMode: this.messageQueue.getMode('follow-up'),
-      sessionFile: this.context.sessionDir ? path.join(this.context.sessionDir, `${session.id}.jsonl`) : undefined,
+      sessionFile: this.context.sessionFile?.(session.id),
       sessionId: session.id,
       sessionName: session.title,
       autoCompactionEnabled: session.autoCompaction !== false && this.context.sessionManager.getCompactionSettings().enabled,
@@ -2510,7 +2546,7 @@ export class RpcController {
     const contextWindow = metadata?.contextWindow;
     const contextTokens = this.context.sessionManager.estimateContextTokens(session.id);
     return {
-      sessionFile: this.context.sessionDir ? path.join(this.context.sessionDir, `${session.id}.jsonl`) : undefined,
+      sessionFile: this.context.sessionFile?.(session.id),
       sessionId: session.id,
       userMessages: history.userMessages,
       assistantMessages: history.assistantMessages,

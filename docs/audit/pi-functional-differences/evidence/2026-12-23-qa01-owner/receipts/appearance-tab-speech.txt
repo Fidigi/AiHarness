@@ -1,0 +1,22 @@
+a6caaa0194cde82e64cc83c7b47db81b4f455486b5aa9a8596b7f04e07bc3d5a  orca-debug.log
+65f14d2331494569fda9e02b4d767032ccb3ebedd3a45cc79093f1f8a1e50b13  speech-log/speech-dispatcher.log
+f9c28073c2e556e51928b4fd250d627c529bdd380cf369fcc36ee7ca0dd0c249  report.json
+10:08:11.018673 - ORCA: Changing locusOfFocus from [entry | Zone de rédaction] to [menu | ]. Notify: False
+10:08:11.344009 - ORCA: Changing locusOfFocus from [menu | ] to [frame | AiHarness - Plateforme unifiée d’agents IA - Chromium]. Notify: True
+10:08:11.369904 - ORCA: Changing locusOfFocus from [frame | AiHarness - Plateforme unifiée d’agents IA - Chromium] to [entry | Zone de rédaction]. Notify: True
+10:08:11.741512 - OBJECT EVENT: mouse:button:1p (776, 789, 0)
+10:08:11.784534 - OBJECT EVENT: mouse:button:1r (137, 364, 0)
+10:08:11.874073 - ORCA: Changing locusOfFocus from [entry | Zone de rédaction] to [link | Lire les notes]. Notify: True
+10:08:11.888766 - SPEECH OUTPUT: 'Lire les notes link.'{'established': False}
+10:08:11.937655 - ORCA: Changing locusOfFocus from [link | Lire les notes] to [page tab | notes.md]. Notify: True
+10:08:11.952632 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+10:08:12.012048 - OBJECT EVENT: mouse:button:1p (137, 364, 0)
+10:08:12.023341 - OBJECT EVENT: mouse:button:1r (436, 308, 0)
+[Wed Dec 23 10:08:11 2026 : 314903] speechd:     Command caught: "cancel"
+[Wed Dec 23 10:08:11 2026 : 320267] speechd:     Command sent to output module: |<speak><mark name="0:6"/>escape </speak>| (0)
+[Wed Dec 23 10:08:11 2026 : 320277] speechd:     Reply from output module: |200 OK SPEAKING
+[Wed Dec 23 10:08:11 2026 : 783851] speechd:     Command caught: "cancel"
+[Wed Dec 23 10:08:11 2026 : 890902] speechd:     Command sent to output module: |<speak><mark name="0:4"/>Lire <mark name="5:8"/>les <mark name="9:14"/>notes <mark name="15:20"/>link.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 10:08:11 2026 : 890977] speechd:     Reply from output module: |200 OK SPEAKING
+[Wed Dec 23 10:08:11 2026 : 954014] speechd:     Queueing message |<speak><mark name="0:8"/>notes.md <mark name="9:13"/>page <mark name="14:18"/>tab.</speak>| with priority 2
+[Wed Dec 23 10:08:12 2026 : 99187] speechd:     Command caught: "cancel"

@@ -13,26 +13,50 @@ const ajv = new Ajv2020({ strict: true, allErrors: true });
 for (const keyword of ['x-maxUtf8Bytes', 'x-maxUtf16CodeUnits']) ajv.addKeyword({ keyword, schemaType: 'number', valid: true });
 const cli = path.dirname(require.resolve('@ai-harness/cli/package.json'));
 const documents = {};
-for (const name of ['settings', 'project-settings', 'models', 'keybindings', 'theme']) {
+for (const name of ['settings', 'project-settings', 'models', 'mcp', 'project-mcp', 'keybindings', 'theme']) {
   documents[name] = JSON.parse(await readFile(path.join(cli, 'dist/schemas', name + '.schema.json'), 'utf8'));
   assert.equal(documents[name].$schema, 'https://json-schema.org/draft/2020-12/schema');
 }
 assert.deepEqual(documents.settings, core.getAgentSettingsEditorSchema());
 assert.deepEqual(documents['project-settings'], core.getAgentSettingsEditorSchema('project'));
 assert.deepEqual(documents.models, core.getCustomModelEditorSchema());
+assert.deepEqual(documents.mcp, core.getMcpConfigEditorSchema());
+assert.deepEqual(documents['project-mcp'], core.getMcpConfigEditorSchema('project'));
+assert.throws(() => core.getMcpConfigEditorSchema('session'), /Invalid MCP configuration scope/);
 const validators = Object.fromEntries(Object.entries(documents).map(([name, document]) => [name, ajv.compile(document)]));
 const inputs = {
   settings: { theme: 'dark', defaultModel: 'mock-model', quietStartup: 'header', compaction: { reserveTokens: 100 }, providerApiKeyCommands: { mock: 'DO_NOT_EXECUTE' } },
   'project-settings': { theme: 'light', defaultTools: ['+grep'], skills: ['./literal-skill.md'] },
   models: { provider: 'mock', id: 'native-metadata', capabilities: { reasoning: true, imageInput: false, toolCalls: true }, contextWindow: 128000, pricing: { inputPerMillion: 0 } },
+  mcp: { $schema: 'mcp.schema.json', version: 1, mcpServers: {
+    local: { command: 'node', type: 'stdio', args: ['server'], env: { KEY: '${KEY}' }, timeout: 1.5, protocolVersion: '2026-07-28' },
+    docs: { type: 'streamable-http', url: 'https://server.invalid', headers: { Token: '${KEY}' }, oauth: { scope: 'read', callbackPort: 8765 } },
+  } },
+  'project-mcp': { mcpServers: { local: { enabled: false, exposure: 'deferred', toolExposure: { '*': 'hidden', lookup: 'codemode' } } } },
   keybindings: [{ id: 'editor.previous', keys: ['alt', 'up'], preventDefault: false }],
   theme: { name: 'Native schema', appearance: 'dark', vars: { Base: '#123456' }, colors: { accent: 'Base' }, export: { pageBg: '#abc' } },
 };
 for (const [name, input] of Object.entries(inputs)) assert.equal(validators[name](input), true, name);
 assert.equal(validators.settings({ defaultModel: ' ' }), false);
+for (const validate of [validators.settings, validators['project-settings']]) {
+  assert.equal(validate({ notices: { cacheMisses: false, cacheWarming: true, compactionCosts: false, reasoningDrops: true } }), true);
+  assert.equal(validate({ notices: { cacheWarming: 'idle' } }), false);
+  assert.equal(validate({ notices: { other: false } }), false);
+}
 assert.equal(validators['project-settings']({ defaultProjectTrust: 'always' }), false);
 assert.equal(validators.models({ provider: 'mock', id: 'native', apiKey: 'NOT_MODEL_DATA' }), false);
 assert.equal(validators.models({ provider: 'mock', id: 'native', contextWindow: 0 }), false);
+assert.equal(validators.mcp(inputs['project-mcp']), false);
+assert.equal(validators['project-mcp'](inputs.mcp), true);
+for (const validate of [validators.mcp, validators['project-mcp']]) {
+  for (const entry of [{ command: 42 }, { command: 'node', url: 'https://server.invalid' }, { command: 'node', headers: {} },
+    { enabled: false, env: {} }, { command: 'node', $schema: 'nested' }, { command: 'node', protocolVersion: 'other' },
+    { command: 'node', timeout: 301 }, { url: 'file:///local' }, { url: 'https://server.invalid', oauth: { scope: 'x', scopes: [] } },
+    { url: 'https://server.invalid', oauth: { clientRegistration: 'cimd' } }]) {
+    assert.equal(validate({ mcpServers: { docs: entry } }), false, JSON.stringify(entry));
+  }
+  for (const root of [{ version: 2 }, { extra: true }, { $schema: 1 }, { $schema: ' ' }, { $schema: 'bad\nname' }]) assert.equal(validate(root), false);
+}
 assert.equal(validators.keybindings([{ id: 'bad', keys: [] }]), false);
 assert.equal(validators.theme({ name: 'Bad', appearance: 'dark', colors: { unknown: '#abc' } }), false);
 assert.equal(documents.theme.properties.colors.propertyNames.enum.length, 58);

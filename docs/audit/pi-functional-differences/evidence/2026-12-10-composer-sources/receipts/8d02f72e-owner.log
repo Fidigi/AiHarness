@@ -1,0 +1,51 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:103:3 › Conversation detached agent › saves reasoning during streaming without stopping or queueing a new prompt (659ms)
+  ✘  2 [chromium] › e2e/chat.spec.ts:120:3 › Conversation detached agent › rend l’héritage explicite, persiste les surcharges puis restaure la portée projet (5.9s)
+  ✓  3 [chromium] › e2e/chat.spec.ts:196:3 › Conversation detached agent › verrouille et signale les réglages imposés par l’environnement serveur (481ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › aligns the desktop composer with the reading column without stretching the model selector (474ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:89:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.3s)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: en (717ms)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: fr (717ms)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:265:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (713ms)
+
+
+  1) [chromium] › e2e/chat.spec.ts:120:3 › Conversation detached agent › rend l’héritage explicite, persiste les surcharges puis restaure la portée projet 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  getByLabel('Effective conversation setting scopes').getByText('Model: this conversation', { exact: true })
+    Expected: visible
+    Received: hidden
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeVisible" getByLabel('Effective conversation setting scopes').getByText('Model: this conversation', { exact: true }) with timeout 5000ms
+      - waiting for getByLabel('Effective conversation setting scopes').getByText('Model: this conversation', { exact: true })
+        14 × locator resolved to <summary aria-label="New-session model defaults">Model: this conversation</summary>
+           - unexpected value "hidden"
+
+
+      169 |     await expect(autoCompaction).toHaveValue('true');
+      170 |     await sources.press('Enter');
+    > 171 |     await expect(scopes.getByText('Model: this conversation', { exact: true })).toBeVisible();
+          |                                                                                 ^
+      172 |
+      173 |     await model.fill('');
+      174 |     await thinking.selectOption('auto');
+        at /app/e2e/chat.spec.ts:171:81
+
+    Error Context: test-results/chat-Conversation-detached-30a71-s-restaure-la-portée-projet-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/chat-Conversation-detached-30a71-s-restaure-la-portée-projet-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/chat-Conversation-detached-30a71-s-restaure-la-portée-projet-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/chat.spec.ts:120:3 › Conversation detached agent › rend l’héritage explicite, persiste les surcharges puis restaure la portée projet 
+  7 passed (13.9s)

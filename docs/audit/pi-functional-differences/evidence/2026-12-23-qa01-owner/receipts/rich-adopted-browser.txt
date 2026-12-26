@@ -1,0 +1,49 @@
+==> image.txt <==
+sha256:bbd35734b39f12cfce1839ff4a8a669ecb8e31a6d52939a610b23e312c8dc2a0
+
+==> types.exit <==
+0
+
+==> image-hashes.txt <==
+b2f0f9b4de0efe4dde2ce5dcd4c68f245e946e58d4a873359e301d94abf812b1  e2e/conversation-live.spec.ts
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+0b5ec777321c24b8f6750c4f502fab602bdbbc7a5b2f560530cd4f851cda0ddc  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+65cab117c6fca6772989fddf57635c14a4ad43159ecb28708eabd8dd098bec53  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+  1844 follow-card-dist.sha256
+  1844 rich-mobile-dist.sha256
+  3688 total
+2e797e44b3f850dd804d18d57be98e887a748b42944522d818529e3cf98c159e  follow-card-dist.sha256
+2e797e44b3f850dd804d18d57be98e887a748b42944522d818529e3cf98c159e  rich-mobile-dist.sha256
+All four dist trees match (sorted path and file digest)
+node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/qa01-composer-emitted.config.ts --grep 'native rich reading (desktop|mobile) (dark|light)' --workers=1 --retries=0 --reporter=list --update-snapshots=none
+==> qa01-composer-emitted.config.ts <==
+import base from './session-title-production.config';
+export default {
+  ...base,
+  testMatch: ['chat.spec.ts', 'conversation-live.spec.ts', 'sessions.spec.ts'],
+};
+
+==> adopted.state <==
+sha256:bbd35734b39f12cfce1839ff4a8a669ecb8e31a6d52939a610b23e312c8dc2a0 0 false 2026-12-23T08:44:01.73858866Z 2026-12-23T08:45:20.264176031Z
+
+==> adopted.log <==
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop light (2.4s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop dark (2.4s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light (2.2s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark (2.2s)
+
+  4 passed (1.3m)
+25fbff497a114c21aad8d16ce9dc348b4741b5c1ced763f3fbac222e3bff4179  adopted-results/conversation-live-native-rich-reading-desktop-dark-chromium/reader-start.png
+df8c344283a3558d9f5f38e4d470641e354a03e591a51f4b8481c4c9c4b66dfb  adopted-results/conversation-live-native-rich-reading-desktop-light-chromium/reader-start.png
+d8b6df468b56917364daadbf9d908db975771f230473bc5fd812058afac2a16e  adopted-results/conversation-live-native-rich-reading-mobile-dark-chromium/reader-start.png
+b7e386542ffe9b4bdb080ccb43a602a9347565e76c138b5001b2bec62d72161a  adopted-results/conversation-live-native-rich-reading-mobile-light-chromium/reader-start.png
+99c3ddbd358b0b56f2a34f42d0cb36e4f1a975764162109f5c04be0c111a73aa  adopted-results/conversation-live-native-rich-reading-desktop-dark-chromium/reader-tail.png
+236814a889c2ea02e61b88e603ea5a840312f0778c2b9c8b3d2231d88f692c4a  adopted-results/conversation-live-native-rich-reading-desktop-light-chromium/reader-tail.png
+2e0b0c85ec892e91aae74d461fa57c63351f591ae09701db72408b16496d787d  adopted-results/conversation-live-native-rich-reading-mobile-dark-chromium/reader-tail.png
+ea0e8c5bb853b179b463659753d940ef95a838ed50d30a689aa2a25e11557e55  adopted-results/conversation-live-native-rich-reading-mobile-light-chromium/reader-tail.png

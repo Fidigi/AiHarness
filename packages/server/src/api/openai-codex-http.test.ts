@@ -8,7 +8,7 @@ import { AiProxyServer } from './proxy.js';
 
 it('routes detached HTTP chat through explicit Codex WebSocket and refuses traffic after Disconnect', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-codex-http-ws-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
-  const master = 'disposable-http-ws-master', accountId = 'fixture-codex-account', model = 'gpt-6.1-sol';
+  const master = 'disposable-http-ws-master', accountId = 'fixture-codex-account', model = 'gpt-6.1-terra';
   const accessToken = 'e30.' + Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: accountId } })).toString('base64url') + '.fixture';
   const events = JSON.parse(await readFile(new URL('../../../../tests/fixtures/codex-continuation-reference.json', import.meta.url), 'utf8')).finalEvents as Array<Record<string, unknown>>;
   const sent: Array<Record<string, unknown>> = [], sockets: Array<Socket> = [], originalFetch = globalThis.fetch;
@@ -34,7 +34,10 @@ it('routes detached HTTP chat through explicit Codex WebSocket and refuses traff
     await credentials.setOAuth('openai-codex', { accessToken, refreshToken: 'disposable-http-ws-refresh', expiresAt: Date.now() + 3600000, subscription: { provider: 'openai-codex', accountId } });
     const proxy = new AiProxyServer({ enableMockProvider: true }), server = await start({ proxy, port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
     const base = `http://127.0.0.1:${server.port}`, headers = { authorization: 'Bearer disposable-http-ws-admin', 'content-type': 'application/json' };
-    expect((await fetch(base + '/api/models', { headers })).status).toBe(200);
+    const list = await fetch(base + '/api/models', { headers }); expect(list.status).toBe(200);
+    const declared = (await list.json() as ModelCatalog).providers.find(row => row.provider === 'openai-codex')!.models;
+    expect(declared.filter(row => row.available)).toEqual([expect.objectContaining({ id: model, name: 'GPT-6.1 Terra', api: 'openai-codex-responses', contextWindow: 500000, maxOutputTokens: 128000 })]);
+    expect(declared).toContainEqual(expect.objectContaining({ id: 'gpt-6.2-sol', contextWindow: 500000, available: false }));
     const provider = proxy.getAgentProvider('openai-codex'); expect(provider).toBeDefined();
     // Fixture-only transport injection after native credential composition; no account or endpoint override.
     Object.assign((provider as unknown as { config: ProviderConfig }).config, { webSocketFactory: (url: string, init: { headers: Record<string, string> }) => {
@@ -52,6 +55,8 @@ it('routes detached HTTP chat through explicit Codex WebSocket and refuses traff
     const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(result => result.json());
     expect(state.session.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'ok' });
     expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ type: 'response.create', model, store: false }); expect(sockets).toHaveLength(1);
+    expect(sent[0]).not.toHaveProperty('instructions');
+    expect((sent[0].input as unknown[])[0]).toMatchObject({ role: 'developer', content: expect.stringMatching(/\S/) });
     expect((await fetch(base + '/api/provider-registry/auth/openai-codex', { method: 'DELETE', headers })).status).toBe(200);
     const calls = vendor.mock.calls.length, denied = await chat();
     expect(denied.status).toBe(500); expect(await denied.json()).toEqual({ error: 'Internal server error' });
@@ -73,7 +78,8 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
   };
   const row = replay.rows.find(row => row.model === model)!;
   const redacted = <T>(value: T): T => JSON.parse(JSON.stringify(value).replaceAll('opaque-sensitive-tail', 'opaque-[REDACTED]-tail'));
-  const exact = redacted(row.projections.find(projection => projection.case === 'exact')!.expected), toolInput = exact.slice(0, -1);
+  const exact = redacted(row.projections.find(projection => projection.case === 'exact')!.expected)
+    .map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item), toolInput = exact.slice(0, -1);
   const finalInput = exact.slice(1, -2).filter(item => item.type !== 'function_call');
   const blocks = redacted(row.firstObserved.content.map(block => block.type === 'thinking'
     ? { type: 'reasoning', text: block.thinking, thinkingSignature: block.thinkingSignature }
@@ -81,6 +87,7 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
   const finalEvents = replay.events.filter(event => !String(event.type).includes('function_call_arguments') && (event.item as { type?: string } | undefined)?.type !== 'function_call')
     .map(event => event.type === 'response.completed' ? { ...event, response: { ...(event.response as object), output: replay.items.filter(item => item.type !== 'function_call') } } : event);
   let privateActive = false, privateTurns = 0, sessionId: string | undefined;
+  let firstTools: { type: 'additional_tools'; role: 'developer'; tools: Array<{ name: string }> } | undefined;
   const marker = path.join(cwd, 'echo-effects');
   const calls: Array<{ url: string; method: string; body: string; authorization: string | null; account: string | null; apiKey: string | null }> = [];
   const responses = () => calls.filter(call => call.url.endsWith('/responses'));
@@ -102,7 +109,10 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
     expect(target.href).toBe('https://chatgpt.com/backend-api/codex/responses'); expect(JSON.parse(body)).toMatchObject({ model, stream: true, store: false });
     const selected = !privateActive ? events : privateTurns++ === 0 ? replay.events : privateTurns === 2 ? finalEvents : replay.finalEvents;
     const frames = JSON.stringify(selected).replaceAll('opaque-sensitive-tail', 'opaque-' + access + '-tail');
-    return new Response((JSON.parse(frames) as unknown[]).map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+    const replayStream = (JSON.parse(frames) as unknown[]).map(event => privateActive
+      ? JSON.stringify(event, null, 2).split('\n').map(line => `data: ${line}`).join('\r')
+      : `data: ${JSON.stringify(event)}`);
+    return new Response(replayStream.join(privateActive ? '\r\r' : '\n\n'), { headers: { 'content-type': 'text/event-stream' } });
   });
   try {
     await mkdir(cwd); await mkdir(dataDir);
@@ -179,27 +189,40 @@ it('owns native Codex HTTP login, encrypted restart/refresh, CX private replay a
         }
         privateActive = true; const before = responses().length;
         const response = await post('/api/agent/runs', { cwd, provider: 'openai-codex', model, input: generation === 1 ? 'probe' : 'continue',
-          ...(sessionId ? { sessionId } : {}), thinking: 'off', autoCompaction: false });
+          ...(sessionId ? { sessionId, toolPreset: 'chat-only' } : {}), thinking: generation === 1 ? 'high' : 'xhigh', autoCompaction: false });
         expect(response.status).toBe(202); const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessionId = run.sessionId;
         await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
         expect(await readFile(marker, 'utf8')).toBe('effect\n');
         expect(responses()).toHaveLength(before + (generation === 1 ? 2 : 1));
         if (generation === 1) {
-          expect(JSON.parse(responses()[before]!.body).tools).toContainEqual(expect.objectContaining({ type: 'function', name: 'echo' }));
-          expect(JSON.parse(responses().at(-1)!.body).input).toEqual(toolInput);
-        } else expect(JSON.parse(responses().at(-1)!.body).input).toEqual([...toolInput, ...finalInput, exact.at(-1)]);
+          const initial = JSON.parse(responses()[before]!.body);
+          expect(initial).not.toHaveProperty('tools'); firstTools = initial.input[0];
+          expect(firstTools).toMatchObject({ type: 'additional_tools', role: 'developer', tools: expect.arrayContaining([expect.objectContaining({ type: 'function', name: 'echo', strict: null })]) });
+          expect(JSON.parse(responses().at(-1)!.body).input).toEqual([firstTools, ...toolInput]);
+        } else {
+          expect(JSON.parse(responses().at(-1)!.body)).toMatchObject({ reasoning: { effort: 'high', summary: 'auto' },
+            input: [firstTools, ...toolInput, ...finalInput, exact.at(-1),
+              { role: 'developer', content: `The following tools are no longer available. Do not call them:\n${firstTools!.tools.map(tool => `- ${tool.name}`).join('\n')}` },
+              { type: 'configuration_update', reasoning: { effort: 'xhigh' } }],
+          });
+        }
         const sessionFile = path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), journal = await readFile(sessionFile, 'utf8');
-        const messages = journal.trim().split('\n').map(line => JSON.parse(line)).filter(entry => entry.type === 'message');
+        const entries = journal.trim().split('\n').map(line => JSON.parse(line));
+        const witnesses = entries.filter(entry => entry.type === 'loadout').flatMap(entry => entry.changes.toolReplayWitness ? [entry.changes.toolReplayWitness] : []);
+        expect(witnesses).toEqual([expect.stringMatching(/^[a-f0-9]{64}$/u)]);
+        expect(responses().some(call => call.body.includes(witnesses[0]))).toBe(false);
+        const messages = entries.filter(entry => entry.type === 'message');
         expect(messages).toContainEqual(expect.objectContaining({ role: 'assistant', provider: 'openai-codex', api: 'openai-codex-responses', model, blocks }));
         expect(messages).toContainEqual(expect.objectContaining({ role: 'tool', toolCallId: 'call_native|fc_native', content: 'result' }));
-        expect(messages.filter(message => message.role === 'assistant')).toHaveLength(generation === 1 ? 2 : 3);
+        expect(messages.filter(message => message.role === 'assistant').map(message => message.metadata?.providerThinkingLevel))
+          .toEqual(generation === 1 ? ['high', 'high'] : ['high', 'high', 'xhigh']);
         expect((await stat(sessionFile)).mode & 0o777).toBe(0o600);
         expect(journal).not.toContain(access); expect(journal).toContain('opaque-[REDACTED]-tail');
         for (const complete of [false, true]) {
           const exported = await fetch(base + '/api/sessions/' + sessionId + '/export?format=json' + (complete ? '&includeOpaqueContinuations=true' : ''), { headers });
           expect(exported.status).toBe(200); expect(exported.headers.get('cache-control')).toBe('no-store');
           expect(Boolean(exported.headers.get('x-aiharness-export-warning'))).toBe(!complete);
-          const text = await exported.text(); expect(text).not.toContain(access); expect(text.includes('opaque-')).toBe(complete);
+          const text = await exported.text(); expect(text).not.toContain(access); expect(text).not.toContain(witnesses[0]); expect(text.includes('opaque-')).toBe(complete);
           expect(text.includes('textSignature')).toBe(complete); expect(text).toContain('visible thought');
           expect(await readFile(sessionFile, 'utf8')).toBe(journal);
         }

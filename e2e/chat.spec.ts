@@ -1,10 +1,68 @@
 import { expect, test, type Page } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { closeSettings } from './fixtures/settings-navigation';
+import { expectComposerScopeClearance } from './fixtures/composer-sources';
 
 function providerSection(page: Page) {
   return page.getByRole('heading', { name: 'AI Provider' }).locator('..');
 }
+
+test.describe('Phone composer', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('keeps the first role and last actions visible at the bottom of a short phone transcript', async ({ page }) => {
+    const session = mockSession('phone-history', 'Worktree review', [
+      { role: 'user', content: 'Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.' },
+      { role: 'assistant', content: '## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\nexport const ready = true;\n```\n\nSee [README.md](README.md) for the review checklist.' },
+    ]);
+    await installMockApi(page, { sessions: [session] });
+    await page.goto('/chat/phone-history');
+    const log = page.getByRole('log', { name: 'Conversation messages' });
+    await expect(log.locator('.code-container')).toBeVisible();
+    await log.evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect(log.locator('.message.user .message-role')).toBeInViewport({ ratio: 1 });
+    await expect(log.locator('.message.assistant .message-meta')).toBeInViewport({ ratio: 1 });
+  });
+
+  test('uses quiet secondary controls without shrinking touch targets or moving Stop', async ({ page }) => {
+    const api = await installMockApi(page, { sessions: [mockSession('phone-composer', 'Phone composer')], holdAgentRun: true });
+    await page.goto('/chat/phone-composer');
+    const input = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await expect(input).toBeVisible();
+    const form = page.locator('.chat-view > form');
+    const center = async () => {
+      const box = (await form.boundingBox())!;
+      return box.y + box.height / 2;
+    };
+    await expect.poll(center).toBeGreaterThan(360);
+    await expect.poll(center).toBeLessThan(525);
+    const secondary = [
+      page.getByRole('button', { name: 'Toggle navigation', exact: true }),
+      page.getByRole('button', { name: 'Workspace explorer', exact: true }),
+      page.getByRole('button', { name: 'Open workspace terminal', exact: true }),
+      form.locator('button.attach-button'),
+      page.getByRole('combobox', { name: 'Select the model', exact: true }),
+    ];
+    for (const control of secondary) {
+      await expect(control).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      const { width, height } = (await control.boundingBox())!;
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+      await control.click({ trial: true });
+    }
+    const more = page.getByRole('button', { name: 'More controls', exact: true });
+    await more.press('Enter');
+    await expect(page.getByLabel('Thinking level')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await input.fill('Run from this conversation');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const stop = page.locator('.chat-toolbar').getByRole('button', { name: 'Stop model', exact: true });
+    await expect(stop).toBeInViewport({ ratio: 1 });
+    await expect.poll(center).toBeGreaterThan(700);
+    await stop.click();
+    await expect.poll(() => api.requests.filter(request => request.method === 'POST' && /\/runs\/[^/]+\/stop$/.test(request.path))).toHaveLength(1);
+  });
+});
 
 test.describe('Conversation detached agent', () => {
   test('crée la session au premier envoi, suit le flux SSE et restaure l’état final', async ({ page }) => {
@@ -13,8 +71,18 @@ test.describe('Conversation detached agent', () => {
     await page.getByRole('button', { name: 'New chat' }).click();
 
     const input = page.getByPlaceholder(/Type your message/);
+    const placement = () => input.evaluate(element => {
+      const form = element.closest('form')!.getBoundingClientRect();
+      const chat = element.closest('.chat-view')!;
+      const top = chat.querySelector('header')!.getBoundingClientRect().bottom;
+      const bottom = chat.getBoundingClientRect().bottom;
+      return (form.y + form.height / 2 - top) / (bottom - top);
+    });
     await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+    await expect.poll(placement).toBeCloseTo(.5, 1);
     await input.fill('Hello from Playwright');
+    await expect(input).toBeFocused();
+    await expect.poll(placement).toBeCloseTo(.5, 1);
     await page.getByRole('button', { name: 'Send' }).click();
 
     await expect(page).toHaveURL(/\/chat\/e2e-session-1/);
@@ -23,6 +91,7 @@ test.describe('Conversation detached agent', () => {
     await expect(page.locator('.message.assistant')).toHaveCount(1);
     await expect(input).toBeEnabled();
     await expect(input).toHaveValue('');
+    await expect.poll(placement).toBeGreaterThan(.8);
 
     const start = api.requests.find(request => request.method === 'POST' && request.path === '/api/agent/runs');
     expect(start?.body).toMatchObject({
@@ -117,7 +186,8 @@ test.describe('Conversation detached agent', () => {
     await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
   });
 
-  test('rend l’héritage explicite, persiste les surcharges puis restaure la portée projet', async ({ page }) => {
+  test('rend l’héritage explicite, persiste les surcharges puis restaure la portée projet', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
     const session = mockSession('scoped-session', 'Scoped settings');
     delete session.model;
     delete session.thinking;
@@ -142,15 +212,38 @@ test.describe('Conversation detached agent', () => {
     const tools = page.getByLabel('Tool preset');
     const autoCompaction = page.getByLabel('Auto-compaction');
     const scopes = page.getByLabel('Effective conversation setting scopes');
+    const more = page.getByRole('button', { name: 'More controls', exact: true });
+    const revealControls = async () => {
+      // Wait for the settled desktop explorer, not the temporarily narrower loading shell.
+      await expect(page.locator('.sidebar-files-slot .workspace-explorer')).toBeVisible();
+      await expect(more).toBeVisible();
+      await more.press('Enter');
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+    };
+    await revealControls();
+    const disclosure = scopes.locator(':scope > details');
+    const sources = disclosure.locator(':scope > summary');
+    await expect(sources).toHaveText('Sources and defaults');
     await expect(model).toHaveValue('');
     await expect(model).toHaveAttribute('placeholder', /project-model/);
     await expect(thinking).toHaveValue('auto');
     await expect(tools).toHaveValue('auto');
     await expect(autoCompaction).toHaveValue('auto');
+    const modelSource = scopes.getByText('Model: workspace', { exact: true });
+    await expect(modelSource).toBeHidden();
+    await sources.focus();
+    await expect(sources).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(disclosure).toHaveAttribute('open', '');
+    await expect(modelSource).toBeVisible();
+    await expectComposerScopeClearance(sources);
+    await page.screenshot({ path: testInfo.outputPath('workspace-sources.png'), animations: 'disabled', caret: 'hide' });
     await expect(scopes).toContainText('Model: workspace');
     await expect(scopes).toContainText('Auto-compaction: workspace');
 
     await model.fill('session-model');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await revealControls();
     await thinking.selectOption('max');
     await tools.selectOption('full');
     await autoCompaction.selectOption('true');
@@ -159,13 +252,20 @@ test.describe('Conversation detached agent', () => {
     await expect.poll(() => api.sessions[0]?.toolPreset).toBe('full');
     await expect.poll(() => api.sessions[0]?.autoCompaction).toBe(true);
     await page.reload();
+    await revealControls();
     await expect(model).toHaveValue('session-model');
     await expect(thinking).toHaveValue('max');
     await expect(tools).toHaveValue('full');
     await expect(autoCompaction).toHaveValue('true');
-    await expect(scopes).toContainText('Model: this conversation');
+    const explicitSource = scopes.getByText('Model: this conversation', { exact: true });
+    await expect(explicitSource).toHaveCount(1);
+    await expect(disclosure).not.toHaveAttribute('open');
+    await sources.press('Enter');
+    await expect(explicitSource).toBeVisible();
 
     await model.fill('');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await revealControls();
     await thinking.selectOption('auto');
     await tools.selectOption('auto');
     await autoCompaction.selectOption('auto');
@@ -188,7 +288,8 @@ test.describe('Conversation detached agent', () => {
     ]));
   });
 
-  test('verrouille et signale les réglages imposés par l’environnement serveur', async ({ page }) => {
+  test('verrouille et signale les réglages imposés par l’environnement serveur', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
     const session = mockSession('locked-session', 'Locked settings');
     delete session.model;
     delete session.thinking;
@@ -205,8 +306,21 @@ test.describe('Conversation detached agent', () => {
     await page.goto('/chat/locked-session');
     await expect(page.locator('input[list="model-suggestions"]')).toBeDisabled();
     await expect(page.getByLabel('Thinking level')).toBeDisabled();
-    await expect(page.getByLabel('Effective conversation setting scopes'))
-      .toContainText('server environment (locked)');
+    const more = page.getByRole('button', { name: 'More controls', exact: true });
+    await expect(page.locator('.sidebar-files-slot .workspace-explorer')).toBeVisible();
+    await expect(more).toBeVisible();
+    await more.press('Enter');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    const disclosure = page.getByLabel('Effective conversation setting scopes').locator(':scope > details');
+    const sources = disclosure.locator(':scope > summary');
+    await expect(sources).toHaveText('Sources and defaults');
+    await sources.focus();
+    await expect(sources).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(disclosure).toHaveAttribute('open', '');
+    await expect(disclosure.getByText('Model: server environment (locked)', { exact: true })).toBeVisible();
+    await expectComposerScopeClearance(sources);
+    await page.screenshot({ path: testInfo.outputPath('locked-sources.png'), animations: 'disabled', caret: 'hide' });
     expect(api.requests.filter(request => request.method === 'PATCH')).toHaveLength(0);
   });
 
@@ -352,11 +466,13 @@ test.describe('Conversation detached agent', () => {
 
     const cancel = page.getByRole('button', { name: 'Cancel compaction' });
     await expect(cancel).toBeVisible();
+    await expect(cancel).toBeEnabled();
     expect(api.requests.find(request => request.path.endsWith('/compact'))?.body)
-      .toMatchObject({ instruction: 'Preserve pending decisions' });
+      .toMatchObject({ instruction: 'Preserve pending decisions', parkPrompts: true });
     await cancel.click();
-    api.releaseCompaction();
     await expect(page.getByRole('status').filter({ hasText: /compaction cancelled/i })).toBeVisible();
+    expect(api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')))
+      .toEqual([expect.objectContaining({ path: '/api/agent/sessions/compact-session/compact/mock-compact/stop', body: { cwd: '/workspace' } })]);
     await expect(cancel).toBeHidden();
   });
 
@@ -374,6 +490,12 @@ test.describe('Conversation detached agent', () => {
     await expect(page.getByRole('status').filter({ hasText: '120 → 40 tokens (80 saved)' })).toBeVisible();
     await expect(page.getByText('Ancient context removed by manual compaction')).toBeHidden();
     await expect(page.getByText('Recent response')).toBeVisible();
+    const checkpoint = await page.evaluate(async () => {
+      const response = await fetch('/api/agent/sessions/manual-compact-session/state?messageLimit=80');
+      const state = await response.json();
+      return { status: response.status, sequence: state.lastSequence, messages: state.session?.messagePage?.total };
+    });
+    expect(checkpoint).toEqual({ status: 200, sequence: 1, messages: 2 });
   });
 
   test('conserve le brouillon en cas d’échec au démarrage', async ({ page }) => {
@@ -596,7 +718,107 @@ test.describe('Conversation detached agent', () => {
     await expect(input).toHaveValue('@src/ ');
   });
 
+  for (const [locale, theme, width] of [['en', 'dark', 1440], ['fr', 'light', 1440], ['en', 'dark', 390], ['fr', 'light', 320]] as const) {
+    test(`inline suggestions keep selection separate from editor focus in forced colors ${locale}/${width}`, async ({ page }, testInfo) => {
+      const fr = locale === 'fr';
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: theme, forcedColors: 'active' });
+      await page.addInitScript(({ locale, theme }) => {
+        localStorage.setItem('ai-harness-locale', locale);
+        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+      }, { locale, theme });
+      const api = await installMockApi(page, {
+        sessions: [mockSession('inline-suggestions', 'Suggestion review')],
+        paletteItems: [
+          { name: 'review', description: 'Read the review notes', source: 'prompt' },
+          { name: 'review-more', description: 'Read more notes', source: 'prompt' },
+        ],
+        indexedFiles: ['docs/review-a.md', 'docs/review-b.md'],
+      });
+      const address = '/chat/inline-suggestions?cwd=%2Fworkspace';
+      await page.goto(address);
+      const input = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+      for (const [query, name, selection, accepted] of [
+        ['/review', fr ? 'Commandes, prompts et skills' : 'Commands, prompts, and skills', '/review-more', '/review-more '],
+        ['@review', fr ? 'Fichiers et dossiers du workspace' : 'Workspace files and directories', 'docs/review-b.md', '@docs/review-b.md '],
+      ]) {
+        const list = page.getByRole('listbox', { name, exact: true });
+        await input.fill(query);
+        const first = list.getByRole('option').first();
+        const second = list.getByRole('option').filter({ hasText: selection });
+        await expect(first).toHaveAttribute('aria-selected', 'true');
+        await expect(second).toHaveAttribute('aria-selected', 'false');
+        await input.press('ArrowDown');
+        await expect(second).toHaveAttribute('aria-selected', 'true');
+        await expect(second).toBeInViewport({ ratio: 1 });
+        await expect(input).toBeFocused();
+        await expect(input).toHaveValue(query);
+        await page.screenshot({ path: testInfo.outputPath(query.startsWith('@') ? 'file-suggestion.png' : 'slash-suggestion.png'), animations: 'disabled', caret: 'hide' });
+        await expect(second).toHaveCSS('border-inline-start-width', '3px');
+        await expect(first).toHaveCSS('border-inline-start-width', '0px');
+        await input.press('Enter');
+        await expect(input).toHaveValue(accepted);
+        await expect(input).toBeFocused();
+        await expect(list).toHaveCount(0);
+      }
+      await input.fill('@review');
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await input.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue('@review');
+      await expect(page).toHaveURL(address);
+      expect(api.requests.filter(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toEqual([]);
+    });
+  }
+
+  test('reports code copy refusal honestly and preserves the exact highlighted source', async ({ page }) => {
+    const code = 'const reviewed = true;\n\t// trailing spaces  ';
+    await page.addInitScript(() => {
+      let text = '', refused = true;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        readText: async () => text,
+        writeText: async (value: string) => {
+          if (refused) { refused = false; throw new DOMException('Denied', 'NotAllowedError'); }
+          text = value;
+        },
+      } });
+    });
+    await installMockApi(page, { sessions: [mockSession('code-copy', 'Code copy', [
+      { role: 'assistant', content: `\`\`\`ts\n${code}\n\`\`\`` },
+    ])] });
+    await page.goto('/chat/code-copy');
+    const block = page.locator('.code-container');
+    const copy = block.getByRole('button', { name: 'Copy', exact: true });
+    const status = block.getByRole('status');
+    await copy.press('Enter');
+    await expect(status).toHaveText('Could not copy the code.');
+    await expect(copy).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+    await copy.press('Enter');
+    await expect(status).toHaveText('Code copied.');
+    await expect(copy).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+    expect(await block.locator('pre').textContent()).toBe(code);
+    await expect(block.locator('.syntax-keyword')).toHaveText(['const', 'true']);
+    await expect(block.locator('.syntax-comment')).toHaveText('// trailing spaces');
+  });
+
   test('regroupe raisonnement et outils avec métriques, ANSI et sortie complète', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const complete = `\u001b[32m${'complete output '.repeat(700)}\u001b[0m`;
+    await page.addInitScript(() => {
+      let first = true;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async (value: string) => {
+          if (first) { first = false; throw new Error('Clipboard denied by fixture'); }
+          Reflect.set(window, '__processCopy', value);
+        },
+      } });
+    });
+    const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     const session = mockSession('process-session', 'Process details');
     session.messages.push({
       id: 'assistant-process', role: 'assistant', content: 'Deployment checked.', timestamp: '2025-01-01T12:00:01.000Z',
@@ -607,7 +829,7 @@ test.describe('Conversation detached agent', () => {
         { type: 'tool_call', id: 'call-1', name: 'inspect', input: { target: 'staging' } },
         {
           type: 'tool_result', toolCallId: 'call-1', name: 'inspect', content: 'bounded output',
-          fullContent: `\u001b[32m${'complete output '.repeat(700)}\u001b[0m`, truncated: true, isError: false,
+          fullContent: complete, truncated: true, isError: false,
         },
         { type: 'text', text: 'Deployment checked.' },
       ],
@@ -621,13 +843,37 @@ test.describe('Conversation detached agent', () => {
     await expect(process).toContainText('1.25s');
     await expect(process).toContainText('125 tokens');
     await expect(process).toContainText('$0.001250');
+    const summaries = process.locator('details > summary');
+    await expect(summaries).toHaveCount(3);
+    for (const summary of await summaries.all()) {
+      const target = (await summary.boundingBox())!;
+      expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+      await summary.click({ trial: true });
+    }
     const result = process.locator('details').filter({ hasText: 'Tool result: inspect' });
-    await result.locator('summary').click();
+    const summary = result.locator('summary');
+    await summary.press('Enter');
+    await expect(result).toHaveJSProperty('open', true);
+    await expect(summary).toBeFocused();
     await expect(result.getByText('truncated')).toBeVisible();
-    await expect(result.getByRole('button', { name: 'Show complete output' })).toBeVisible();
-    await expect(result.getByRole('button', { name: 'Download' })).toBeVisible();
-    await result.getByRole('button', { name: 'Show complete output' }).click();
+    const copy = result.getByRole('button', { name: 'Copy', exact: true });
+    await copy.focus(); await page.keyboard.press('Enter');
+    await expect(result.getByRole('status')).toHaveText('Could not copy the output.');
+    expect(await page.evaluate(() => Reflect.get(window, '__processCopy'))).toBeUndefined();
+    await page.keyboard.press('Enter'); await expect(result.getByRole('status')).toHaveText('Output copied.');
+    expect(await page.evaluate(() => Reflect.get(window, '__processCopy'))).toBe(complete);
+    expect(errors).toEqual([]);
+    const downloading = page.waitForEvent('download');
+    await result.getByRole('button', { name: 'Download', exact: true }).click();
+    const stream = await (await downloading).createReadStream();
+    const chunks: Buffer[] = []; for await (const chunk of stream) chunks.push(chunk);
+    expect(Buffer.concat(chunks).toString('utf8')).toBe(complete);
+    const expand = result.getByRole('button', { name: 'Show complete output', exact: true });
+    await expect(expand).toHaveAttribute('aria-expanded', 'false'); await expand.click();
     await expect(result).toContainText('complete output');
+    const collapse = result.getByRole('button', { name: 'Collapse output', exact: true });
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true'); await collapse.click();
+    await expect(result).not.toContainText('complete output');
   });
 
   test('identifie les appels MCP par serveur et outil dans le transcript', async ({ page }) => {
@@ -764,11 +1010,11 @@ test.describe('Conversation detached agent', () => {
     expect(await originalNotice!.evaluate(node => node.isConnected && !node.closest('.settings-dialog'))).toBe(true);
     await page.goto(`/chat/${parent.id}`);
 
-    const toggle = page.getByRole('button', { name: 'Open child agents (2)' });
+    const toggle = page.getByRole('button', { name: 'Conversation family · Child agents: 2' });
     await expect(toggle.locator('.subagent-toggle-count')).toHaveText('2');
     await expect(toggle.locator('b')).toHaveText('1');
     await toggle.click();
-    const panel = page.getByRole('complementary', { name: 'Child agents' });
+    const panel = page.getByRole('complementary', { name: 'Conversation family' });
     await expect(panel).toContainText('Inspect sources');
     await expect(panel).toContainText('Turn 3/12 · tool');
     const active = panel.locator('.subagent-run').filter({ hasText: 'General purpose' });
@@ -831,8 +1077,10 @@ test.describe('Conversation detached agent', () => {
     await expect(message.locator('.message-meta')).toContainText('mock-rich-model');
     await expect(message.locator('.message-meta')).toContainText(/1[,.\s]500 tokens · \$0\.0123/);
     await expect(message.locator('.message-meta span[title]')).toHaveAttribute('title', /1[,.\s]000 input.*500 output.*250 cache read/);
-    await message.locator('.message-meta').getByRole('button', { name: 'Copy' }).click();
-    await expect(message.locator('.message-meta').getByRole('button', { name: 'Assistant response copied.' })).toBeVisible();
+    const copy = message.locator('.message-meta').getByRole('button', { name: 'Copy', exact: true });
+    await copy.press('Enter');
+    await expect(message.locator('.message-meta').getByRole('status')).toHaveText('Message copied.');
+    await expect(copy).toBeFocused();
 
     await message.getByRole('button', { name: 'src/generated.ts' }).click();
     await expect(page.getByRole('complementary', { name: 'File reader' })).toContainText('generated.ts');

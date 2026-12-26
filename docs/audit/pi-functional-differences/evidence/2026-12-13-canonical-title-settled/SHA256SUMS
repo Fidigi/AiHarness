@@ -1,0 +1,12 @@
+a64d23c55178262f76803f7eb8a894c04197b33a84fdcb42591923c2a0b548f8  ./README.md
+d2bcdd78b399057389ca804e95ae02ea3131d4e4544fbfdf0df8216610d334f0  ./captures/en-metadata-draft.png
+7699ba2d0071f5b081d9f0b0d1931dc27a14e38000058f55fdee04dee2257e67  ./captures/fr-metadata-draft.png
+0bfdea3c4b2ef3b608c3c5c96b562a66aff370ecec2dcb248842842cf670170d  ./receipts/e2e-accounting.json
+33261a56fbe2c2086d57d3415883f78301ad8404e5b84385e461b9a6acaa604a  ./receipts/e2e-container.json
+d6543bfbb1629bf13531590d080c2787445c7d9330d372348ec39090bf69bb07  ./receipts/e2e-export.json
+a0528d67ffa73e134468c9ab500774222c16d49622c3d1a5fa211156b5a30db8  ./receipts/e2e-suites.json
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/make.exit
+e7b02b1bd71aac5907090736b7824c548c9f2bfa38d55cc01ebc7bffbbc424c5  ./receipts/make.log.gz
+eb742d20b1dc65eedfcb796fd285ae9b14dd2662df0dd5e83364d74a49acfbcf  ./receipts/report.html.gz
+db5ceb6afeea9f69bb8fc5b099281d5343678d9ae9f1552d4beea5da53abf7dc  ./receipts/report.json.gz
+99c52662ed3d7eae1bc22958640d93ef3ebe58047131d98ef9b064500f3c78a5  ./receipts/verification.txt

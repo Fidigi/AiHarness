@@ -1,0 +1,1 @@
+Host inspection attempted to read the hide-probe exit file and list frozen model artifacts before export completed (exit 1). The original Docker dispositions were subsequently collected without rerun.

@@ -5,6 +5,7 @@ import {
   cliVersion,
   formatCliHelp,
   parseCliArguments,
+  parseStandaloneArguments,
   readPipedStdin,
   resolveCliApplicationMode,
 } from './args.js';
@@ -77,6 +78,21 @@ describe('CLI arguments', () => {
     expect(parseCliArguments(['--rpc', '--session', 'saved'])).toMatchObject({ mode: 'rpc', session: 'saved' });
     expect(parseCliArguments(['-c'])).toMatchObject({ continueSession: true });
     expect(parseCliArguments(['-r'])).toMatchObject({ resume: true });
+  });
+
+  it('extracts profile selectors only from standalone invocations and preserves literal tails', () => {
+    for (const alias of ['install', 'remove', 'uninstall', 'update', 'list', 'config']) {
+      expect(parseStandaloneArguments(['--agent-dir', 'first', alias, '--agent-dir=second', '--', '--agent-dir', 'literal']))
+        .toEqual({ command: 'package', agentDir: 'second', args: [alias, '--', '--agent-dir', 'literal'] });
+    }
+    expect(parseStandaloneArguments(['packages', 'list', '--agent-dir', 'profile']))
+      .toEqual({ command: 'package', agentDir: 'profile', args: ['list'] });
+    for (const prefix of [['--'], ['--print'], ['prompt'], ['--agent-dir', 'profile', '--'], ['--extension', './one.js']]) {
+      expect(parseStandaloneArguments([...prefix, 'auth', 'logout', '--agent-dir', 'literal'])).toBeUndefined();
+    }
+    expect(() => parseStandaloneArguments(['auth', 'logout', 'demo', '--agent-dir', '--help'])).toThrow(CliArgumentError);
+    expect(() => parseStandaloneArguments(['--agent-dir=', 'list'])).toThrow(CliArgumentError);
+    expect(() => parseStandaloneArguments(['mcp', '--agent-dir', 'x'.repeat(4097)])).toThrow(CliArgumentError);
   });
 
   it('does not reinterpret a slash-command payload as process options', () => {

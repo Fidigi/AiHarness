@@ -66,6 +66,7 @@ repro-image/
 !.docker/e2e-artifacts.mjs
 !.docker/e2e-artifacts.test.mjs
 !.docker/run-unit.sh
+!.docker/replay-ci.sh
 !.docker/run-unit.test.mjs
 !.docker/coverage-tree.sh
 !.docker/coverage-ci.mjs

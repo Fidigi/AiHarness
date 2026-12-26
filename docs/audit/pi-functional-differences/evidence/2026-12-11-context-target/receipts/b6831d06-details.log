@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:398:3 › Conversation detached agent › affiche le prompt et les outils exacts puis les actualise avec le preset (1.3s)
+
+  1 passed (3.4s)

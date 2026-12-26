@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either (1.7s)
+  ✓  2 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either (1.7s)
+  ✓  3 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✓  4 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✓  5 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-844-light › keeps the normal reader and terminal usable without dismissing either (1.6s)
+  ✓  6 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either (1.6s)
+
+  6 passed (11.8s)

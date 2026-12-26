@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QwenTokenPlanProvider, QwenTokenPlanCnProvider, QwenTokenPlanIndividualProvider,
-  XiaomiTokenPlanAmsProvider, XiaomiTokenPlanCnProvider, XiaomiTokenPlanSgpProvider, ZaiCodingCnProvider,
+  XiaomiTokenPlanAmsProvider, XiaomiTokenPlanCnProvider, XiaomiTokenPlanSgpProvider, ZaiCodingCnProvider, ZaiProvider,
   TOKEN_PLAN_MODELS, TOKEN_PLAN_BASE_URLS, type Message } from '../index.js';
 import type { AiProvider, ChatResponse } from './index.js';
 
@@ -16,12 +16,13 @@ const tool = { name: 'read', description: 'Read', parameters: { type: 'object', 
 const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4 } };
 afterEach(() => vi.restoreAllMocks());
 
-function reply(stream: boolean, tools = false): Response {
+function reply(stream: boolean, tools = false, usageOnly = false): Response {
   const message = { content: tools ? 'working' : 'done', reasoning_content: 'consider',
     ...(tools ? { tool_calls: [{ id: 'read-1', type: 'function', function: { name: 'read', arguments: '{"path":"file"}' } }] } : {}) };
   return stream ? new Response([
     { choices: [{ index: 0, delta: { ...message, ...(tools ? { tool_calls: message.tool_calls!.map(call => ({ ...call, index: 0 })) } : {}) } }] },
-    { choices: [{ index: 0, delta: {}, finish_reason: tools ? 'tool_calls' : 'stop' }], usage },
+    { choices: [{ index: 0, delta: {}, finish_reason: tools ? 'tool_calls' : 'stop' }], ...(usageOnly ? {} : { usage }) },
+    ...(usageOnly ? [{ choices: [], usage }] : []),
   ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } })
     : Response.json({ choices: [{ message, finish_reason: tools ? 'tool_calls' : 'stop' }], usage });
 }
@@ -39,12 +40,21 @@ describe('explicit native regional/token-plan C integrations', () => {
       input: string[]; reasoning: boolean; thinkingLevelMap?: object; inputLimits?: object; cost: Record<string, number>;
     }>>;
     const rows = Object.values(reference['openai-completions']!), provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan' });
-    expect(await provider.getAvailableModels()).toEqual(rows.map(row => row.id));
+    if (plan === 'zai-coding-cn') {
+      expect(provider.getConfiguredModel()).toBe('glm-5.3');
+      const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Must not send'));
+      await expect(provider.chat([{ ...user, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,AA==' }] }]))
+        .rejects.toThrow('Token-plan model does not support images.');
+      expect(fetch).not.toHaveBeenCalled();
+    }
+    const added = plan.startsWith('qwen-') ? ['qwen4-max'] : plan === 'zai-coding-cn' ? ['glm-5.4'] : [];
+    expect(await provider.getAvailableModels()).toEqual(plan === 'zai-coding-cn' ? ['glm-5.3', 'glm-5.3-flash', 'glm-5.4'] : [...rows.map(row => row.id), ...added]);
     expect(provider.canDiscoverModels()).toBe(false); expect(provider.getModelApi()).toBe('openai-completions');
     expect(TOKEN_PLAN_BASE_URLS[plan]).toBe(rows[0]!.baseUrl);
-    expect(provider.getPublishedModels()).toEqual(rows.map(row => ({ id: row.id, name: row.name, api: row.api,
-      contextWindow: row.contextWindow, maxOutputTokens: row.maxTokens,
-      ...(row.thinkingLevelMap ? { thinkingLevelMap: row.thinkingLevelMap } : {}),
+    expect(provider.getPublishedModels().filter(row => !added.includes(row.id))).toEqual(rows.map(row => ({ id: row.id, name: row.name, api: row.api,
+      contextWindow: row.contextWindow, maxOutputTokens: row.id === 'kimi-k2.7-code' ? 16384 : row.maxTokens,
+      ...(row.thinkingLevelMap ? { thinkingLevelMap: ['deepseek-v4-flash-0731', 'deepseek-v4-pro-0813'].includes(row.id)
+        ? { ...row.thinkingLevelMap, low: 'low' } : row.thinkingLevelMap } : {}),
       ...(Object.values(row.cost).some(value => value > 0) ? { pricing: { inputPerMillion: row.cost.input, outputPerMillion: row.cost.output,
         cacheReadPerMillion: row.cost.cacheRead, cacheWritePerMillion: row.cost.cacheWrite } } : {}),
       capabilities: { reasoning: row.reasoning, imageInput: row.input.includes('image'), toolCalls: true } })));
@@ -53,8 +63,82 @@ describe('explicit native regional/token-plan C integrations', () => {
       expect(TOKEN_PLAN_MODELS[plan].find(profile => profile.id === row.id)).toMatchObject({ declaredInput: row.input });
       expect(TOKEN_PLAN_MODELS[plan].find(profile => profile.id === row.id)?.declaredInputLimits).toEqual(row.inputLimits);
     }
-    expect(provider.getPublishedModels().filter(row => row.pricing)).toHaveLength(plan === 'zai-coding-cn' ? 3 : 0);
+    expect(provider.getPublishedModels().filter(row => row.pricing)).toHaveLength(plan === 'zai-coding-cn' ? 4 : 0);
     expect(() => provider.setConfiguredModel('future/private')).toThrow('Token-plan chat model is not supported.');
+  });
+
+  it.each([
+    ['https://api.z.ai/api/coding/paas/v4', ZaiProvider], ['https://open.bigmodel.cn/api/coding/paas/v4', ZaiCodingCnProvider],
+  ] as const)('keeps GLM-5.4 on its own %s route and distinguishes omitted effort from off', async (base, Adapter) => {
+    const model = 'glm-5.4', provider = new Adapter({ type: 'operator', apiKey: 'synthetic-only' });
+    const calls: Record<string, unknown>[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      expect(String(url)).toBe(`${base}/chat/completions`);
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer synthetic-only');
+      const body = JSON.parse(String(init?.body)); calls.push(body); return reply(body.stream === true);
+    });
+    expect(provider.getPublishedModels().find(row => row.id === model)).toMatchObject({ name: 'GLM-5.4', contextWindow: 1000000, maxOutputTokens: 131072,
+      capabilities: { imageInput: true, reasoning: true, toolCalls: true }, pricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 } });
+    for (const stream of [false, true]) {
+      await expect(invoke(provider, stream, [user], { model, maxTokens: 131073 })).rejects.toThrow('output limit');
+      const result = await invoke(provider, stream, [user], { model });
+      expect(result.usage?.costUsd).toBeCloseTo((6 * 1.4 + 2 * 4.4 + 4 * 0.26) / 1e6, 12);
+      expect(calls.at(-1)).toMatchObject({ model, thinking: { type: 'disabled' }, max_tokens: 131072 });
+      for (const key of ['tool_stream', 'reasoning_effort', 'max_completion_tokens', 'store']) expect(calls.at(-1)).not.toHaveProperty(key);
+      await invoke(provider, stream, [user], { model, maxTokens: 64, thinking: 'off', tools: [tool] });
+      expect(calls.at(-1)).toMatchObject({ thinking: { type: 'enabled', clear_thinking: false }, reasoning_effort: 'low', max_tokens: 64,
+        tools: [{ function: { strict: false } }], tool_stream: true });
+    }
+    expect(calls).toHaveLength(4);
+  });
+
+  it.each(adapters.filter(([plan]) => plan.startsWith('qwen-')))('%s supports the released Qwen4 Max without aliasing the preview', async (plan, Adapter) => {
+    const calls: Array<{ url: string; auth: string | null; body: Record<string, unknown> }> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const body = JSON.parse(String(init?.body)); calls.push({ url: String(url), auth: new Headers(init?.headers).get('authorization'), body });
+      return reply(body.stream === true, false, true);
+    });
+    const provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan' });
+    const defaultModel = provider.getConfiguredModel();
+    expect(() => provider.setConfiguredModel('qwen4-max-preview')).toThrow('Token-plan chat model is not supported.');
+    await expect(provider.chat([user], { model: 'qwen4-max-preview' })).rejects.toThrow('Token-plan chat model is not supported.');
+    expect(calls).toEqual([]);
+    expect(provider.getPublishedModels().find(model => model.id === 'qwen4-max')).toEqual({ id: 'qwen4-max', name: 'Qwen4 Max', api: 'openai-completions',
+      contextWindow: 1_000_000, maxOutputTokens: 262_144, thinkingLevelMap: { off: 'none', minimal: null, low: 'low', medium: null, high: 'high', xhigh: 'xhigh', max: null },
+      capabilities: { reasoning: true, imageInput: true, toolCalls: true } });
+    const url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT6sAAAAASUVORK5CYII=';
+    const illustrated: Message = { ...user, blocks: [{ type: 'image', url, mediaType: 'image/png' }] };
+    for (const stream of [false, true]) {
+      const result = await invoke(provider, stream, [illustrated], { model: 'qwen4-max', thinking: stream ? 'off' : 'high', maxTokens: 64 });
+      expect(result).toMatchObject({ model: 'qwen4-max', usage: { totalTokens: 12 } });
+      expect(result.usage).not.toHaveProperty('costUsd');
+      expect(calls.at(-1)).toMatchObject({ url: `${TOKEN_PLAN_BASE_URLS[plan]}/chat/completions`, auth: 'Bearer synthetic-plan',
+        body: { model: 'qwen4-max', stream, max_completion_tokens: 64, enable_thinking: !stream,
+          messages: [{ role: 'user', content: expect.arrayContaining([{ type: 'image_url', image_url: { url } }]) }] } });
+      if (stream) expect(calls.at(-1)?.body).not.toHaveProperty('reasoning_effort');
+      else expect(calls.at(-1)?.body.reasoning_effort).toBe('high');
+    }
+    expect(provider.getConfiguredModel()).toBe(defaultModel);
+    expect(calls).toHaveLength(2);
+  });
+
+  it.each(adapters.filter(([plan]) => plan.startsWith('qwen-')))('%s respects the narrower Kimi output limit without adding Individual access', async (plan, Adapter) => {
+    const provider = new Adapter({ type: 'operator', apiKey: 'synthetic-plan' }), model = 'kimi-k2.7-code';
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => reply(JSON.parse(String(init?.body)).stream === true));
+    for (const stream of [false, true]) {
+      if (plan === 'qwen-token-plan-individual') {
+        await expect(invoke(provider, stream, [user], { model })).rejects.toThrow('Token-plan chat model is not supported.');
+      } else {
+        await expect(invoke(provider, stream, [user], { model, maxTokens: 16385 })).rejects.toThrow('Invalid token-plan output limit.');
+        for (const maxTokens of [undefined, 16384, 128]) {
+          await invoke(provider, stream, [user], { model, thinking: 'high', maxTokens });
+          const body = JSON.parse(String(fetch.mock.calls.at(-1)![1]?.body));
+          expect(body).toMatchObject({ model, enable_thinking: true, max_completion_tokens: maxTokens ?? 16384 });
+          expect(body).not.toHaveProperty('reasoning_effort');
+        }
+      }
+    }
+    expect(fetch).toHaveBeenCalledTimes(plan === 'qwen-token-plan-individual' ? 0 : 6);
   });
 
   it.each(adapters)('%s uses exact plan endpoints, useful tools/plain replay and unknown pricing through both facades', async (plan, Adapter) => {
@@ -63,7 +147,7 @@ describe('explicit native regional/token-plan C integrations', () => {
       const body = JSON.parse(String(init?.body)); calls.push({ url: String(url), headers: new Headers(init?.headers), body });
       return reply(body.stream === true, calls.length % 2 === 1);
     });
-    const provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan' }), model = provider.getConfiguredModel()!;
+    const provider = new Adapter({ type: 'operator-owned', apiKey: 'synthetic-plan', model: plan === 'zai-coding-cn' ? 'glm-4.6v' : undefined }), model = provider.getConfiguredModel()!;
     const options = { model, maxTokens: 64, thinking: 'high' as const, systemPrompt: 'Follow instructions', cacheRetention: 'none' as const, tools: [tool] };
     const original = structuredClone({ user, options });
     for (const stream of [false, true]) {
@@ -105,6 +189,9 @@ describe('explicit native regional/token-plan C integrations', () => {
   it.each([
     ['qwen-token-plan', 'qwen3.8-flash', 'high', 'xhigh'],
     ['qwen-token-plan-cn', 'deepseek-v4-flash', 'off', 'high'],
+    ['qwen-token-plan-cn', 'deepseek-v4-flash-0731', 'off', 'low'],
+    ['qwen-token-plan', 'deepseek-v4-pro-0813', 'low', 'low'],
+    ['qwen-token-plan-individual', 'deepseek-v4-pro-0813', 'off', 'low'],
     ['qwen-token-plan-individual', 'glm-5.2', 'off', 'high'],
     ['xiaomi-token-plan-cn', 'mimo-v2.5', 'off', undefined],
     ['zai-coding-cn', 'glm-5.3', 'off', 'low'],
@@ -118,6 +205,37 @@ describe('explicit native regional/token-plan C integrations', () => {
     expect(body).not.toHaveProperty('max_tokens'); expect(body).not.toHaveProperty('max_completion_tokens');
     if (plan.startsWith('qwen-')) expect(body.enable_thinking).toBe(true);
     else expect(body.thinking).toMatchObject({ type: effort ? 'enabled' : 'disabled' });
+  });
+
+  it.each(adapters)('%s replays both indexed signatures only for surviving same-owner history after key and proxy replacement', async (plan, Adapter) => {
+    const model = TOKEN_PLAN_MODELS[plan][0]!.id, type = 'operator-plan';
+    const details = [{ type: 'reasoning.text', index: 0, text: 'first', signature: 'private-zero' },
+      { type: 'reasoning.text', index: 1, text: '', signature: 'private-one' }];
+    const events = [details[0], { type: 'reasoning.text', index: 1, text: null, signature: 'private-one' }]
+      .map(detail => ({ choices: [{ index: 0, delta: { reasoning_details: [detail] } }] }));
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response([
+      ...events, { choices: [{ index: 0, delta: { content: 'ok' }, finish_reason: 'stop' }], usage },
+    ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n'))
+      .mockImplementation(async (_url, init) => reply(JSON.parse(String(init?.body)).stream === true));
+    const first = new Adapter({ type, model, baseUrl: 'http://127.0.0.1:49121/first', apiKey: 'synthetic-plan-a' });
+    const captured = await invoke(first, true, [user]);
+    expect(captured.blocks).toContainEqual({ type: 'reasoning', text: '', thinkingSignature: JSON.stringify(details) });
+    const assistant: Message = { id: 'a', role: 'assistant', timestamp: new Date(0), provider: type, model, api: 'openai-completions',
+      content: 'ok', blocks: captured.blocks };
+    const replacement = new Adapter({ type, model, baseUrl: 'http://127.0.0.1:49122/next', apiKey: 'synthetic-plan-b' });
+    for (const stream of [false, true]) {
+      await invoke(replacement, stream, [user, assistant, user]);
+      const [url, init] = fetch.mock.calls.at(-1)!;
+      expect(String(url)).toBe('http://127.0.0.1:49122/next/chat/completions');
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer synthetic-plan-b');
+      expect(JSON.parse(String(init?.body)).messages[1]).toEqual({ role: 'assistant', content: 'ok', reasoning_details: details,
+        ...(plan.startsWith('xiaomi-') ? { reasoning_content: '' } : {}) });
+    }
+    for (const change of [{ provider: 'foreign' }, { api: 'openai-responses' }, { model: 'other' }, { metadata: { outputError: 'failed' } }]) {
+      await invoke(replacement, true, [user, { ...assistant, ...change }, user]);
+      expect(String(fetch.mock.calls.at(-1)![1]?.body)).not.toMatch(/private-zero|private-one|reasoning_details/);
+    }
+    expect(fetch).toHaveBeenCalledTimes(7);
   });
 
   it.each(adapters)('%s refuses invalid models/caps/unsupported images and opaque replay before transport', async (plan, Adapter) => {
@@ -151,7 +269,8 @@ describe('explicit native regional/token-plan C integrations', () => {
     const done = vi.fn();
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('data: {"choices":[{"delta":{"content":"prefix"}}]}\n\n', { headers: { 'content-type': 'text/event-stream' } }));
     await expect(provider.streamChat([user], () => {}, done)).rejects.toThrow('Invalid token-plan response.'); expect(done).not.toHaveBeenCalled();
-    for (const delta of [{ refusal: 'private-refusal', content: 'must-not-publish' }, { content: { private: 'not-text' } }, { reasoning: {} }]) {
+    for (const delta of [{ refusal: 'private-refusal', content: 'must-not-publish' }, { content: { private: 'not-text' } }, { reasoning: {} },
+      { reasoning_details: 'invalid' }, { reasoning_details: [{ type: 'reasoning.text', text: null, signature: 9 }] }]) {
       vi.mocked(fetch).mockResolvedValue(new Response(`data: ${JSON.stringify({ choices: [{ delta, finish_reason: 'stop' }] })}\n\n`, { headers: { 'content-type': 'text/event-stream' } }));
       const chunk = vi.fn();
       await expect(provider.streamChat([user], chunk, done)).rejects.toThrow('Invalid token-plan response.');

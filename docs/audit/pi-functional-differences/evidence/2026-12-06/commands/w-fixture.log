@@ -1,0 +1,6 @@
+Preparing worktree (new branch 'feature/a')
+Preparing worktree (new branch 'feature/b')
+AUDIT_FIXTURE_READY pi-web
+(node:58) Warning: Closing file descriptor 19 on garbage collection
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58) [DEP0137] DeprecationWarning: Closing a FileHandle object on garbage collection is deprecated. Please close FileHandle objects explicitly using FileHandle.prototype.close(). In the future, an error will be thrown if a file descriptor is closed during garbage collection.

@@ -1,0 +1,112 @@
+{
+  "platform": "native",
+  "state": "absent",
+  "profiles": [
+    {
+      "profile": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject&projectId=56b454f9081dd7ca409e57cb"
+      ],
+      "metrics": {
+        "state": {
+          "x": 165,
+          "y": 533.328125,
+          "width": 1110,
+          "height": 52
+        },
+        "text": "No package or standalone extension matches this workspace and filter.",
+        "font": "16px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "profile": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject&projectId=56b454f9081dd7ca409e57cb"
+      ],
+      "metrics": {
+        "state": {
+          "x": 165,
+          "y": 533.328125,
+          "width": 1110,
+          "height": 52
+        },
+        "text": "No package or standalone extension matches this workspace and filter.",
+        "font": "16px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    },
+    {
+      "profile": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject&projectId=56b454f9081dd7ca409e57cb"
+      ],
+      "metrics": {
+        "state": {
+          "x": 44,
+          "y": 851.265625,
+          "width": 302,
+          "height": 70
+        },
+        "text": "No package or standalone extension matches this workspace and filter.",
+        "font": "16px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "profile": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject&projectId=56b454f9081dd7ca409e57cb"
+      ],
+      "metrics": {
+        "state": {
+          "x": 44,
+          "y": 851.265625,
+          "width": 302,
+          "height": 70
+        },
+        "text": "No package or standalone extension matches this workspace and filter.",
+        "font": "16px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}

@@ -1,0 +1,78 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 (2.2s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock en/1440 (1.3s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    750.625
+
+      775 |       for (const control of [draft, stop, page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true })]) {
+      776 |         const box = (await control.boundingBox())!;
+    > 777 |         expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+          |                                    ^
+      778 |         await control.click({ trial: true });
+      779 |       }
+      780 |       expect(writes).toEqual([]);
+        at /app/e2e/conversation-live.spec.ts:777:36
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/attachments/canonical-failure-state-3c3a04db3cb0a10e3d48ff9780684192f1240bbc.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock en/1440 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    836
+
+      775 |       for (const control of [draft, stop, page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true })]) {
+      776 |         const box = (await control.boundingBox())!;
+    > 777 |         expect(box.y + box.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+          |                                    ^
+      778 |         await control.click({ trial: true });
+      779 |       }
+      780 |       expect(writes).toEqual([]);
+        at /app/e2e/conversation-live.spec.ts:777:36
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-m-170bf-Files-and-live-dock-en-1440-chromium/attachments/canonical-failure-state-062ca8d7194173c182dbddd6fb106789d1b07a2c.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-m-170bf-Files-and-live-dock-en-1440-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-m-170bf-Files-and-live-dock-en-1440-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-m-170bf-Files-and-live-dock-en-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-m-170bf-Files-and-live-dock-en-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 
+    [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock en/1440 

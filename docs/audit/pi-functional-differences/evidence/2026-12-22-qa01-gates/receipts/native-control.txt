@@ -1,0 +1,65 @@
+sha256:381479fd263c6120ec976eb176ff9c8ab8fc830b12d813ad7b03ec2c86275a94 [-c ulimit -c 0; node -v; for round in 1 2; do if test "$round" = 1; then order=$(seq 0 27); else order=$(seq 27 -1 0); fi; for cpu in $order; do taskset -c "$cpu" node --no-maglev --no-turbofan /tmp/native-control.js; printf "round=%s cpu=%s exit=%s\n" "$round" "$cpu" "$?"; done; done; grep . /sys/fs/cgroup/memory.events] {exited false false false false false 0 0  2026-12-22T20:12:18.921129446Z 2026-12-22T20:12:56.026282303Z <nil>}
+
+v24.15.0
+round=1 cpu=0 exit=0
+round=1 cpu=1 exit=0
+round=1 cpu=2 exit=0
+round=1 cpu=3 exit=0
+round=1 cpu=4 exit=0
+round=1 cpu=5 exit=0
+round=1 cpu=6 exit=0
+round=1 cpu=7 exit=0
+round=1 cpu=8 exit=0
+round=1 cpu=9 exit=0
+round=1 cpu=10 exit=0
+round=1 cpu=11 exit=0
+round=1 cpu=12 exit=0
+round=1 cpu=13 exit=0
+round=1 cpu=14 exit=0
+round=1 cpu=15 exit=0
+round=1 cpu=16 exit=0
+round=1 cpu=17 exit=0
+round=1 cpu=18 exit=0
+round=1 cpu=19 exit=0
+round=1 cpu=20 exit=0
+round=1 cpu=21 exit=0
+round=1 cpu=22 exit=0
+round=1 cpu=23 exit=0
+round=1 cpu=24 exit=0
+round=1 cpu=25 exit=0
+round=1 cpu=26 exit=0
+round=1 cpu=27 exit=0
+round=2 cpu=27 exit=0
+round=2 cpu=26 exit=0
+round=2 cpu=25 exit=0
+round=2 cpu=24 exit=0
+round=2 cpu=23 exit=0
+round=2 cpu=22 exit=0
+round=2 cpu=21 exit=0
+round=2 cpu=20 exit=0
+round=2 cpu=19 exit=0
+round=2 cpu=18 exit=0
+round=2 cpu=17 exit=0
+round=2 cpu=16 exit=0
+round=2 cpu=15 exit=0
+round=2 cpu=14 exit=0
+round=2 cpu=13 exit=0
+round=2 cpu=12 exit=0
+round=2 cpu=11 exit=0
+round=2 cpu=10 exit=0
+round=2 cpu=9 exit=0
+round=2 cpu=8 exit=0
+round=2 cpu=7 exit=0
+round=2 cpu=6 exit=0
+round=2 cpu=5 exit=0
+round=2 cpu=4 exit=0
+round=2 cpu=3 exit=0
+round=2 cpu=2 exit=0
+round=2 cpu=1 exit=0
+round=2 cpu=0 exit=0
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0

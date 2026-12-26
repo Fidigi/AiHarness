@@ -1,0 +1,68 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (5.7s)
+  ✘  2 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (5.5s)
+
+
+  1) [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      337 |         && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      338 |     });
+    > 339 |     await expect.poll(() => inside(draft)).toBe(true); await expect.poll(() => inside(stop)).toBe(true);
+          |                                            ^
+      340 |     await expect(draft).toBeFocused(); await expect(draft).toHaveValue(value);
+      341 |     const reading = await pane.getByRole('log').boundingBox(); expect(reading!.height).toBeGreaterThanOrEqual(24);
+      342 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        at /app/e2e/mobile-keyboard.spec.ts:339:44
+
+    Error Context: test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      337 |         && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      338 |     });
+    > 339 |     await expect.poll(() => inside(draft)).toBe(true); await expect.poll(() => inside(stop)).toBe(true);
+          |                                            ^
+      340 |     await expect(draft).toBeFocused(); await expect(draft).toHaveValue(value);
+      341 |     const reading = await pane.getByRole('log').boundingBox(); expect(reading!.height).toBeGreaterThanOrEqual(24);
+      342 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        at /app/e2e/mobile-keyboard.spec.ts:339:44
+
+    Error Context: test-results/mobile-keyboard-side-keybo-64df4-the-reduced-visual-viewport-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-side-keybo-64df4-the-reduced-visual-viewport-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-side-keybo-64df4-the-reduced-visual-viewport-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport 
+    [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport 

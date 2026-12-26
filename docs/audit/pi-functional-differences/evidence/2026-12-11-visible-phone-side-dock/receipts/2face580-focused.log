@@ -1,0 +1,50 @@
+
+Running 6 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1629:3 › native side drafts above the dock fr/1280 › stops only the side run without discarding either draft or the PTY (3.2s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1629:3 › native side drafts above the dock en/1440 › stops only the side run without discarding either draft or the PTY (2.1s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1629:3 › native side drafts above the dock fr/320 › hides the dock to stop only the side run, then restores the original PTY and drafts (2.8s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1629:3 › native side drafts above the dock en/390 › hides the dock to stop only the side run, then restores the original PTY and drafts (2.6s)
+  ✘  5 [chromium] › e2e/conversation-live.spec.ts:1629:3 › native side drafts above the dock fr/320 with the dock visible › stops only the side run without discarding either draft or the PTY (2.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:1629:3 › native side drafts above the dock en/390 with the dock visible › stops only the side run without discarding either draft or the PTY (2.6s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1629:3 › native side drafts above the dock fr/320 with the dock visible › stops only the side run without discarding either draft or the PTY 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 64
+    Received:    61.0625
+
+      1741 |         expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+      1742 |       }
+    > 1743 |       if (phone && !hideDock) expect((await pane.getByRole('log').boundingBox())!.height).toBeGreaterThanOrEqual(64);
+           |                                                                                           ^
+      1744 |       await page.screenshot({ path: testInfo.outputPath('side-dock-both-running.png'), animations: 'disabled', caret: 'hide' });
+      1745 |       if (phone) await stopSide.tap(); else await stopSide.click();
+      1746 |       await expect(stopSide).toHaveCount(0);
+        at /app/e2e/conversation-live.spec.ts:1743:91
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-04eb2-ing-either-draft-or-the-PTY-chromium/attachments/canonical-failure-state-2516e371e67bdda154dfc90bffcfa07a9bb500f2.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-04eb2-ing-either-draft-or-the-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-04eb2-ing-either-draft-or-the-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-04eb2-ing-either-draft-or-the-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-04eb2-ing-either-draft-or-the-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:1629:3 › native side drafts above the dock fr/320 with the dock visible › stops only the side run without discarding either draft or the PTY 
+  5 passed (1.4m)

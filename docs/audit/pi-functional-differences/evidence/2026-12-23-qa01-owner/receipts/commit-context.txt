@@ -1,0 +1,129 @@
+Repository revision and snapshot hash
+0387dc554a6f07590a8b45a6f8bf0b1be9550209
+15631ac8b5c0c913a87674fe98ec5a244a1bbb93202ec0b4a0245a19f66ec8c3  inputs.sha256
+16815 inputs.sha256
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  work/packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  work/build-inputs/plantuml.jar
+==> types.exit <==
+0
+
+==> architecture.exit <==
+0
+
+==> focus.exit <==
+0
+
+==> cli.exit <==
+0
+
+==> accessibility.exit <==
+2
+2026-12-23T18:40:29Z 0387dc55 types exit 0; prior qualification has terminal results
+2026-12-23T18:40:30Z start architecture
+2026-12-23T18:41:03Z exit architecture 0
+2026-12-23T18:41:04Z start accessibility
+2026-12-23T18:42:27Z exit accessibility 2
+2026-12-23T18:42:28Z start full-e2e
+Compared with ca3d99de: sorted lines outside docs/
+50c50
+< 392ee7031695852cff1063ab0a0d00ac0bd181e78fd8b19f4aff2ffc2f1fb931  .docker/unit-inventory.test.mjs
+---
+> 4fb147ce158761313d6d842db41d66500975bd661cdc7c10d112866a39ae6931  .docker/unit-inventory.test.mjs
+654c654
+< 089fae306f6f7a442bc2fc2135496f72a68a00f89ddca6c88f5e148fd02a46b7  packages/cli/src/cli/fixtures/terminal-interactions.mjs
+---
+> 724740b3adfe8c90e0e47b0c7e1ef3da593596936bc6963e91affedcc750c9b7  packages/cli/src/cli/fixtures/terminal-interactions.mjs
+2014c2014
+< 8cef69219aa79573725b8b108ce48a92e193e12849772b8e336667a583014790  tests/desktop-accessibility/conversation-zoom.spec.ts
+---
+> 7826b6144b1e7d59d5c6ea1d2febfee4107bcc1b0284ed2179a4c540a08b2e34  tests/desktop-accessibility/conversation-zoom.spec.ts
+Focused browser: native receipts and SHA-256
+04b8596b66146242c81aeee8e8e08124cc6fb7d9fca71deef370e479b2da64eb  e2e-accounting.json
+457ae6ee0834d2ccf626e4863fa74088135e2938e4572f0d14d09402f5f0cbd2  e2e-container.json
+3789de0023ec69f2e16585da2074abbf036217e01917102cd64d52a18bf99023  e2e-export.json
+7436fdb83fa24ebf8a4c0bf70af8a1154eee975154719b831d8cffdd28ad2cbe  e2e-suites.json
+0b335c20aa2ae7b30be212fc7964e51ce3123d0997f6acf6f90aaf2f800f8005  focused/report.json
+9ea274dad128be3991d1354837c29b58f611c13d108aa29e8ed1258bd69fce7e  copilot-subscription-live--46b36-lay-cancellation-and-logout-chromium/trace.zip
+923a3c9eccc1b565fa81a2df7f7742be172dc8294b9c0c7b9987655629296fba  copilot-subscription-live--d12ad-lay-cancellation-and-logout-chromium/trace.zip
+5ba83790bbe1d5bf959175cc1c186178ffbbfb0068d41642f3776134f4b385c9  defaults-desktop-dark-save-02f73-ns-about-project-precedence-chromium/trace.zip
+5a8568a303dcb79441593f5e846b99ef0576e0ad88191352859087670954338c  defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/trace.zip
+d7a624d0f4fe36a2a1f123b7849c2c3d123b983a72291f776a4eabbc8dd14c89  native-session-links-live--48e60-nserve-identity-and-history-chromium/trace.zip
+a7d72127c1d5ef61ce2bf7f5591fd500b2b4771094ddc969e9164291055a716c  native-session-links-live--c2d38-nserve-identity-and-history-chromium/trace.zip
+==> e2e-container.json <==
+{"imageId":"sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T18:38:41.447862257Z","finishedAt":"2026-12-23T18:40:15.512581919Z"}
+
+==> e2e-export.json <==
+{"version":1,"runnerExitCode":0,"browserExitCode":0,"trees":{"playwright-report":{"disposition":"copied","entries":31,"bytes":14246947},"test-results":{"disposition":"copied","entries":18,"bytes":12435128},".e2e-updated-baselines":{"disposition":"copied","entries":0,"bytes":0}},"requiredReports":true,"failureEvidence":{"available":0,"unavailable":0},"exportFailed":false,"finalExitCode":0}
+Focused CLI: native receipts and SHA-256
+ff3f415421e815de8feaf524f66b42a22a9d86ad4dd63dac10ac138f6367643e  accounting.json
+dce398bb3b9fe310a72d329a848da9bf682640ebd913d3b9b829f36cb991007e  container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  export.json
+233dd786d40e7d86e23e715c6c3643d0d1c47493e81ed3ef557ed2341c6ddb94  outcomes.json
+bf0fa557c0ffdb0f1e05a0795d5c480e9e2b043da977602507f9e6c90d0de4cf  progress.jsonl
+ed5a5d5c26189c23b3a4c0dd4aad6d2660d3e681d2c5b4fa95ec787620c6f7b7  vitest.json
+==> container.json <==
+{"imageId":"sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T18:40:17.633539357Z","finishedAt":"2026-12-23T18:40:24.780370039Z"}
+
+==> export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "202857a9-800c-44c3-ad34-6a1c5b6d4566",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/cli/src/cli/anthropic-thinking-process.test.ts",
+    "/app/packages/cli/src/cli/copilot-interactive-process.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 137,
+  "knownCases": 137,
+  "pairedTerminalCases": 137,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "skipped": 129,
+    "passed": 8
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}
+Browser reconciliation and cross-run identity checks, independent inspection process status then observations
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 0 false
+attempt ba940939-d537-49e4-8953-8e3fe548a60f complete True unaccounted []
+export False {'available': 0, 'unavailable': 0} container sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 0 False
+focused complete True {'expected': 6} unreported 0 global errors 0
+native aggregate 6 {'expected': 6} unreported 0
+unexpected without trace 0
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 0 false
+CLI 202857a9-800c-44c3-ad34-6a1c5b6d4566 {'skipped': 129, 'passed': 8}
+CLI passed 992669333_0_86 emitted built-in Anthropic reasoning selection > RPC projects signed continuation by physical model and edits only the selected entry
+CLI passed 992669333_0_89 emitted built-in Anthropic reasoning selection > minimax/RPC projects signed continuation by physical model and edits only the selected entry
+CLI passed 992669333_0_92 emitted built-in Anthropic reasoning selection > minimax/MiniMax-M2.7-highspeed/RPC projects signed continuation by physical model and edits only the selected entry
+CLI passed 992669333_0_95 emitted built-in Anthropic reasoning selection > minimax/MiniMax-M3/RPC projects signed continuation by physical model and edits only the selected entry
+CLI passed 992669333_0_98 emitted built-in Anthropic reasoning selection > minimax-cn/RPC projects signed continuation by physical model and edits only the selected entry
+CLI passed 992669333_0_101 emitted built-in Anthropic reasoning selection > minimax-cn/MiniMax-M2.7-highspeed/RPC projects signed continuation by physical model and edits only the selected entry
+CLI passed 992669333_0_104 emitted built-in Anthropic reasoning selection > minimax-cn/MiniMax-M3/RPC projects signed continuation by physical model and edits only the selected entry
+CLI passed -331212645_2 native Copilot decisions-json owns login, inference, withdrawal and its selected lifetime
+Previous Root failure 989839312_35 dispatches native DeepSeek through installed public declarations and captured C policies separate Parity: passed separate focused CLI: None
+Previous Root failure 992669333_0_104 emitted built-in Anthropic reasoning selection > minimax-cn/MiniMax-M3/RPC projects signed continuation by physical model and edits only the selected entry separate Parity: None separate focused CLI: passed
+Previous Root failure -331212645_2 native Copilot decisions-json owns login, inference, withdrawal and its selected lifetime separate Parity: None separate focused CLI: passed
+Browser passed f8f92b976f2c0cd399a8-6af1b576d1fefdce3baf copilot-subscription-live.spec.ts native Copilot Settings en/messages-tool-history: encrypted login, private restart/replay, cancellation and logout
+Browser passed f8f92b976f2c0cd399a8-3417ac35dddba40f5dc3 copilot-subscription-live.spec.ts native Copilot Settings fr/messages-tool-history: encrypted login, private restart/replay, cancellation and logout
+Browser passed 5d416974ed1788211ec3-76eda5b1c15df05a4697 defaults.spec.ts desktop-light saves independent composer defaults and warns about project precedence
+Browser passed 5d416974ed1788211ec3-9a341e2f6575c89ffa5e defaults.spec.ts desktop-dark saves independent composer defaults and warns about project precedence
+Browser passed 0dfdb24c0be9005111b9-4ac84c4249eb339fd46a native-session-links-live.spec.ts en/dark/390/explicit: actual native links conserve identity and history
+workspace button visibility assertion (ms) 7.9
+Browser passed 0dfdb24c0be9005111b9-a5cf06d6f257778e56e4 native-session-links-live.spec.ts fr/light/390/explicit: actual native links conserve identity and history
+workspace button visibility assertion (ms) 2.9

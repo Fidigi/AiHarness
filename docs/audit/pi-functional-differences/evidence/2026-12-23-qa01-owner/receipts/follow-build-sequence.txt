@@ -1,0 +1,80 @@
+--- red
+==> red.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 1 false 2026-12-23T07:05:22.353992593Z 2026-12-23T07:05:47.43393583Z
+
+==> red.sha256 <==
+17d9e85a96f474348e172ee83b84cf3618cc9770bac35a348139221b79c782d4  e2e/conversation-live.spec.ts
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+    Received: viewport ratio 0.2200564444065094
+  2 failed
+--- one
+==> one.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 1 false 2026-12-23T07:06:25.125036384Z 2026-12-23T07:06:44.571752865Z
+
+==> one.sha256 <==
+17d9e85a96f474348e172ee83b84cf3618cc9770bac35a348139221b79c782d4  e2e/conversation-live.spec.ts
+7dc8be37c8bc52d4b9b4d87a80b682a27c6ccafb9465d643137f06a0f5276be5  packages/web/src/components/ChatView.tsx
+ed673ec68df2c53403dac06bcb0acdaee8c596289d6981aff23626de7216c44f  packages/web/src/components/TerminalComponentSurface.tsx
+Error: Bundle budget exceeded: eager assets are 184354 B gzip (limit 184320 B)
+--- two
+==> two.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 1 false 2026-12-23T07:07:21.368518526Z 2026-12-23T07:07:41.838702329Z
+
+==> two.sha256 <==
+17d9e85a96f474348e172ee83b84cf3618cc9770bac35a348139221b79c782d4  e2e/conversation-live.spec.ts
+848c96a77979575d4d5de73272459db8a9206570765fe54393a21cf28f094c8d  packages/web/src/components/ChatView.tsx
+ed673ec68df2c53403dac06bcb0acdaee8c596289d6981aff23626de7216c44f  packages/web/src/components/TerminalComponentSurface.tsx
+Error: Bundle budget exceeded: eager assets are 184339 B gzip (limit 184320 B)
+--- three
+==> three.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 1 false 2026-12-23T07:08:43.054429371Z 2026-12-23T07:09:03.050373318Z
+
+==> three.sha256 <==
+17d9e85a96f474348e172ee83b84cf3618cc9770bac35a348139221b79c782d4  e2e/conversation-live.spec.ts
+52b72eb6370ccf07cc46453c00b11926a1d1b3cd4671bd130b137b5892f7b380  packages/web/src/components/ChatView.tsx
+ed673ec68df2c53403dac06bcb0acdaee8c596289d6981aff23626de7216c44f  packages/web/src/components/TerminalComponentSurface.tsx
+Error: Bundle budget exceeded: eager assets are 184339 B gzip (limit 184320 B)
+--- four
+==> four.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 1 false 2026-12-23T07:09:55.263144315Z 2026-12-23T07:10:42.746747793Z
+
+==> four.sha256 <==
+17d9e85a96f474348e172ee83b84cf3618cc9770bac35a348139221b79c782d4  e2e/conversation-live.spec.ts
+bd04f4db3ee38f31ee23902210345f8c93128dfea63209d9258902b99c445f07  packages/web/src/components/ChatView.tsx
+ed673ec68df2c53403dac06bcb0acdaee8c596289d6981aff23626de7216c44f  packages/web/src/components/TerminalComponentSurface.tsx
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+    Received: viewport ratio 0.5899267196655273
+    Received: viewport ratio 0
+  2 failed
+--- five
+==> five.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 1 false 2026-12-23T07:12:03.063347898Z 2026-12-23T07:12:22.921143758Z
+
+==> five.sha256 <==
+17d9e85a96f474348e172ee83b84cf3618cc9770bac35a348139221b79c782d4  e2e/conversation-live.spec.ts
+1ff862714e2312814bc4b4186883560a9772df3718583bd4beccd8940c37adef  packages/web/src/components/ChatView.tsx
+57f73c9bf804a2cc90433b535895cedfe8b8ea29549539a5ec6b768e3d15b75d  packages/web/src/components/TerminalComponentSurface.tsx
+Error: Bundle budget exceeded: eager assets are 184364 B gzip (limit 184320 B)
+--- six
+==> six.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 0 false 2026-12-23T07:13:29.71324893Z 2026-12-23T07:14:09.743418752Z
+
+==> six.sha256 <==
+17d9e85a96f474348e172ee83b84cf3618cc9770bac35a348139221b79c782d4  e2e/conversation-live.spec.ts
+20f996ed74634ffab290fe8bdc42b0fb34821e6270d885ca9899a846c9797aa7  packages/web/src/components/ChatView.tsx
+57f73c9bf804a2cc90433b535895cedfe8b8ea29549539a5ec6b768e3d15b75d  packages/web/src/components/TerminalComponentSurface.tsx
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+  2 passed (18.3s)
+==> six-budget.log <==
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184240
+
+==> anchor-preserved-size.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 0 false 2026-12-23T07:15:08.679002972Z 2026-12-23T07:15:09.606311255Z
+
+==> minimal-size.state <==
+sha256:d1d03f0af94bae5fb9266750ffe50bdccf6970d0ff2ae65923956614d0f192c1 0 false 2026-12-23T07:15:35.51174828Z 2026-12-23T07:15:36.445822049Z
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184256
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184279

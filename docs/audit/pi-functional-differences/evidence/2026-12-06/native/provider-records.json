@@ -1,0 +1,167 @@
+[
+  {
+    "call": 1,
+    "model": "audit-model",
+    "prompt": "AUDIT_WAIT_A",
+    "marker": "AUDIT_WAIT_A",
+    "toolResult": false,
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "load_skill",
+      "spawn_subagent"
+    ],
+    "closed": true
+  },
+  {
+    "call": 2,
+    "model": "audit-model",
+    "prompt": "AUDIT_WAIT_B",
+    "marker": "AUDIT_WAIT_B",
+    "toolResult": false,
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "load_skill",
+      "spawn_subagent"
+    ],
+    "closed": true
+  },
+  {
+    "call": 3,
+    "model": "audit-model",
+    "prompt": "What should be reviewed independently?",
+    "toolResult": false,
+    "tools": [
+      "read",
+      "ls",
+      "find",
+      "grep",
+      "bash"
+    ],
+    "closed": true
+  },
+  {
+    "call": 4,
+    "model": "audit-model",
+    "prompt": "AUDIT_ASK Ask the synthetic review question.",
+    "toolResult": false,
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "load_skill",
+      "spawn_subagent"
+    ],
+    "closed": true
+  },
+  {
+    "call": 5,
+    "model": "audit-model",
+    "prompt": "AUDIT_ASK Ask the synthetic review question.",
+    "toolResult": true,
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "load_skill",
+      "spawn_subagent"
+    ],
+    "closed": true
+  },
+  {
+    "call": 6,
+    "model": "audit-model",
+    "prompt": "AUDIT_ASK Ask the synthetic review question.",
+    "toolResult": false,
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "load_skill",
+      "spawn_subagent",
+      "audit_question"
+    ],
+    "closed": true
+  },
+  {
+    "call": 7,
+    "model": "audit-model",
+    "prompt": "AUDIT_ASK Ask the synthetic review question.",
+    "toolResult": true,
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "load_skill",
+      "spawn_subagent",
+      "audit_question"
+    ],
+    "closed": true
+  },
+  {
+    "call": 8,
+    "model": "audit-model",
+    "prompt": "AUDIT_WAIT_RECONNECT",
+    "marker": "AUDIT_WAIT_RECONNECT",
+    "toolResult": false,
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "load_skill",
+      "spawn_subagent",
+      "audit_question"
+    ],
+    "closed": true
+  },
+  {
+    "call": 9,
+    "model": "audit-model",
+    "prompt": "Review this disposable checkout before removal.",
+    "toolResult": false,
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "load_skill",
+      "spawn_subagent",
+      "audit_question"
+    ],
+    "closed": false
+  }
+]

@@ -33,14 +33,15 @@ describe('workspace pane load boundary', () => {
     expect(gate).toContain('window.location.reload()');
     expect(gate).not.toMatch(/<Suspense|\.focus\(|document\.|session-store|useFocusTrap|autoFocus|AbortController/);
   });
-  it('starts only at the existing open-pane call site and resets per workspace/session/navigation', () => {
+  it('starts only for an open Files view or its owned extension panel and keeps the scoped mount key', () => {
     const app = source('../App.tsx');
     const entry = source('../index.tsx');
     expect(app).not.toContain("from './components/WorkspacePanel'");
-    expect(app).toContain('filesOpen && <WorkspacePanelBoundary');
-    expect(app).toContain('placementReady={isNarrow || !sidebarVisible || explorerHost !== null}');
-    expect(app).toContain('&& workspace && filesOpen');
-    expect(app).toContain('workspace?.id, workspace?.cwd, activeSessionId, location.key');
+    expect(app).toContain('&& workspace && (filesMounted || extensionPanels) && <WorkspacePanelBoundary key={filesMount}');
+    expect(app).toContain('placementReady={!filesMounted || isNarrow || !sidebarVisible || explorerHost !== null}');
+    expect(app).toContain('showExplorer={filesMounted}');
+    expect(app).toContain('workspace?.id, workspace?.cwd, activeSessionId, location.pathname');
+    expect(app).toContain('extensionView === filesView');
     expect(entry).not.toContain('workspace-panel.css');
   });
   it('commits router identity urgently alongside the external workspace/session store', () => {
@@ -49,7 +50,7 @@ describe('workspace pane load boundary', () => {
   });
   it('retires real navigation even when browser history entries reuse a fallback key', () => {
     const app = source('../App.tsx');
-    expect(app).toContain('location.key, location.pathname, location.search, location.hash');
+    expect(app).toContain('filesScope, location.key, location.search, location.hash');
   });
   it('keeps fallback styles local and avoids mutating global focus or DOM state', () => {
     const css = source('./workspace-panel-boundary.css');

@@ -1,0 +1,2 @@
+bc922b009e7ba81d6f8e85999df9ccc41b9dc97b96fb38cfb87d234b25b6871b  /tmp/aih-qa01-approved.SrxOJ0/discard-first/settings-discard-1280-en-actual.png
+bc922b009e7ba81d6f8e85999df9ccc41b9dc97b96fb38cfb87d234b25b6871b  /tmp/aih-qa01-approved.SrxOJ0/settings-corner-results/settings-drafts-Settings-c-2d575-ed-default-drafts-1280px-en-chromium/settings-discard-1280-en-actual.png

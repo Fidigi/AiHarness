@@ -1,0 +1,15 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run ai-harness@0.1.0 npx
+[WebServer] npm notice run 'vite' preview --host 0.0.0.0 --port 3080
+
+Running 2 tests using 1 worker
+
+/app/e2e/interaction-queue.spec.ts-snapshots/interaction-queue-mobile-light-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-light › queue focus, waiting count, accessibility and visual baseline (2.4s)
+/app/e2e/interaction-queue.spec.ts-snapshots/interaction-queue-mobile-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/interaction-queue.spec.ts:279:5 › mobile-dark › queue focus, waiting count, accessibility and visual baseline (2.4s)
+
+  2 passed (11.0s)

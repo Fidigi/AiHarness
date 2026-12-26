@@ -1,0 +1,190 @@
+==> swatch-gallery.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 1 false 2026-12-23T09:39:26.604266768Z 2026-12-23T09:40:51.447118957Z
+
+==> old/swatch-control.state <==
+sha256:e7a8896a8fc20c1ce75de815c6df8340a5bdd6aaddcc8cdb16b07f703a3d2b74 0 false 2026-12-23T09:43:24.367813489Z 2026-12-23T09:43:55.519545815Z
+
+==> old/swatch-control.log <==
+
+Running 13 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: light (2.7s)
+  ✓   2 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: dark (2.6s)
+  ✓   3 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: mist (3.2s)
+  ✓   4 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: rose (2.9s)
+  ✓   5 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: pine (2.6s)
+  ✓   6 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-light (2.5s)
+  ✓   7 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-dark (2.8s)
+  ✓   8 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › desktop-dark conserve les contrôles et contrastes (1.9s)
+  ✓   9 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › desktop-light conserve les contrôles et contrastes (1.4s)
+  ✓  10 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › tablet-dark conserve les contrôles et contrastes (1.2s)
+  ✓  11 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › tablet-light conserve les contrôles et contrastes (1.2s)
+  ✓  12 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › mobile-dark conserve les contrôles et contrastes (846ms)
+  ✓  13 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › mobile-light conserve les contrôles et contrastes (854ms)
+
+  13 passed (29.9s)
+
+==> preview/swatch-preview.state <==
+sha256:9d6471829da54dbcb4915340266abd60db954977ce8d538c271135c0039abb98 0 false 2026-12-23T09:43:59.734735875Z 2026-12-23T09:44:29.616196439Z
+
+==> preview/swatch-preview.log <==
+
+Running 13 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: light (2.5s)
+  ✓   2 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: dark (2.6s)
+  ✓   3 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: mist (2.8s)
+  ✓   4 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: rose (2.8s)
+  ✓   5 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: pine (2.5s)
+  ✓   6 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-light (2.5s)
+  ✓   7 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-dark (3.3s)
+  ✓   8 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › desktop-dark conserve les contrôles et contrastes (1.7s)
+  ✓   9 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › desktop-light conserve les contrôles et contrastes (1.1s)
+  ✓  10 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › tablet-dark conserve les contrôles et contrastes (819ms)
+  ✓  11 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › tablet-light conserve les contrôles et contrastes (1.5s)
+  ✓  12 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › mobile-dark conserve les contrôles et contrastes (857ms)
+  ✓  13 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › mobile-light conserve les contrôles et contrastes (880ms)
+
+  13 passed (28.8s)
+
+==> preview/check.sh <==
+#!/bin/bash
+set -eu
+n=$(cd "$(dirname "$0")" && pwd)
+label=$1
+image=$2
+mode=$3
+grep=${4:-'runs an isolated tool card'}
+c=qa01-follow-$label
+[[ ! -e $n/$label.cid && $(docker network inspect qa01-a-isolated -f '{{.Internal}}') = true ]]
+args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/qa01-composer-emitted.config.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+if [[ $mode == overlay ]]; then
+ args=(bash -ec 'npm run build --workspace @ai-harness/web && exec "$@"' -- "${args[@]}")
+fi
+docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"
+docker cp "$n/qa01-composer-emitted.config.ts" "$c":/app/e2e/
+[[ $mode == preview ]]
+(cd "$n/../gallery" && sha256sum --quiet -c ../gallery.sha256)
+for png in "$n"/../gallery/*-actual.png; do
+ file=${png##*/}
+ docker cp "$png" "$c":/app/e2e/visual.spec.ts-snapshots/"${file%-actual.png}-chromium-linux.png"
+done
+docker start -a "$c" > "$n/$label.log" 2>&1 || true
+docker inspect -f '{{.Image}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.State.StartedAt}} {{.State.FinishedAt}}' "$c" > "$n/$label.state"
+docker cp "$c":/app/test-results "$n/$label-results" || true
+docker rm "$c"
+==> before-references.sha256 <==
+90688aaf6aa40b72f32d32fe15cde6fc025d4c447524a927525d037470cb459a  e2e/visual.spec.ts-snapshots/theme-settings-dark-chromium-linux.png
+83809e4e42fda202ec2302111e68d9d6b53a1475592533afa43df37d52f3b3cd  e2e/visual.spec.ts-snapshots/theme-settings-light-chromium-linux.png
+2f20b129b4232d1117691c5597847962169ec05cfc5a03a7103fefd6a03112c3  e2e/visual.spec.ts-snapshots/theme-settings-mist-chromium-linux.png
+b77da49fd500d33874dc6d168e718faf6d008be1bc1937ab10dd5091756548fa  e2e/visual.spec.ts-snapshots/theme-settings-pine-chromium-linux.png
+fd17a4c014ac04f421d02ab7ae84ca906707b6bb2aa24578e5a8ed23d2e38911  e2e/visual.spec.ts-snapshots/theme-settings-rose-chromium-linux.png
+40dffe3f4b0ee0a992b1e271f6b616ae4b6520d8a579792766e836eb18b7053a  e2e/visual.spec.ts-snapshots/theme-settings-system-dark-chromium-linux.png
+571f53274ae3015cf09a269b9374504aff5aed683392a5dc4a2dae5431dae57a  e2e/visual.spec.ts-snapshots/theme-settings-system-light-chromium-linux.png
+20ad686d316c132fa0ba0131c9889fb9bf9161f05b550991d254113ae66b84e7  e2e/visual.spec.ts-snapshots/preferences-desktop-dark-chromium-linux.png
+b98edff6cda131613a8c18ec21b77ea39fb371fd100b163dcbb6eab454718c80  e2e/visual.spec.ts-snapshots/preferences-desktop-light-chromium-linux.png
+5259ae7a79fca9eb8491cb5c3977d396b616cdd659278b450d371abee7648eae  e2e/visual.spec.ts-snapshots/preferences-mobile-dark-chromium-linux.png
+2b1e50443cfb1b7d1f8c20b53b5d482fee3e1f5464ffd6ef5852672c5a9a7f16  e2e/visual.spec.ts-snapshots/preferences-mobile-light-chromium-linux.png
+03c38140ed6785fdb27823176bc479dc3138a8ef84f6ef2dd8afc581c46f9552  e2e/visual.spec.ts-snapshots/preferences-tablet-dark-chromium-linux.png
+c4e34bc05d998c0b2f1afb5c1f073e7084f68c3b7305077b272a56693b722c95  e2e/visual.spec.ts-snapshots/preferences-tablet-light-chromium-linux.png
+
+==> gallery.sha256 <==
+f0e6307020b1a786855082883d764854442f2e9e7dc8750478208a2a3945d97f  preferences-desktop-dark-actual.png
+2733659226c44dd4ebd823beda42778816595b66ec80c5f8d85c5993a647f71c  preferences-desktop-dark-diff.png
+20ad686d316c132fa0ba0131c9889fb9bf9161f05b550991d254113ae66b84e7  preferences-desktop-dark-expected.png
+da51678219798e9092e8c70805e3aeb8acf39463b7df0e47f63ed0fd4ae78ad2  preferences-desktop-light-actual.png
+cca5786603a78b062f44bffb48bf32762268a15fc064cbf043f48465df8e5cff  preferences-desktop-light-diff.png
+b98edff6cda131613a8c18ec21b77ea39fb371fd100b163dcbb6eab454718c80  preferences-desktop-light-expected.png
+fca7707fb06067312a5ef47da5a35ca78608ac34b2c1c0021090da2b71e2cb87  preferences-mobile-dark-actual.png
+21a39e45c89769e7795f6feaf0cc0a2e257623355269a67bab901849e2549ea1  preferences-mobile-dark-diff.png
+5259ae7a79fca9eb8491cb5c3977d396b616cdd659278b450d371abee7648eae  preferences-mobile-dark-expected.png
+ce43320d62a9142f3d0379571d7ad926e9c4b2f36b50ae55a3f5e1c8c46527bb  preferences-mobile-light-actual.png
+4be564ca0a607beb7b0fa3e58fddc25aea2777be13f27ea81ccbcb451be4ed70  preferences-mobile-light-diff.png
+2b1e50443cfb1b7d1f8c20b53b5d482fee3e1f5464ffd6ef5852672c5a9a7f16  preferences-mobile-light-expected.png
+0bfbd80c0da4762854737b6db0d177187f13b11f51c3a945eee74bd8693bfc20  preferences-tablet-dark-actual.png
+ce1cb360db100a3c6fb3e384cb1795893987f673fba5099b2287d6b9aee5204e  preferences-tablet-dark-diff.png
+03c38140ed6785fdb27823176bc479dc3138a8ef84f6ef2dd8afc581c46f9552  preferences-tablet-dark-expected.png
+058cf0c07d8cc104bb3bd4e1ba579c938ff5022b927eceba50eae29c76261e7a  preferences-tablet-light-actual.png
+8e5eb9d22d38467f61bd7d0d3d8a20a8e1b93400c961b5b10b3b842e3a6019d2  preferences-tablet-light-diff.png
+c4e34bc05d998c0b2f1afb5c1f073e7084f68c3b7305077b272a56693b722c95  preferences-tablet-light-expected.png
+2b81fbc7f7bf25c08290c9064c9b0379d1dbf50d218d453c93df89f9f4aa8820  theme-settings-dark-actual.png
+c1619185c5adef812a34489c9663a2129ff51703b400f3c45c22dc2e48c88a0b  theme-settings-dark-diff.png
+90688aaf6aa40b72f32d32fe15cde6fc025d4c447524a927525d037470cb459a  theme-settings-dark-expected.png
+8f1d4e52e03efdd11e0815667bbeab0e89b0a369ba8430a3464c367ba4a0d495  theme-settings-light-actual.png
+cd51aaabdc03ddf719074669fafa0abf591e463cb774a8b7753e98d3bba008ed  theme-settings-light-diff.png
+83809e4e42fda202ec2302111e68d9d6b53a1475592533afa43df37d52f3b3cd  theme-settings-light-expected.png
+529b098551de68d1312f472364b6ac5906a58651fb39b9ccd91cb273840ef4f9  theme-settings-mist-actual.png
+23477a3f44d7177696aa75f729af988a2a86500669e92c1edd6fd4fc3d16c15e  theme-settings-mist-diff.png
+2f20b129b4232d1117691c5597847962169ec05cfc5a03a7103fefd6a03112c3  theme-settings-mist-expected.png
+f50d79bd1f92cc333024aa0a046ec571f2403a8db55a88623097da696b588be3  theme-settings-pine-actual.png
+5b9fe3d0c5ff6a51df928c0121dfc0eb01534ef8cf6a9b1e32a6030f30b71024  theme-settings-pine-diff.png
+b77da49fd500d33874dc6d168e718faf6d008be1bc1937ab10dd5091756548fa  theme-settings-pine-expected.png
+1846e22d59824d35a4bd96b34a19578fc3ccde803dfa24f761c3d77d631149a4  theme-settings-rose-actual.png
+1cb94877763af364b9758630cb64fcc6d30a3e1f68ea6a49fb777fb922cb103f  theme-settings-rose-diff.png
+fd17a4c014ac04f421d02ab7ae84ca906707b6bb2aa24578e5a8ed23d2e38911  theme-settings-rose-expected.png
+5e55066daece410992cd356cd1e14fed6c7129c8930fe71d0c7c65cbce906481  theme-settings-system-dark-actual.png
+2f3d0398b28bf8242152b4fe2ff77a2324dfdb9059c94fe3687d410573c5aeef  theme-settings-system-dark-diff.png
+40dffe3f4b0ee0a992b1e271f6b616ae4b6520d8a579792766e836eb18b7053a  theme-settings-system-dark-expected.png
+c992b60f4c6705e800eac154fde59fb02630eb277aefb80f669c0ba101afd0f4  theme-settings-system-light-actual.png
+a5738d07b8b175a3b19416599abb053cf0bddbcc4d73150ad482fc6c3700bfcf  theme-settings-system-light-diff.png
+571f53274ae3015cf09a269b9374504aff5aed683392a5dc4a2dae5431dae57a  theme-settings-system-light-expected.png
+
+Per image: key width height unequal-RGBA-pixels xMin yMin xMax yMax. Tracked, then earlier product control vs candidate.
+==> changes.txt <==
+theme-settings-light 1440 900 238770 0 0 1298 899
+theme-settings-dark 1440 900 238884 0 0 1298 899
+theme-settings-mist 1440 900 238995 0 0 1298 899
+theme-settings-rose 1440 900 238950 0 0 1298 899
+theme-settings-pine 1440 900 238991 0 0 1298 899
+theme-settings-system-light 1440 900 239056 0 0 1298 899
+theme-settings-system-dark 1440 900 238848 0 0 1298 899
+preferences-desktop-light 1440 900 233930 0 0 1298 899
+preferences-desktop-dark 1440 900 233648 0 0 1298 899
+preferences-tablet-light 820 1180 169633 20 276 799 566
+preferences-tablet-dark 820 1180 169231 20 276 799 566
+preferences-mobile-light 390 844 86406 20 306 369 636
+preferences-mobile-dark 390 844 86317 20 306 369 636
+
+==> old/changes.txt <==
+theme-settings-light 1440 900 170553 331 242 1298 509
+theme-settings-dark 1440 900 169918 11 132 1298 509
+theme-settings-mist 1440 900 170053 331 242 1298 509
+theme-settings-rose 1440 900 170041 331 242 1298 509
+theme-settings-pine 1440 900 170012 331 242 1298 509
+theme-settings-system-light 1440 900 171703 331 242 1298 509
+theme-settings-system-dark 1440 900 171076 331 242 1298 509
+preferences-desktop-light 1440 900 170574 331 248 1298 523
+preferences-desktop-dark 1440 900 170455 331 248 1298 523
+preferences-tablet-light 820 1180 136758 20 291 799 566
+preferences-tablet-dark 820 1180 136598 20 291 799 566
+preferences-mobile-light 390 844 86406 20 306 369 636
+preferences-mobile-dark 390 844 86317 20 306 369 636
+
+==> crop.txt <==
+{ count: 4, x0: 11, y0: 132, x1: 11, y1: 179 }
+d8c24cbca84ec9940ef0f72e970435dfe53ba7aeb6ed70e9ac4929ba5ec3dccf  old/swatch-control-results/visual-Régression-visuelle-232f5-les-contrôles-et-contrastes-chromium/preferences-desktop-light-control.png
+2b1e50443cfb1b7d1f8c20b53b5d482fee3e1f5464ffd6ef5852672c5a9a7f16  old/swatch-control-results/visual-Régression-visuelle-3aa16-les-contrôles-et-contrastes-chromium/preferences-mobile-light-control.png
+e8fd35d5a7b1ae10cda70142452b91a29e8d99b589ad3490d9dde6d8a370e94b  old/swatch-control-results/visual-Régression-visuelle-48cf6-les-contrôles-et-contrastes-chromium/preferences-tablet-dark-control.png
+5259ae7a79fca9eb8491cb5c3977d396b616cdd659278b450d371abee7648eae  old/swatch-control-results/visual-Régression-visuelle-6f36e-les-contrôles-et-contrastes-chromium/preferences-mobile-dark-control.png
+2cf2f2e2877159a57145526ab56f1486533ecd978c0c1e01167acb06a76c727c  old/swatch-control-results/visual-Régression-visuelle-98917-les-contrôles-et-contrastes-chromium/preferences-tablet-light-control.png
+fef8d33dd4a78f5553e7bf0a51450e426173230fbeffd4ca0ad7f43ec72262a2  old/swatch-control-results/visual-Régression-visuelle-9cb70-les-contrôles-et-contrastes-chromium/preferences-desktop-dark-control.png
+f53911060f326de51196f5c82a570f9591ed2b123042f87f449236bad3a3cfaf  old/swatch-control-results/visual-shared-semantic-surfaces-dark-chromium/theme-settings-dark-control.png
+14d0db5f23cab1234f24ee226c7a58b398b7a6dd07519fd5596e13d6db60fdd9  old/swatch-control-results/visual-shared-semantic-surfaces-light-chromium/theme-settings-light-control.png
+c8c939eb59576f37701bf981336e14dd269439d55189e27204ac2a49a4763d21  old/swatch-control-results/visual-shared-semantic-surfaces-mist-chromium/theme-settings-mist-control.png
+1a4d86fde55090cbb90e2a8b67399b6ca59aeffd10ac7285277afc1d8fccd57f  old/swatch-control-results/visual-shared-semantic-surfaces-pine-chromium/theme-settings-pine-control.png
+e5862d8ee587465dcdfb81597eb566a652c371c19fd28f55a68a7c6c79d1970e  old/swatch-control-results/visual-shared-semantic-surfaces-rose-chromium/theme-settings-rose-control.png
+726d8f8a3166d79b61ffdab499685c4c04ac9028a64f6c6dd109a66bc18be896  old/swatch-control-results/visual-shared-semantic-surfaces-system-dark-chromium/theme-settings-system-dark-control.png
+e48bed6120f0b63ac6d20c3b87844ba11d8bf276b8b20e8c85847003191a5f3b  old/swatch-control-results/visual-shared-semantic-surfaces-system-light-chromium/theme-settings-system-light-control.png
+5efc425b44af006d7b184b41dcf5327d1c9f6dddbd539d4cf2464decd0488026  swatch-gallery-results/visual-Régression-visuelle-232f5-les-contrôles-et-contrastes-chromium/trace.zip
+065f47646e54b8721be94481ab2217daa1b6777b37b890da9b9dbcc25106902c  swatch-gallery-results/visual-Régression-visuelle-3aa16-les-contrôles-et-contrastes-chromium/trace.zip
+53dd43574476b8ac80af885bc2890e9d9b603132b7cbc599b81ef2aaf36b1215  swatch-gallery-results/visual-Régression-visuelle-48cf6-les-contrôles-et-contrastes-chromium/trace.zip
+3130c590b0cc0c843e8bff0d4984b069ae69745d58e51eda17a4d795d79b5e40  swatch-gallery-results/visual-Régression-visuelle-6f36e-les-contrôles-et-contrastes-chromium/trace.zip
+0d3a5d5c1793414e6c0c249afe35509a1f3ae4ac258bd74c6cdf33984b9ea335  swatch-gallery-results/visual-Régression-visuelle-98917-les-contrôles-et-contrastes-chromium/trace.zip
+07e82465363a739f74c9d604d9a8cf8445d507f440e3dd8589ab7b3281ea246d  swatch-gallery-results/visual-Régression-visuelle-9cb70-les-contrôles-et-contrastes-chromium/trace.zip
+6c15d5b162b5050b1587ecf52ac20ee0afacc7917483046b01208f2ba5a7df37  swatch-gallery-results/visual-shared-semantic-surfaces-dark-chromium/trace.zip
+6528b512e928bc203f311267e22dcd7a079504d23c5f67ba9d311be76c14ed71  swatch-gallery-results/visual-shared-semantic-surfaces-light-chromium/trace.zip
+0d1457b7b74a246808913722e3edfa77332d36a4d367bf74bc33f90eceebbe57  swatch-gallery-results/visual-shared-semantic-surfaces-mist-chromium/trace.zip
+c024f90c1b69c4b5b12646e45daab13a3b4402b833b8213858eea4ffb5886ea0  swatch-gallery-results/visual-shared-semantic-surfaces-pine-chromium/trace.zip
+21b392ad597f8d2b37f1b65011634f19187afc0ca1ddff8492ea21d37d6c612f  swatch-gallery-results/visual-shared-semantic-surfaces-rose-chromium/trace.zip
+bd0bdb2f5f4e374388ffed4106f988e266759e68f82afd1c3b0f008e7f8f1b45  swatch-gallery-results/visual-shared-semantic-surfaces-system-dark-chromium/trace.zip
+cc12e16e3d34f39ea82388f7d1cf7a5a2e49d95b0f3b22e7c44bd34e9922f41f  swatch-gallery-results/visual-shared-semantic-surfaces-system-light-chromium/trace.zip

@@ -1,0 +1,30 @@
+# Synthetic AT-SPI traversal controls; actual headed zoom remains separate.
+import contextlib, io, json, runpy, sys, types
+class Node(list):
+    def __init__(self, role, name='', children=()):
+        super().__init__(children)
+        self.role, self.name = role, name
+    def getRoleName(self):
+        if self.role == 'expired':
+            raise RuntimeError('expired')
+        return self.role
+    def getState(self):
+        return self
+    def contains(self, kind):
+        return kind == 'showing'
+zoom = Node('push button','Zoom: 200%')
+menu = Node('menu item','Zoom')
+for label, children, expected in [
+    ('closed', [zoom, Node('document web', children=[menu])], False),
+    ('missing', [zoom, None], None),
+    ('expired', [zoom, Node('expired')], None),
+    ('bounded', [zoom]*1501, None),
+    ('open', [None, zoom, menu], True),
+]:
+    sys.modules['pyatspi'] = types.SimpleNamespace(Registry=types.SimpleNamespace(getDesktop=lambda index:Node('desktop', children=children)), STATE_SHOWING='showing')
+    output=io.StringIO()
+    with contextlib.redirect_stdout(output):
+        runpy.run_path('.docker/accessibility/native-zoom.py')
+    actual=json.loads(output.getvalue())
+    print(label, actual)
+    assert actual['nativeZoomMenu'] is expected and actual['nativeZoom']==zoom.name

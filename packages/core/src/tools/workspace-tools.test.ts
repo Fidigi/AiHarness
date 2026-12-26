@@ -244,6 +244,20 @@ describe('shared workspace tools', () => {
     expect(listing.content).toBe('other.md\nvisible.ts');
   });
 
+  it('compiles large ranges for find and grep and refuses incomplete expansions before walking', async () => {
+    const { root, registry, context } = await setup();
+    await mkdir(path.join(root, 'nested'));
+    for (const n of [1, 100001, 100002]) await writeFile(path.join(root, `nested/item${n}.ts`), 'needle');
+    await expect(registry.executeTool('find', { pattern: 'item{1..100001}.ts' }, context))
+      .resolves.toMatchObject({ content: 'nested/item1.ts\nnested/item100001.ts' });
+    const grep = await registry.executeTool('grep', { pattern: 'needle', glob: 'nested/item{100001..1}.{ts,js}' }, context);
+    expect(grep.content).toContain('nested/item100001.ts');
+    expect(grep.content).not.toContain('item100002');
+    const over = '{1..1001..1}/{1..101..1}';
+    await expect(registry.executeTool('find', { pattern: over, path: 'absent' }, context)).rejects.toThrow(/glob/i);
+    await expect(registry.executeTool('grep', { glob: over, pattern: 'x', path: 'absent' }, context)).rejects.toThrow(/glob/i);
+  });
+
   it('terminates catastrophic regular expressions at the shared grep deadline', async () => {
     const { root, registry, context } = await setup();
     await writeFile(path.join(root, 'hostile.txt'), `${'a'.repeat(100_000)}!\n`);
@@ -279,7 +293,7 @@ describe('shared workspace tools', () => {
     context.projectTrusted = true;
     const outputChunks: string[] = [];
     context.onProcessOutput = chunk => outputChunks.push(chunk);
-    const command = process.platform === 'win32' ? 'Write-Output shared-output' : 'printf shared-output';
+    const command = 'printf shared-output';
 
     const result = await registry.executeTool('bash', { command, timeout: 2 }, context);
 
@@ -309,9 +323,7 @@ describe('shared workspace tools', () => {
     context.projectTrusted = true;
     context.processOutputPath = path.join(root, 'full-output.log');
     const executable = process.execPath.replace(/"/g, '\\"');
-    const command = process.platform === 'win32'
-      ? `& "${executable}" -e "process.stdout.write('x'.repeat(60000))"`
-      : `"${executable}" -e "process.stdout.write('x'.repeat(60000))"`;
+    const command = `"${executable}" -e "process.stdout.write('x'.repeat(60000))"`;
 
     const result = await registry.executeTool('bash', { command, timeout: 2 }, context);
 
@@ -332,7 +344,7 @@ describe('shared workspace tools', () => {
       markOutputStarted();
       await outputGate;
     };
-    const command = process.platform === 'win32' ? 'Write-Output backpressure' : 'printf backpressure';
+    const command = 'printf backpressure';
     const execution = registry.executeTool('bash', { command, timeout: 2 }, context);
 
     await outputStarted;
@@ -353,9 +365,7 @@ describe('shared workspace tools', () => {
     process.env.AI_HARNESS_TEST_SECRET = 'must-not-leak';
     process.env.AWS_ACCESS_KEY_ID = 'must-not-leak-either';
     try {
-      const command = process.platform === 'win32'
-        ? 'Write-Output "$env:AI_HARNESS_TEST_SECRET$env:AWS_ACCESS_KEY_ID"'
-        : 'printf %s "$AI_HARNESS_TEST_SECRET$AWS_ACCESS_KEY_ID"';
+      const command = 'printf %s "$AI_HARNESS_TEST_SECRET$AWS_ACCESS_KEY_ID"';
       const result = await registry.executeTool('bash', { command, timeout: 2 }, context);
       expect(result.content).not.toContain('must-not-leak');
     } finally {
@@ -372,9 +382,7 @@ describe('shared workspace tools', () => {
     context.currentSessionId = session.id;
     context.projectTrusted = true;
     const controller = new AbortController();
-    const command = process.platform === 'win32'
-      ? 'Write-Output partial; Start-Sleep -Seconds 5'
-      : 'printf partial; sleep 5';
+    const command = 'printf partial; sleep 5';
     const execution = registry.executeTool('bash', { command, timeout: 10 }, context, controller.signal);
     setTimeout(() => controller.abort(), 25);
 

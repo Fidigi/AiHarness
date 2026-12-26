@@ -1,0 +1,3 @@
+before/candidate 371 706 371 706 exact differing pixels 5 [ 6, 0, 334, 0 ]
+before/reference 371 706 371 706 exact differing pixels 387 [ 2, 0, 367, 705 ]
+candidate/reference 371 706 371 706 exact differing pixels 388 [ 2, 0, 367, 705 ]

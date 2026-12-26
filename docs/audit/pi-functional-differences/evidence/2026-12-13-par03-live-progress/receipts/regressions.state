@@ -1,0 +1,1 @@
+image=sha256:2dfc25ccfab6b644163f3d20106e2792475a1dc311361e7f6b0254a8ce885311 network=aih-par03-closure-isolated state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T13:00:23.091172769Z","FinishedAt":"2026-12-13T13:04:42.197931065Z"}

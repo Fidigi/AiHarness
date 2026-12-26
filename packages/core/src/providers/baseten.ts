@@ -15,6 +15,7 @@ export interface BasetenProfile {
   readonly thinkingLevelMap: Readonly<Record<PublishedThinkingLevel, string | null>>;
   readonly thinkingFormat: 'openai' | 'baseten';
   readonly supportsReasoningEffort: boolean;
+  readonly chatOnly?: true;
   readonly declaredInputLimits?: Readonly<{ images: Readonly<{ resize: Readonly<{ maxWidth: number; maxHeight: number; maxBytes: number; jpegQuality: number }> }> }>;
 }
 // Reviewed pinned Baseten declarations; image limits do not implement a resizing pipeline.
@@ -41,6 +42,23 @@ export const BASETEN_MODELS: readonly BasetenProfile[] = Object.freeze([
   {"id":"zai-org/GLM-5.3","name":"GLM 5.3","api":"openai-completions","contextWindow":1048576,"maxOutputTokens":262144,"reasoning":true,"declaredInput":["text","image"],"pricing":{"inputPerMillion":1.4,"outputPerMillion":4.4,"cacheReadPerMillion":0.14,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":null,"high":"high","xhigh":null,"max":"max"},"thinkingFormat":"openai","supportsReasoningEffort":true,"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
   {"id":"zai-org/GLM-5.3-Fast","name":"GLM 5.3 Fast","api":"openai-completions","contextWindow":1048576,"maxOutputTokens":262144,"reasoning":true,"declaredInput":["text","image"],"pricing":{"inputPerMillion":2.1,"outputPerMillion":6.6,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"none","minimal":null,"low":"low","medium":null,"high":"high","xhigh":null,"max":"max"},"thinkingFormat":"openai","supportsReasoningEffort":true,"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
   {"id":"zai-org/GLM-5.3-Flash","name":"GLM 5.3 Flash","api":"openai-completions","contextWindow":1048576,"maxOutputTokens":131072,"reasoning":true,"declaredInput":["text","image"],"pricing":{"inputPerMillion":0.15,"outputPerMillion":0.5,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":null,"high":"high","xhigh":null,"max":"max"},"thinkingFormat":"openai","supportsReasoningEffort":true,"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
+  ...([
+    ['deepseek-ai/DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash 1017', 262144, 0.3, 1.2, 0.007, ['off', 'low', 'high', 'xhigh', 'max']],
+    ['deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast', 'DeepSeek V4.1 Flash 1017 Fast', 262144, 0.6, 2.4, 0.014, ['off', 'low', 'high', 'xhigh', 'max']],
+    ['meta-models/muse-spark-open', 'Muse Spark Open', 1048576, 1.25, 4.25, 0.15, ['low', 'medium', 'high', 'xhigh']],
+    ['moonshotai/Kimi-K3.1-Pro', 'Kimi K3.1 Pro', 1048576, 2, 10, 0.2, ['off', 'low', 'medium', 'high', 'max']],
+    ['nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B', 'Nemotron 3.5 Super VL', 1048576, 0.2, 0.5, 0.04, ['off', 'high']],
+    ['reflection/Beam-1.0', 'Beam', 131072, 0.4, 1.2, 0.04, ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']],
+    ['zai-org/GLM-5.4', 'GLM 5.4', 262144, 1.4, 4.4, 0.14, ['low', 'high', 'max']],
+  ] as const).map(([id, name, maxOutputTokens, inputPerMillion, outputPerMillion, cacheReadPerMillion, levels]) => {
+    const template = id === 'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B', vision = id !== 'reflection/Beam-1.0';
+    const thinkingLevelMap = Object.fromEntries(PUBLISHED_THINKING_LEVELS.map(level => [level,
+      !levels.some(item => item === level) ? null : level === 'off' && !template ? 'none' : level])) as Record<PublishedThinkingLevel, string | null>;
+    return { id, name, contextWindow: 1048576, maxOutputTokens, reasoning: true, chatOnly: true as const,
+      thinkingFormat: template ? 'baseten' : 'openai', supportsReasoningEffort: !template, thinkingLevelMap,
+      pricing: { inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWritePerMillion: 0 }, declaredInput: vision ? ['text', 'image'] : ['text'],
+      declaredInputLimits: vision ? { images: { resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 } } } : undefined };
+  }),
 ].map(row => Object.freeze({ ...row, api: 'openai-completions' as const, thinkingFormat: row.thinkingFormat as BasetenProfile['thinkingFormat'],
   declaredInput: Object.freeze(row.declaredInput as ('text' | 'image')[]), pricing: Object.freeze(row.pricing), thinkingLevelMap: Object.freeze(row.thinkingLevelMap),
   ...(row.declaredInputLimits ? { declaredInputLimits: Object.freeze({ images: Object.freeze({ resize: Object.freeze(row.declaredInputLimits.images.resize) }) }) } : {}),
@@ -55,7 +73,8 @@ export function prepareBasetenChat(body: Record<string, unknown>, options?: Chat
   delete body.reasoning_effort; delete body.reasoning; delete body.thinking; delete body.store; delete body.tool_stream; delete body.max_completion_tokens;
   delete body.prompt_cache_key; delete body.prompt_cache_retention; delete body.chat_template_args; delete body.chat_template_kwargs;
   if (profile.thinkingFormat === 'baseten') body.chat_template_args = { enable_thinking: selected !== 'off' };
-  if (profile.supportsReasoningEffort) body.reasoning_effort = profile.thinkingLevelMap[selected];
+  if (profile.supportsReasoningEffort && (!profile.chatOnly || options?.thinking !== undefined || profile.thinkingLevelMap.off !== null))
+    body.reasoning_effort = profile.thinkingLevelMap[selected];
   if (options?.maxTokens !== undefined) { if (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens) throw new Error('Invalid Baseten output limit.'); body.max_tokens = options.maxTokens; }
   else delete body.max_tokens;
   if (body.stream) body.stream_options = { include_usage: true };

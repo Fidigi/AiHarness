@@ -152,7 +152,7 @@ describe('high-level Core session SDK', () => {
       expect(construct).toHaveBeenCalledTimes(1);
       expect(construct.mock.results[0].value).toBeInstanceOf(MistralProvider);
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(2);
-      expect(calls.map(call => call.body.model)).toEqual(['mistral-small-latest', 'magistral-medium-latest']);
+      expect(calls.map(call => call.body.model)).toEqual(['mistral-medium-latest', 'magistral-medium-latest']);
       expect(calls.map(call => call.body.reasoning_effort)).toEqual(['none', 'high']);
       for (const call of calls) {
         expect(call.authorization).toBe(`Bearer ${key}`);
@@ -162,10 +162,10 @@ describe('high-level Core session SDK', () => {
         expect(call.body).not.toHaveProperty('max_completion_tokens');
       }
       expect(sdk.messages().filter(message => message.role === 'assistant').map(message => message.content)).toEqual([
-        'factory-sdk-mistral-small-latest [REDACTED]', 'factory-sdk-magistral-medium-latest [REDACTED]',
+        'factory-sdk-mistral-medium-latest [REDACTED]', 'factory-sdk-magistral-medium-latest [REDACTED]',
       ]);
       expect(sdk.snapshot().usage).toMatchObject({ inputTokens: 18, outputTokens: 4, cacheReadTokens: 2, totalTokens: 24 });
-      expect(sdk.snapshot().usage.costUsd).toBeCloseTo((9 * 0.15 + 0.015 + 2 * 0.6 + 9 * 2 + 0.2 + 2 * 5) / 1e6, 12);
+      expect(sdk.snapshot().usage?.costUsd).toBeCloseTo(2 * (9 * 1.5 + 0.15 + 2 * 7.5) / 1e6, 12);
       expect(JSON.stringify([sdk.snapshot(), sdk.exportSession(), sdk.events(), await sdk.history()])).not.toContain(key);
     } finally {
       try { await sdk?.dispose(); } finally {
@@ -307,6 +307,49 @@ describe('high-level Core session SDK', () => {
     released.resolve();
     expect((await sdk.wait())?.phase).toBe('completed');
     expect(sdk.messages().filter(message => message.role === 'user').map(message => message.content)).toEqual(['initial', 'steer', 'follow-up']);
+  });
+
+  it.each(['steer', 'followUp'] as const)('binds same-tick %s delivery to one pending start even when both input hooks wait', async delivery => {
+    const cwd = await root(), registry = new ExtensionRegistry(), both = deferred(), release = deferred();
+    const observed: string[] = [], events: string[] = [];
+    await registry.load('two-inputs', api => { api.before('before:input', async event => {
+      observed.push(`${event.delivery ?? 'start'}:${event.input.content}`);
+      if (observed.length === 2) both.resolve();
+      await release.promise;
+      return { input: { content: event.input.content.toUpperCase() } };
+    }); });
+    const provider = new Provider(), sdk = await session(cwd, provider, { extensionRegistry: registry });
+    sdk.subscribe(event => { events.push(event.type); });
+    try {
+      const starts = Promise.all([sdk.submit('first'), sdk.submit('second', { delivery })]);
+      await Promise.race([both.promise, starts.then(() => { throw new Error('Started before input release.'); })]);
+      release.resolve();
+      const [first, second] = await starts;
+      expect(first.disposition).toBe('started'); expect(second.disposition).toBe('queued');
+      if (first.disposition === 'handled' || second.disposition === 'handled') throw new Error('Missing run.');
+      expect(second.run.id).toBe(first.run.id);
+      expect((await sdk.wait())?.phase).toBe('completed');
+      expect(observed.sort()).toEqual([`start:first`, `${delivery}:second`].sort());
+      expect(events.filter(type => type === 'run.started')).toHaveLength(1);
+      expect(sdk.messages().filter(message => message.role === 'user').map(message => message.content)).toEqual(['FIRST', 'SECOND']);
+      if (delivery === 'followUp') expect(sdk.messages().map(message => message.content)).toEqual(['FIRST', 'answer', 'SECOND', 'answer']);
+    } finally { release.resolve(); await sdk.dispose(); await registry.unloadAll(); }
+  });
+
+  it('does not redirect a same-tick delivery when its reserved start is stopped or handled', async () => {
+    const cwd = await root(), provider = new Provider(), registry = new ExtensionRegistry();
+    await registry.load('consume', api => { api.before('before:input', event => event.input.content === 'handled' ? { handled: true } : undefined); });
+    const sdk = await session(cwd, provider, { extensionRegistry: registry });
+    try {
+      const start = sdk.prompt('stop'), delivery = sdk.submit('must not transfer', { delivery: 'followUp' });
+      const cancelled = Promise.allSettled([start, delivery]); await sdk.stop();
+      expect((await cancelled).map(result => result.status)).toEqual(['rejected', 'rejected']);
+      const handled = sdk.submit('handled'), refused = sdk.submit('must not transfer', { delivery: 'steer' });
+      await Promise.all([expect(handled).resolves.toEqual({ disposition: 'handled' }), expect(refused).rejects.toThrow()]);
+      expect(sdk.messages()).toEqual([]); expect(provider.turns).toEqual([]);
+      await expect(sdk.submit('no target', { delivery: 'steer' })).rejects.toThrow('No active agent run.');
+      await sdk.promptAndWait('new'); expect(sdk.messages().map(message => message.content)).toEqual(['new', 'answer']);
+    } finally { await sdk.dispose(); await registry.unloadAll(); }
   });
 
   it('uses caller stores without deletion and preserves compaction/abandoned history across resume', async () => {

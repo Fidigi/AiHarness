@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   AiProvider,
   ExtensionRegistry,
+  GitHubCopilotProvider,
   MockProvider,
   SessionManager,
   type ChatOptions,
@@ -824,6 +825,34 @@ describe('RPC command controller', () => {
     expect(discover).toHaveBeenCalledTimes(1);
   });
 
+  it('rechecks Copilot entitlements within the cache lifetime and keeps retired IDs exact-only', async () => {
+    const { controller, context } = createController();
+    const provider = 'github-copilot', prior = 'gpt-5.6-terra', current = 'gpt-6.1-terra';
+    let enabled = [prior, current];
+    const adapter = new GitHubCopilotProvider({ type: provider, model: current }, async () => ({
+      version: 1, type: 'oauth', accessToken: 'synthetic-only', expiresAt: Date.now() + 600_000,
+      subscription: { provider, availableModelIds: enabled },
+    }));
+    context.providers = new Map([[provider, adapter]]);
+    context.scopedModelPatterns = [`${provider}/**`];
+    const menu = async () => ((await controller.handle({ type: 'get_available_models' }))?.data as { models: { id: string }[] }).models.map(row => row.id);
+    const choose = (modelId: string) => controller.handle({ type: 'set_model', provider, modelId });
+    try {
+      expect(await menu()).toEqual([current]);
+      expect(await choose(prior)).toMatchObject({ success: true, data: { id: prior, api: 'openai-responses', contextWindow: 1_050_000 } });
+      expect(await menu()).toEqual([current]);
+      expect(await controller.handle({ type: 'cycle_model' })).toMatchObject({ success: true, data: { model: { id: current } } });
+      enabled = [prior];
+      expect(await menu()).toEqual([]);
+      expect(await choose(current)).toMatchObject({ success: false });
+      expect(await controller.handle({ type: 'cycle_model' })).toMatchObject({ success: false });
+      expect(await choose(prior)).toMatchObject({ success: true });
+      enabled = [current];
+      expect(await choose(prior)).toMatchObject({ success: false });
+      expect(await menu()).toEqual([current]);
+    } finally { await controller.close(); }
+  });
+
   it('withdraws cached discovery and configured IDs when an adapter is replaced or removed', async () => {
     const { controller, context } = createController();
     const original = context.provider;
@@ -1064,12 +1093,12 @@ describe('RPC command controller', () => {
       const { controller, context } = createController();
       context.toolContext.cwd = directory;
       await controller.initialize();
-      await context.sessionManager.addMessage('rpc-test-session', { role: 'user', content: '<unsafe>' });
+      await context.sessionManager.addMessage('rpc-test-session', { role: 'user', content: '<unsafe> $5.00 $$ $& $1' });
 
       const response = await controller.handle({ type: 'export_html', outputPath: 'exports/review.html' });
       expect(response).toMatchObject({ success: true, data: { path: path.join(directory, 'exports/review.html'), warnings: [EXPORT_PRIVACY_WARNING] } });
       const exportedPath = path.join(directory, 'exports/review.html');
-      expect(await readFile(exportedPath, 'utf8')).toContain('&lt;unsafe&gt;');
+      expect(await readFile(exportedPath, 'utf8')).toContain('&lt;unsafe&gt; $5.00 $$ $&amp; $1');
       await chmod(exportedPath, 0o644);
       await controller.handle({ type: 'export_html', outputPath: 'exports/review.html' });
       expect((await stat(exportedPath)).mode & 0o777).toBe(0o600);

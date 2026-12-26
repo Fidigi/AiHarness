@@ -1,6 +1,7 @@
 import type { Message } from '../types/index.js';
 import type { ChatOptions, ChatResponse, CloudflareWorkersAiConfig } from './index.js';
-import { CLOUDFLARE_CHAT_MODELS, type CloudflareChatProfile } from './cloudflare-completions-metadata.js';
+import { contextOutputLimit } from './anthropic-thinking.js';
+import { CLOUDFLARE_CHAT_MODELS, CLOUDFLARE_PHONE, type CloudflareChatProfile } from './cloudflare-completions-metadata.js';
 import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel } from './model-metadata.js';
 
 const profiles = new Map(CLOUDFLARE_CHAT_MODELS.map(profile => [profile.id, profile]));
@@ -72,6 +73,7 @@ export function prepareCloudflareChat(body: Record<string, unknown>, options?: C
   }
   if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) tool.function.strict = false;
   if (options?.maxTokens !== undefined && (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens)) throw new Error('Invalid Cloudflare output limit.');
+  if (profile.id === CLOUDFLARE_PHONE) body.max_tokens = contextOutputLimit(profile.contextWindow, messages, options);
   if (nativeReplay) { if (body.max_tokens !== undefined) body.max_completion_tokens = body.max_tokens; delete body.max_tokens; }
   return body;
 }

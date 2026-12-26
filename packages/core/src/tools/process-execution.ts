@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { chmod, lstat, mkdtemp, open, rename, rm, type FileHandle } from 'node:fs/promises';
+import { access, chmod, lstat, mkdtemp, open, rename, rm, type FileHandle } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { readStableDirectoryEntries } from '../security/stable-directory.js';
@@ -26,6 +26,7 @@ const SENSITIVE_URL_PARAMETER = /(?:^|_)(?:token|secret|password|passwd|api_?key
 /** Classify inherited process variables that can act as credential channels. */
 export function isSensitiveEnvironmentEntry(name: string, value: string | undefined): boolean {
   if (SENSITIVE_ENV_NAME.test(name) || SENSITIVE_ENV_CHANNEL.test(name)) return true;
+  if (process.platform === 'win32' && name.toUpperCase() === 'AI_HARNESS_BASH_COMMAND') return true;
   if (!value) return false;
   // Oversized inherited values are unusual and cannot be inspected safely within the
   // environment-classification budget, so fail closed instead of forwarding them.
@@ -187,7 +188,11 @@ export function boundedUtf8Tail(chunks: Buffer[], bytes: number, maximum: number
  * Execute one process with bounded capture, ordered output backpressure, secret-filtered
  * environment, timeout, and process-tree cancellation.
  */
-export async function executeProcess(input: ExecuteProcessOptions): Promise<ProcessExecutionResult> {
+export function executeProcess(input: ExecuteProcessOptions): Promise<ProcessExecutionResult> {
+  return runProcess(input);
+}
+
+function validateProcess(input: ExecuteProcessOptions): number {
   if (input.signal?.aborted) throw new ProcessAbortedError(emptyAbortedResult());
   if (!Number.isSafeInteger(input.timeoutMs) || input.timeoutMs < 1
     || input.timeoutMs > MAX_PROCESS_TIMEOUT_MS) {
@@ -211,16 +216,19 @@ export async function executeProcess(input: ExecuteProcessOptions): Promise<Proc
     if (argumentBytes > MAX_PROCESS_ARGUMENT_BYTES) throw new Error('Process invocation is invalid.');
   }
 
+  return maxCaptureBytes;
+}
+
+async function runProcess(input: ExecuteProcessOptions, stdin?: string): Promise<ProcessExecutionResult> {
+  const maxCaptureBytes = validateProcess(input);
   const startedAt = Date.now();
   return new Promise((resolve, reject) => {
     const detached = Boolean(input.detached && process.platform !== 'win32');
-    const child = spawn(input.executable, input.args, {
-      cwd: input.cwd,
-      detached,
-      windowsHide: true,
-      env: { ...filteredProcessEnvironment(input.agentEnvironment), ...input.environment },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const options = { cwd: input.cwd, detached, windowsHide: true,
+      env: { ...filteredProcessEnvironment(input.agentEnvironment), ...input.environment } };
+    const child = stdin === undefined
+      ? spawn(input.executable, input.args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] })
+      : spawn(input.executable, input.args, { ...options, stdio: 'pipe' });
     const capturedChunks: Buffer[] = [];
     let capturedBytes = 0;
     let captureTruncated = false;
@@ -316,6 +324,11 @@ export async function executeProcess(input: ExecuteProcessOptions): Promise<Proc
       cleanup();
       reject(error);
     });
+    if (stdin !== undefined && child.stdin) {
+      // A script may exit without reading all its input. The child owns the exit status.
+      child.stdin.on('error', () => {});
+      child.stdin.end(stdin);
+    }
     child.once('close', code => {
       void outputTail.then(() => finish(code)).catch(error => {
         outputError ??= error instanceof Error ? error : new Error(String(error));
@@ -325,20 +338,29 @@ export async function executeProcess(input: ExecuteProcessOptions): Promise<Proc
   });
 }
 
-/** Execute a direct user shell command with platform defaults or a trusted settings override. */
+/** Generic callers (including secret resolution) retain their platform command processor. */
 export function executeShellCommand(input: ExecuteShellCommandOptions): Promise<ProcessExecutionResult> {
+  return invokeShell(input, false);
+}
+
+/** Only already admitted workspace and operator commands opt into Windows Bash discovery. */
+export function executeBashCommand(input: ExecuteShellCommandOptions): Promise<ProcessExecutionResult> {
+  return invokeShell(input, true);
+}
+
+function invokeShell(input: ExecuteShellCommandOptions, bash: boolean): Promise<ProcessExecutionResult> {
   const windows = process.platform === 'win32';
   const configuredShell = input.shellPath?.trim();
   const shellPath = configuredShell?.startsWith('~/')
     ? path.join(os.homedir(), configuredShell.slice(2))
     : configuredShell;
-  const executable = shellPath || (windows ? process.env.COMSPEC || 'cmd.exe' : process.env.SHELL || '/bin/bash');
+  const executable = shellPath || (windows ? (bash ? 'bash.exe' : process.env.COMSPEC || 'cmd.exe') : process.env.SHELL || '/bin/bash');
   const command = input.commandPrefix?.trim()
     ? `${input.commandPrefix}\n${input.command}`
     : input.command;
-  return executeProcess({
+  const invocation = {
     executable,
-    args: windows && !shellPath ? ['/d', '/s', '/c', command] : ['-lc', command],
+    args: windows && !shellPath && !bash ? ['/d', '/s', '/c', command] : ['-lc', command],
     cwd: input.cwd,
     signal: input.signal,
     timeoutMs: input.timeoutMs,
@@ -346,7 +368,72 @@ export function executeShellCommand(input: ExecuteShellCommandOptions): Promise<
     maxCaptureBytes: input.maxCaptureBytes,
     onOutput: input.onOutput,
     agentEnvironment: input.agentEnvironment,
-  });
+  };
+  return windows && bash ? runWindowsBash(invocation, shellPath, command) : executeProcess(invocation);
+}
+
+// Search absolute drive paths only. No implicit cwd lookup or shell to locate Git.
+async function windowsExecutable(directories: readonly (string | undefined)[], name: string, signal?: AbortSignal): Promise<string | undefined> {
+  for (const directory of directories) {
+    if (signal?.aborted) throw new ProcessAbortedError(emptyAbortedResult());
+    const root = directory?.trim().replace(/^"(.*)"$/, '$1');
+    if (!root || !/^[a-z]:[\\/]/i.test(root)) continue;
+    const candidate = path.win32.join(root, name);
+    try { await access(candidate); return candidate; } catch { /* Not installed here. */ }
+  }
+  return undefined;
+}
+
+async function runWindowsBash(input: ExecuteProcessOptions, configured: string | undefined, command: string): Promise<ProcessExecutionResult> {
+  // Validate before probing Git, including the original argv byte limit even for env/stdin delivery.
+  validateProcess(input);
+  const start = performance.now(), elapsed = () => Math.ceil(performance.now() - start);
+  const remaining = () => input.timeoutMs - elapsed();
+  const expired = (): ProcessExecutionResult => ({ ...emptyAbortedResult(), durationMs: elapsed(), timedOut: true, exitCode: 124 });
+  const { signal } = input;
+  let shell = configured;
+  const dirs = (process.env.PATH ?? '').split(';');
+  if (shell && /^bash(?:\.exe)?$/i.test(shell)) {
+    shell = await windowsExecutable(dirs, 'bash.exe', signal);
+  } else if (!shell) {
+    shell = await windowsExecutable([process.env.ProgramFiles, process.env['ProgramFiles(x86)']], 'Git\\bin\\bash.exe', signal);
+    const git = shell ? undefined : await windowsExecutable(dirs, 'git.exe', signal);
+    if (git) {
+      const timeoutMs = Math.min(5000, remaining());
+      if (timeoutMs <= 0) return expired();
+      let diagnostic = false;
+      const result = await executeProcess({ executable: git, args: ['var', 'GIT_SHELL_PATH'], cwd: input.cwd, signal,
+        timeoutMs, maxCaptureBytes: 4096, onOutput: (_, channel) => { if (channel === 'stderr') diagnostic = true; } })
+        .catch(() => {
+          // Probe diagnostics are never partial output of the user's command, even on cancellation.
+          if (signal?.aborted) throw new ProcessAbortedError(emptyAbortedResult());
+          return undefined;
+        });
+      if (!diagnostic && result?.exitCode === 0 && !result.captureTruncated && !/[\r\n]/.test(result.output.trim())) {
+        const reported = path.win32.normalize(result.output.trim());
+        const suffix = '\\usr\\bin\\sh.exe';
+        if (reported.toLowerCase().endsWith(suffix)) {
+          shell = await windowsExecutable([reported.slice(0, -suffix.length)], 'bin\\bash.exe', signal);
+        }
+      }
+    }
+    shell ??= await windowsExecutable(dirs, 'bash.exe', signal);
+  }
+  if (signal?.aborted) throw new ProcessAbortedError(emptyAbortedResult());
+  const timeoutMs = remaining();
+  if (timeoutMs <= 0) return expired();
+  if (!shell) throw new Error('No Bash executable found. Install Git for Windows or configure shellPath.');
+  const selected = { ...input, executable: shell, timeoutMs };
+  const normalized = path.win32.normalize(shell).toLowerCase();
+  const root = process.env.SystemRoot;
+  const legacy = root ? /^[a-z]:[\\/]/i.test(root) && ['System32', 'Sysnative'].some(dir => normalized === path.win32.join(root, dir, 'bash.exe').toLowerCase())
+    : /^[a-z]:\\windows\\(?:system32|sysnative)\\bash\.exe$/.test(normalized);
+  if (legacy) return runProcess({ ...selected, args: ['-s'] }, command);
+  if (!/^bash(?:\.exe)?$/.test(path.win32.basename(normalized))) return executeProcess(selected);
+  if (normalized.split('\\').includes('windowsapps')) return executeProcess({ ...selected, args: ['-c', command] });
+  // Cygwin-style argv parsing can truncate or split the script. Expand it once, then remove the carrier before running it.
+  const runner = ': "${AI_HARNESS_BASH_COMMAND?Missing Bash command}"; eval -- "unset AI_HARNESS_BASH_COMMAND; $AI_HARNESS_BASH_COMMAND"';
+  return executeProcess({ ...selected, args: ['-c', runner], environment: { AI_HARNESS_BASH_COMMAND: command } });
 }
 
 export function formatProcessOutput(
@@ -458,6 +545,47 @@ function scheduleOutputRemoval(
   timer.unref();
 }
 
+export interface ShellOutputRetention {
+  fullOutputPath?: string;
+  fullOutputError?: string;
+}
+
+// Only storage I/O can degrade to a bounded in-memory tail. Invalid options, unsafe
+// identities, collisions and resource-limit errors still stop the operation.
+function storageError(error: unknown): string {
+  const code = (error as NodeJS.ErrnoException)?.code;
+  if (code && ['ENOSPC', 'EDQUOT', 'EROFS', 'EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EIO', 'EFBIG'].includes(code)) return code;
+  throw error;
+}
+
+/** Operator shell capture. A path is publishable only after all writes and close succeed. */
+export async function createShellOutputCapture(options: TemporaryProcessOutputOptions) {
+  let file: TemporaryProcessOutput | undefined, failure: string | undefined, bytes = 0;
+  try { file = await createTemporaryProcessOutput(options); }
+  catch (error) { failure = storageError(error); }
+  let finished: Promise<ShellOutputRetention> | undefined;
+  async function finish(retain: boolean): Promise<ShellOutputRetention> {
+    let path: string | undefined;
+    try { path = await file?.finalize(retain && !failure); }
+    catch (error) { failure = storageError(error); }
+    if (!retain) return {};
+    return failure ? { fullOutputError: failure } : { fullOutputPath: path };
+  }
+  return {
+    async write(chunk: string): Promise<void> {
+      if (finished) throw new Error('Temporary process output is already closed.');
+      const size = Buffer.byteLength(chunk);
+      if (size > 1024 * 1024) throw new Error('Temporary process output chunk is invalid.');
+      bytes += size;
+      if (bytes > MAX_TEMPORARY_OUTPUT_BYTES) throw new Error('Temporary process output exceeded its size limit.');
+      if (failure) return;
+      try { await file!.write(chunk); }
+      catch (error) { failure = storageError(error); }
+    },
+    finalize(retain: boolean) { return finished ??= finish(retain); },
+  };
+}
+
 export async function createTemporaryProcessOutput(
   options: TemporaryProcessOutputOptions = {},
 ): Promise<TemporaryProcessOutput> {
@@ -505,8 +633,12 @@ export async function createTemporaryProcessOutput(
         await writeTail;
         const activeHandle = handle;
         handle = undefined;
-        await activeHandle?.close();
-        if (!retain) {
+        try { await activeHandle?.close(); }
+        catch (error) {
+          await removeIdentifiedOutputDirectory(outputDirectory, directoryIdentity);
+          throw error;
+        }
+        if (!retain || writeFailed) {
           await removeIdentifiedOutputDirectory(outputDirectory, directoryIdentity);
           return undefined;
         }

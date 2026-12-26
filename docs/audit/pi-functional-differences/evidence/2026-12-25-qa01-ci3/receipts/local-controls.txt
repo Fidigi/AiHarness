@@ -1,0 +1,79 @@
+Frozen input manifest, including nested SDK README and staged PlantUML JAR:
+6c55f7eab1cf0855429821316f3f7149aa25a729e7f10ebca612a49e97d281c1  /tmp/aih-ci-reliable.Uht54z/final/inputs.sha256
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  /tmp/aih-ci-reliable.Uht54z/final/work/packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  /tmp/aih-ci-reliable.Uht54z/final/work/build-inputs/plantuml.jar
+==> /tmp/aih-ci-reliable.Uht54z/platform.exit <==
+1
+
+==> /tmp/aih-ci-reliable.Uht54z/tls/platform.exit <==
+0
+#4 7.279 W: https://snapshot.debian.org/archive/debian/20261225T000000Z/dists/bookworm/InRelease: No system certificates available. Try installing ca-certificates.
+#4 37.98 Setting up chromium (156.0.8078.159-1~deb12u1) ...sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d
+v24.15.0
+12.1.0
+Chromium 156.0.8078.159 built on Debian GNU/Linux 12 (bookworm)
+0db53f3256a35badd23c02ee7ce8e1e2b61be98b36ae225d3e38a9a4a1b241f9  -
+535cd3897760b724b9c845c6c164d514d3eede6a1561a61d67e15c4fd198fb08  /tmp/aih-ci-reliable.Uht54z/final/web.sha256
+151 /tmp/aih-ci-reliable.Uht54z/final/web.sha256
+#19 1.084 ℹ tests 10
+#19 1.084 ℹ pass 10
+#19 1.084 ℹ fail 0
+#22 13.97 ℹ tests 131
+#22 13.97 ℹ pass 131
+#22 13.97 ℹ fail 0
+2026-12-25T21:32:41Z start canonical build
+2026-12-25T21:33:52Z canonical build Make=0
+2026-12-25T21:33:52Z start types
+2026-12-25T21:34:32Z typecheck Make=0
+Actionlint exit 0.
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/aih-ci-reliable.Uht54z/final/actionlint.log
+Pinned browser paging controls, not reproduction of hosted FR320 failure:
+2026-12-25T21:25:14Z original 0
+2026-12-25T21:25:30Z contrast 0
+09d901c94ad5e25999689b5cb989b44abe7c49e46fa64396e3d1c66dce5e6b9b  /tmp/aih-ci-reliable.Uht54z/original.paging.json
+57451e1a85aac995b8c49863b7816aa662b8881ab170970456daf2b72e20fe91  /tmp/aih-ci-reliable.Uht54z/contrast.paging.json
+before draft 650
+after draft 0
+before draft 650
+after draft 0
+before draft 590
+after draft 0
+before draft 524
+after draft 0
+  4 passed (14.8s)
+Owned quota contrast (same four native case IDs):
+2026-12-25T21:32:02Z baseline 0
+2026-12-25T21:33:30Z candidate 1
+baseline 4 report stats {'startTime': '2026-12-25T21:30:35.231Z', 'duration': 84840.37999999999, 'expected': 4, 'skipped': 0, 'unexpected': 0, 'flaky': 0} hook fixtures {'Fixture "serverReadBudget"': 4, 'Fixture "ownedReadBudget"': 4} hook probes [(('Fixture "ownedReadBudget"', '/api/agent/running'), 5), (('Fixture "ownedReadBudget"', '/api/auth/status'), 5), (('Fixture "serverReadBudget"', '/api/agent/running'), 4), (('Fixture "serverReadBudget"', '/api/auth/status'), 4)] quota attachments 4
+candidate 4 report stats {'startTime': '2026-12-25T21:32:03.397Z', 'duration': 85238.007, 'expected': 3, 'skipped': 0, 'unexpected': 1, 'flaky': 0} hook fixtures {'Fixture "serverReadBudget"': 4} hook probes [(('Fixture "serverReadBudget"', '/api/agent/running'), 5), (('Fixture "serverReadBudget"', '/api/auth/status'), 5)] quota attachments 4
+    Error: ENOTEMPTY: directory not empty, rmdir '/tmp/aih-web02-NdCit1'
+  1 failed
+  3 passed (1.4m)
+Separate cleanup observation, not an aggregate pass:
+exited 0 false 2026-12-25T21:38:35.377555758Z 2026-12-25T21:38:57.808683567Z
+[qa01-cleanup-witness] {"phase":"remove-after-stop","completed":true,"durationMs":3.9973650000001726}
+  2 passed (21.9s)
+246934bb71770016a883e2f4aa3f342fce6f2c77caeba2d94ca2946394d926ad  /tmp/aih-ci-reliable.Uht54z/baseline.quota.json
+249d17358868866b4ec27e06dca0a6ad1c154d3fbbf47ff24c73368a579bd925  /tmp/aih-ci-reliable.Uht54z/candidate.quota.json
+79c88e4f1888169a25dd1ddcf75fb9b08dc25ac7f0d10c584976c82183c3e67a  /tmp/aih-ci-reliable.Uht54z/cleanup-witness/witness.json
+Installed CLI selected diagnostic:
+{"id":"fixture","processes":7,"executionMs":35855,"cleanupMs":0,"complete":true,"nonzero":0}
+{"id":"989839312_0_0","processes":2,"executionMs":2051,"cleanupMs":0,"complete":true,"nonzero":0}
+{"id":"989839312_0_379","processes":1,"executionMs":2569,"cleanupMs":0,"complete":true,"nonzero":0}
+{"id":"989839312_0_396","processes":1,"executionMs":3417,"cleanupMs":0,"complete":true,"nonzero":0}
+{"phase":"setup","elapsedMs":56282.566395,"executionBudgetMs":110000,"hookBudgetMs":120000}
+{"phase":"cleanup","elapsedMs":240.0406890000013}
+ab1e13525e88de896dadb853ed93f9fe66f48ef74b2bc9268c4bb04bc50c8c7f  /tmp/aih-ci-reliable.Uht54z/final/installed/vitest.json
+d1c7a81058b9fbeb83a1a41e66f183e7582a13c54746f3475e69b3f3184a8d67  /tmp/aih-ci-reliable.Uht54z/final/installed/outcomes.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  /tmp/aih-ci-reliable.Uht54z/final/installed/export.json
+59ef000965da325133fad688ea4051d47ded42ccdb3ee1e70762bcb3ff8493a3  /tmp/aih-ci-reliable.Uht54z/final/installed/container.json
+Native desktop (real X11/AT-SPI/Orca):
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d
+sha256:cfcbb562d9e90b2ac40766292a690ceebfee20545b929c3d9ec8c1f8d44aea9b
+fb34708d919b8dcf0369da91228546d22b48689e14762e56d27cfb6ade21e0c6  /tmp/aih-ci-reliable.Uht54z/final/work/test-results/desktop-accessibility-1798234610468958617/report.json
+53e99c079a468e9baec0691f3c682b87195b9036d0c3fa917d91f829e55cf9de  /tmp/aih-ci-reliable.Uht54z/final/work/test-results/desktop-accessibility-1798234610468958617/run-result.json
+4ca5e7407c2343742720f8c54c52b5182ba3525fdf9f0a15e359ba44306ba923  /tmp/aih-ci-reliable.Uht54z/final/work/test-results/desktop-accessibility-1798234610468958617/session-result.json
+3f1f6bc6ec926baff739e1a2ce88411e9698df9b90f001e5fac12b004d09fa10  /tmp/aih-ci-reliable.Uht54z/final/work/test-results/desktop-accessibility-1798234610468958617/versions.json
+cec11b4caa98a41acb1a40e478acf95d815891ff1377bd0b89abbbc84fe45ae1  /tmp/aih-ci-reliable.Uht54z/final/work/test-results/desktop-accessibility-1798234610468958617/container-state.json
+  7 passed (53.6s)
+Desktop accessibility exit=0; artifacts: test-results/desktop-accessibility-1798234610468958617

@@ -1,0 +1,17 @@
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./2caf712d/2caf712d-build.exit
+bc760e181dabdbb2a5e93902a85a892d57dfb8fc0cdd6129ad87ad975a0cc26d  ./2caf712d/2caf712d-build.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./2caf712d/2caf712d-display.exit
+e7267dfe7ad7186973e4616e1533d6fd5f7ade8dd2735c38c8a3039b839704d7  ./2caf712d/2caf712d-display.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./2caf712d/2caf712d-live.exit
+17ff06ff2cac94166cda9089bd00ccad623d9147132c68c09e9e839a6761efa5  ./2caf712d/2caf712d-live.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./2caf712d/2caf712d-typecheck.exit
+33aecfda3956b17b04c03363cfa48735134401781312871198d3fea45ccc1e71  ./2caf712d/2caf712d-typecheck.log
+77fbb25560d61a4fbcfad89e467bf82a1ed319d1fe9dfbdd15e8a0d57da08ce8  ./2caf712d/side-alert-desktop-dark.png
+e83cff87ceaf7358ddd63c25fd157338837e730158fe07d6be7b47804e74d863  ./2caf712d/side-alert-desktop-light.png
+a64e65d0985708b37f8afd11a61ddf2ebcc918645f0d099a6b36472de53ae967  ./2caf712d/side-alert-mobile-dark.png
+a0a2b27b34455d6e360e13d34c2ce883dd75c3c5640a5a697e96a30e144828cd  ./2caf712d/side-alert-mobile-light.png
+6248dd1015533ea18e98b646fd656843dee0002169983ddd7ed4db30e16c5884  ./README.md
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  ./intermediate/red.exit
+1a9a21fae17030d6199f972a1d4c791e321e88122dd33d6ffdbd79a2abb2f1b3  ./intermediate/red.log
+9ba6a015943a24c09a0110970d6bde1c3fe6222c68621c6ee211863abc4fcb2e  ./side-alert.config.ts
+638e030e708154d1131be6ccc57c6d9aca84d1425554ab6847447cc0e85f0a3c  ./side-alert.spec.ts

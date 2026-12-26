@@ -1,0 +1,4 @@
+.selection-actions { position: fixed; z-index: 30; display: flex; width: max-content; gap: .25rem; padding: .25rem; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-panel); box-shadow: 0 6px 20px #0008; }
+.selection-actions button { padding: .35rem .5rem; border: 0; border-radius: 3px; color: var(--text-primary); background: transparent; cursor: pointer; }
+.selection-actions button:hover { background: var(--surface-hover); }
+@media (pointer: coarse) { .selection-actions button { min-width: 44px; min-height: 44px; } }

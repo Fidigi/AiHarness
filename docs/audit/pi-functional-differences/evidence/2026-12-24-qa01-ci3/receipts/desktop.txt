@@ -1,0 +1,18 @@
+{"expected":7,"unexpected":0,"skipped":0,"errors":0,"duration":53187.93,"retired":"2026-12-24T21:56:00.107744342Z"}
+0d18ba5522868154c8fd63e7a75e6fa02f2fc3ca7e7842dd47d9385762a84853  /tmp/aih-qa01-dom-owners.oVePAg/inputs.sha256
+a6c7155d4057953961e26e43fac95bd9d8a438b764bb0d0a0a98653720d1df35  /tmp/aih-qa01-dom-owners.oVePAg/work/test-results/desktop-accessibility-1798149278265841015/report.json
+7d73ddc9228330518c8b3899e045f4e53eb05cf7821653f55ef6d7d015ad6744  /tmp/aih-qa01-dom-owners.oVePAg/work/test-results/desktop-accessibility-1798149278265841015/container-state.json
+ffce7757263e99c522f4c51d0ae74506bae950291dddeb0fd7865074acd6851f  /tmp/aih-qa01-dom-owners.oVePAg/work/test-results/desktop-accessibility-1798149278265841015/reader.wav
+83e058525880e4b439b1202e411e30846297debbdecc1b656d6e0141a405c666  /tmp/aih-qa01-dom-owners.oVePAg/work/test-results/desktop-accessibility-1798149278265841015/run-result.json
+4ca5e7407c2343742720f8c54c52b5182ba3525fdf9f0a15e359ba44306ba923  /tmp/aih-qa01-dom-owners.oVePAg/work/test-results/desktop-accessibility-1798149278265841015/session-result.json
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad
+sha256:bd3f8ab2983fdb4f8402942058ac5d9ecbcfb39fd7869d3142f7c06f105c868f
+{"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-24T21:55:00.253567632Z","FinishedAt":"2026-12-24T21:56:00.107744342Z"}
+  ✓  1 tests/desktop-accessibility/conversation-zoom.spec.ts:24:3 › Chat en: native 200% Files Escape, draft and targeted Stop (6.4s)
+  ✓  2 tests/desktop-accessibility/conversation-zoom.spec.ts:146:3 › Files en: source stays readable beside the notice at native 200% (4.9s)
+  ✓  3 tests/desktop-accessibility/conversation-zoom.spec.ts:24:3 › Chat fr: native 200% Files Escape, draft and targeted Stop (5.5s)
+  ✓  4 tests/desktop-accessibility/conversation-zoom.spec.ts:146:3 › Files fr: source stays readable beside the notice at native 200% (4.9s)
+  ✓  5 tests/desktop-accessibility/settings.spec.ts:13:1 › environment: native 200% zoom and real Orca synthesis (4.4s)
+  ✓  6 tests/desktop-accessibility/settings.spec.ts:39:1 › Settings desktop: native reader navigation, history, reload and clean dismissal (8.7s)
+  ✓  7 tests/desktop-accessibility/settings.spec.ts:89:1 › Settings: native-zoom category/context navigation, Keep/Discard and focus return (17.4s)
+  7 passed (53.2s)

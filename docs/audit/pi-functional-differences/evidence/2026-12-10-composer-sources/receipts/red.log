@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence (5.5s)
+
+
+  1) [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Sources and defaults', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Sources and defaults', { exact: true }) with timeout 5000ms
+      - waiting for getByText('Sources and defaults', { exact: true })
+
+
+      23 |       const sources = page.getByText('Sources and defaults', { exact: true });
+      24 |       const reasoningDefaults = page.getByLabel('New-session reasoning defaults');
+    > 25 |       await expect(sources).toBeVisible();
+         |                             ^
+      26 |       await expect(reasoningDefaults).toBeHidden();
+      27 |       await sources.press('Enter');
+      28 |       await expect(reasoningDefaults).toBeVisible();
+        at /app/e2e/defaults.spec.ts:25:29
+
+    Error Context: test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/defaults-desktop-light-sav-69dac-ns-about-project-precedence-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/defaults.spec.ts:8:5 › desktop-light saves independent composer defaults and warns about project precedence 

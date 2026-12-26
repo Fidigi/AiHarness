@@ -19,6 +19,7 @@ import { getSupportedThinkingLevels } from './model-metadata.js';
 import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/nvidia-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const first = 'deepseek-ai/deepseek-v4.1-flash', priced = 'nvidia/nemotron-3-super-120b-a12b', latest = 'moonshotai/kimi-k3';
@@ -54,7 +55,7 @@ describe('explicit native NVIDIA C SDK', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-nvidia-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'nvidia', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(reference.expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'nvidia', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -68,7 +69,7 @@ describe('explicit native NVIDIA C SDK', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned NVIDIA C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-nvidia-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-nvidia-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'NVIDIA C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'NVIDIA C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok', ...(reference.published.compat.requiresReasoningContentOnAssistantMessages ? { reasoning_content: '' } : {}) }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -76,7 +77,7 @@ describe('explicit native NVIDIA C SDK', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'nvidia', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'nvidia', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-nvidia-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-nvidia-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-nvidia-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -103,10 +104,10 @@ describe('explicit native NVIDIA C SDK', () => {
       const provider = new providers.NvidiaProvider({ type: 'nvidia', apiKey: 'disposable-nvidia-c', model, baseUrl }); provider.getProviderType = () => 'forged-nvidia-c-provider'; provider.getModelApi = () => 'forged-nvidia-c-api'; let captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned NVIDIA C reference system', sessionId: 'nvidia-c-bound' }, options = { ...base, get model() { return model; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(model === first ? priced : first); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'nvidia', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'nvidia', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.NVIDIA_MODELS.find(profile => profile.id === model)!.pricing; if (rates) expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12); else expect(captured!.usage).not.toHaveProperty('costUsd');
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? priced : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? priced : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -127,7 +128,7 @@ describe('explicit native NVIDIA C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Nvidia chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', ...(profile.requiresReasoningContent ? { reasoning_content: '' } : {}), tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(24); expect(refusals).toBe(18);
+    expect(calls).toHaveLength(28); expect(refusals).toBe(20);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -152,7 +153,7 @@ describe('explicit native NVIDIA C SDK', () => {
       await provider.chat([input], { model, maxTokens: 64 });
       await provider.streamChat([input], () => {}, undefined, undefined, { model, maxTokens: 64 });
     }
-    expect(calls).toHaveLength(42);
+    expect(calls).toHaveLength(48);
     for (const call of calls) {
       expect(call.headers['nvcf-poll-seconds']).toBe('3600');
       expect(call.headers.authorization).toBe('Bearer disposable');
@@ -178,14 +179,29 @@ describe('explicit native NVIDIA C SDK', () => {
     for (const call of calls) expect(call.headers).not.toHaveProperty('nvcf-poll-seconds');
   });
 
-  it('publishes 21 defensive profiles, two prices and nineteen unknown zero-only tables without discovery', async () => {
+  it.each([
+    ['mistralai/mistral-large-4-1t-a52b', 262144, 262144, true], ['moonshotai/kimi-k3.1-pro', 1048576, 65536, true],
+    ['nvidia/nemotron-3.5-bolt-e4b', 65536, 65536, false],
+  ] as const)('uses the native unpriced NVIDIA limit and no wire effort for %s', async (model, contextWindow, maxOutputTokens, imageInput) => {
+    const { calls, baseUrl } = await fixture(), provider = new NvidiaProvider({ type: 'nvidia', apiKey: 'disposable', model, baseUrl });
+    const row = getProviderPublishedModel('nvidia', model, provider)!;
+    expect(row).toMatchObject({ contextWindow, maxOutputTokens, capabilities: { reasoning: true, imageInput } });
+    expect(row.pricing).toBeUndefined();
+    await expect(provider.chat([input], { maxTokens: maxOutputTokens + 1 })).rejects.toThrow('Invalid Nvidia output limit');
+    const answer = await provider.chat([input], { thinking: 'high' });
+    expect(answer.usage?.totalTokens).toBe(12); expect(answer.usage?.costUsd).toBeUndefined();
+    expect(calls).toHaveLength(1); expect(calls[0].body.max_tokens).toBe(maxOutputTokens);
+    for (const key of ['thinking', 'reasoning', 'reasoning_effort']) expect(calls[0].body).not.toHaveProperty(key);
+  });
+  it('publishes 24 defensive profiles, two prices and 22 unknown zero-only tables without discovery', async () => {
     const { calls, baseUrl } = await fixture(), provider = new NvidiaProvider({ type: 'azure', apiKey: 'disposable', baseUrl });
-    expect(NVIDIA_MODELS).toHaveLength(21); expect(Object.isFrozen(NVIDIA_MODELS)).toBe(true);
+    expect(NVIDIA_MODELS).toHaveLength(24); expect(Object.isFrozen(NVIDIA_MODELS)).toBe(true);
     expect(NVIDIA_MODELS.every(row => Object.isFrozen(row) && Object.isFrozen(row.declaredPricing) && Object.isFrozen(row.declaredInput)
       && (!row.pricing || Object.isFrozen(row.pricing)) && (!row.thinkingLevelMap || Object.isFrozen(row.thinkingLevelMap))
       && (!row.declaredInputLimits || Object.isFrozen(row.declaredInputLimits.images.resize)))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(NVIDIA_MODELS.map(row => row.id)); expect(provider.canDiscoverModels()).toBe(false); expect(ProviderFactory.has('nvidia')).toBe(false);
-    expect(NVIDIA_MODELS.filter(row => row.pricing)).toHaveLength(2); expect(NVIDIA_MODELS.filter(row => !row.pricing)).toHaveLength(19);
+    expect(await provider.getAvailableModels()).toEqual(NVIDIA_MODELS.map(row => row.id).filter(id => ![
+      'google/gemma-3-12b-it', 'google/gemma-3-4b-it', 'meta/muse-glimmer-30b', 'nvidia/cosmos-reason2-8b'].includes(id))); expect(provider.canDiscoverModels()).toBe(false); expect(ProviderFactory.has('nvidia')).toBe(false);
+    expect(NVIDIA_MODELS.filter(row => row.pricing)).toHaveLength(2); expect(NVIDIA_MODELS.filter(row => !row.pricing)).toHaveLength(22);
     const row = getProviderPublishedModel('azure', priced, provider)!;
     expect(row).toMatchObject({ contextWindow: 262144, maxOutputTokens: 262144, capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.2, outputPerMillion: 0.8 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99;

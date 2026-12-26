@@ -1,0 +1,110 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-dark garde fichiers, Git et aperçu lisibles (6.2s)
+  ✘  2 [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-light garde fichiers, Git et aperçu lisibles (6.0s)
+
+
+  1) [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-dark garde fichiers, Git et aperçu lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      29136 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: workspace-files-desktop-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(workspace-files-desktop-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 29136 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 29136 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      1052 |       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      1053 |       await page.evaluate(() => document.fonts.ready);
+    > 1054 |       await expect(page).toHaveScreenshot(`workspace-files-${scenario.name}.png`, {
+           |                          ^
+      1055 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      1056 |       });
+      1057 |       const frame = await page.screenshot({ path: test.info().outputPath(`design-workspace-${scenario.name}.png`),
+        at /app/e2e/visual.spec.ts:1054:26
+
+    attachment #1: workspace-files-desktop-dark (image/png) ────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/workspace-files-desktop-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/workspace-files-desktop-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/workspace-files-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-d1061-iers-Git-et-aperçu-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-light garde fichiers, Git et aperçu lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      30743 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: workspace-files-desktop-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(workspace-files-desktop-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 30743 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 30743 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      1052 |       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      1053 |       await page.evaluate(() => document.fonts.ready);
+    > 1054 |       await expect(page).toHaveScreenshot(`workspace-files-${scenario.name}.png`, {
+           |                          ^
+      1055 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      1056 |       });
+      1057 |       const frame = await page.screenshot({ path: test.info().outputPath(`design-workspace-${scenario.name}.png`),
+        at /app/e2e/visual.spec.ts:1054:26
+
+    attachment #1: workspace-files-desktop-light (image/png) ───────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/workspace-files-desktop-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/workspace-files-desktop-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/workspace-files-desktop-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-1f60d-iers-Git-et-aperçu-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-dark garde fichiers, Git et aperçu lisibles 
+    [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › desktop-light garde fichiers, Git et aperçu lisibles 

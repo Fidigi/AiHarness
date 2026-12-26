@@ -1,0 +1,48 @@
+
+Running 11 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/settings-locale-asset-load.spec.ts:34:3 › Settings entry failure evidence stays value-free while auth is pending (10.7s)
+  ✓   2 [chromium] › e2e/settings-locale-asset-load.spec.ts:34:3 › Pending Sidebar leaves chat Stop and Settings drafts usable (2.6s)
+  ✓   3 [chromium] › e2e/settings-locale-asset-load.spec.ts:34:3 › Settings entry failure evidence stays value-free while settings is pending (5.3s)
+  ✓   4 [chromium] › e2e/settings-locale-asset-load.spec.ts:123:1 › closed Settings fetches no feature copy; opening and reopening register real dictionaries once (1.4s)
+  ✓   5 [chromium] › e2e/settings-locale-asset-load.spec.ts:151:3 › delayed actual Settings copy (en) has translated loading/close and palette; completion renders no transient English (778ms)
+  ✓   6 [chromium] › e2e/settings-locale-asset-load.spec.ts:183:3 › failed actual Settings copy (en) is visible, closable and does not mount business controls on reopen (1.7s)
+  ✓   7 [chromium] › e2e/settings-locale-asset-load.spec.ts:151:3 › delayed actual Settings copy (fr) has translated loading/close and palette; completion renders no transient English (787ms)
+  ✓   8 [chromium] › e2e/settings-locale-asset-load.spec.ts:183:3 › failed actual Settings copy (fr) is visible, closable and does not mount business controls on reopen (1.7s)
+  ✓   9 [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after close cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat (788ms)
+  ✘  10 [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after session cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat (713ms)
+  ✓  11 [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after workspace cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat (1.0s)
+
+
+  1) [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after session cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat 
+
+    Error: locator.click: Error: strict mode violation: getByText('Locale second', { exact: true }) resolved to 2 elements:
+        1) <span class="session-title-text">Locale second</span> aka getByRole('link', { name: 'Locale second 0 · 709 days ago' })
+        2) <p hidden="">Locale second</p> aka locator('[id="_r_1_"]').getByText('Locale second')
+
+    Call log:
+      - waiting for getByText('Locale second', { exact: true })
+
+
+      218 |     if (navigation === 'close') await boundary(page).getByRole('link', { name: 'Close', exact: true }).click();
+      219 |     else if (navigation === 'session') {
+    > 220 |       await page.getByText('Locale second', { exact: true }).click();
+          |                                                              ^
+      221 |       await expect(page).toHaveURL(/\/chat\/locale-second/);
+      222 |     } else {
+      223 |       // Actual workspace selection in the existing sidebar, not a test renderer.
+        at /app/e2e/settings-locale-asset-load.spec.ts:220:62
+
+    Error Context: test-results/settings-locale-asset-load-01538-top-stays-available-in-chat-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/settings-locale-asset-load-01538-top-stays-available-in-chat-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/settings-locale-asset-load-01538-top-stays-available-in-chat-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after session cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat 
+  10 passed (29.9s)

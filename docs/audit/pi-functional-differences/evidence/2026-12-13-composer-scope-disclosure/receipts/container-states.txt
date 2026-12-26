@@ -1,0 +1,6 @@
+/aih-scope-actual-summary sha256:7d6ecc725ee4b83aafdfe5e507e03329c16f54316863bb1b95f0568d64eb229f exit=1 oom=false
+/aih-scope-focus-probe sha256:7d6ecc725ee4b83aafdfe5e507e03329c16f54316863bb1b95f0568d64eb229f exit=1 oom=false
+/aih-scope-narrow-overlay sha256:7d6ecc725ee4b83aafdfe5e507e03329c16f54316863bb1b95f0568d64eb229f exit=0 oom=false
+/aih-scope-settled-overlay sha256:7d6ecc725ee4b83aafdfe5e507e03329c16f54316863bb1b95f0568d64eb229f exit=0 oom=false
+/aih-scope-disclosure-ea906072-chat sha256:59db2708211a0d19bfc337652b1310a98ea9bd406587db47460a21283baaf8da exit=0 oom=false
+/aih-scope-disclosure-ea906072-defaults sha256:59db2708211a0d19bfc337652b1310a98ea9bd406587db47460a21283baaf8da exit=0 oom=false

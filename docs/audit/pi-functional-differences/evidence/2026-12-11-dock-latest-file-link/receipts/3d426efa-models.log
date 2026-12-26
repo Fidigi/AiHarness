@@ -1,0 +1,58 @@
+
+Running 5 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:717:1 › native phone pending queue recall and clear leave the held model running (848ms)
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:836:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (7.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:836:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (2.7s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1071:3 › native model Stop with Files and live dock fr/1060 (2.6s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1071:3 › native model Stop with Files and live dock en/1440 (1.8s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:836:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('button', { name: 'Revenir en bas', exact: true })
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('button', { name: 'Revenir en bas', exact: true }) with timeout 5000ms
+      - waiting for getByRole('button', { name: 'Revenir en bas', exact: true })
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      950 |           expect(box.y + box.height).toBeLessThanOrEqual(dockY);
+      951 |           await back.tap();
+    > 952 |           await expect(back).toHaveCount(0);
+          |                              ^
+      953 |           await expect.poll(() => log.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThanOrEqual(1);
+      954 |           expect(writes).toEqual([`POST /api/agent/runs/${run.id}/queue`]);
+      955 |           await page.screenshot({ path: testInfo.outputPath('pending-phone-dock-return.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/conversation-live.spec.ts:952:30
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/attachments/canonical-failure-state-a74611062a65759420430687c749f786f2c75af3.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:836:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+  4 passed (31.8s)

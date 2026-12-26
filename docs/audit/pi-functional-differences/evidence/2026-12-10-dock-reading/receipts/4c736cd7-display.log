@@ -1,0 +1,83 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/dock-reading.spec.ts:9:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either (1.6s)
+  ✓  2 [chromium] › e2e/dock-reading.spec.ts:9:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✘  3 [chromium] › e2e/dock-reading.spec.ts:9:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either (6.3s)
+  ✘  4 [chromium] › e2e/dock-reading.spec.ts:9:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either (6.4s)
+
+
+  1) [chromium] › e2e/dock-reading.spec.ts:9:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true }) with timeout 5000ms
+      - waiting for locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true })
+        14 × locator resolved to <code>- Keep unrelated work intact.</code>
+           - unexpected value "viewport ratio 0"
+
+
+      40 |     const g = await geometry();
+      41 |     expect(g.files.y + g.files.height).toBeLessThanOrEqual(g.terminal.y);
+    > 42 |     await expect(files.getByText('- Keep unrelated work intact.', { exact: true })).toBeInViewport({ ratio: 1 });
+         |                                                                                     ^
+      43 |     if (touch) expect(g.terminal.height).toBeLessThan(initialHeight);
+      44 |     else expect(g.terminal.height).toBe(initialHeight);
+      45 |     expect((await terminal.locator('.terminal-surface').boundingBox())!.height).toBeGreaterThanOrEqual(100);
+        at /app/e2e/dock-reading.spec.ts:42:85
+
+    Error Context: test-results/dock-reading-fr-320-light--71491-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/dock-reading-fr-320-light--71491-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/dock-reading-fr-320-light--71491-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/dock-reading.spec.ts:9:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true }) with timeout 5000ms
+      - waiting for locator('.workspace-panel.panel-open').getByText('- Keep unrelated work intact.', { exact: true })
+        14 × locator resolved to <code>- Keep unrelated work intact.</code>
+           - unexpected value "viewport ratio 0"
+
+
+      40 |     const g = await geometry();
+      41 |     expect(g.files.y + g.files.height).toBeLessThanOrEqual(g.terminal.y);
+    > 42 |     await expect(files.getByText('- Keep unrelated work intact.', { exact: true })).toBeInViewport({ ratio: 1 });
+         |                                                                                     ^
+      43 |     if (touch) expect(g.terminal.height).toBeLessThan(initialHeight);
+      44 |     else expect(g.terminal.height).toBe(initialHeight);
+      45 |     expect((await terminal.locator('.terminal-surface').boundingBox())!.height).toBeGreaterThanOrEqual(100);
+        at /app/e2e/dock-reading.spec.ts:42:85
+
+    Error Context: test-results/dock-reading-en-390-dark-k-48fd6-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/dock-reading-en-390-dark-k-48fd6-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/dock-reading-en-390-dark-k-48fd6-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/dock-reading.spec.ts:9:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either 
+    [chromium] › e2e/dock-reading.spec.ts:9:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either 
+  2 passed (18.0s)

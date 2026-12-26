@@ -1,0 +1,98 @@
+==> e2e-suites.json <==
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "ef9fb038-40da-4f86-a015-e7eefe8a4f96",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 0,
+  "finished": true,
+  "plannedSuites": [
+    "focused"
+  ],
+  "results": [
+    {
+      "name": "focused",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "phases": [
+    {
+      "kind": "build",
+      "owner": null,
+      "state": "finished",
+      "startedAt": "2026-12-23T10:22:55.817Z",
+      "finishedAt": "2026-12-23T10:23:33.249Z",
+      "controllerWaitDurationMs": 36629.491287,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "policy",
+      "owner": "focused",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:23:33.250Z",
+      "finishedAt": "2026-12-23T10:23:35.218Z",
+      "controllerWaitDurationMs": 1962.6121149999963,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "fonts",
+      "owner": "focused",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:23:35.219Z",
+      "finishedAt": "2026-12-23T10:23:35.352Z",
+      "controllerWaitDurationMs": 133.29335600000195,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "types",
+      "owner": "focused",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:23:35.353Z",
+      "finishedAt": "2026-12-23T10:23:47.050Z",
+      "controllerWaitDurationMs": 11696.569199999998,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "demo-build",
+      "owner": "focused",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:23:47.051Z",
+      "finishedAt": "2026-12-23T10:23:47.773Z",
+      "controllerWaitDurationMs": 716.0225350000037,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "focused",
+      "state": "finished",
+      "startedAt": "2026-12-23T10:23:47.774Z",
+      "finishedAt": "2026-12-23T10:24:23.458Z",
+      "controllerWaitDurationMs": 34813.562324,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "uninvokedSuites": []
+}
+
+==> e2e-container.json <==
+{"imageId":"sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T10:22:55.521925184Z","finishedAt":"2026-12-23T10:24:23.544251467Z"}
+
+==> e2e-export.json <==
+{"version":1,"runnerExitCode":0,"browserExitCode":0,"trees":{"playwright-report":{"disposition":"copied","entries":2,"bytes":554351},"test-results":{"disposition":"copied","entries":3,"bytes":12845},".e2e-updated-baselines":{"disposition":"copied","entries":0,"bytes":0}},"requiredReports":true,"failureEvidence":{"available":0,"unavailable":0},"exportFailed":false,"finalExitCode":0}
+30c95093e4635e333b569a70b2ea1de2cb05da9181bfcb58bb4d6e0e8549dbcd  focused/report.json

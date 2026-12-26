@@ -1,0 +1,2 @@
+Bundle budgets OK: entry 138 KiB gzip; eager 180 KiB gzip; 49 JS chunks.
+{"eagerGzip":184311,"limit":184320,"entryName":"index-Dom5gIfv.js"}

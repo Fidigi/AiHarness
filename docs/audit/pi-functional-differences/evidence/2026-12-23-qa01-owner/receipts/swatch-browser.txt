@@ -1,0 +1,126 @@
+==> swatch-before.state <==
+sha256:e7a8896a8fc20c1ce75de815c6df8340a5bdd6aaddcc8cdb16b07f703a3d2b74 1 false 2026-12-23T09:34:12.353114927Z 2026-12-23T09:34:25.2978187Z
+
+==> swatch-before.log <==
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-fr-light (9.2s)
+
+
+  1) [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-fr-light 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('#appearance').getByRole('group', { name: /^(Theme|Thème)$/u }).getByRole('radio')
+    Expected: 6
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('#appearance').getByRole('group', { name: /^(Theme|Thème)$/u }).getByRole('radio') with timeout 5000ms
+      - waiting for locator('#appearance').getByRole('group', { name: /^(Theme|Thème)$/u }).getByRole('radio')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      1840 |     const names = scenario.locale === 'fr'
+      1841 |       ? ['Système', 'Clair', 'Sombre', 'Brume', 'Rose', 'Pin'] : ['System', 'Light', 'Dark', 'Mist', 'Rose', 'Pine'];
+    > 1842 |     await expect(choices).toHaveCount(names.length);
+           |                           ^
+      1843 |     for (const [index, name] of names.entries()) await expect(choices.nth(index)).toHaveAccessibleName(name);
+      1844 |     expect(await choices.evaluateAll(inputs => inputs.every(input => {
+      1845 |       const { width, height } = input.getBoundingClientRect();
+        at /app/e2e/settings.spec.ts:1842:27
+
+    Error Context: test-results/settings-Settings-and-auth-ba783-aux-séparés-mobile-fr-light-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/settings-Settings-and-auth-ba783-aux-séparés-mobile-fr-light-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/settings-Settings-and-auth-ba783-aux-séparés-mobile-fr-light-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-fr-light 
+
+==> swatch-check.state <==
+sha256:e7a8896a8fc20c1ce75de815c6df8340a5bdd6aaddcc8cdb16b07f703a3d2b74 0 false 2026-12-23T09:34:44.641367714Z 2026-12-23T09:35:40.124491682Z
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/accessibility.spec.ts:99:5 › Accessibilité des parcours majeurs › réglages general sans violation WCAG automatisable en clair/sombre (12.2s)
+  ✓  2 [chromium] › e2e/settings-drafts.spec.ts:395:1 › Access drafts stop guarding after explicit Apply; browser preferences remain immediate (784ms)
+  ✓  3 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : desktop-en-light (4.0s)
+  ✓  4 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : desktop-fr-dark (4.0s)
+  ✓  5 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-en-dark (3.7s)
+  ✓  6 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-fr-light (3.8s)
+
+  6 passed (31.9s)
+==> swatch-owners.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 0 false 2026-12-23T09:38:50.280094336Z 2026-12-23T09:39:26.080126356Z
+
+==> swatch-owners.log <==
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/accessibility.spec.ts:99:5 › Accessibilité des parcours majeurs › réglages general sans violation WCAG automatisable en clair/sombre (12.4s)
+  ✓  2 [chromium] › e2e/settings-drafts.spec.ts:395:1 › Access drafts stop guarding after explicit Apply; browser preferences remain immediate (780ms)
+  ✓  3 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : desktop-en-light (4.0s)
+  ✓  4 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : desktop-fr-dark (5.3s)
+  ✓  5 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-en-dark (4.5s)
+  ✓  6 [chromium] › e2e/settings.spec.ts:1715:6 › Settings and authentication › persiste thème, largeur, police et options dans des panneaux séparés : mobile-fr-light (4.2s)
+
+  6 passed (34.6s)
+
+==> workspace/swatch-workspace.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 0 false 2026-12-23T09:38:05.123187748Z 2026-12-23T09:38:15.95734467Z
+
+==> workspace/swatch-workspace.log <==
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run ai-harness@0.1.0 npx
+[WebServer] npm notice run 'vite' preview --host 0.0.0.0 --port 3080
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/workspace-asset-load.spec.ts:229:3 › palette optional asset: delayed import cancels with Escape without suspending composer or stopping its run (1.4s)
+  ✓  2 [chromium] › e2e/workspace-asset-load.spec.ts:229:3 › palette optional asset: delayed import cancels with Control+k without suspending composer or stopping its run (561ms)
+
+  2 passed (9.7s)
+
+==> narrow/swatch-narrow.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 0 false 2026-12-23T09:37:59.817056959Z 2026-12-23T09:38:04.746518144Z
+
+==> narrow/swatch-narrow.log <==
+
+Running 2 tests using 1 worker
+
+320 mist {"width":232,"scrollWidth":232,"labels":[[232,232],[112,112],[112,112],[112,112],[112,112],[232,232]],"viewport":320}
+320 rose {"width":232,"scrollWidth":232,"labels":[[232,232],[112,112],[112,112],[112,112],[112,112],[232,232]],"viewport":320}
+320 pine {"width":232,"scrollWidth":232,"labels":[[232,232],[112,112],[112,112],[112,112],[112,112],[232,232]],"viewport":320}
+320 system {"width":232,"scrollWidth":232,"labels":[[232,232],[112,112],[112,112],[112,112],[112,112],[232,232]],"viewport":320}
+320 light {"width":232,"scrollWidth":232,"labels":[[232,232],[112,112],[112,112],[112,112],[112,112],[232,232]],"viewport":320}
+320 dark {"width":232,"scrollWidth":232,"labels":[[232,232],[112,112],[112,112],[112,112],[112,112],[232,232]],"viewport":320}
+  ✓  1 [chromium] › e2e/theme-narrow.spec.ts:3:31 › French swatches and forced colors at 320 (1.7s)
+390 mist {"width":302,"scrollWidth":302,"labels":[[302,302],[95,95],[95,95],[95,95],[147,147],[147,147]],"viewport":390}
+390 rose {"width":302,"scrollWidth":302,"labels":[[302,302],[95,95],[95,95],[95,95],[147,147],[147,147]],"viewport":390}
+390 pine {"width":302,"scrollWidth":302,"labels":[[302,302],[95,95],[95,95],[95,95],[147,147],[147,147]],"viewport":390}
+390 system {"width":302,"scrollWidth":302,"labels":[[302,302],[95,95],[95,95],[95,95],[147,147],[147,147]],"viewport":390}
+390 light {"width":302,"scrollWidth":302,"labels":[[302,302],[95,95],[95,95],[95,95],[147,147],[147,147]],"viewport":390}
+390 dark {"width":302,"scrollWidth":302,"labels":[[302,302],[95,95],[95,95],[95,95],[147,147],[147,147]],"viewport":390}
+  ✓  2 [chromium] › e2e/theme-narrow.spec.ts:3:31 › French swatches and forced colors at 390 (881ms)
+
+  2 passed (4.3s)
+workspace/check.sh:args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/workspace-asset-load.config.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+workspace/check.sh:docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"
+check.sh:args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/qa01-composer-emitted.config.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+check.sh:docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"
+15e4d8766e1f15580bcb294ff5185a695ebdab00ef5db43188a0feb2953aa31f  swatch-before-results/settings-Settings-and-auth-ba783-aux-séparés-mobile-fr-light-chromium/trace.zip
+06bb17ad0c1c2a6ac64d607df05b0688398d0d3000145069ef1e533c7d4608d7  swatch-owners-results/settings-Settings-and-auth-7fe6b-aux-séparés-desktop-fr-dark-chromium/general-appearance-desktop-fr-dark.png
+fcb216c2f2bd3aa1fb5e878b2be2a1c34f70283bbed1f4ba7d72aca4d7f58c47  swatch-owners-results/settings-Settings-and-auth-a8269-ux-séparés-desktop-en-light-chromium/general-appearance-desktop-en-light.png
+206c8d3cc01bcfca280768641b159fb14a56e3c92f7adf9d412228dba8e64ab1  swatch-owners-results/settings-Settings-and-auth-ba783-aux-séparés-mobile-fr-light-chromium/general-appearance-mobile-fr-light.png
+160b3d46be88248e51d33c13a7dcf131b56749e7d275ef113755406802311a45  swatch-owners-results/settings-Settings-and-auth-ea3ca-eaux-séparés-mobile-en-dark-chromium/general-appearance-mobile-en-dark.png

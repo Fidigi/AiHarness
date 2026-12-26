@@ -1,0 +1,4 @@
+history-edit-desktop-dark-actual.png: byte-identical on predecessor and candidate (7f5d9c93e94ee3a4daecfacbc422dbb67a02c79e2dabf18308a8433a46638826)
+history-edit-desktop-light-actual.png: byte-identical on predecessor and candidate (1f13c60f41046ce020ad43fed52263b25aaaf143da40c01dc1d673cfec05d50c)
+history-edit-mobile-dark-actual.png: byte-identical on predecessor and candidate (e1b501bb8f673e17f7596b08dc438539ddf2939f1e21273e3a1af85432a1afab)
+history-edit-mobile-light-actual.png: byte-identical on predecessor and candidate (4172eaa08f027bcb83525abf274f6f87f27d50831628f794beabc91200ca2325)

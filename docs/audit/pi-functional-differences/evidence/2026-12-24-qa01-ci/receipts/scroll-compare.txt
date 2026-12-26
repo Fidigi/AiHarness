@@ -1,0 +1,70 @@
+e2e3-first.zip relative to return click (ms)
+-118.7 saved {'anchorId': 'scroll-session-message-44', 'anchorOffset': 15, 'top': 3167, 'fromBottom': 19989}
+-4.8 saved {'anchorId': 'scroll-session-message-44', 'anchorOffset': 15, 'top': 3167, 'fromBottom': 19989}
+snapshots after return 19
+489.9 [('log', '', {'__playwright_scroll_top_': '3071', 'data-virtualized': 'true'}), (None, 'scroll-session-message-44', {})]
+local.zip relative to return click (ms)
+-90.4 saved {'anchorId': 'scroll-session-message-48', 'anchorOffset': -67, 'top': 3793, 'fromBottom': 19156}
+-3.5 saved {'anchorId': 'scroll-session-message-48', 'anchorOffset': -67, 'top': 3793, 'fromBottom': 19156}
+snapshots after return 17
+116.8 [('log', '', {'__playwright_scroll_top_': '3793', 'data-virtualized': 'true'}), (None, 'scroll-session-message-44', {})]
+1018.8 [('log', '', {'__playwright_scroll_top_': '3804', 'data-virtualized': 'true'}), (None, 'scroll-session-message-44', {})]
+1111.5 [('log', '', {'__playwright_scroll_top_': '3804', 'data-virtualized': 'true'})]
+1257.2 [('log', '', {'__playwright_scroll_top_': '3804', 'data-virtualized': 'true'}), (None, 'scroll-session-message-44', {})]
+Overlay .
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T11:20:52.550245663Z 2026-12-24T11:21:04.22347833Z
+e41b7b0c79deb1d3fda37ffd0f0f2c7ecae8658e6aeca7c42c718204fd2b807a  ChatView.tsx
+aa2e2cabadced557557749721ff76206ac656aa6f1625dc04250c403e7874e86  scroll-restoration.ts
+99f08d87b8590f616e10ad4a551e0e84d4e734376fa5b7b4a2849b58dc2f15ce  sessions.spec.ts
+c72571d6e0bf8c3ff0e2a654b17bb7fda6ea8b9ea4e3c884fcfa10687b6b16c1  observer.log
+91ff17d98dcd09d6635d0ee4c1bf225153af9bd722c32dee7dbad01bc2738b41  result.json
+  1 passed (11.1s)
+Overlay marker44
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 1 false 2026-12-24T11:21:55.934964923Z 2026-12-24T11:22:09.310458165Z
+e41b7b0c79deb1d3fda37ffd0f0f2c7ecae8658e6aeca7c42c718204fd2b807a  ChatView.tsx
+aa2e2cabadced557557749721ff76206ac656aa6f1625dc04250c403e7874e86  scroll-restoration.ts
+a878f728b3ea2c80ae0b16a85613f6f8d53e24000ba6472f637692165a74ce66  sessions.spec.ts
+b3b3e2840e5fc78b9521d6c22e24769876914acba5d42af6b78164d547516051  observer.log
+be3bf0328365c1257b747adfa932d16b2effe9729df460722b8ca16dac67ead2  result.json
+    Expected: < 35
+    Received:   48
+  1 failed
+Overlay marker44-witness
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 1 false 2026-12-24T11:22:58.199909457Z 2026-12-24T11:23:12.836387041Z
+e41b7b0c79deb1d3fda37ffd0f0f2c7ecae8658e6aeca7c42c718204fd2b807a  ChatView.tsx
+aa2e2cabadced557557749721ff76206ac656aa6f1625dc04250c403e7874e86  scroll-restoration.ts
+16d1ec85a630fa1a0bf43558d3670c63279aa8f51d8197d4c7f1421059afa593  sessions.spec.ts
+510decd1348734af55a6d11c63b66657458bcfde8e29bc077f230b904febff9d  observer.log
+511cac1d70b11fc33526dc6fec1e4ee1a863a8b88ed8e31899978e5c02ff2818  result.json
+QA01_POINT {"anchor":{"id":"scroll-session-message-44","offset":-33},"saved":{"top":3119,"fromBottom":19830,"anchorId":"scroll-session-message-44","anchorOffset":15,"updatedAt":1798111387778}}
+QA01_SAMPLE {"actual":15,"top":3071,"height":23366,"viewport":465,"expected":-33,"drift":48}
+QA01_SAMPLE {"actual":15,"top":3071,"height":23366,"viewport":465,"expected":-33,"drift":48}
+QA01_SAMPLE {"actual":15,"top":3071,"height":23366,"viewport":465,"expected":-33,"drift":48}
+QA01_SAMPLE {"actual":15,"top":3071,"height":23366,"viewport":465,"expected":-33,"drift":48}
+QA01_SAMPLE {"actual":15,"top":3071,"height":23366,"viewport":465,"expected":-33,"drift":48}
+QA01_SAMPLE {"actual":15,"top":3071,"height":23366,"viewport":465,"expected":-33,"drift":48}
+QA01_SAMPLE {"actual":15,"top":3071,"height":23366,"viewport":465,"expected":-33,"drift":48}
+    Expected: < 35
+    Received:   48
+  1 failed
+Overlay marker44-settle
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 0 false 2026-12-24T11:23:39.172703899Z 2026-12-24T11:23:49.496200045Z
+a0ba17bfe4bb69d5ca2681a6e1eed6c418921cd6f0f06549ae73e5a6b13f2d48  ChatView.tsx
+aa2e2cabadced557557749721ff76206ac656aa6f1625dc04250c403e7874e86  scroll-restoration.ts
+16d1ec85a630fa1a0bf43558d3670c63279aa8f51d8197d4c7f1421059afa593  sessions.spec.ts
+d890b65844af3e5e07efa3617511d569ca042f480b12069ce5397af79b248075  observer.log
+bdec5f041b7dd6042a80c02be5373ee5b735779ada530795fc73058289e4401b  result.json
+QA01_POINT {"anchor":{"id":"scroll-session-message-44","offset":-33},"saved":{"top":3119,"fromBottom":19782,"anchorId":"scroll-session-message-44","anchorOffset":-33,"updatedAt":1798111427588}}
+QA01_SAMPLE {"actual":-33,"top":3119,"height":23366,"viewport":465,"expected":-33,"drift":0}
+QA01_SAMPLE {"actual":-33,"top":3155,"height":23468,"viewport":498,"expected":-33,"drift":0}
+  1 passed (9.9s)
+Final source regression, old production code
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 exited 1 false 2026-12-24T11:24:47.597073Z 2026-12-24T11:25:01.594583847Z
+        "anchorId": "scroll-session-message-44",
+    -   "anchorOffset": -33,
+    +   "anchorOffset": 15,
+      810 |       return key ? JSON.parse(sessionStorage.getItem(key) ?? '{}')['scroll-session'] as { anchorId?: string; anchorOffset?: number } : undefined;
+    > 812 |     await expect.poll(savedScroll).toMatchObject({ anchorId: anchor!.id, anchorOffset: anchor!.offset });
+  1 failed
+6fbdc1af0cd62bae2d462dce5fda9cf274561529fb97214cfc72722e6fdefe01  red/result.json
+8a8ee3336cd4da1cac7a78f8337491c8fb72236de4d0aff9d3a0ef6d2591a9b3  red/sessions.spec.ts

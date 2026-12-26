@@ -7,9 +7,11 @@ import {
 } from 'undici';
 import type { AgentProviderNetworkSettings } from '../config/agent-settings.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
+import { specializedResponse } from './specialized-response.js';
+import type { SpecializedModelOptions } from './specialized-models.js';
 import { interceptProviderHeaders, hasExtensionProviderTransport, observeProviderResponse, bindProviderResponseSignal, ExtensionProviderTransportError } from '../extensions/provider-transport-hooks.js';
 
-const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
+const RETRYABLE_STATUSES = new Set([408, 409, 425, 429, 500, 502, 503, 504, 520, 524, 525]);
 const nonRetryableSignals = new WeakSet<AbortSignal>();
 /** Internal paid-refresh authority; never changes the provider's foreground policy. */
 export function disableProviderNetworkRetries(signal: AbortSignal): void { nonRetryableSignals.add(signal); }
@@ -69,12 +71,15 @@ const WEBSOCKET_IDLE_TTL_MS = 5 * 60_000;
 const WEBSOCKET_MAX_AGE_MS = 55 * 60_000;
 
 export interface ProviderFetchOptions {
+  [specializedResponse]?: SpecializedModelOptions['onResponse'];
   fetcher?: typeof fetch;
   /** Trusted per-acquisition TLS lease; caller owns disposal, never shared/cache/config authority. */
   dispatcher?: Dispatcher;
   scope?: ProviderNetworkScope;
   /** Native routes may exclude specific HTTP failures without disabling other retries. */
   noRetryStatuses?: readonly number[];
+  /** Optional owner fence after header hooks and before any outbound attempt. */
+  checkHeaders?: (headers: RequestInit['headers']) => void;
   sleep?: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
   now?: () => number;
 }
@@ -100,6 +105,7 @@ export type ProviderWebSocketFactory = (
 export interface AcquireProviderWebSocketOptions {
   /** Omit to create an ephemeral, one-request socket. */
   cacheKey?: string;
+  checkHeaders?: (headers: RequestInit['headers']) => void;
   scope?: ProviderNetworkScope;
   signal?: AbortSignal;
   factory?: ProviderWebSocketFactory;
@@ -311,6 +317,7 @@ export async function acquireProviderWebSocket(
     if (intercepted.changed && requestedKey && requestedKey.length <= 1000) requestedKey = createHash('sha256').update(requestedKey).update('\0')
       .update(JSON.stringify(Object.entries(headers).sort(([a],[b]) => a.localeCompare(b)))).digest('hex');
   }
+  options.checkHeaders?.(headers);
   if (!requestedKey || requestedKey.length > 1_000) {
     const socket = await connectProviderWebSocket(url, headers, policy, { ...options, scope }, admit);
     let released = false;
@@ -415,6 +422,24 @@ function wait(milliseconds: number, signal?: AbortSignal): Promise<void> {
     };
     signal?.addEventListener('abort', abort, { once: true });
   });
+}
+
+function notifySpecializedResponse(observe: NonNullable<SpecializedModelOptions['onResponse']>, response: Response,
+  original: RequestInit['headers'], sent: RequestInit['headers']): void {
+  try {
+    const status = response.status;
+    if (!Number.isInteger(status) || status < 100 || status > 599) return;
+    const value = response.headers.get('retry-after');
+    const delay = value && /^\d{1,5}$/u.test(value) ? Number(value) : undefined;
+    // Never pass a header string, including a numeric credential echoed as a delay.
+    const safe = delay !== undefined && delay <= MAX_RETRY_AFTER_MS / 1000 && ![original, sent].some(headers =>
+      [...new Headers(headers).values()].some(header => {
+        const token = header.replace(/^Bearer /iu, '');
+        return /^\d+$/u.test(token) && Number(token) === delay;
+      }));
+    const event = Object.freeze(safe ? { status, retryAfterSeconds: delay } : { status });
+    void Promise.resolve(observe(event)).catch(() => undefined);
+  } catch { /* An observer cannot cause a retry or replace the provider outcome. */ }
 }
 
 function retryAfterMs(response: Response, now: () => number): number | undefined {
@@ -543,6 +568,7 @@ export async function fetchProviderResponse(
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const timeout = withTimeout(requestSignal, policy.requestTimeoutMs);
     const intercepted = await interceptProviderHeaders(init.headers, 'http', timeout.signal ?? requestSignal);
+    options.checkHeaders?.(intercepted.headers ?? init.headers);
     try {
       const requestInit = {
         ...init,
@@ -555,6 +581,8 @@ export async function fetchProviderResponse(
       intercepted.current();
       const response = await abortable(fetcher(endpoint.toString(), requestInit), timeout.signal);
       await observeProviderResponse(response, timeout.signal ?? requestSignal);
+      const observe = options[specializedResponse];
+      if (observe && !requestSignal.aborted && !timeout.signal?.aborted) notifySpecializedResponse(observe, response, init.headers, requestInit.headers);
       if (options.noRetryStatuses?.includes(response.status) || !RETRYABLE_STATUSES.has(response.status) || attempt >= maxRetries) {
         const bounded = idleTimeoutResponse(response, policy.httpIdleTimeoutMs);
         bindProviderResponseSignal(bounded, timeout.signal ?? requestSignal);

@@ -1,0 +1,38 @@
+2026-12-24T07:38:31Z
+Tree reconstructed from 0387dc554a6f07590a8b45a6f8bf0b1be9550209, excluding only top-level docs/, with the two-fixture patch and staged JAR.
+98bbf9bd25728a80a3bc252e772ebaac277c17e1890a52e079f4f46b35d36008  diagnostics.patch.gz
+4a11f43ef8f41969c2bcc500e578998ac451686d0cfe6f03f4b90f31a98254c8  inputs.sha256.gz
+387606345ea6459960793cf179c4b95d42b2a048ee2a2129a3f0c9ef48a64f65  -
+All listed hashes verified; regular files:
+2196
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+Local Make build (cache reuse):
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[BUILD] Construction de l'image de test...
+docker build -f .docker/Dockerfile.test \
+	-t ai-harness:qa01-verified-handoff \
+	--target test-runner \
+	.
+#22 sha256:5d46e71161f02b0b5836457b57d3966f350ed61c58ff8187a6c5fba709fa64b7
+#22 CACHED
+
+#24 exporting to image
+#24 sha256:d4001296c2c5bd224dd3882c0a53d9922f8581f8332a2b6eb4b3615a9012ab14
+#24 exporting layers done
+#24 exporting manifest sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10 done
+#24 exporting config sha256:dfea54945a3abcb7019d72a0a2dc09398bd2b8c87dacf01bd0c06d474e58b60c done
+#24 naming to docker.io/library/ai-harness:qa01-verified-handoff done
+#24 unpacking to docker.io/library/ai-harness:qa01-verified-handoff done
+#24 DONE 0.0s
+==> build.exit <==
+0
+
+==> image.txt <==
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10
+1844 dist.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  dist.sha256
+Same emitted hashes and image ID as the tested 934c84d8 snapshot.

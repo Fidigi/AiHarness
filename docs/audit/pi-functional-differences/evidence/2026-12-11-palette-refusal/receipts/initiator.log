@@ -1,0 +1,74 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run ai-harness@0.1.0 npx
+[WebServer] npm notice run 'vite' preview --host 0.0.0.0 --port 3080
+
+Running 2 tests using 1 worker
+
+PALETTE script http://localhost:3080/chat/workspace-assets?cwd=%2Fworkspace
+PALETTE script http://localhost:3080/assets/index-h-d3PftH.js
+  ✘  1 [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable (566ms)
+PALETTE script http://localhost:3080/chat/workspace-assets?cwd=%2Fworkspace
+PALETTE script http://localhost:3080/assets/index-h-d3PftH.js
+  ✘  2 [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable (563ms)
+
+
+  1) [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["http://localhost:3080/assets/CommandPalette-JPzebsba.js", "http://localhost:3080/assets/CommandPalette-JPzebsba.js"]
+
+      302 |     await expect(input).toBeFocused();
+      303 |     await expect(page.getByRole('dialog')).toHaveCount(0);
+    > 304 |     expect(assets).toHaveLength(1);
+          |                    ^
+      305 |     await notice.getByRole('button', { name: locale === 'fr' ? 'Fermer' : 'Close', exact: true }).click();
+      306 |     await page.keyboard.press('Control+k');
+      307 |     await expect(notice).toBeVisible();
+        at /app/e2e/workspace-asset-load.spec.ts:304:20
+
+    Error Context: test-results/workspace-asset-load-palet-87435-load-and-leaves-chat-usable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-asset-load-palet-87435-load-and-leaves-chat-usable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-asset-load-palet-87435-load-and-leaves-chat-usable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["http://localhost:3080/assets/CommandPalette-JPzebsba.js", "http://localhost:3080/assets/CommandPalette-JPzebsba.js"]
+
+      302 |     await expect(input).toBeFocused();
+      303 |     await expect(page.getByRole('dialog')).toHaveCount(0);
+    > 304 |     expect(assets).toHaveLength(1);
+          |                    ^
+      305 |     await notice.getByRole('button', { name: locale === 'fr' ? 'Fermer' : 'Close', exact: true }).click();
+      306 |     await page.keyboard.press('Control+k');
+      307 |     await expect(notice).toBeVisible();
+        at /app/e2e/workspace-asset-load.spec.ts:304:20
+
+    Error Context: test-results/workspace-asset-load-palet-626cc-load-and-leaves-chat-usable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-asset-load-palet-626cc-load-and-leaves-chat-usable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-asset-load-palet-626cc-load-and-leaves-chat-usable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (en) reports locally, stays rejected until reload and leaves chat usable 
+    [chromium] › e2e/workspace-asset-load.spec.ts:277:3 › palette optional asset: rejected import (fr) reports locally, stays rejected until reload and leaves chat usable 

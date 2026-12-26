@@ -1,0 +1,76 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: en (8.9s)
+  ✘  2 [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: fr (8.8s)
+
+
+  1) [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: en 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.icon-control-hint')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.icon-control-hint') with timeout 5000ms
+      - waiting for locator('.icon-control-hint')
+
+
+      306 |       await expectChatControlsToFit(page);
+      307 |       await reader.locator('.viewer-path').focus(); await page.keyboard.press('Tab');
+    > 308 |       await expect(hint).toBeVisible();
+          |                          ^
+      309 |       await page.setViewportSize({ width: 390, height: 844 });
+      310 |       await expect(hint).toHaveCount(0);
+      311 |     });
+        at /app/e2e/accessibility.spec.ts:308:26
+
+    Error Context: test-results/accessibility-Accessibilit-505d3-ed-names-and-mode-states-en-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/accessibility-Accessibilit-505d3-ed-names-and-mode-states-en-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/accessibility-Accessibilit-505d3-ed-names-and-mode-states-en-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: fr 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.icon-control-hint')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.icon-control-hint') with timeout 5000ms
+      - waiting for locator('.icon-control-hint')
+
+
+      306 |       await expectChatControlsToFit(page);
+      307 |       await reader.locator('.viewer-path').focus(); await page.keyboard.press('Tab');
+    > 308 |       await expect(hint).toBeVisible();
+          |                          ^
+      309 |       await page.setViewportSize({ width: 390, height: 844 });
+      310 |       await expect(hint).toHaveCount(0);
+      311 |     });
+        at /app/e2e/accessibility.spec.ts:308:26
+
+    Error Context: test-results/accessibility-Accessibilit-f697e-ed-names-and-mode-states-fr-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/accessibility-Accessibilit-f697e-ed-names-and-mode-states-fr-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/accessibility-Accessibilit-f697e-ed-names-and-mode-states-fr-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: en 
+    [chromium] › e2e/accessibility.spec.ts:230:5 › Accessibilité des parcours majeurs › icon hints preserve keyboard focus, translated names and mode states: fr 

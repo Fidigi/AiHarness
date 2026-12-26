@@ -59,6 +59,14 @@ describe('Markdown exact selectors and project-path boundaries', () => {
       expect(manager.listInventory()).toEqual([expect.objectContaining({ provenance: expect.objectContaining({ path: target, scope: 'project', trusted: true }) })]);
     });
   }
+  it('rejects a partial brace exclusion before publishing any prompt or skill', async () => {
+    const test = await fixture();
+    const skill = await test.file(test.root, 'skill', 'NOT PUBLISHED');
+    const manager = new ResourceManager({ ...test.options, globalSkillPaths: ['+' + skill],
+      globalPromptPaths: ['!{1..200001..2}.md'] });
+    await expect(manager.loadAll()).rejects.toThrow(/glob/i);
+    expect(manager.listInventory()).toEqual([]);
+  });
   it('retains exclusion and exact reinclusion order for literal paths', async () => {
     const test = await fixture(); const parent = path.join(test.root, '[literal]');
     const exact = await test.file(parent, 'prompt', 'EXACT');

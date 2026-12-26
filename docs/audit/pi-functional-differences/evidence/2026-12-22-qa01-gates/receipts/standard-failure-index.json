@@ -1,0 +1,820 @@
+{
+  "stats": {
+    "startTime": "2026-12-22T17:33:32.965Z",
+    "duration": 7354532.523,
+    "expected": 985,
+    "skipped": 0,
+    "unexpected": 57,
+    "flaky": 0
+  },
+  "unexpected": [
+    {
+      "id": "c31ff144dc4fee3acd0a-b01d94c04d2bdb77b8a4",
+      "file": "app.spec.ts",
+      "line": 170,
+      "title": "keeps the loaded child history above the offline notice",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c31ff144dc4fee3acd0a-e36e3b22a0d1dd02142b",
+      "file": "app.spec.ts",
+      "line": 170,
+      "title": "keeps the loaded child history above the offline notice",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c31ff144dc4fee3acd0a-2ae7ae92e7ac50682ed6",
+      "file": "app.spec.ts",
+      "line": 170,
+      "title": "keeps the loaded child history above the offline notice",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c31ff144dc4fee3acd0a-96bacbeff9ae949ada38",
+      "file": "app.spec.ts",
+      "line": 170,
+      "title": "keeps the loaded child history above the offline notice",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c31ff144dc4fee3acd0a-4558842de39ea3b720e8",
+      "file": "app.spec.ts",
+      "line": 170,
+      "title": "keeps the loaded child history above the offline notice",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c31ff144dc4fee3acd0a-852f2eb5dc569b79ac6a",
+      "file": "app.spec.ts",
+      "line": 170,
+      "title": "keeps the loaded child history above the offline notice",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6dac514d5d837ca37b9e-75d02c6693d21d3ce6ed",
+      "file": "chat.spec.ts",
+      "line": 445,
+      "title": "annule une compaction en cours avec un libellé de phase explicite",
+      "results": [
+        {
+          "status": "timedOut",
+          "errors": [
+            "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+            "Error: locator.click: Test timeout of 30000ms exceeded."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6dac514d5d837ca37b9e-c7504a2cccbd501ed1b5",
+      "file": "chat.spec.ts",
+      "line": 463,
+      "title": "resynchronise aussi l’historique après une compaction manuelle réussie",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "09ad7d13f80c96640666-922ff26aaf2fe4b2c114",
+      "file": "codemode.spec.ts",
+      "line": 231,
+      "title": "desktop-dark nested code card restores script, calls, omitted count and authoritative cost",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "09ad7d13f80c96640666-a08eb899941eb304a887",
+      "file": "codemode.spec.ts",
+      "line": 231,
+      "title": "desktop-light nested code card restores script, calls, omitted count and authoritative cost",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-8a792f3659dfecf328a6",
+      "file": "conversation-live.spec.ts",
+      "line": 2456,
+      "title": "keeps follow-up, Recall and targeted Stop above the active PTY",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-f87d3c2f65aea58f780e",
+      "file": "conversation-live.spec.ts",
+      "line": 2456,
+      "title": "keeps follow-up, Recall and targeted Stop above the active PTY",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-581522f04817da804936",
+      "file": "conversation-live.spec.ts",
+      "line": 2811,
+      "title": "selects file and real PTYs from one strip without changing the model run",
+      "results": [
+        {
+          "status": "timedOut",
+          "errors": [
+            "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
+            "Error: page.waitForResponse: Test timeout of 60000ms exceeded.",
+            "Error: locator.click: Test timeout of 60000ms exceeded."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-b643a512da9519fb1d71",
+      "file": "conversation-live.spec.ts",
+      "line": 3220,
+      "title": "stops only the side run without discarding either draft or the PTY",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-ba14817f7fec9ab992e3",
+      "file": "conversation-live.spec.ts",
+      "line": 3220,
+      "title": "stops only the side run without discarding either draft or the PTY",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-a2a9f624cccc01611721",
+      "file": "conversation-live.spec.ts",
+      "line": 3220,
+      "title": "hides the dock to stop only the side run, then restores the original PTY and drafts",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-a8be2dd6b6b655ac3fc5",
+      "file": "conversation-live.spec.ts",
+      "line": 3220,
+      "title": "hides the dock to stop only the side run, then restores the original PTY and drafts",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-fb66de3e8e07c226fe6e",
+      "file": "conversation-live.spec.ts",
+      "line": 3220,
+      "title": "stops only the side run without discarding either draft or the PTY",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-c17a4e38490371ad8af4",
+      "file": "conversation-live.spec.ts",
+      "line": 3220,
+      "title": "stops only the side run without discarding either draft or the PTY",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-42ff6585994fe2690eae",
+      "file": "conversation-live.spec.ts",
+      "line": 530,
+      "title": "project library follows exact checkout links and creates only a local project draft",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAccessibleName\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-b5b35c2137e9c9ee7bc1",
+      "file": "conversation-live.spec.ts",
+      "line": 682,
+      "title": "parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed",
+            "Error: {\"error\":\"Trop de requêtes\"}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-09135a47e84c5fdf5c13",
+      "file": "conversation-live.spec.ts",
+      "line": 1406,
+      "title": "side draft survives visiting another conversation and returning to the parent",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed",
+            "Error: {\"error\":\"Trop de requêtes\"}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "da745c8282536a1c80ed-a13bdb9d490019c86a43",
+      "file": "conversation-live.spec.ts",
+      "line": 3154,
+      "title": "native phone command Stop cancels only the explicit shell command even without its styles",
+      "results": [
+        {
+          "status": "timedOut",
+          "errors": [
+            "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
+            "Error: page.waitForEvent: Test timeout of 60000ms exceeded."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5d416974ed1788211ec3-d60df80f33a565e78a8c",
+      "file": "defaults.spec.ts",
+      "line": 10,
+      "title": "mobile-light saves independent composer defaults and warns about project precedence",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5d416974ed1788211ec3-bd3ddaf5998bbe7279ca",
+      "file": "defaults.spec.ts",
+      "line": 10,
+      "title": "mobile-dark saves independent composer defaults and warns about project precedence",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e24c9febdcde9d3609f5-c9d79fbad7078077fd0b",
+      "file": "file-previews-live.spec.ts",
+      "line": 15,
+      "title": "native file previews en/dark/390",
+      "results": [
+        {
+          "status": "timedOut",
+          "errors": [
+            "\u001b[31mTest timeout of 60000ms exceeded.\u001b[39m",
+            "Error: cdpSession.send: Target page, context or browser has been closed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1de639fdc719e2321283-4d4dafc40ede08c9ca62",
+      "file": "files.spec.ts",
+      "line": 366,
+      "title": "opens the exact source line while Copy keeps the literal output",
+      "results": [
+        {
+          "status": "timedOut",
+          "errors": [
+            "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+            "Error: locator.fill: Test timeout of 30000ms exceeded."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1de639fdc719e2321283-8e1ed3d1a55dab6f8ec0",
+      "file": "files.spec.ts",
+      "line": 963,
+      "title": "reader semantic colors and text contrast: pine",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a6fb221473d538a8f05a-a93e7095ca3ac44bdee4",
+      "file": "interaction-live-boundary.spec.ts",
+      "line": 395,
+      "title": "real native headless component package en runs from an idle command and withdraws on reload",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: page.waitForResponse: Page crashed",
+            "Error: apiRequestContext.post: Test ended."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a6fb221473d538a8f05a-40937cf048d67175d51b",
+      "file": "interaction-live-boundary.spec.ts",
+      "line": 395,
+      "title": "real native headless component package fr runs from an idle command and withdraws on reload",
+      "results": [
+        {
+          "status": "timedOut",
+          "errors": [
+            "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+            "Error: apiRequestContext.post: Test timeout of 30000ms exceeded."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "83a872871e75b357f392-8cae06ce8903f8ebdbd5",
+      "file": "keyboard-responsive.spec.ts",
+      "line": 497,
+      "title": "reads tool details without refetching and recovers after explicit reopen",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeHidden\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "83a872871e75b357f392-2523362fac0a595c4003",
+      "file": "keyboard-responsive.spec.ts",
+      "line": 497,
+      "title": "reads tool details without refetching and recovers after explicit reopen",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeHidden\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "83a872871e75b357f392-efdb2bfc86ebeca70f65",
+      "file": "keyboard-responsive.spec.ts",
+      "line": 1412,
+      "title": "layout desktop sans débordement",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a94d25111077b0e06ce2-6ad3897d4ec0e66ac2b9",
+      "file": "markdown.spec.ts",
+      "line": 14,
+      "title": "desktop-dark preserves user lines and safe Markdown with visual and accessibility evidence",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a94d25111077b0e06ce2-c85cd566cf6b56d4695c",
+      "file": "markdown.spec.ts",
+      "line": 14,
+      "title": "desktop-light preserves user lines and safe Markdown with visual and accessibility evidence",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a94d25111077b0e06ce2-8f69c0265612e367ca3e",
+      "file": "markdown.spec.ts",
+      "line": 14,
+      "title": "mobile-dark preserves user lines and safe Markdown with visual and accessibility evidence",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a94d25111077b0e06ce2-38f494fcc34d259cd2d6",
+      "file": "markdown.spec.ts",
+      "line": 14,
+      "title": "mobile-light preserves user lines and safe Markdown with visual and accessibility evidence",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a94d25111077b0e06ce2-b5696b5d00181945a757",
+      "file": "markdown.spec.ts",
+      "line": 237,
+      "title": "file preview and noninteractive minimap share currency, CJK and math semantics",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAccessibleName\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d560c243fc38adc738e0-75cc210a3be9ee88b5aa",
+      "file": "mcp-resources-live.spec.ts",
+      "line": 95,
+      "title": "native en MCP resources registered by extension, structured/images and session-bound binary download",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeDisabled\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d560c243fc38adc738e0-9605e2636e6354c628bc",
+      "file": "mcp-resources-live.spec.ts",
+      "line": 95,
+      "title": "native fr MCP resources registered by extension, structured/images and session-bound binary download",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeDisabled\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ea66a0a1beb5358b9f05-519a1919a001be8f3309",
+      "file": "native-dialects-live.spec.ts",
+      "line": 113,
+      "title": "Settings imports Vercel Gateway Sonnet Batch and clamps off to adaptive low",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "47ea1a7de62677622fdb-503c4f45b6c1f23ad2b0",
+      "file": "reasoning-budgets-live.spec.ts",
+      "line": 14,
+      "title": "native signed minimax-cn/MiniMax-M3 blocks survive server restart, replay and guarded export",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: locator.click: Target crashed "
+          ]
+        }
+      ]
+    },
+    {
+      "id": "316fd374235e8aec2ba4-f77d4e7fbfed92f42525",
+      "file": "sessions.spec.ts",
+      "line": 450,
+      "title": "bounds checkout rows and reveals a deep-linked selection without opening neighboring transcripts",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeInViewport\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3651893d62e1dcebcc71-f08d62d8f681bd500747",
+      "file": "settings-administration-live.spec.ts",
+      "line": 17,
+      "title": "native Settings administration en/dark/390",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6d594d621e3d8c81541e-6ffa64cb2588476ad8e5",
+      "file": "settings-drafts.spec.ts",
+      "line": 14,
+      "title": "Settings close protects credential and scoped-default drafts: 1280px en",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6d594d621e3d8c81541e-9dfa340e1e5a61d58b9d",
+      "file": "settings-drafts.spec.ts",
+      "line": 1383,
+      "title": "Child profile editor drafts survive declined outer dismissal without changing requested scope",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6d594d621e3d8c81541e-cef1593698829f48c6b7",
+      "file": "settings-drafts.spec.ts",
+      "line": 1429,
+      "title": "Collapsed provider rename drafts still guard dismissal without renaming",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8324bb52c49185e48ff4-b015cb443bd67da22f7f",
+      "file": "visual.spec.ts",
+      "line": 263,
+      "title": "tablet-light garde le titre automatique et les actions lisibles",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: worker process exited unexpectedly (code=null, signal=SIGBUS)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8324bb52c49185e48ff4-d989ab17b6b3aa701877",
+      "file": "visual.spec.ts",
+      "line": 38,
+      "title": "shared semantic surfaces: light",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: locator('body, .main-content')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8324bb52c49185e48ff4-019aad5953349ace64ab",
+      "file": "visual.spec.ts",
+      "line": 38,
+      "title": "shared semantic surfaces: dark",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: locator('body, .main-content')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8324bb52c49185e48ff4-4611de3eeb6f30443495",
+      "file": "visual.spec.ts",
+      "line": 38,
+      "title": "shared semantic surfaces: mist",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: locator('body, .main-content')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8324bb52c49185e48ff4-ce0c50d83d399d99245d",
+      "file": "visual.spec.ts",
+      "line": 38,
+      "title": "shared semantic surfaces: rose",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: locator('body, .main-content')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8324bb52c49185e48ff4-081e058be48df7c0443b",
+      "file": "visual.spec.ts",
+      "line": 38,
+      "title": "shared semantic surfaces: pine",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: locator('body, .main-content')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8324bb52c49185e48ff4-fa3d963dc243ef4c1577",
+      "file": "visual.spec.ts",
+      "line": 38,
+      "title": "shared semantic surfaces: system-light",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: locator('body, .main-content')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8324bb52c49185e48ff4-f7ad7857b7467bb1d536",
+      "file": "visual.spec.ts",
+      "line": 38,
+      "title": "shared semantic surfaces: system-dark",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: locator('body, .main-content')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5b352e75c175550f4793-efce1c3770f2f8846270",
+      "file": "workspace-defaults.spec.ts",
+      "line": 49,
+      "title": "desktop-light: unavailable default is explicit, accessible and recoverable without granting authority",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5b352e75c175550f4793-94fed37a1455c539fb45",
+      "file": "workspace-defaults.spec.ts",
+      "line": 49,
+      "title": "desktop-dark: unavailable default is explicit, accessible and recoverable without granting authority",
+      "results": [
+        {
+          "status": "failed",
+          "errors": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed"
+          ]
+        }
+      ]
+    }
+  ]
+}

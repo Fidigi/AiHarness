@@ -1,0 +1,1 @@
+image=sha256:338113be2da2c8966e7204ad319afe0a390c920a2edac18a0c19a92d692292ec network=aih-vis05-family-vis07-touch-probe state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T19:56:07.011568771Z","FinishedAt":"2026-12-13T19:56:29.069181149Z"}

@@ -1,0 +1,14 @@
+4bf943da658bbba3a0b25569f9c9112f890ddbb875d70f7f0ff270c4acc9c053  ./README.md
+f33bad34fdf78c15760f9be014079065f729d92ada0f5bf56fa7d37490e38eca  ./captures/demo-chat-desktop-light.png
+4684937823c0eed0dcc2d8a33a30a055f0428f0eb6c5fde2ee5d4a8d3a3b7949  ./captures/demo-files-desktop-dark.png
+66664fe23cdb3799aeb787355290313be4f736dc90cc195ca04ed664d836479e  ./captures/demo-reset-mobile-dark.png
+0e72f90fad14533e05dcc6fa619667aa9404f5dd0457aa102428dfc51778d3ef  ./captures/demo-terminal-mobile-light.png
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/demo.exit
+2accb6053000d41201ebdb88301c0bfbddbdf19d92aa0262f870b611ff9f26ec  ./receipts/e2e-accounting.json
+1cf414e6fcc1c6fe28bb429536e7ed0192d3518b806d8690576fa20d75d2d2be  ./receipts/e2e-container.json
+48e58e49f9869d01d2014de8ae4981ae124b03f1250c519991558feaff5e28fa  ./receipts/e2e-export.json
+ed2bc788735bbe32dee78683c9db7dce5e1b4d3409eddc4e23b273d2adb22477  ./receipts/e2e-suites.json
+c796ad3be364ec2b414552909dbeff0f690cda648078f70d9ad9faef614a15dc  ./receipts/make.log.gz
+5adbc8e27c7e6620fdebdb8875d4dccfd4f12bdea23cdc540c4c84f1af1a111b  ./receipts/playwright-html.tar.gz
+ca6698b1d4d50c8747a862c4ad57f41244b8ac5916777a73bdbcf7ba0554f2f1  ./receipts/playwright.json.gz
+90678b6f94b75f852bce32ee83c6f01fd5b0042067c0055adb29ea9ee7d31d50  ./receipts/verification.txt

@@ -1,9 +1,9 @@
 import { createServer, type Server } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OpenRouterClassifiersProvider, OPENROUTER_CLASSIFIER_MODELS, TypesafeProvider, OpenAiDecisionsProvider } from './index.js';
+import { OpenRouterClassifiersProvider, OpenRouterProvider, OPENROUTER_CLASSIFIER_MODELS, TypesafeProvider, OpenAiDecisionsProvider, MockProvider } from './index.js';
 import { SpecializedModelError, SpecializedModels } from './specialized-models.js';
 import { runCodemode } from '../tools/codemode.js';
-import type { ExtensionRuntimeContext } from '../extensions/extension-registry.js';
+import { SessionManager } from '../sessions/session-manager.js';
 
 const model = '~typesafe/jev-latest';
 const request = { model, state: { approved: true }, questions: {
@@ -28,15 +28,15 @@ async function fixture(reply: (response: import('node:http').ServerResponse) => 
 }
 
 describe('native OpenRouter System One classifiers', () => {
-  it('publishes twenty-one owned profiles without claiming ambiguous zero prices or image transport', async () => {
+  it('publishes released and archived profiles without claiming ambiguous zero prices or archived vision', async () => {
     const { provider, calls } = await fixture();
-    expect(OPENROUTER_CLASSIFIER_MODELS).toHaveLength(21); expect(Object.isFrozen(OPENROUTER_CLASSIFIER_MODELS)).toBe(true);
-    expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(6);
-    expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.pricing === undefined)).toHaveLength(3);
+    expect(OPENROUTER_CLASSIFIER_MODELS).toHaveLength(53); expect(Object.isFrozen(OPENROUTER_CLASSIFIER_MODELS)).toBe(true);
+    expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(38);
+    expect(OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.pricing === undefined)).toHaveLength(9);
     const profiles = new SpecializedModels(provider).getModelsOfType('classifier');
-    expect(profiles).toHaveLength(21); expect(profiles.every(profile => profile.imageInput !== true)).toBe(true);
+    expect(profiles).toHaveLength(52); expect(profiles.filter(profile => profile.imageInput === true)).toHaveLength(36);
     expect(profiles.find(profile => profile.model === model)).toMatchObject({ name: 'TypeSafe: Jev Latest', api: 'typesafe-system-one',
-      contextWindow: 64000, pricing: { inputPerMillion: 0.042 } });
+      contextWindow: 262144, imageInput: true, pricing: { inputPerMillion: 0.042 } });
     profiles[0].pricing!.inputPerMillion = 999;
     expect(provider.getSpecializedModels()[0].pricing?.inputPerMillion).toBe(0.02);
     expect(provider.getModelApi('openai/gpt-6-luna-decisions')).toBe('typesafe-system-one');
@@ -65,34 +65,123 @@ describe('native OpenRouter System One classifiers', () => {
     expect(decisions.getModelApi()).toBe('openai-decisions');
   });
 
-  it('refuses every image before I/O even for the six declared image-input projections', async () => {
-    const { provider, calls } = await fixture();
-    const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }];
-    for (const profile of OPENROUTER_CLASSIFIER_MODELS.filter(profile => profile.declaredInput.includes('image'))) {
-      expect(await provider.classifyNativeQuestions({ ...request, model: profile.id, images })).toMatchObject({ stopReason: 'error', answers: {}, errorMessage: 'Invalid native classifier request.' });
-      await expect(new SpecializedModels(provider).classify({ model: profile.id, input: 'Review', labels: ['safe'], images })).rejects.toThrow('does not support image input');
+  it('prefers complete OpenRouter charges and retains bounded direct generation IDs on answered or failed requests', async () => {
+    const baseUsage = { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } };
+    let body: Record<string, unknown> = {};
+    const { provider, calls, baseUrl } = await fixture(response => response.end(JSON.stringify(body)));
+    const estimate = 5 * 0.042 / 1e6;
+    for (const [charge, cost] of [
+      [{ cost: 0.004, is_byok: false }, 0.004],
+      [{ cost: 0, is_byok: false }, 0],
+      [{ cost: 0.004, is_byok: true, cost_details: { upstream_inference_cost: 0.006 } }, 0.01],
+      [{ cost: 0.004, is_byok: true, cost_details: { upstream_inference_cost: null, upstream_inference_prompt_cost: 0.001, upstream_inference_completions_cost: 0.002 } }, 0.007],
+      [{ cost: 0.004, is_byok: true, cost_details: { upstream_inference_cost: -1 } }, estimate],
+      [{ cost: 0.004 }, estimate],
+    ] as const) {
+      body = { ...output(), id: 'gen-disposable-123', usage: { ...baseUsage, ...charge } };
+      expect(await provider.classifyNativeQuestions(request)).toMatchObject({ stopReason: 'stop', responseId: 'gen-disposable-123',
+        usage: { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12, costUsd: cost } });
     }
+    body = { id: 'gen-disposable-123', answers: {}, usage: { ...baseUsage, cost: 0.004, is_byok: false } };
+    expect(await provider.classifyNativeQuestions(request)).toMatchObject({ stopReason: 'error', answers: {}, responseId: 'gen-disposable-123', usage: { costUsd: 0.004 } });
+    for (const id of ['gen-disposable-router', 'gen-with\nnewline', 'g'.repeat(257)]) {
+      body.id = id;
+      expect(await provider.classifyNativeQuestions(request)).not.toHaveProperty('responseId');
+    }
+    const typesafe = new TypesafeProvider({ type: 'openrouter', apiKey: 'disposable-router', baseUrl, model });
+    body.id = 'gen-disposable-123';
+    const foreign = await typesafe.classifyNativeQuestions(request);
+    expect(foreign).not.toHaveProperty('responseId');
+    expect(foreign.usage).toEqual({ inputTokens: 10, outputTokens: 2, totalTokens: 12 });
+    expect(calls).toHaveLength(11);
+  });
+
+  it('projects both bounded operation catalogues and sends image-state questions for a newly released ID', async () => {
+    const { provider, calls, baseUrl } = await fixture(response => response.end(JSON.stringify({ answers: { approved: { type: 'noul', noul: 0.8 } } })));
+    const mixed = new OpenRouterProvider({ type: 'operator-router', apiKey: 'disposable-router', baseUrl });
+    const sdk = new SpecializedModels(mixed), decision = 'baseten/groundhog-1';
+    expect(mixed.getSpecializedModels()).toHaveLength(98);
+    expect(sdk.getAvailableOfType('image')).toHaveLength(71);
+    expect(sdk.getAvailableOfType('classifier')).toHaveLength(53);
+    expect(sdk.getAvailableOfType('classifier').find(row => row.id === decision)).toMatchObject({ contextWindow: 16384, imageInput: true });
+    expect(await mixed.getAvailableModels()).not.toContain(decision);
+    const auxiliary = new SpecializedModels(new MockProvider({ type: 'mock' }), undefined, undefined, () => new Map([['router', mixed]]));
+    const availableAuxiliary = auxiliary.getAvailableOfType('classifier').filter(row => row.provider === 'router');
+    expect(availableAuxiliary).toHaveLength(21);
+    expect(availableAuxiliary.some(row => row.id === `router::${decision}`)).toBe(false);
+    const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }, { mediaType: 'image/jpeg' as const, data: '/9j/' }];
+    const parts = images.map(({ mediaType, data }) => ({ type: 'image_url', image_url: { url: `data:${mediaType};base64,${data}` } }));
+    const finite = { model: decision, state: 'keep scalar', questions: { approved: { type: 'boolean' as const, prompt: 'Approved?' } }, images };
+    expect((await sdk.classifyQuestions(finite)).answers.approved.value).toBe(true);
+    expect(calls[0]).toMatchObject({ url: '/proxy/api/v1/systemone', authorization: 'Bearer disposable-router', body: { model: decision, state: [...parts, finite.state] } });
+    const direct = { model: decision, state: { probe: true }, questions: { approved: request.questions.approved }, images };
+    expect(await provider.classifyNativeQuestions(direct)).toMatchObject({ stopReason: 'stop', answers: { approved: { type: 'bool', probability: 0.8 } } });
+    expect(calls[1].body).toMatchObject({ state: [...parts, direct.state] });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('refuses unsupported or invalid image input before I/O', async () => {
+    const { provider, calls, baseUrl } = await fixture();
+    const images = [{ mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' }];
+    for (const profile of OPENROUTER_CLASSIFIER_MODELS.filter(profile => !profile.imageInput)) {
+      expect(await provider.classifyNativeQuestions({ ...request, model: profile.id, images })).toMatchObject({ stopReason: 'error', answers: {}, errorMessage: 'Invalid native classifier request.' });
+      await expect(new SpecializedModels(provider).classify({ model: profile.id, input: 'Review', labels: ['safe'], images })).rejects.toThrow(profile.id === 'liquid/d1' ? 'not available' : 'does not support image input');
+    }
+    const unknown = new OpenRouterClassifiersProvider({ type: 'operator-router', apiKey: 'disposable-router', baseUrl, model: 'future/decision' });
+    for (const refused of [images.map(image => ({ ...image, data: 'https://fixture.invalid/png' })), Array(5).fill(images[0])]) {
+      expect(await provider.classifyNativeQuestions({ ...request, images: refused })).toMatchObject({ stopReason: 'error' });
+    }
+    expect(await unknown.classifyNativeQuestions({ ...request, model: 'future/decision', images })).toMatchObject({ stopReason: 'error' });
     expect(calls).toEqual([]);
+  });
+
+  it('only publishes safe current System One IDs, even on a decoded failure', async () => {
+    let id = 'gen-witness', stale = false, malformed = false;
+    const sources = new Map<string, TypesafeProvider>();
+    const { baseUrl } = await fixture(response => {
+      if (stale) sources.clear();
+      response.end(JSON.stringify({ id, answers: malformed ? {} : { approved: { type: 'noul', noul: 1 } }, usage: { output_tokens: 2 } }));
+    });
+    const auxiliary = new TypesafeProvider({ type: 'operator', apiKey: 'synthetic-only', baseUrl, customHeaders: { 'x-private': 'header-value' } });
+    sources.set('aux', auxiliary);
+    const sdk = new SpecializedModels(new MockProvider({ type: 'mock' }), value => value.replace('other-secret', 'hidden'), undefined, () => sources);
+    const finite = { model: 'aux::jev-latest', state: {}, questions: { approved: { type: 'boolean' as const, prompt: 'OK?' } } };
+    expect(await sdk.classifyQuestions(finite)).toMatchObject({ responseId: id });
+    for (id of ['gen-synthetic-only', 'gen-header-value', 'gen-other-secret', 'bad\n', 'x'.repeat(257)]) {
+      expect(await sdk.classifyQuestions(finite)).not.toHaveProperty('responseId');
+    }
+    id = 'gen-rejected'; malformed = true;
+    const caught = await runCodemode({ code: `try { await models.classifyQuestions(${JSON.stringify(finite)}); } catch (e) { return e.responseId; }`,
+      context: { sessionManager: new SessionManager(), notify() {}, provider: new MockProvider({ type: 'mock' }), specializedProviders: () => sources },
+      tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
+    expect(caught.content).toContain(id); expect(caught.details?.nestedCalls).toMatchObject([{ state: 'failed' }]);
+    expect(JSON.stringify(caught.details)).not.toContain(id);
+    stale = true;
+    const error = await sdk.classifyQuestions(finite).catch(error => error);
+    expect(error).toBeInstanceOf(SpecializedModelError); expect(error).not.toHaveProperty('responseId');
+    expect(error.usage).toEqual({ outputTokens: 2 });
   });
 
   it('preserves decoded failure accounting through finite labels, questions and failed guest settlement', async () => {
     let malformed = false;
-    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ answers: malformed ? {} : {
+    const cost = 0.004;
+    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ id: 'gen-private-router-guest', answers: malformed ? {} : {
       label: { type: 'choice', choice: 'safe', confidence: 0.75, probabilities: { safe: 0.75, review: 0.25 } },
-    }, usage: { input_tokens: 10, output_tokens: 2 } })));
-    const cost = 10 * 0.042 / 1_000_000;
-    expect(await new SpecializedModels(provider).classify({ model, input: 'Reviewed', labels: ['safe', 'review'] })).toMatchObject({ label: 'safe', usage: { totalTokens: 12, costUsd: cost } });
+    }, usage: { input_tokens: 10, output_tokens: 2, cost, is_byok: false } })));
+    expect(await new SpecializedModels(provider).classify({ model, input: 'Reviewed', labels: ['safe', 'review'] })).toMatchObject({ label: 'safe', responseId: 'gen-private-router-guest', usage: { totalTokens: 12, costUsd: cost } });
     malformed = true;
     const finite = { model, state: 7, questions: { approved: { type: 'boolean' as const, prompt: 'Approved?' } } };
     const failure = await new SpecializedModels(provider).classifyQuestions(finite).catch(error => error);
     expect(failure).toBeInstanceOf(SpecializedModelError); expect(failure.usage).toMatchObject({ totalTokens: 12, costUsd: cost });
+    expect(failure.responseId).toBe('gen-private-router-guest'); expect(failure.message).not.toContain(failure.responseId);
     expect(Object.isFrozen(failure.usage)).toBe(true); expect(calls.at(-1)?.body).toMatchObject({ state: { input: 7 } });
     const result = await runCodemode({ code: `store('bad',true); await models.classifyQuestions(${JSON.stringify(finite)})`,
-      context: { provider } as ExtensionRuntimeContext, tools: () => [], execute: async () => { throw new Error('Unexpected tool'); } });
+      context: { sessionManager: new SessionManager(), notify() {}, provider }, tools: () => [], execute: async () => { throw new Error('Unexpected tool'); } });
     expect(result.isError).toBe(true); expect(result.details?.store).toBeUndefined();
     expect(result.details).toMatchObject({ usage: { totalTokens: 12, costUsd: cost }, costComplete: true,
       nestedCalls: [{ state: 'failed', usage: { totalTokens: 12 } }] });
     expect(result.details?.nestedCalls).toHaveLength(1); expect(calls).toHaveLength(3);
+    expect(JSON.stringify(result)).not.toContain('gen-private-router-guest');
   });
 
   it('requires explicit safe endpoints and representable keys/headers without ambient authentication', async () => {

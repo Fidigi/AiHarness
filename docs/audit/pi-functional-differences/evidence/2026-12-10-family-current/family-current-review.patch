@@ -1,0 +1,18 @@
+--- e2e/child-history-review.spec.ts
++++ e2e/child-history-review.spec.ts
+@@ -32,7 +32,14 @@
+       const box = await action.boundingBox(); expect(box?.width).toBeGreaterThanOrEqual(44); expect(box?.height).toBeGreaterThanOrEqual(44);
+     }
+     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+-    await page.screenshot({ path: `/tmp/child-${profile}.png`, animations: 'disabled' });
++    await toggle.click();
++    const family = page.getByRole('complementary', { name: locale === 'fr' ? 'Famille de conversations' : 'Conversation family', exact: true });
++    await expect(family.getByRole('link', { name: locale === 'fr' ? 'Conversation principale' : 'Main conversation' })).toHaveAttribute('aria-current', 'page');
++    const active = family.getByRole('button', { name: locale === 'fr' ? 'Dans le panneau' : 'In panel', exact: true });
++    await expect(active).toHaveAttribute('aria-current', 'true');
++    await expect(active).toBeInViewport();
++    await page.screenshot({ path: `/tmp/family-current-${profile}.png`, animations: 'disabled' });
++    await page.keyboard.press('Escape'); await expect(family).toHaveCount(0); await expect(pane).toBeVisible();
+     await page.keyboard.press('Escape'); await expect(pane).toHaveCount(0); await expect(toggle).toBeFocused();
+   });
+ });

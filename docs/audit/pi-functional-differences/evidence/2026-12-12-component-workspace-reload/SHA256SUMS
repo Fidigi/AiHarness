@@ -1,0 +1,16 @@
+7477d3f94b8cf7c1292f84af76e598bab825dce5eb47613dfb7c03b569f99161  ./README.md
+5b64091943479d5669167584f58d0395449fb53e4c6472558ec2b9d1d9a0d5d0  ./captures/en-dark-1440-other.png
+5f70faf650da2d074b0d88737b9ee01fc10a0dddf97bb827480a8e62257de4d7  ./captures/en-dark-1440-return.png
+176ad432c9d06f3fc9388881502ecd649a4e873f731618f45b8db40e6ac15872  ./captures/fr-light-390-other.png
+37bf863a837945c964b956f3b81b887ed968ecc20256bfe750bdfb93b0bccc9d  ./captures/fr-light-390-return.png
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/23cfeab8-browser.exit
+c3b63106a82a26fca5efdd222b877879774ec5a53a87fb53e01afa9cc0fb2134  ./receipts/23cfeab8-browser.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/23cfeab8-owner.exit
+a9012d704d1510628b25f3b02a73d38eb14c8256cf1cfe2d2236f6b19bef2d5d  ./receipts/23cfeab8-owner.log.gz
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/23cfeab8-typecheck.exit
+5e62d6fa9265869684499e4dba4a8b99d8d1aa3ae12d0fa7ce582cf647c782eb  ./receipts/23cfeab8-typecheck.log.gz
+77dba2c2fbea4607c86554098979c333911eea5f77a46a75c8a5f9f800b2d11d  ./receipts/browser-report.json.gz
+cfca41f7cdba0904cf44e15b81b104dc5b9f3c94f54daafaa28b0b336de39046  ./receipts/image.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./receipts/overlay.exit
+a388e8440ff76986cc7e2b46defb77d8da6069d4240e426bbc9f27bad8f3ccf4  ./receipts/overlay.log.gz
+918b5601b08b438be19d8403cabd770eca136dcb1ba769017fa44c87d01d07c8  ./receipts/web-assets.txt

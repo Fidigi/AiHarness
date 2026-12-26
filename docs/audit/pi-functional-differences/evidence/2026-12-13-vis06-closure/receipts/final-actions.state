@@ -1,0 +1,1 @@
+image=sha256:8092114b0c3ec058b4c3c699d7082da13108d45710cf8290c33dfea5f31176c8 network=aih-vis05-family-vis06-final-actions state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T20:38:18.00276766Z","FinishedAt":"2026-12-13T20:38:54.467366592Z"}

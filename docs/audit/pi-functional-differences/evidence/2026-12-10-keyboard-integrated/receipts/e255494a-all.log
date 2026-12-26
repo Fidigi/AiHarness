@@ -1,0 +1,31 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 20 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/mobile-keyboard.spec.ts:11:1 › mobile stylesheet matching covers dev and production without unrelated assets (16ms)
+  ✓   2 [chromium] › e2e/mobile-keyboard.spec.ts:124:5 › desktop-light › keyboard signals preserve chat controls and MCP settings (2.9s)
+  ✓   3 [chromium] › e2e/mobile-keyboard.spec.ts:124:5 › desktop-dark › keyboard signals preserve chat controls and MCP settings (2.7s)
+  ✓   4 [chromium] › e2e/mobile-keyboard.spec.ts:124:5 › mobile-light › keyboard signals preserve chat controls and MCP settings (2.6s)
+  ✓   5 [chromium] › e2e/mobile-keyboard.spec.ts:124:5 › mobile-dark › keyboard signals preserve chat controls and MCP settings (2.6s)
+  ✓   6 [chromium] › e2e/mobile-keyboard.spec.ts:236:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles ready never publish stale compact layout (454ms)
+  ✓   7 [chromium] › e2e/mobile-keyboard.spec.ts:236:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles blur never publish stale compact layout (502ms)
+  ✓   8 [chromium] › e2e/mobile-keyboard.spec.ts:236:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles unmount never publish stale compact layout (900ms)
+  ✓   9 [chromium] › e2e/mobile-keyboard.spec.ts:236:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles failed never publish stale compact layout (448ms)
+  ✓  10 [chromium] › e2e/mobile-keyboard.spec.ts:314:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (728ms)
+  ✓  11 [chromium] › e2e/mobile-keyboard.spec.ts:314:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (737ms)
+  ✓  12 [chromium] › e2e/mobile-keyboard.spec.ts:374:3 › real product and disposable server › rotation, focus and closing signals use an orientation-specific baseline (1.1s)
+  ✓  13 [chromium] › e2e/mobile-keyboard.spec.ts:399:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures (2.0s)
+  ✓  14 [chromium] › e2e/mobile-keyboard.spec.ts:454:5 › exact accepted eager interaction fields › keyboard focus includes original eager input field (528ms)
+  ✓  15 [chromium] › e2e/mobile-keyboard.spec.ts:454:5 › exact accepted eager interaction fields › keyboard focus includes original eager editor field (548ms)
+  ✓  16 [chromium] › e2e/mobile-keyboard.spec.ts:454:5 › exact accepted eager interaction fields › keyboard focus includes original eager custom-input field (520ms)
+  ✓  17 [chromium] › e2e/mobile-keyboard.spec.ts:454:5 › exact accepted eager interaction fields › keyboard focus includes original eager custom-textarea field (553ms)
+  ✓  18 [chromium] › e2e/mobile-keyboard.spec.ts:485:3 › exact mobile session lifetime › pending real stylesheet ownership retires on same-component new chat navigation (366ms)
+  ✓  19 [chromium] › e2e/mobile-keyboard.spec.ts:509:3 › exact compact composer and retry guards › failed asset retries only after a closed sample and fresh eligible focus, then cleans document styles (680ms)
+  ✓  20 [chromium] › e2e/mobile-keyboard.spec.ts:536:3 › exact compact composer and retry guards › compact Mod+Enter keeps newline and IME, attachment submission and actual Stop available (549ms)
+
+  20 passed (28.0s)

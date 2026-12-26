@@ -1,0 +1,3 @@
+First outer shell attempt: exit 2, `&;` after background operator.
+/bin/bash: -c: line 1: syntax error near unexpected token `;'
+No container was created or test admitted by that attempt. The corrected shell invocation admitted the separate native container recorded in container-states.txt.

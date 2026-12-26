@@ -1,0 +1,14 @@
+262 callback pairs match case ID/status/retry/duration exactly; zero truncation or stray cases
+Standard report minutes 61.33
+From first callback to last minutes 60.76
+sum of callback pair spans, native durations and quota attachments, reported separately (minutes) [60.68, 20.74, 8.77]
+between callback pair gaps max and total seconds 2.55 4.42
+conversation-live.spec.ts 101 callback seconds 2204.88 reported case seconds 336.5 quota seconds 1.05
+extension-execution-live.spec.ts 12 callback seconds 656.04 reported case seconds 131.82 quota seconds 524.0
+copilot-subscription-live.spec.ts 18 callback seconds 279.58 reported case seconds 279.12 quota seconds 0.16
+accessibility.spec.ts 16 callback seconds 114.04 reported case seconds 113.35 quota seconds 0.22
+chat.spec.ts 34 callback seconds 73.72 reported case seconds 72.88 quota seconds 0.32
+codemode.spec.ts 14 callback seconds 73.29 reported case seconds 72.93 quota seconds 0.14
+file-previews-live.spec.ts 4 callback seconds 58.23 reported case seconds 58.14 quota seconds 0.03
+defaults.spec.ts 13 callback seconds 47.91 reported case seconds 47.58 quota seconds 0.13
+app.spec.ts 26 callback seconds 44.55 reported case seconds 43.9 quota seconds 0.25

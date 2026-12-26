@@ -1,0 +1,26 @@
+diff --git a/packages/web/src/components/CheckoutRows.tsx b/packages/web/src/components/CheckoutRows.tsx
+index eff24985..d300a0cf 100644
+--- a/packages/web/src/components/CheckoutRows.tsx
++++ b/packages/web/src/components/CheckoutRows.tsx
+@@ -21,16 +21,17 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
+     const nav = list.current?.closest('nav.sidebar-nav');
+     if (!row || !nav) return;
+     if (focusSelection.current) { row.focus({ preventScroll: true }); focusSelection.current = false; }
++    const offset = () => row.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+     const reveal = () => {
+       const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
+       if (item.top < box.top) nav.scrollTop += item.top - box.top;
+       else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
+-      return nav.scrollTop;
++      return offset();
+     };
+-    let top = reveal();
+-    // Late Files layout can resize the region, but a reader's newer scroll wins.
++    let position = reveal();
++    // Browser scroll anchoring can adjust scrollTop without moving the row.
+     const resize = new ResizeObserver(() => {
+-      if (nav.clientHeight && nav.scrollTop === top) top = reveal();
++      if (nav.clientHeight && Math.abs(offset() - position) < 1) position = reveal();
+     });
+     resize.observe(nav);
+     return () => resize.disconnect();

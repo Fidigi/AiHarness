@@ -1,0 +1,26 @@
+{
+  "platform": "native",
+  "root": "/audit-fixture",
+  "cwd": "/audit-fixture/project",
+  "agent": "/audit-fixture/agent",
+  "base": "http://127.0.0.1:3088",
+  "providerBase": "http://127.0.0.1:3190",
+  "sessions": {
+    "main": {
+      "id": "08bed449-dbd7-4512-8847-762bc12dbcce",
+      "cwd": "/audit-fixture/project"
+    },
+    "a": {
+      "id": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+      "cwd": "/audit-fixture/project-worktrees/a"
+    },
+    "b": {
+      "id": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+      "cwd": "/audit-fixture/project-worktrees/b"
+    },
+    "other": {
+      "id": "56b81b65-9ac0-48bb-8d5d-8d5da174648f",
+      "cwd": "/audit-fixture/other-project"
+    }
+  }
+}

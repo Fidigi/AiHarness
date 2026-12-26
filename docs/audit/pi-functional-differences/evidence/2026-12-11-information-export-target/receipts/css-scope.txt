@@ -1,0 +1,28 @@
+Baseline:
+href="/assets/index-DjnjSVN-.css
+.session-info{z-index:8;border:1px solid var(--border-control);background:var(--surface-panel);border-radius:8px;width:min(420px,100% - 2rem);max-height:70vh;padding:1rem;position:absolute;top:64px;right:max(1rem,50vw - 590px);overflow:auto;box-shadow:0 12px 35px #0008}
+.session-info .info-close{float:right;color:var(--text-secondary);cursor:pointer;background:0 0;border:0}
+.session-info dl{grid-template-columns:minmax(100px,auto) 1fr;gap:.55rem 1rem;margin-bottom:1rem;display:grid}
+.session-info dt{color:var(--text-secondary)}
+.session-info dd{overflow-wrap:anywhere;min-width:0}
+.session-info dd button{color:var(--text-link);cursor:pointer;background:0 0;border:0}
+.session-info .info-copy-status:not(:empty){color:var(--text-secondary);font-size:.75rem;display:block}
+.session-info a{color:var(--text-link)}
+.session-info .info-close{place-items:center;min-width:44px;min-height:44px;display:grid}
+.session-info dl{overflow-wrap:anywhere;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.75rem}
+.session-info{max-height:calc(100dvh - 5rem);top:4rem}
+
+Candidate:
+href="/assets/index-DjnjSVN-.css
+.session-info{z-index:8;border:1px solid var(--border-control);background:var(--surface-panel);border-radius:8px;width:min(420px,100% - 2rem);max-height:70vh;padding:1rem;position:absolute;top:64px;right:max(1rem,50vw - 590px);overflow:auto;box-shadow:0 12px 35px #0008}
+.session-info .info-close{float:right;color:var(--text-secondary);cursor:pointer;background:0 0;border:0}
+.session-info dl{grid-template-columns:minmax(100px,auto) 1fr;gap:.55rem 1rem;margin-bottom:1rem;display:grid}
+.session-info dt{color:var(--text-secondary)}
+.session-info dd{overflow-wrap:anywhere;min-width:0}
+.session-info dd button{color:var(--text-link);cursor:pointer;background:0 0;border:0}
+.session-info .info-copy-status:not(:empty){color:var(--text-secondary);font-size:.75rem;display:block}
+.session-info a{color:var(--text-link)}
+.session-info .info-close{place-items:center;min-width:44px;min-height:44px;display:grid}
+.session-info>a{align-items:center;min-width:44px;min-height:44px;display:inline-flex}
+.session-info dl{overflow-wrap:anywhere;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.75rem}
+.session-info{max-height:calc(100dvh - 5rem);top:4rem}

@@ -2,20 +2,40 @@ import type { AiProvider } from './index.js';
 import type { ModelPricing, TokenUsage } from '../types/index.js';
 import { copyQuestionClassificationRequest, copyQuestionAnswers, type QuestionClassificationRequest, type QuestionClassificationResult } from './classification-questions.js';
 import { calculatePublishedModelCost } from './model-metadata.js';
+import { classifierGenerations, codemodeClassifierAffinity } from './classifier-affinity.js';
+import { specializedOwners, withdrawnOperation } from './specialized-withdrawals.js';
+import { openRouterImageDispatch } from './openrouter-finish.js';
+import { specializedObserver, specializedObservers } from './specialized-response.js';
 
 /** AiHarness-owned SDK contract. Descriptors never contain endpoints or credentials. */
 export type SpecializedModelType = 'classifier' | 'image';
 export interface SpecializedModel { id: string; type: SpecializedModelType; provider: string; model: string; virtual?: boolean; imageInput?: boolean;
   name?: string; api?: string; contextWindow?: number; pricing?: ModelPricing }
 export interface ClassificationRequest { model: string; input: string; labels: string[]; images?: GeneratedImage[] }
-export interface ClassificationResult { label: string; usage?: TokenUsage }
-export interface ImageGenerationRequest { model: string; prompt: string; count?: number; size?: '256x256' | '512x512' | '1024x1024' }
+export interface ClassificationResult { label: string; usage?: TokenUsage; responseId?: string }
+export interface ImageGenerationRequest {
+  model: string; prompt: string; count?: number; size?: '256x256' | '512x512' | '1024x1024';
+  aspectRatio?: string; resolution?: '1K' | '2K' | '4K'; images?: GeneratedImage[];
+}
 export interface GeneratedImage { mediaType: 'image/png' | 'image/jpeg' | 'image/webp'; data: string }
 export interface ImageGenerationResult { images: GeneratedImage[]; usage?: TokenUsage }
 /** The host SDK may bind an operation's physical API independently of its model ID. */
-export interface SpecializedModelOptions { signal?: AbortSignal; api?: string }
+export interface SpecializedModelOptions {
+  signal?: AbortSignal;
+  api?: string;
+  /** Per physical HTTP response, before retry or decoding. No raw headers; listener failures are isolated. */
+  onResponse?: (event: Readonly<{ status: number; retryAfterSeconds?: number }>) => void;
+}
+function classifierDispatch(options: SpecializedModelOptions, dispatch: SpecializedModelOptions, { provider, model }: ResolvedSpecializedModel): SpecializedModelOptions {
+  if (model.api) dispatch.api = model.api;
+  const binding = codemodeClassifierAffinity.get(options);
+  if (binding && !binding.provider) codemodeClassifierAffinity.set(dispatch, { sessionId: binding.sessionId, provider });
+  return dispatch;
+}
+export const SPECIALIZED_FAILURE = 'Specialized model operation failed or was cancelled.';
 /** Observed provider accounting may survive an invalid answer; no response body or cause is retained. */
 export class SpecializedModelError extends Error {
+  declare readonly responseId?: string;
   readonly usage?: Readonly<TokenUsage>;
   constructor(message: string, usage?: TokenUsage) {
     super(message);
@@ -52,13 +72,19 @@ function copyClassificationRequest(request: ClassificationRequest): Classificati
   return { model: request.model, input: request.input, labels: [...request.labels],
     ...(request.images === undefined ? {} : { images: validateGeneratedImages(request.images, SPECIALIZED_MODEL_LIMITS.images) }) };
 }
+export function validImageGeometry(value: Record<string, unknown>): value is Record<string, unknown> & Pick<ImageGenerationRequest, 'aspectRatio' | 'resolution'> {
+  return (value.aspectRatio === undefined || (typeof value.aspectRatio === 'string'
+    && /^[1-9]\d?:[1-9]\d?(?![\s\S])/u.test(value.aspectRatio)))
+    && (value.resolution === undefined || value.resolution === '1K' || value.resolution === '2K' || value.resolution === '4K');
+}
 export function validateImageGenerationRequest(value: unknown): asserts value is ImageGenerationRequest {
-  if (!object(value) || Object.keys(value).some(key => !['model', 'prompt', 'count', 'size'].includes(key))
-    || !text(value.model, 500) || !text(value.prompt, SPECIALIZED_MODEL_LIMITS.inputBytes)
+  if (!object(value) || Object.keys(value).some(key => !['model', 'prompt', 'count', 'size', 'aspectRatio', 'resolution', 'images'].includes(key))
+    || !text(value.model, 500) || !text(value.prompt, SPECIALIZED_MODEL_LIMITS.inputBytes) || !validImageGeometry(value)
     || (value.count !== undefined && (!Number.isSafeInteger(value.count) || Number(value.count) < 1 || Number(value.count) > SPECIALIZED_MODEL_LIMITS.images))
     || (value.size !== undefined && !['256x256', '512x512', '1024x1024'].includes(String(value.size)))) {
     throw new Error('Invalid image generation request.');
   }
+  if (value.images !== undefined) validateGeneratedImages(value.images, SPECIALIZED_MODEL_LIMITS.images);
 }
 function safeUsage(value: unknown): TokenUsage | undefined {
   if (!object(value)) return undefined;
@@ -66,6 +92,10 @@ function safeUsage(value: unknown): TokenUsage | undefined {
   for (const key of ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'totalTokens', 'costUsd'] as const) {
     const item = value[key];
     if (typeof item === 'number' && Number.isFinite(item) && item >= 0 && item <= Number.MAX_SAFE_INTEGER) usage[key] = item;
+  }
+  for (const key of ['reasoningTokens', 'imageOutputTokens'] as const) {
+    const item = value[key];
+    if (typeof item === 'number' && Number.isSafeInteger(item) && item >= 0 && usage.outputTokens !== undefined && item <= usage.outputTokens) usage[key] = item;
   }
   return Object.keys(usage).length ? usage : undefined;
 }
@@ -91,10 +121,10 @@ export function validateGeneratedImages(value: unknown, count = 4): GeneratedIma
 export class SpecializedModels {
   constructor(private readonly provider: AiProvider, private readonly redact: (value: string) => string = value => value,
     private readonly before?: BeforeSpecializedModel, private readonly additional?: SpecializedProviderSource) {}
-  private ownModelsOfType(type: SpecializedModelType): SpecializedModel[] {
+  private ownModelsOfType(type: SpecializedModelType, scoped: boolean): SpecializedModel[] {
     if (!['classifier', 'image'].includes(type)) throw new Error('Invalid specialized model type.');
     try {
-      const candidates = this.provider.getSpecializedModels();
+      const candidates = scoped ? this.provider.getSpecializedModels(type) : this.provider.getSpecializedModels();
       const provider = this.redact(this.provider.getProviderType());
       if (!Array.isArray(candidates) || candidates.length > SPECIALIZED_MODEL_LIMITS.models || !text(provider, 500)) {
         throw new Error('Invalid model metadata.');
@@ -102,6 +132,7 @@ export class SpecializedModels {
       const seen = new Set<string>();
       return candidates.flatMap(candidate => {
         if (!object(candidate) || candidate.type !== type || !text(candidate.id, 500) || !text(candidate.model, 500)) return [];
+        if (withdrawnOperation(this.provider, type, candidate.model)) return [];
         const id = this.redact(candidate.id); const model = this.redact(candidate.model);
         if (!text(id, 500) || !text(model, 500) || seen.has(id)) return [];
         seen.add(id);
@@ -134,7 +165,8 @@ export class SpecializedModels {
     const result: ResolvedSpecializedModel[] = [], seen = new Set<string>();
     for (const [name, provider] of sources) {
       if (available && !provider.validateConfig()) continue;
-      for (const candidate of new SpecializedModels(provider, this.redact).ownModelsOfType(type)) {
+      // Auxiliary sources keep their existing bounded view; only the selected adapter may expand by operation.
+      for (const candidate of new SpecializedModels(provider, this.redact).ownModelsOfType(type, name === undefined)) {
         const model = name ? { ...candidate, id: this.redact(`${name}::${candidate.id}`), provider: this.redact(name) } : candidate;
         if (!text(model.id, 500) || seen.has(model.id)) throw new Error('Invalid model metadata.');
         seen.add(model.id); result.push({ model, provider, pricingProvider: candidate.provider });
@@ -159,41 +191,67 @@ export class SpecializedModels {
     } catch { /* Withdrawn or malformed live authority cannot publish a result. */ }
     throw new SpecializedModelError('Specialized model changed during execution.', usage);
   }
+  private bindObserver(options: SpecializedModelOptions, dispatch: SpecializedModelOptions, selected: ResolvedSpecializedModel): void {
+    const observe = specializedObserver(options);
+    if (!observe || selected.model.virtual) return;
+    specializedObservers.set(dispatch, event => {
+      this.assertCurrent(selected.model.type, selected.model.id, selected);
+      if (dispatch.signal?.aborted) return;
+      const delay = event.retryAfterSeconds;
+      return observe(delay !== undefined && this.redact(String(delay)) !== String(delay)
+        ? Object.freeze({ status: event.status }) : event);
+    });
+  }
+  private generation(result: object, dispatch: SpecializedModelOptions): { responseId?: string } {
+    const source = classifierGenerations.get(result);
+    return source?.dispatch === dispatch && !dispatch.signal?.aborted && this.redact(source.id) === source.id
+      ? { responseId: source.id } : {};
+  }
+  private async currentOperation<T extends { usage?: TokenUsage }>(id: string, selected: ResolvedSpecializedModel, pending: Promise<T>): Promise<T> {
+    const result = await pending.catch(error => {
+      if (error instanceof SpecializedModelError) this.assertCurrent(selected.model.type, id, selected, error.usage);
+      throw error;
+    });
+    this.assertCurrent(selected.model.type, id, selected, result.usage);
+    return result;
+  }
   getModelOfType(type: SpecializedModelType): SpecializedModel | undefined { return this.getAvailableOfType(type)[0]; }
   async classify(request: ClassificationRequest, options: SpecializedModelOptions = {}): Promise<ClassificationResult> {
     request = copyClassificationRequest(request);
     const initialModel = this.resolve('classifier', request.model);
     if (request.images && initialModel.model.imageInput !== true) throw new Error('Classification model does not support image input.');
-    return this.bounded(options.signal, async signal => {
+    return this.bounded(options.signal, async (signal, dispatch) => {
       const transformed = this.before ? await this.before('classifier', request, signal) : request;
       validateClassificationRequest(transformed);
       if (signal.aborted) throw new Error('Cancelled.');
       request = copyClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
-      const result = await selected.provider.classify({ ...request, model: model.model }, { signal, ...(model.api ? { api: model.api } : {}) });
-      this.assertCurrent('classifier', request.model, selected, result.usage);
+      this.bindObserver(options, dispatch, selected);
+      const result = await this.currentOperation(request.model, selected,
+        selected.provider.classify({ ...request, model: model.model }, classifierDispatch(options, dispatch, selected)));
       if (!object(result) || !request.labels.includes(result.label)) throw new Error('Invalid classification result.');
       const usage = safeUsage(result.usage);
       if (usage && usage.costUsd === undefined && usage.inputTokens !== undefined && usage.outputTokens !== undefined) {
         const costUsd = calculatePublishedModelCost(selected.pricingProvider, model.model, usage);
         if (costUsd !== undefined) usage.costUsd = costUsd;
       }
-      return { label: this.redact(result.label), usage };
+      return { label: this.redact(result.label), usage, ...this.generation(result, dispatch) };
     });
   }
   async classifyQuestions(request: QuestionClassificationRequest, options: SpecializedModelOptions = {}): Promise<QuestionClassificationResult> {
     request = copyQuestionClassificationRequest(request);
     const initial = this.resolve('classifier', request.model);
     if (request.images && initial.model.imageInput !== true) throw new Error('Classification model does not support image input.');
-    return this.bounded(options.signal, async signal => {
+    return this.bounded(options.signal, async (signal, dispatch) => {
       const transformed = this.before ? await this.before('classifier', request, signal) : request;
       if (signal.aborted) throw new Error('Cancelled.');
       request = copyQuestionClassificationRequest(transformed);
       const selected = this.resolve('classifier', request.model), model = selected.model;
       if (request.images && model.imageInput !== true) throw new Error('Classification model does not support image input.');
-      const result = await selected.provider.classifyQuestions({ ...request, model: model.model }, { signal, ...(model.api ? { api: model.api } : {}) });
-      this.assertCurrent('classifier', request.model, selected, result.usage);
+      this.bindObserver(options, dispatch, selected);
+      const result = await this.currentOperation(request.model, selected,
+        selected.provider.classifyQuestions({ ...request, model: model.model }, classifierDispatch(options, dispatch, selected)));
       const answers = copyQuestionAnswers(result.answers, request.questions);
       const usage = safeUsage(result.usage);
       if (usage && usage.costUsd === undefined && usage.inputTokens !== undefined && usage.outputTokens !== undefined) {
@@ -203,20 +261,27 @@ export class SpecializedModels {
       const scrub = (value: string | number | boolean) => typeof value === 'string' ? this.redact(value) : value;
       return { answers: Object.fromEntries(Object.entries(answers).map(([id, answer]) => [this.redact(id), {
         value: scrub(answer.value), probabilities: answer.probabilities.map(item => ({ value: scrub(item.value), probability: item.probability })),
-      }])), usage };
+      }])), usage, ...this.generation(result, dispatch) };
     });
   }
   async generateImages(request: ImageGenerationRequest, options: SpecializedModelOptions = {}): Promise<ImageGenerationResult> {
     validateImageGenerationRequest(request);
-    this.resolve('image', request.model);
-    return this.bounded(options.signal, async signal => {
+    const initial = this.resolve('image', request.model);
+    if (request.images && !initial.model.imageInput) throw new Error('Image model does not support reference images.');
+    request = { ...request, ...(request.images ? { images: validateGeneratedImages(request.images) } : {}) };
+    return this.bounded(options.signal, async (signal, dispatch) => {
       const transformed = this.before ? await this.before('image', request, signal) : request;
       validateImageGenerationRequest(transformed);
       if (signal.aborted) throw new Error('Cancelled.');
       request = transformed;
       const selected = this.resolve('image', request.model), model = selected.model;
-      const result = await selected.provider.generateImages({ ...request, model: model.model }, { signal });
-      this.assertCurrent('image', request.model, selected, result.usage);
+      if (request.images && !model.imageInput) throw new Error('Image model does not support reference images.');
+      if (specializedOwners.get(selected.provider) === 'openrouter') {
+        openRouterImageDispatch.set(dispatch, { provider: selected.provider, model: model.model });
+      }
+      this.bindObserver(options, dispatch, selected);
+      const result = await this.currentOperation(request.model, selected,
+        selected.provider.generateImages({ ...request, model: model.model }, dispatch));
       return { images: validateGeneratedImages(result.images, request.count ?? 1), usage: safeUsage(result.usage) };
     });
   }
@@ -228,7 +293,7 @@ export class SpecializedModels {
     if (!model) throw new Error('Specialized model is not available.');
     return model;
   }
-  private async bounded<T>(external: AbortSignal | undefined, operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  private async bounded<T>(external: AbortSignal | undefined, operation: (signal: AbortSignal, dispatch: SpecializedModelOptions) => Promise<T>): Promise<T> {
     const controller = new AbortController();
     const signal = external ? AbortSignal.any([controller.signal, external]) : controller.signal;
     const timer = setTimeout(() => controller.abort(), SPECIALIZED_MODEL_LIMITS.timeoutMs);
@@ -238,10 +303,14 @@ export class SpecializedModels {
       signal.addEventListener('abort', abort, { once: true });
       if (signal.aborted) abort();
     });
-    try { return await Promise.race([Promise.resolve().then(() => { if (signal.aborted) throw new Error('Cancelled.'); return operation(signal); }), cancelled]); }
+    const dispatch = { signal };
+    try { return await Promise.race([Promise.resolve().then(() => { if (signal.aborted) throw new Error('Cancelled.'); return operation(signal, dispatch); }), cancelled]); }
     catch (error) {
-      const message = 'Specialized model operation failed or was cancelled.';
-      throw error instanceof SpecializedModelError ? new SpecializedModelError(message, error.usage) : new Error(message);
+      if (!(error instanceof SpecializedModelError)) throw new Error(SPECIALIZED_FAILURE);
+      const image = openRouterImageDispatch.get(dispatch);
+      const message = image?.refusal === error && image.message && !signal.aborted && this.redact(image.message) === image.message
+        ? image.message : SPECIALIZED_FAILURE;
+      throw Object.assign(new SpecializedModelError(message, error.usage), this.generation(error, dispatch));
     }
     finally { clearTimeout(timer); signal.removeEventListener('abort', abort); controller.abort(); }
   }

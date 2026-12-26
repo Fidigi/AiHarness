@@ -1,0 +1,21 @@
+--- e2e/file-previews-live.spec.ts
++++ e2e/file-previews-live.spec.ts
+@@ -176,0 +177,10 @@
++    const canvas = panel.locator('.pdf-preview canvas');
++    const raster = () => canvas.evaluate((node: HTMLCanvasElement) => {
++      const { width, height } = node;
++      const pixels = node.getContext('2d')!.getImageData(0, 0, width, height).data;
++      let dark = 0;
++      for (let i = 0; i < pixels.length; i += 4) {
++        if (pixels[i]! < 96 && pixels[i + 1]! < 96 && pixels[i + 2]! < 96 && pixels[i + 3]! > 200) dark++;
++      }
++      return { width, height, dark, viewport: node.getBoundingClientRect().toJSON() };
++    });
+@@ -177,0 +188 @@
++    const before = await raster();
+@@ -178,0 +190,5 @@
++    await canvas.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
++    const after = await raster();
++    console.log('Page 2 raster:', locale, theme, width, JSON.stringify({ before, after }));
++    await page.screenshot({ path: testInfo.outputPath('pdf-page-settled.png'), animations: 'disabled', caret: 'hide' });
++    await expect.poll(async () => (await raster()).dark).toBeGreaterThan(0);

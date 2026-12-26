@@ -1,0 +1,23 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+ [31m❯[39m packages/server/src/api/file-preview-http.test.ts [2m([22m[2m0 test[22m[2m)[22m
+ [32m✓[39m packages/web/src/components/process-turns.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m packages/web/src/components/workspace-file-intent.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m packages/server/src/api/file-preview-http.test.ts[2m [ packages/server/src/api/file-preview-http.test.ts ][22m
+[31m[1mError[22m: Expected ',' or '}' after property value in JSON at position 2111974 (line 2 column 2111966)[39m
+[36m [2m❯[22m packages/core/src/providers/index.ts:[2m31:1[22m[39m
+
+[90m [2m❯[22m packages/core/src/providers/cache-warmer.ts:[2m1:1[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m   Start at [22m 05:42:29
+[2m   Duration [22m 1.40s[2m (transform 33%, worker 29%, import 23%, tests 15%, environment 1%)[22m
+

@@ -1,0 +1,12 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:399:3 › real product and disposable server › integrated keyboard response does not require intercepted API fixtures (2.5s)
+
+  1 passed (9.0s)

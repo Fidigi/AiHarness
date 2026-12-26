@@ -1,0 +1,6 @@
+06:33:41.029 GET /api/sessions/ui-state 200
+{'revision': 'initial'} ['version', 'revision', 'families', 'projects', 'reads']
+06:33:41.402 GET /api/sessions/ui-state 200
+{'revision': 'initial'} ['version', 'revision', 'families', 'projects', 'reads']
+06:33:41.406 POST /api/sessions/ui-state 409
+{'code': 'sidebar-family-running', 'error': 'sidebar-family-running'} ['error', 'code']

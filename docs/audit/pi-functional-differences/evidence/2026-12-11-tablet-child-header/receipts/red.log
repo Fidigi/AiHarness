@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/app.spec.ts:170:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice (1.1s)
+  ✘  2 [chromium] › e2e/app.spec.ts:170:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice (1.2s)
+
+
+  1) [chromium] › e2e/app.spec.ts:170:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 536.203125
+    Received:    763.203125
+
+      226 |       const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!, link = (await details.boundingBox())!;
+      227 |       expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
+    > 228 |       expect(link.x + link.width).toBeLessThanOrEqual(box.x);
+          |                                   ^
+      229 |       expect(Math.abs((link.y + link.height / 2) - (box.y + box.height / 2))).toBeLessThan(1);
+      230 |       for (const target of [box, link]) {
+      231 |         expect(target.width).toBeGreaterThanOrEqual(44);
+        at /app/e2e/app.spec.ts:228:35
+
+    Error Context: test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:170:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 536.203125
+    Received:    763.203125
+
+      226 |       const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!, link = (await details.boundingBox())!;
+      227 |       expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
+    > 228 |       expect(link.x + link.width).toBeLessThanOrEqual(box.x);
+          |                                   ^
+      229 |       expect(Math.abs((link.y + link.height / 2) - (box.y + box.height / 2))).toBeLessThan(1);
+      230 |       for (const target of [box, link]) {
+      231 |         expect(target.width).toBeGreaterThanOrEqual(44);
+        at /app/e2e/app.spec.ts:228:35
+
+    Error Context: test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/app.spec.ts:170:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice 
+    [chromium] › e2e/app.spec.ts:170:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice 

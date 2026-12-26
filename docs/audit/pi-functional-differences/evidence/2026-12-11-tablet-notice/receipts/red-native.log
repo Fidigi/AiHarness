@@ -1,0 +1,42 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (1.7s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 581.625
+    Received:    640
+
+      851 |         await page.setViewportSize(viewport);
+      852 |         const box = (await panel.boundingBox())!;
+    > 853 |         expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+          |                                    ^
+      854 |         await panel.getByRole('button', { name: 'Stop side chat', exact: true }).click({ trial: true });
+      855 |         await expect(sideComposer).toBeFocused();
+      856 |       }
+        at /app/e2e/conversation-live.spec.ts:853:36
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/attachments/canonical-failure-state-6ec904de30b509315de5b0bbbcc3443d195ffce2.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 

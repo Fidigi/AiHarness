@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-06",
+  "purpose": "Runtime evidence collection, not product remediation or full-suite qualification",
+  "nativeCommit": "b77c82e9ba1ed8d9301f7900d43c03e5c67ce38b",
+  "piSourceCommit": "0cee95fcf33fa33e59f953e04e23d61ae31ce455",
+  "piWebCommit": "2ca2638e95d3381ae7f4a6404a63b09f031be2f3",
+  "profiles": [
+    {"name":"desktop-light","width":1440,"height":900,"scheme":"light"},
+    {"name":"desktop-dark","width":1440,"height":900,"scheme":"dark"},
+    {"name":"mobile-light","width":390,"height":844,"scheme":"light"},
+    {"name":"mobile-dark","width":390,"height":844,"scheme":"dark"}
+  ],
+  "pairedCaptureStates": ["history", "empty-composer", "settings", "files"],
+  "additionalObservations": ["session-menu", "project-worktree-context", "parallel-side-chat", "plugin-dialog", "plugin-custom-panel"],
+  "workflowEvidence": ["project/worktree grouping", "pin/archive/search navigation", "new-chat checkout draft handoff", "two independent loopback model runs and targeted Stop", "parent side-chat", "safe disposable worktree create/remove", "plugin command and interactive UI lifecycle"],
+  "constraints": ["isolated disposable containers and HOME", "synthetic sessions and keys only", "loopback model transport", "no production container/data access", "no product or existing test edits", "no existing visual baseline updates", "retain first failure and distinguish fixture corrections from unchanged reruns"],
+  "resultPolicy": "Capture failures/unavailable scenarios explicitly. Static evidence, mocked browser API evidence and real server/model-loopback evidence remain distinct. No remediation criterion is closed merely because evidence was collected."
+}

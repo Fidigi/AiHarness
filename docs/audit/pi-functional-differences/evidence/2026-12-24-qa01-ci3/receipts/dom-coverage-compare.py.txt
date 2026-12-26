@@ -1,0 +1,29 @@
+# Diagnostic only: compare unchanged function spans to a previous hosted report, never qualify by union.
+from collections import Counter
+import json, zipfile
+
+with zipfile.ZipFile('/tmp/hosted.zip') as z:
+    old=json.loads(z.read('coverage/coverage-final.json'))
+with open('/tmp/focus.json','rb') as f:
+    focus=json.load(f)
+new=Counter(); incompatible=[]
+for p, row in focus.items():
+    seen={k for k,n in row['f'].items() if n}
+    if not seen: continue
+    if p not in old: incompatible.append(p); continue
+    reference=old[p]
+    if p.endswith('/components/ChatView.tsx'):
+        assert len(row['f'])==len(reference['f']) and not any(reference['f'].values())
+        new[p]=len(seen)
+        continue
+    def identities(v):
+        b={json.dumps([fn['decl'],fn['loc']],sort_keys=True):v['f'][key] for key,fn in v['fnMap'].items()}
+        assert len(b)==len(v['f'])
+        return b
+    a,b=identities(reference),identities(row)
+    if set(a)!=set(b): incompatible.append(p); continue
+    diff=sum(not n and b[k]>0 for k,n in a.items())
+    if diff:new[p]=diff
+print('Native file/function denominators old and focus',len(old),len(focus),sum(len(v['f']) for v in old.values()),sum(len(v['f']) for v in focus.values()))
+print('Newly covered functions (not a merged gate)',sum(new.values()),'incompatible exercised files',incompatible)
+for p,n in new.most_common(24):print(n,p)

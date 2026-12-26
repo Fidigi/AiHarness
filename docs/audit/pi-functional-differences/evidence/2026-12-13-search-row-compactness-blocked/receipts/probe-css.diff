@@ -1,0 +1,5 @@
+--- a/packages/web/src/sidebar.css
++++ b/packages/web/src/sidebar.css
+@@ -23 +23 @@
+-.search-results strong, .search-results span, .search-results small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.search-results strong, .search-results span, .search-results small, .search-results time { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

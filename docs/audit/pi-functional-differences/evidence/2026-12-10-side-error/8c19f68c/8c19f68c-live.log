@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:841:1 › native side output limit remains visible after reload without compaction or another run (988ms)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:865:1 › native side partial error stays with its saved reply after a later turn (1.1s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1086:1 › native partial provider error remains durable after reconnect and reload (628ms)
+
+  3 passed (1.2m)

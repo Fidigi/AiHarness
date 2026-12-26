@@ -1,0 +1,11 @@
+# Canonical pane owner on the newer settled candidate
+
+**Bounded QA-01 evidence.** The unfiltered canonical pane owner passes **19/19** on `ea906072228aab2d2cff0059a2953651ed3d923b` (single worker, no retries, all 19 attempts reported). Preparation, Playwright, container, exporter and Make exit **0**. Both JSON and HTML export completely; no snapshot changes, unavailable failure attachments, skipped cases or uninvoked plans for this selector. The exported container image ID matches the [frozen scope-disclosure build](../2026-12-13-composer-scope-disclosure/README.md).
+
+The first Settings restoration case passed here (5,443 ms). It was the worker SIGSEGV in the [historical 18/19 command on `254c9f8b`](../2026-12-13-canonical-pane-blocked/README.md). The pane spec, config, base config, Make target, dispatcher and collector are unchanged between those commits; the later candidate contains intervening Web and test changes. This is a new candidate's result, not a retry on the old image, a retroactive repair of its incomplete export, or diagnosis of the signal.
+
+## Replay and evidence scope
+
+Freeze with `git archive ea906072` and `tar --touch`; stage `build-inputs/plantuml.jar` with SHA-256 `71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e`. Run `make test-e2e IMAGE_TEST=ai-harness:v013-pane-ea906072 PLANTUML_OFFLINE=1 E2E_ARGS='--suite=pane'` in the archive. No filters, overrides, developer overlays, real accounts or live services. The pane owner uses built Web assets, intercepted APIs and disposable/loopback fixtures. See the [phase result](./receipts/e2e-suites.json), [container](./receipts/e2e-container.json), [accounting](./receipts/e2e-accounting.json), [export](./receipts/e2e-export.json), and [verification](./receipts/verification.txt); raw JSON/HTML and console are compressed in `receipts/`.
+
+The run exercises Settings intent, selection anchoring at desktop and mobile sizes, and the Escape/focus stack. It generated no new screenshots. The separate [EN/FR desktop/phone light/dark review](../2026-12-13-composer-scope-disclosure/README.md) on the same candidate concerns composer scope, not pane screenshot qualification. No fresh Pi Web pairs, AT/physical-device, combined journey or aggregate claim. QA-01 remains PARTIAL; [checksums](./SHA256SUMS) bind this lot.

@@ -1,0 +1,12 @@
+Before
+efd86f218da30ac732b9ac7c7ea0cffe79659d6ae30903c93ce432a4bcabbae7  e2e/settings-drafts.spec.ts-snapshots/settings-discard-1280-en-chromium-linux.png
+e06449a5276465c98bafafa111c11442bd7dde9668250ed7e1fdbe3c033c708c  e2e/settings-drafts.spec.ts-snapshots/settings-discard-1280-fr-chromium-linux.png
+6880c2b20b87317e7f141498159b12c3bb29ad4c4f8f3c3a9924bfafb2571f14  e2e/settings-drafts.spec.ts-snapshots/settings-discard-390-en-chromium-linux.png
+0aa048cfe91c63a56ebc00f8b16eaf2633ba6d788d2614293c27cded00d33030  e2e/settings-drafts.spec.ts-snapshots/settings-discard-390-fr-chromium-linux.png
+
+After
+bc922b009e7ba81d6f8e85999df9ccc41b9dc97b96fb38cfb87d234b25b6871b  e2e/settings-drafts.spec.ts-snapshots/settings-discard-1280-en-chromium-linux.png
+e06449a5276465c98bafafa111c11442bd7dde9668250ed7e1fdbe3c033c708c  e2e/settings-drafts.spec.ts-snapshots/settings-discard-1280-fr-chromium-linux.png
+6880c2b20b87317e7f141498159b12c3bb29ad4c4f8f3c3a9924bfafb2571f14  e2e/settings-drafts.spec.ts-snapshots/settings-discard-390-en-chromium-linux.png
+0aa048cfe91c63a56ebc00f8b16eaf2633ba6d788d2614293c27cded00d33030  e2e/settings-drafts.spec.ts-snapshots/settings-discard-390-fr-chromium-linux.png
+bc922b009e7ba81d6f8e85999df9ccc41b9dc97b96fb38cfb87d234b25b6871b  docs/audit/pi-functional-differences/evidence/2026-12-22-qa01-gates/captures/settings-discard-1280-en-actual.png

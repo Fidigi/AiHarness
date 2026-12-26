@@ -1,0 +1,20 @@
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-custom-panel",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "hostKind": "nonblocking custom Web module in shared panel",
+      "isolation": {
+        "parentDOM": "SecurityError",
+        "cookie": "SecurityError",
+        "csp": "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+      },
+      "panelSurvivesRunStop": true,
+      "providerCalls": 1
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+2026-12-23T10:59:59Z
+2026-12-23T07:21:10Z verified work and browser; focused browser failed 6/7 worker SIGSEGV; waiting for previous 074cf5ec Root
+2026-12-23T07:56:56Z start full-e2e
+2026-12-23T10:33:55Z exit full-e2e 2
+2026-12-23T10:33:56Z start parity
+2026-12-23T10:50:41Z exit parity 2
+2026-12-23T10:50:42Z start root
+
+review process (image/exit/OOM), not the command under review:
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+
+parity reports (sha256 of uncompressed files):
+ca7defc6d2139f5b5cff4709cb5cad18743d2e3667187fc3c8c6676380b1ea71  381479fd/accounting.json
+48b06310f7c63c8f4e7adf1a35a4015dc40339bd0e45803fe32317f118be5f82  381479fd/container.json
+681cb720a44413e48d810d6473e2c2411c444c7d6479b031e8e54e8d38ce8a42  381479fd/export.json
+47f7a879ae778b2f5c42110de990cddae3c1c6c9519959d21daf3f1b0181d636  381479fd/progress.jsonl
+2bd356bc706ef4d130cd5f25294c6b592a5cff62d735f814f8615349ac70d49e  381479fd/outcomes.json
+e602d17a986486bd66e8d0e9dab82a97ee575ddcf92629b3f2fc9fbfeff30568  381479fd/vitest.json
+24c8884990673f9ae410f0b1d99e3776214259da0cffa86ef09f6e5fa07f7af7  074cf5ec/accounting.json
+6ce351572282868d45550c8adcf4d88a693fe111a702417518cb6868f564fe75  074cf5ec/container.json
+1b9e3143054340bca6c11605504d4c2007e9d45c0acf219287489adcc3169ed9  074cf5ec/export.json
+4a67ad5fab48b82ff1546f1b6cabd8b789b63d770c50546d9af7ddddad70f0d7  074cf5ec/progress.jsonl
+682b10cbac3b740841537775bd98b3974814893efba0f21247e9f67acca5faff  074cf5ec/outcomes.json
+b43ed69df26f08e21902e21f6f4bf922a70e2fb316ebeb4eb9c915b33c7c8c31  074cf5ec/vitest.json
+090ac00a7b72518a8f0c35787db3bcb010edb4cb329d69ca081af86e90e13cf2  d6894082/accounting.json
+65a82b8e7b6b3585abe30f0bef7ede03c37a1c836a37878d2ada2133a9cb53eb  d6894082/container.json
+681cb720a44413e48d810d6473e2c2411c444c7d6479b031e8e54e8d38ce8a42  d6894082/export.json
+5ba5e63933f8d5dcc220447bad1dc18d6c7169cbd915070757be43360f99eae3  d6894082/progress.jsonl
+ba5decfd2656faac031ef4de1f0fc01350b94fef582c1b6ccf64867f4802420f  d6894082/outcomes.json
+0bfa697a5dafec13996d37fe2e76a39bc538afcd1932d5b57f7210e61c1d377c  d6894082/vitest.json
+
+input manifests, each followed by count and digest of lines matching "  tests/functional-parity/":
+a0902e320f8418ec05c29b525802ce296fb86a7b92c2838e54c271a1aeb71946  /tmp/aih-qa01-commit-focus.wnCLXF/inputs.sha256
+68
+62710e93566d1225de835323a8ceed6e2a997d18a2aba47ed4beb7a3547e05db  -
+f8b57dd46d181744d41162ca160d007d41bb798ea46a49b63eee432025083052  /tmp/aih-qa01-spacing.BrglB7/inputs.sha256
+68
+62710e93566d1225de835323a8ceed6e2a997d18a2aba47ed4beb7a3547e05db  -
+2f892833c2fab3b08b3c2502e5f9c8202bd9d78fc4014c1216dc58ce25e6c78a  /tmp/aih-qa01-follow.C0hWYV/card/inputs.sha256
+68
+62710e93566d1225de835323a8ceed6e2a997d18a2aba47ed4beb7a3547e05db  -
+f56ac16b887c78f6f31807964e9d6718d62f8b87a716a0a47316356ad548dee6  /tmp/aih-qa01-appearance.4iQAQy/inputs.sha256
+68
+62710e93566d1225de835323a8ceed6e2a997d18a2aba47ed4beb7a3547e05db  -
+a365086cddcb6fcab4d6ec813e1a1661ab5b3050c8fd893ca687f1c6c350741c  /tmp/aih-qa01-owners.7raLko/inputs.sha256
+68
+62710e93566d1225de835323a8ceed6e2a997d18a2aba47ed4beb7a3547e05db  -
+
+python3 pair.py 381479fd 074cf5ec d6894082
+381479fd sha256:381479fd263c6120ec976eb176ff9c8ab8fc830b12d813ad7b03ec2c86275a94 9ec19b3c-b4e0-420f-9bc2-43eab7e5416b
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 1 failed modules 1
+Vitest success False modules {'pending': 1, 'failed': 1, 'passed': 2}
+pending module /app/tests/functional-parity/functional-parity.test.ts observed events [('collected', None, None)]
+unique collected identities 532 terminal {'passed': 516, 'failed': 4} unreported 12 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 516 4 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 18, 'pending': 12}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 478, 'failed': 4}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+074cf5ec sha256:074cf5ece20098b6f2e6184c55a2287572684eef8fd54e4d961446f81076f57e b7f89d35-0a40-4718-8d97-82bff25b88ad
+container exit 1 oomKilled False final 1 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 1
+Vitest success False modules {'passed': 3, 'failed': 1}
+unique collected identities 532 terminal {'passed': 530, 'failed': 2} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 530 2 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 30}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 480, 'failed': 2}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+d6894082 sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 1697889c-e7ff-40be-8ad4-5de6ad25e164
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 1 failed modules 0
+Vitest success True modules {'passed': 3, 'pending': 1}
+pending module /app/tests/functional-parity/installed-executable.test.ts observed events [('collected', None, None), ('hook-observed', 'beforeAll', 'start'), ('hook-observed', 'beforeAll', 'end')]
+unique collected identities 532 terminal {'passed': 532} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 532 0 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 30}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 482}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+file/id/full name/mode: common 532 union 532
+states by invocation in column order: 381479fd 074cf5ec d6894082
+pending passed passed 137935074_17_0 rpc-extension-ui > round-trips a correlated declarative extension confirmation over RPC
+pending passed passed 137935074_18_0 rpc-invalid-extension > reports an invalid extension on stderr and keeps the RPC channel usable
+pending passed passed 137935074_19_0 parity subprocess ownership > removes its workspace after preparation fails without removing caller-owned siblings
+pending passed passed 137935074_19_1 parity subprocess ownership > joins caller withdrawal before deleting the process-scenario workspace
+pending passed passed 137935074_19_2 parity subprocess ownership > keeps runtime JSON/channels exact while reaping an inherited-pipe detached descendant
+pending passed passed 137935074_20_0 session-v2-tree > loads the current parent-linked entry tree and excludes its abandoned branch from active state
+pending passed passed 137935074_21_0 session-legacy-migration > reads legacy unversioned entries and rewrites them as the current AiHarness schema
+pending passed passed 137935074_22_0 session-invalid-lines > skips malformed, future-version, unknown, and structurally invalid entries
+pending passed passed 137935074_23_0 sdk-specialized-models > executes typed classifier/image bridges and credential/kind negatives through the public Core entry
+pending passed passed 137935074_24_0 sdk-runtime > executes the built Core entry point with session and extension primitives
+pending passed passed 137935074_25_0 sdk-types-positive > compiles a consumer against the supported Core and extension declarations
+pending passed passed 137935074_26_0 sdk-types-negative > rejects an undeclared compatibility alias at the public package boundary
+failed passed passed 989839312_0_104 CLI-RUN-01 genuine locally packed installed executable > answers an authored tool questionnaire through the installed public SDK
+passed failed passed 989839312_0_335 CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (sdk-auto/private)
+failed passed passed 989839312_0_75 CLI-RUN-01 genuine locally packed installed executable > retains original Anthropic/Google/Vertex/Bedrock/MiniMax signed continuation through the installed PATH-bin (bedrock/rpc)
+failed passed passed 989839312_0_86 CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/json)
+passed failed passed 989839312_0_90 CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax/rpc/MiniMax-M2.7-highspeed)
+failed passed passed 989839312_37 dispatches native Cerebras through installed public declarations and captured C policies
+state transitions {('passed', 'passed', 'passed'): 514, ('passed', 'failed', 'passed'): 2, ('failed', 'passed', 'passed'): 4, ('pending', 'passed', 'passed'): 12}

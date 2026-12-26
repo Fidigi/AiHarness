@@ -1,0 +1,49 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:865:1 › native side partial error stays with its saved reply after a later turn (6.0s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:865:1 › native side partial error stays with its saved reply after a later turn 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('article').filter({ hasText: 'Durable partial answer.' }).getByRole('note')
+    Expected: "The provider streaming response was invalid."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('article').filter({ hasText: 'Durable partial answer.' }).getByRole('note') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('article').filter({ hasText: 'Durable partial answer.' }).getByRole('note')
+
+
+      886 |     const reply = pane.getByRole('article').filter({ hasText: 'Durable partial answer.' });
+      887 |     const note = reply.getByRole('note');
+    > 888 |     await expect(note).toHaveText(diagnostic);
+          |                        ^
+      889 |     await expect(pane.getByText(diagnostic, { exact: true })).toHaveCount(1);
+      890 |     await send(`side:${success}`); await gate(`${success}-finish`);
+      891 |     await expect(pane.getByRole('log')).toContainText('Canonical side reply.');
+        at /app/e2e/conversation-live.spec.ts:888:24
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-5ea4d-ed-reply-after-a-later-turn-chromium/attachments/canonical-failure-state-cff6299faecca09823fc45e8b03ae066e932c09b.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-5ea4d-ed-reply-after-a-later-turn-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-5ea4d-ed-reply-after-a-later-turn-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-5ea4d-ed-reply-after-a-later-turn-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-5ea4d-ed-reply-after-a-later-turn-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:865:1 › native side partial error stays with its saved reply after a later turn 

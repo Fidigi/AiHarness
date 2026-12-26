@@ -1,0 +1,34 @@
+--- a/e2e/mobile-keyboard.spec.ts
++++ b/e2e/mobile-keyboard.spec.ts
+@@ -366,24 +366,18 @@
+     await expect(draft).toBeFocused();
+     await expect(draft).toHaveValue(value);
+     const notice = page.locator('.pwa-status');
+-    const address = page.url();
+     await context.setOffline(true);
+     try {
+       await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+-      await expect(draft).toHaveValue(value);
+-      await expect(draft).toBeFocused();
+-      await expect(detail).toHaveText(diagnostic);
+-      await signals(page, { height: 844, offsetTop: 0 });
+-      await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+-      await expect(notice).toBeInViewport({ ratio: 1 });
+-      const input = (await page.locator('.input-container').boundingBox())!;
+-      expect(input.y + input.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+-      await expect(draft).toBeFocused();
+-      await page.screenshot({ path: testInfo.outputPath('retry-restored-offline.png'), animations: 'disabled', caret: 'hide' });
++      await page.screenshot({ path: testInfo.outputPath('retry-keyboard-offline.png'), animations: 'disabled', caret: 'hide' });
++      expect(await notice.evaluate(element => {
++        const box = element.getBoundingClientRect(), viewport = visualViewport!;
++        return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height;
++      })).toBe(true);
+     } finally { await context.setOffline(false); }
+     await expect(notice).toHaveCount(0);
+-    await expect(page).toHaveURL(address);
+-    await expect(draft).toBeFocused();
++    await signals(page, { height: 844, offsetTop: 0 });
++    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+     expect((await detail.boundingBox())!.height).toBe(expanded);
+     await stop.focus();
+     await page.keyboard.press('Tab');

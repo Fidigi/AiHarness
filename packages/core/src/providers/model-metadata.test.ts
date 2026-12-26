@@ -152,19 +152,32 @@ describe('shared model metadata', () => {
       .toEqual(['off', 'minimal', 'low', 'medium', 'high', 'max']);
   });
 
-  it('publishes the pinned forty-model Mistral projection with owned exact effort/media/price fields', () => {
+  it('publishes 42 distinct Mistral profiles with owned API and defensive effort metadata', () => {
     const models = getPublishedModels('mistral');
-    expect(models).toHaveLength(40); expect(new Set(models.map(model => model.id)).size).toBe(40);
+    expect(models).toHaveLength(42); expect(new Set(models.map(model => model.id)).size).toBe(42);
     expect(models.every(model => model.api === 'mistral-conversations')).toBe(true);
-    expect(models.filter(model => model.capabilities.imageInput)).toHaveLength(21);
-    expect(models.filter(model => model.capabilities.reasoning)).toHaveLength(11);
-    expect(getPublishedModelMetadata('mistral', 'magistral-medium-latest')).toMatchObject({ contextWindow: 262144, maxOutputTokens: 16384,
-      capabilities: { imageInput: true, reasoning: true }, pricing: { inputPerMillion: 2, outputPerMillion: 5, cacheReadPerMillion: 0.2 } });
+    expect(models.filter(model => model.capabilities.imageInput)).toHaveLength(22);
+    expect(models.filter(model => model.capabilities.reasoning)).toHaveLength(12);
     expect(getSupportedThinkingLevels('mistral', 'magistral-medium-latest')).toEqual(['off', 'high']);
     expect(getSupportedThinkingLevels('mistral', 'zai-glm-5-3')).toEqual(['low', 'high', 'max']);
+    expect(getSupportedThinkingLevels('mistral', 'zai-glm-5-4')).toEqual(['low', 'high', 'max']);
     models.find(model => model.id === 'magistral-medium-latest')!.thinkingLevelMap!.high = null;
     expect(getSupportedThinkingLevels('mistral', 'magistral-medium-latest')).toEqual(['off', 'high']);
-    expect(calculatePublishedModelCost('mistral', 'magistral-medium-latest', { inputTokens: 1_000_000, outputTokens: 100_000, cacheReadTokens: 200_000 })).toBe(2.54);
+    expect(calculatePublishedModelCost('mistral', 'magistral-medium-latest', { inputTokens: 1_000_000, outputTokens: 100_000, cacheReadTokens: 200_000 })).toBe(2.28);
+  });
+
+  it.each([
+    ['magistral-medium-latest', 'Magistral Medium (latest)', 262144, 262144, 1.5, 7.5, 0.15, true, true],
+    ['ministral-14b-latest', 'Ministral 3 14B (latest)', 262144, 262144, 0.2, 0.2, 0.02, true, false],
+    ['ministral-3b-latest', 'Ministral 3 3B (latest)', 131072, 131072, 0.1, 0.1, 0.01, true, false],
+    ['ministral-8b-latest', 'Ministral 3 8B (latest)', 262144, 262144, 0.15, 0.15, 0.015, true, false],
+    ['voxtral-small-2507', 'Voxtral Small', 32768, 32000, 0.1, 0.3, 0.01, false, false],
+    ['voxtral-small-latest', 'Voxtral Small (latest)', 32768, 32000, 0.1, 0.3, 0.01, false, false],
+    ['zai-glm-5-4', 'GLM-5.4', 1048576, 128000, 1.4, 4.4, 0.14, false, true],
+  ] as const)('projects the released Mistral delta for %s', (id, name, contextWindow, maxOutputTokens,
+    inputPerMillion, outputPerMillion, cacheReadPerMillion, imageInput, reasoning) => {
+    expect(getPublishedModelMetadata('mistral', id)).toMatchObject({ name, contextWindow, maxOutputTokens, api: 'mistral-conversations',
+      capabilities: { imageInput, reasoning, toolCalls: true }, pricing: { inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWritePerMillion: 0 } });
   });
 
   it('prices normalized cache-aware usage only for published models', () => {

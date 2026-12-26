@@ -1,0 +1,80 @@
+{
+  "platform": "pi-web",
+  "startId": "11111111-1111-4111-8111-111111111111",
+  "targetId": "22222222-2222-4222-8222-222222222222",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [
+        {
+          "kind": "lease",
+          "id": "11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "orderSeeds": [
+        [
+          "/audit-fixture/project"
+        ]
+      ],
+      "error": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByText('The review notes are ready.', { exact: true }).last() to be visible\n"
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [
+        "Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+      ],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [],
+      "orderSeeds": [],
+      "error": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111\nCall log:\n  - navigating to \"http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111\", waiting until \"domcontentloaded\"\n"
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [
+        "Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+      ],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [],
+      "orderSeeds": [],
+      "error": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111\nCall log:\n  - navigating to \"http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111\", waiting until \"domcontentloaded\"\n"
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "failed",
+      "blockedExternal": [],
+      "errors": [
+        "Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+      ],
+      "effects": [],
+      "rpcReads": [],
+      "navigation": [],
+      "orderSeeds": [],
+      "error": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111\nCall log:\n  - navigating to \"http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111\", waiting until \"domcontentloaded\"\n"
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}

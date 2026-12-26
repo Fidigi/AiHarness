@@ -1,0 +1,258 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 (9.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 (8.4s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 (8.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  4 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 (9.1s)
+
+
+  1) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 ────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: getByRole('complementary', { name: 'File reader' })
+      3331 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: file-previews-en-light-1280.png
+
+    Call log:
+      - Expect "toHaveScreenshot(file-previews-en-light-1280.png)" getByRole('complementary', { name: 'File reader' }) with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for getByRole('complementary', { name: 'File reader' })
+        - locator resolved to <aside class="workspace-reader" aria-label="File reader">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 3331 pixels (ratio 0.01 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for getByRole('complementary', { name: 'File reader' })
+        - locator resolved to <aside class="workspace-reader" aria-label="File reader">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 3331 pixels (ratio 0.01 of all image pixels) are different.
+
+
+      117 |     expect((await new AxeBuilder({ page }).include('.workspace-panel').include('.workspace-explorer').analyze()).violations).toEqual([]);
+      118 |     expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    > 119 |     await expect(panel).toHaveScreenshot(`file-previews-${locale}-${theme}-${width}.png`);
+          |                         ^
+      120 |     const download = page.waitForEvent('download');
+      121 |     await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      122 |     expect(await readFile((await (await download).path())!, 'utf8')).toBe(fresh);
+        at /app/e2e/file-previews-live.spec.ts:119:25
+
+    attachment #1: file-previews-en-light-1280 (image/png) ─────────────────────────────────────────
+    Expected: e2e/file-previews-live.spec.ts-snapshots/file-previews-en-light-1280-chromium-linux.png
+    Received: test-results/file-previews-live-native-file-previews-en-light-1280-chromium/file-previews-en-light-1280-actual.png
+    Diff:     test-results/file-previews-live-native-file-previews-en-light-1280-chromium/file-previews-en-light-1280-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/file-previews-live-native-file-previews-en-light-1280-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-en-light-1280-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-en-light-1280-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ──────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: getByRole('complementary', { name: 'File reader' })
+      3590 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: file-previews-en-dark-390.png
+
+    Call log:
+      - Expect "toHaveScreenshot(file-previews-en-dark-390.png)" getByRole('complementary', { name: 'File reader' }) with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for getByRole('complementary', { name: 'File reader' })
+        - locator resolved to <aside class="workspace-reader" aria-label="File reader">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 3590 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for getByRole('complementary', { name: 'File reader' })
+        - locator resolved to <aside class="workspace-reader" aria-label="File reader">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 3590 pixels (ratio 0.02 of all image pixels) are different.
+
+
+      117 |     expect((await new AxeBuilder({ page }).include('.workspace-panel').include('.workspace-explorer').analyze()).violations).toEqual([]);
+      118 |     expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    > 119 |     await expect(panel).toHaveScreenshot(`file-previews-${locale}-${theme}-${width}.png`);
+          |                         ^
+      120 |     const download = page.waitForEvent('download');
+      121 |     await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      122 |     expect(await readFile((await (await download).path())!, 'utf8')).toBe(fresh);
+        at /app/e2e/file-previews-live.spec.ts:119:25
+
+    attachment #1: file-previews-en-dark-390 (image/png) ───────────────────────────────────────────
+    Expected: e2e/file-previews-live.spec.ts-snapshots/file-previews-en-dark-390-chromium-linux.png
+    Received: test-results/file-previews-live-native-file-previews-en-dark-390-chromium/file-previews-en-dark-390-actual.png
+    Diff:     test-results/file-previews-live-native-file-previews-en-dark-390-chromium/file-previews-en-dark-390-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/file-previews-live-native-file-previews-en-dark-390-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ─────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Lecteur de fichiers' })
+      3664 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: file-previews-fr-light-390.png
+
+    Call log:
+      - Expect "toHaveScreenshot(file-previews-fr-light-390.png)" getByRole('complementary', { name: 'Lecteur de fichiers' }) with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' })
+        - locator resolved to <aside class="workspace-reader" aria-label="Lecteur de fichiers">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 3664 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' })
+        - locator resolved to <aside class="workspace-reader" aria-label="Lecteur de fichiers">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 3664 pixels (ratio 0.02 of all image pixels) are different.
+
+
+      117 |     expect((await new AxeBuilder({ page }).include('.workspace-panel').include('.workspace-explorer').analyze()).violations).toEqual([]);
+      118 |     expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    > 119 |     await expect(panel).toHaveScreenshot(`file-previews-${locale}-${theme}-${width}.png`);
+          |                         ^
+      120 |     const download = page.waitForEvent('download');
+      121 |     await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      122 |     expect(await readFile((await (await download).path())!, 'utf8')).toBe(fresh);
+        at /app/e2e/file-previews-live.spec.ts:119:25
+
+    attachment #1: file-previews-fr-light-390 (image/png) ──────────────────────────────────────────
+    Expected: e2e/file-previews-live.spec.ts-snapshots/file-previews-fr-light-390-chromium-linux.png
+    Received: test-results/file-previews-live-native-file-previews-fr-light-390-chromium/file-previews-fr-light-390-actual.png
+    Diff:     test-results/file-previews-live-native-file-previews-fr-light-390-chromium/file-previews-fr-light-390-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/file-previews-live-native-file-previews-fr-light-390-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 ─────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Lecteur de fichiers' })
+      3402 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: file-previews-fr-dark-1280.png
+
+    Call log:
+      - Expect "toHaveScreenshot(file-previews-fr-dark-1280.png)" getByRole('complementary', { name: 'Lecteur de fichiers' }) with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' })
+        - locator resolved to <aside class="workspace-reader" aria-label="Lecteur de fichiers">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 3402 pixels (ratio 0.01 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' })
+        - locator resolved to <aside class="workspace-reader" aria-label="Lecteur de fichiers">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 3402 pixels (ratio 0.01 of all image pixels) are different.
+
+
+      117 |     expect((await new AxeBuilder({ page }).include('.workspace-panel').include('.workspace-explorer').analyze()).violations).toEqual([]);
+      118 |     expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    > 119 |     await expect(panel).toHaveScreenshot(`file-previews-${locale}-${theme}-${width}.png`);
+          |                         ^
+      120 |     const download = page.waitForEvent('download');
+      121 |     await panel.getByRole('link', { name: copy.download, exact: true }).click();
+      122 |     expect(await readFile((await (await download).path())!, 'utf8')).toBe(fresh);
+        at /app/e2e/file-previews-live.spec.ts:119:25
+
+    attachment #1: file-previews-fr-dark-1280 (image/png) ──────────────────────────────────────────
+    Expected: e2e/file-previews-live.spec.ts-snapshots/file-previews-fr-dark-1280-chromium-linux.png
+    Received: test-results/file-previews-live-native-file-previews-fr-dark-1280-chromium/file-previews-fr-dark-1280-actual.png
+    Diff:     test-results/file-previews-live-native-file-previews-fr-dark-1280-chromium/file-previews-fr-dark-1280-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/file-previews-live-native-file-previews-fr-dark-1280-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-fr-dark-1280-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-fr-dark-1280-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 ─────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ───────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ──────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 ──────────

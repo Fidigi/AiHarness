@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/dock-reading.spec.ts:9:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either (1.7s)
+  ✓  2 [chromium] › e2e/dock-reading.spec.ts:9:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✓  3 [chromium] › e2e/dock-reading.spec.ts:9:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either (1.6s)
+  ✓  4 [chromium] › e2e/dock-reading.spec.ts:9:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+
+  4 passed (8.2s)

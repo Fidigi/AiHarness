@@ -2,6 +2,7 @@ import type { Message, ModelPricing } from '../types/index.js';
 import type { ChatOptions, ChatResponse } from './index.js';
 import { clampPublishedThinkingLevel, PUBLISHED_THINKING_LEVELS, type PublishedThinkingLevel } from './model-metadata.js';
 import { openRouterUsage } from './openrouter-usage.js';
+import { signedDetails, streamedDetail } from './completions-replay.js';
 
 export type TokenPlanId = 'qwen-token-plan' | 'qwen-token-plan-cn' | 'qwen-token-plan-individual'
   | 'xiaomi-token-plan-ams' | 'xiaomi-token-plan-cn' | 'xiaomi-token-plan-sgp' | 'zai-coding-cn';
@@ -33,9 +34,9 @@ function profile(id: string, name: string, contextWindow: number, maxOutputToken
 const qwen = Object.freeze([
   profile('deepseek-v3.2', 'DeepSeek V3.2', 131072, 65536, false),
   profile('deepseek-v4-flash', 'DeepSeek V4 Flash', 1000000, 384000, false, high),
-  profile('deepseek-v4-flash-0731', 'DeepSeek V4 Flash 0731', 1000000, 384000, false, high),
+  profile('deepseek-v4-flash-0731', 'DeepSeek V4 Flash 0731', 1000000, 384000, false, lowHigh),
   profile('deepseek-v4-pro', 'DeepSeek V4 Pro', 1000000, 384000, false, high),
-  profile('deepseek-v4-pro-0813', 'DeepSeek V4 Pro 0813', 1000000, 384000, false, high),
+  profile('deepseek-v4-pro-0813', 'DeepSeek V4 Pro 0813', 1000000, 384000, false, lowHigh),
   profile('deepseek-v4.1-flash', 'DeepSeek V4.1 Flash', 1000000, 384000, true, lowHigh),
   profile('glm-5', 'GLM-5', 202752, 16384, false, optionalOff),
   profile('glm-5.1', 'GLM-5.1', 202752, 128000, false, optionalOff),
@@ -43,7 +44,7 @@ const qwen = Object.freeze([
   profile('glm-5.3', 'GLM-5.3', 1000000, 131072, false, lowHigh),
   profile('kimi-k2.5', 'Kimi K2.5', 262144, 98304, true),
   profile('kimi-k2.6', 'Kimi K2.6', 262144, 262144, true),
-  profile('kimi-k2.7-code', 'Kimi K2.7 Code', 262144, 262144, true),
+  profile('kimi-k2.7-code', 'Kimi K2.7 Code', 262144, 16384, true),
   profile('MiniMax-M2.5', 'MiniMax-M2.5', 196608, 32768, false),
   profile('qwen3.6-flash', 'Qwen3.6 Flash', 1000000, 65536, true),
   profile('qwen3.6-plus', 'Qwen3.6 Plus', 1000000, 65536, true),
@@ -51,9 +52,11 @@ const qwen = Object.freeze([
   profile('qwen3.7-plus', 'Qwen3.7 Plus', 1000000, 65536, true),
   profile('qwen3.8-flash', 'Qwen3.8 Flash', 1000000, 131072, true, qwenEfforts),
   profile('qwen3.8-max', 'Qwen3.8 Max', 1000000, 131072, true, qwenEfforts),
+  // Pi 1.8.0 declares the final ID on each supported Qwen plan, with no known token price.
+  profile('qwen4-max', 'Qwen4 Max', 1000000, 262144, true, Object.freeze({ ...qwenEfforts, off: 'none', medium: null, high: 'high' })),
 ]);
 const individual = new Set(['deepseek-v4-flash-0731', 'deepseek-v4-pro', 'deepseek-v4-pro-0813', 'glm-5.2',
-  'qwen3.6-flash', 'qwen3.7-max', 'qwen3.7-plus', 'qwen3.8-flash', 'qwen3.8-max']);
+  'qwen3.6-flash', 'qwen3.7-max', 'qwen3.7-plus', 'qwen3.8-flash', 'qwen3.8-max', 'qwen4-max']);
 const xiaomi = Object.freeze([
   profile('mimo-v2.5', 'MiMo-V2.5', 1048576, 131072, true),
   profile('mimo-v2.5-pro', 'MiMo-V2.5-Pro', 1048576, 131072, false),
@@ -65,6 +68,7 @@ const zai = Object.freeze([
   profile('glm-5.3', 'GLM-5.3', 1000000, 131072, false, lowHigh, { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }),
   profile('glm-5.3-flash', 'GLM-5.3-Flash', 1000000, 131072, true, lowHigh, { inputPerMillion: 0.15, outputPerMillion: 0.5, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 }),
   profile('glm-5.3-highspeed', 'GLM-5.3 Highspeed', 1000000, 131072, false, lowHigh),
+  profile('glm-5.4', 'GLM-5.4', 1000000, 131072, true, lowHigh, { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 }),
 ]);
 export const TOKEN_PLAN_MODELS: Readonly<Record<TokenPlanId, readonly TokenPlanProfile[]>> = Object.freeze({
   'qwen-token-plan': qwen, 'qwen-token-plan-cn': qwen,
@@ -86,12 +90,13 @@ export function tokenPlanProfile(plan: TokenPlanId, model: string): TokenPlanPro
   return found;
 }
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
-export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenPlanId, options?: ChatOptions): Record<string, unknown> {
+export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenPlanId, options?: ChatOptions, native = false): Record<string, unknown> {
   const profile = tokenPlanProfile(plan, String(body.model)), requested = options?.thinking ?? 'off';
   if (!PUBLISHED_THINKING_LEVELS.includes(requested)) throw new Error('Invalid token-plan thinking level.');
   const levels = PUBLISHED_THINKING_LEVELS.filter(level => profile.thinkingLevelMap ? profile.thinkingLevelMap[level] !== null
     && (!['xhigh', 'max'].includes(level) || profile.thinkingLevelMap[level] !== undefined) : !['xhigh', 'max'].includes(level));
-  const selected = clampPublishedThinkingLevel(requested, levels), on = selected !== 'off';
+  const glm54 = plan === 'zai-coding-cn' && profile.id === 'glm-5.4';
+  const selected = glm54 && options?.thinking === undefined ? 'off' : clampPublishedThinkingLevel(requested, levels), on = selected !== 'off';
   const qwen = plan.startsWith('qwen-'), xiaomi = plan.startsWith('xiaomi-');
   delete body.reasoning_effort; delete body.thinking; delete body.store; delete body.max_tokens; delete body.max_completion_tokens;
   delete body.prompt_cache_key; delete body.prompt_cache_retention;
@@ -99,10 +104,14 @@ export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenP
   if (qwen) body.enable_thinking = on;
   else body.thinking = { type: on ? 'enabled' : 'disabled', ...(!xiaomi && on ? { clear_thinking: false } : {}) };
   if (on && (xiaomi || profile.thinkingLevelMap)) body.reasoning_effort = profile.thinkingLevelMap?.[selected] ?? selected;
-  if (!qwen && !xiaomi) body.tool_stream = true;
+  if (!qwen && !xiaomi && (!glm54 || (Array.isArray(body.tools) && body.tools.length))) body.tool_stream = true;
   if (options?.maxTokens !== undefined) {
     if (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens) throw new Error('Invalid token-plan output limit.');
     body[!qwen && !xiaomi ? 'max_tokens' : 'max_completion_tokens'] = options.maxTokens;
+  } else if (glm54) {
+    body.max_tokens = profile.maxOutputTokens;
+  } else if (native && qwen && profile.id === 'kimi-k2.7-code') {
+    body.max_completion_tokens = profile.maxOutputTokens;
   }
   if (body.stream) body.stream_options = { include_usage: true };
   if (options?.cacheRetention === 'long') {
@@ -115,7 +124,7 @@ export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenP
   if (Array.isArray(body.messages)) for (const message of body.messages) if (record(message)) {
     if (xiaomi && message.role === 'system') message.role = 'developer';
     if (!xiaomi && message.role === 'developer') message.role = 'system';
-    if (message.reasoning_details !== undefined) throw new Error('Opaque token-plan replay is not supported.');
+    if (message.reasoning_details !== undefined && (!native || message.role !== 'assistant')) throw new Error('Opaque token-plan replay is not supported.');
     if (xiaomi && message.role === 'assistant' && message.reasoning_content === undefined) message.reasoning_content = '';
     if (!profile.declaredInput.includes('image') && Array.isArray(message.content)
       && message.content.some(part => record(part) && part.type === 'image_url')) throw new Error('Token-plan model does not support images.');
@@ -123,9 +132,10 @@ export function prepareTokenPlanChat(body: Record<string, unknown>, plan: TokenP
   if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) tool.function.strict = false;
   return body;
 }
-export function tokenPlanReasoning(value: unknown): string | undefined {
+export function tokenPlanReasoning(value: unknown, nativeStream = false): string | undefined {
   if (!record(value) || value.refusal || value.content !== undefined && value.content !== null && typeof value.content !== 'string'
-    || value.reasoning_details !== undefined && (!Array.isArray(value.reasoning_details) || value.reasoning_details.length)
+    || value.reasoning_details !== undefined && (!Array.isArray(value.reasoning_details)
+      || value.reasoning_details.some(item => !nativeStream || !streamedDetail(item)))
     || ['reasoning_content', 'reasoning', 'reasoning_text'].some(key => value[key] !== undefined && value[key] !== null && typeof value[key] !== 'string')) throw new Error('Invalid token-plan response.');
   return ['reasoning_content', 'reasoning', 'reasoning_text'].map(key => value[key]).find((item): item is string => typeof item === 'string' && item.length > 0);
 }
@@ -134,7 +144,7 @@ export function validateTokenPlanResponse(value: unknown): void {
     || value.choices[0].message.refusal || !['stop', 'length', 'tool_calls', 'function_call'].includes(String(value.choices[0].finish_reason))) throw new Error('Invalid token-plan response.');
   tokenPlanReasoning(value.choices[0].message);
 }
-export function tokenPlanStreamValidator(): (value?: unknown) => void {
+export function tokenPlanStreamValidator(native = false): (value?: unknown) => void {
   let terminal = false;
   return value => {
     if (value === undefined) { if (!terminal) throw new Error('Invalid token-plan response.'); return; }
@@ -145,7 +155,7 @@ export function tokenPlanStreamValidator(): (value?: unknown) => void {
         if (!['stop', 'length', 'tool_calls', 'function_call'].includes(String(choice.finish_reason))) throw new Error('Invalid token-plan response.');
         terminal = true;
       }
-      if (choice.delta !== undefined) tokenPlanReasoning(choice.delta);
+      if (choice.delta !== undefined) tokenPlanReasoning(choice.delta, native);
     }
   };
 }
@@ -158,7 +168,12 @@ export function tokenPlanUsage(value: unknown, profile: TokenPlanProfile): ChatR
     ...(usage.cacheWriteTokens === undefined ? {} : { cacheWriteTokens: usage.cacheWriteTokens }) };
 }
 export function tokenPlanHistory(messages: Message[], provider: string, model: string): void {
-  for (const message of messages) if (message.role === 'assistant' && message.provider === provider && message.api === 'openai-completions' && message.model === model
-    && message.blocks?.some(block => block.type === 'reasoning' && block.thinkingSignature
-      && !['reasoning_content', 'reasoning', 'reasoning_text'].includes(block.thinkingSignature))) throw new Error('Opaque token-plan replay is not supported.');
+  for (const message of messages) {
+    if (message.role !== 'assistant' || message.provider !== provider || message.api !== 'openai-completions' || message.model !== model || message.metadata?.outputError) continue;
+    if (message.toolCalls?.some(call => call.thoughtSignature) || message.blocks?.some(block =>
+      block.type === 'tool_call' && block.thoughtSignature || block.type === 'reasoning' && block.thinkingSignature
+        && !['reasoning_content', 'reasoning', 'reasoning_text'].includes(block.thinkingSignature) && !signedDetails(block.thinkingSignature))) {
+      throw new Error('Opaque token-plan replay is not supported.');
+    }
+  }
 }

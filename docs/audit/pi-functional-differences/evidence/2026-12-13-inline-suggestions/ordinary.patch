@@ -1,0 +1,8 @@
+--- a/e2e/chat.spec.ts
++++ b/e2e/chat.spec.ts
+@@ -611 +611 @@
+-      await page.emulateMedia({ colorScheme: theme, forcedColors: 'active' });
++      await page.emulateMedia({ colorScheme: theme, forcedColors: 'none' });
+@@ -643 +643 @@
+-        await expect(second).toHaveCSS('border-inline-start-width', '3px');
++        await expect(second).toHaveCSS('border-inline-start-width', process.env.INLINE_EDGE_WIDTH ?? '3px');

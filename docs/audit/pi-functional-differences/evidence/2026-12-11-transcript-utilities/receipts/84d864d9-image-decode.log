@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/transcript-image.spec.ts:11:3 › saved transcript image fr/320 › shows a decoded local fixture image beside a short exact reply (457ms)
+  ✓  2 [chromium] › e2e/transcript-image.spec.ts:11:3 › saved transcript image en/390 › shows a decoded local fixture image beside a short exact reply (364ms)
+  ✓  3 [chromium] › e2e/transcript-image.spec.ts:11:3 › saved transcript image en/1440 › shows a decoded local fixture image beside a short exact reply (384ms)
+  ✓  4 [chromium] › e2e/transcript-image.spec.ts:11:3 › saved transcript image fr/1440 › shows a decoded local fixture image beside a short exact reply (398ms)
+
+  4 passed (3.3s)

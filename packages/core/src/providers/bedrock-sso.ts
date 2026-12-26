@@ -11,6 +11,35 @@ export interface BedrockSsoConfig {
   signal?: AbortSignal; redactor?: Pick<CredentialRedactor, 'add'>;
 }
 const failure = () => new Error('Bedrock profile authentication failed.');
+
+/** Capture operator environment once. The Bedrock target, not the credential issuer, selects the shared route. */
+export function bedrockSsoProxy(env: NodeJS.ProcessEnv, redactor?: BedrockSsoConfig['redactor']) {
+  const fallback = env.all_proxy || env.ALL_PROXY;
+  const http = env.http_proxy || env.HTTP_PROXY || fallback, https = env.https_proxy || env.HTTPS_PROXY || fallback;
+  const bypass = env.no_proxy || env.NO_PROXY || '';
+  if (!http && !https) return undefined;
+  return (target: URL): string | undefined => {
+    const value = target.protocol === 'https:' ? https : http;
+    if (!value || bypass === '*') return undefined;
+    if (bypass.length > 65536) throw failure();
+    const host = target.hostname.replace(/^\[|\]$/gu, ''), port = Number(target.port || (target.protocol === 'https:' ? 443 : 80));
+    for (const entry of bypass.toLowerCase().split(/[,\s]+/u)) {
+      const parts = /^(?:\[([^\]]+)\]|([^:]+))(?::(\d+))?$/u.exec(entry);
+      if (parts?.[3] && Number(parts[3]) !== port) continue;
+      const domain = (parts?.[1] ?? parts?.[2] ?? entry).replace(/^(?:\*\.?|\.)/u, '');
+      if (domain && (host === domain || host.endsWith(`.${domain}`))) return undefined;
+    }
+    try {
+      if (value.length > 4096 || /[\u0000-\u0020\u007f]/u.test(value)) throw failure();
+      const proxy = new URL(value.includes('://') ? value : `${target.protocol}//${value}`);
+      if (!['http:', 'https:'].includes(proxy.protocol) || proxy.hash || proxy.href.length > 4096) throw failure();
+      redactor?.add(value);
+      if (proxy.username) redactor?.add(decodeURIComponent(proxy.username));
+      if (proxy.password) redactor?.add(decodeURIComponent(proxy.password));
+      return proxy.href;
+    } catch { throw failure(); }
+  };
+}
 const safe = (value: unknown, max: number): value is string => typeof value === 'string' && !!value && Buffer.byteLength(value) <= max && !/[\u0000-\u0020\u007f-\u009f]/u.test(value);
 export function bedrockSsoCacheFile(config: BedrockSsoConfig): string {
   if (!safe(config.startUrl, 4096) || !safe(config.region, 64) || !/^[a-z0-9]+(?:-[a-z0-9]+)+-\d+$/u.test(config.region)
@@ -48,7 +77,7 @@ export class BedrockSsoCredentials extends BedrockRefreshingCredentials<Identity
   private async current(identity: Identity, signal: AbortSignal): Promise<void> {
     if (this.fingerprint(await bedrockCredentialFile(this.file, 256 * 1024, signal)) !== identity.fingerprint) throw failure(); await this.assertParent(signal); signal.throwIfAborted();
   }
-  private async accessToken(identity: Identity, signal: AbortSignal): Promise<string> {
+  private async accessToken(identity: Identity, signal: AbortSignal, send: AwsStsSend): Promise<string> {
     const previous = this.refreshed?.fingerprint === identity.fingerprint ? this.refreshed : identity;
     if (previous.expiresAt > Date.now() + 300000) return previous.accessToken;
     if (!identity.refresh) { if (previous.expiresAt <= Date.now()) throw failure(); return previous.accessToken; }
@@ -56,7 +85,7 @@ export class BedrockSsoCredentials extends BedrockRefreshingCredentials<Identity
     try {
       const url = `https://oidc.${this.config.region}.${this.config.region.startsWith('cn-') ? 'amazonaws.com.cn' : 'amazonaws.com'}/token`;
       const init: RequestInit = { method: 'POST', redirect: 'manual', signal, headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ clientId: identity.refresh.clientId, clientSecret: identity.refresh.clientSecret, grantType: 'refresh_token', refreshToken }) };
-      const response = await fetchOAuthResponse(url, init, signal, async () => { await this.current(identity, signal); return this.send(url, init); });
+      const response = await fetchOAuthResponse(url, init, signal, async () => { await this.current(identity, signal); return send(url, init); });
       if (response.status !== 200) { void response.body?.cancel().catch(() => undefined); throw failure(); }
       const data = await readOAuthJson(response, signal);
       for (const key of ['accessToken', 'refreshToken']) if (typeof data[key] === 'string') this.redactor?.add(data[key] as string);
@@ -66,10 +95,10 @@ export class BedrockSsoCredentials extends BedrockRefreshingCredentials<Identity
       await this.current(identity, signal); if (!this.refreshed || sequence > this.refreshed.sequence) this.refreshed = refreshed; return refreshed.accessToken;
     } catch { await this.current(identity, signal); if (previous.expiresAt <= Date.now()) throw failure(); return previous.accessToken; }
   }
-  protected async acquire(identity: Identity, signal: AbortSignal): Promise<BedrockVendedCredentials> {
-    disableProviderNetworkRetries(signal); const accessToken = await this.accessToken(identity, signal);
+  protected async acquire(identity: Identity, signal: AbortSignal, send = this.send): Promise<BedrockVendedCredentials> {
+    disableProviderNetworkRetries(signal); const accessToken = await this.accessToken(identity, signal, send);
     const init: RequestInit = { method: 'GET', redirect: 'manual', signal, headers: { accept: 'application/json', 'x-amz-sso_bearer_token': accessToken } };
-    const response = await fetchOAuthResponse(this.url, init, signal, async () => { await this.current(identity, signal); return this.send(this.url, init); });
+    const response = await fetchOAuthResponse(this.url, init, signal, async () => { await this.current(identity, signal); return send(this.url, init); });
     if (response.status !== 200) { void response.body?.cancel().catch(() => undefined); throw failure(); }
     const raw = await readOAuthJson(response, signal), data = raw.roleCredentials;
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw failure(); const value = data as Record<string, unknown>;

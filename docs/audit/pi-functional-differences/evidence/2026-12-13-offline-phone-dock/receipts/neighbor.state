@@ -1,0 +1,1 @@
+image=sha256:267fe70705a501a68ae3a519fdbc6234bfa790b53f2bdb1cffdde5ea23af9597 network=aih-offline-phone-dock-bridge state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T15:11:24.404565609Z","FinishedAt":"2026-12-13T15:11:46.974695848Z"}

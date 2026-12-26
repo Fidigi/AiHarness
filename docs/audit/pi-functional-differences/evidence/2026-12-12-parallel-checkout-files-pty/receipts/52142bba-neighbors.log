@@ -1,0 +1,12 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:388:1 › draft checkout transfer keeps model, thinking, attachment and the pre-existing destination draft (1.6s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1687:3 › native model Stop with Files and live dock fr/1060 (2.5s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1687:3 › native model Stop with Files and live dock en/1440 (1.8s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:2402:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (6.0s)
+
+  4 passed (1.3m)

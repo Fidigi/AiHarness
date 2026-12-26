@@ -1,0 +1,33 @@
+--- e2e/keyboard-responsive.spec.ts
++++ e2e/keyboard-responsive.spec.ts
+@@ -70,2 +70,3 @@
+-test.describe('Short landscape workspace', () => {
+-  test.use({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true });
++for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as const) test.describe(`Short landscape workspace ${mobile ? 'mobile' : 'desktop'}-${theme}`, () => {
++  const profile = `${mobile ? 'mobile' : 'desktop'}-${theme}`, fr = mobile === (theme === 'light');
++  test.use({ viewport: { width: mobile ? 667 : 1200, height: 320 }, hasTouch: mobile, isMobile: mobile, colorScheme: theme });
+@@ -73 +74,5 @@
+-    await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false })));
++    await page.emulateMedia({ reducedMotion: 'reduce' });
++    await page.addInitScript(({ theme, fr }) => {
++      localStorage.setItem('ai-harness-locale', fr ? 'fr' : 'en');
++      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
++    }, { theme, fr });
+@@ -78,3 +83,3 @@
+-    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+-    await composer.fill('Hold this review'); await page.getByRole('button', { name: 'Send', exact: true }).tap();
+-    const stop = page.getByRole('button', { name: 'Stop model', exact: true }); await expect(stop).toBeVisible();
++    const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
++    await composer.fill('Hold this review'); await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
++    const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true }); await expect(stop).toBeVisible();
+@@ -92 +97 @@
+-    await hit(stop); expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
++    await hit(stop); if (mobile) expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+@@ -94 +99 @@
+-    await hit(page.getByRole('button', { name: 'Open workspace terminal', exact: true }));
++    await hit(page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }));
+@@ -97 +102 @@
+-    await hit(page.locator('.composer-controls').getByRole('button', { name: 'Back to bottom', exact: true }));
++    await hit(page.locator('.composer-controls').getByRole('button', { name: fr ? 'Revenir en bas' : 'Back to bottom', exact: true }));
+@@ -102,0 +108 @@
++    await page.screenshot({ path: `/tmp/landscape-${profile}.png`, animations: 'disabled' });

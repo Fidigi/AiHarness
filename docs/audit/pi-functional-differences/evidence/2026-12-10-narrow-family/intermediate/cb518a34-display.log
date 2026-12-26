@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/narrow-family-display.spec.ts:7:3 › en-light › fits the compact family controls inside the narrow chat toolbar (886ms)
+  ✓  2 [chromium] › e2e/narrow-family-display.spec.ts:7:3 › en-dark › fits the compact family controls inside the narrow chat toolbar (864ms)
+  ✓  3 [chromium] › e2e/narrow-family-display.spec.ts:7:3 › fr-light › fits the compact family controls inside the narrow chat toolbar (854ms)
+  ✓  4 [chromium] › e2e/narrow-family-display.spec.ts:7:3 › fr-dark › fits the compact family controls inside the narrow chat toolbar (834ms)
+
+  4 passed (5.2s)

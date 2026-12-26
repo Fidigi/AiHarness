@@ -1,0 +1,67 @@
+[installed-process] Native child termination. {
+  code: null,
+  signal: 'SIGSEGV',
+  testName: 'routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing'
+}
+stderr | packages/cli/src/cli/invocation.test.ts > CLI invocation contract > joins an aborted invocation before rejecting and retiring its fixtures
+CLI_SIGNAL_EXIT {"signal":"SIGKILL","node":"v24.15.0","argumentCount":0}
+
+ ✓ packages/cli/src/cli/invocation.test.ts (21 tests) 38839ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/functional-parity/installed-executable.test.ts > routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing
+AssertionError: /usr/local/bin/node bedrock-sso.mjs
+
+: expected null to be +0 // Object.is equality
+
+- Expected:
+0
+
++ Received:
+null
+
+ ❯ succeed tests/functional-parity/installed-executable.test.ts:132:97
+    130|   const actualArgs = compilerNodeArgs(command, args, compiler, path.jo…
+    131|   const result = await run(command, actualArgs, cwd, env, '', timeout);
+    132|   expect(result.code, `${command} ${actualArgs.join(' ')}\n${result.st…
+       |                                                                                                 ^
+    133|   return result;
+    134| }
+ ❯ tests/functional-parity/installed-executable.test.ts:2946:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  packages/cli/src/cli/terminal-interactions-process.test.ts > native terminal lifecycle (regular, release-notes)
+AssertionError: {"code":1,"signal":null,"stdout":"","stderr":"file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:69\n    const wait=async(predicate)=>{const end=Date.now()+6000;while(!await predicate()){if(exit||Date.now()>end)throw new Error('Notes PTY: '+text);await new Promise(resolve=>setTimeout(resolve,10));}};\n                                                                                                                    ^\n\nError: Notes PTY: \n    at wait (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:69:117)\n    at async start (file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:71:7)\n    at async file:///app/packages/cli/src/cli/fixtures/terminal-interactions.mjs:76:43\n\nNode.js v24.15.0\n"}: expected { code: 1, signal: null, …(2) } to match object { code: +0, signal: null }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "code": 0,
++   "code": 1,
+    "signal": null,
+  }
+
+ ❯ packages/cli/src/cli/terminal-interactions-process.test.ts:16:42
+     14|     child.once('close', (code, signal) => { clearTimeout(timer); resol…
+     15|   });
+     16|   expect(result, JSON.stringify(result)).toMatchObject({ code: 0, sign…
+       |                                          ^
+     17|   expect(result.stdout).toContain(`${scenario ? 'TERMINAL_NOTES_OK' : …
+     18| }, 30_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 706 passed (708)
+      Tests  2 failed | 12936 passed (12938)
+   Start at  10:50:44
+   Duration  3914.45s (tests 96%, import 3%)
+
+    Isolate  708 workers spawned · ~52ms startup each (spawn + environment, per file)
+             at least ~36.45s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to /app/test-results/unit/vitest.json
+make: *** [Makefile:151: test] Error 1

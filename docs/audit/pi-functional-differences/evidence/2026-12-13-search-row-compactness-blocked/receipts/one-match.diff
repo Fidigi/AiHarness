@@ -1,0 +1,25 @@
+--- a/packages/web/src/components/Sidebar.tsx
++++ b/packages/web/src/components/Sidebar.tsx
+@@ -522,2 +522,3 @@
+-            {searchResults.map((result, index) => (
+-              <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
++            {searchResults.map((result, index) => {
++              const content = result.field === 'content', Match = content ? 'span' : 'strong';
++              return <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
+@@ -530,7 +531,4 @@
+-                  <strong>{result.title || t('sidebar.untitled')}</strong>
+-                  <span>{highlightExcerpt(result, search.trim())}</span>
+-                  <small>
+-                    {result.cwd}
+-                    <span aria-hidden="true"> · </span>
+-                    <time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time>
+-                  </small>
++                  {content && <strong>{result.title || t('sidebar.untitled')}</strong>}
++                  <Match>{highlightExcerpt(result, search.trim())}</Match>
++                  <small>{result.cwd}</small>
++                  <small><time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time></small>
+@@ -538,2 +536,2 @@
+-              </li>
+-            ))}
++              </li>;
++            })}

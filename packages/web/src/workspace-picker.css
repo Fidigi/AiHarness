@@ -1,0 +1,41 @@
+.workspace-selector { padding: .65rem; border-bottom: 1px solid var(--border-subtle); }
+.workspace-label { display: block; padding: 0 .35rem .35rem; color: var(--text-secondary); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; }
+.workspace-button { width: 100%; min-width: 0; flex: 1; padding: .6rem; border: 1px solid var(--border-control); border-radius: 7px; color: var(--text-primary); background: var(--surface-input); text-align: left; cursor: pointer; overflow: hidden; }
+.workspace-button span, .workspace-button small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-button small { margin-top: .2rem; color: var(--text-secondary); }
+.trust-warning { display: block; padding: .4rem 0 0; border: 0; color: var(--status-warning); background: transparent; font-size: .75rem; text-align: left; cursor: pointer; }
+.worktree-switcher { display: flex; gap: .3rem; margin-top: .4rem; }
+.worktree-switcher select { min-width: 0; flex: 1; padding: .35rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
+.worktree-switcher button { width: 30px; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
+@media (pointer: coarse) {
+  .worktree-switcher :is(select, button) { min-height: 44px; }
+  .worktree-switcher button { flex: 0 0 44px; }
+}
+.worktree-form { display: grid; gap: .35rem; margin-top: .4rem; padding: .5rem; border: 1px solid var(--border-subtle); border-radius: 5px; background: var(--surface-panel); }
+.worktree-form input { min-width: 0; padding: .35rem; border: 1px solid var(--border-control); border-radius: 3px; color: var(--text-primary); background: var(--surface-input); }
+.worktree-form label { color: var(--text-secondary); font-size: .75rem; }
+.worktree-form button { padding: .35rem; border: 1px solid var(--border-control); border-radius: 3px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
+.worktree-form button.danger { color: var(--status-danger); }
+.directory-picker { width: min(640px, 100%); max-height: min(620px, 90vh); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--surface-panel); box-shadow: 0 20px 60px #0009; }
+.directory-picker header, .directory-picker footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem; border-bottom: 1px solid var(--border-subtle); }
+.directory-picker footer { border: 0; border-top: 1px solid var(--border-subtle); justify-content: flex-end; }
+.directory-picker header button, .directory-picker footer button, .directory-picker form button, .directory-parent { border: 1px solid var(--border-control); border-radius: 5px; padding: .55rem .8rem; background: var(--surface-raised); color: var(--text-primary); cursor: pointer; }
+.directory-picker footer .primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.directory-picker form { display: flex; gap: .5rem; padding: 1rem; }
+.directory-picker form input { flex: 1; min-width: 0; border: 1px solid var(--border-control); border-radius: 5px; padding: .65rem; background: var(--surface-input); color: var(--text-primary); }
+.directory-parent { margin: 0 1rem .5rem; text-align: left; }
+.recent-workspaces { display: flex; gap: .35rem; overflow-x: auto; padding: 0 1rem .6rem; }
+.recent-workspaces button { flex: 0 0 auto; max-width: 180px; padding: .4rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); text-align: left; cursor: pointer; }
+.recent-workspaces small { display: block; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.directory-list { min-height: 160px; overflow: auto; list-style: none; padding: 0 1rem 1rem; }
+.directory-list button { width: 100%; border: 0; border-radius: 4px; padding: .55rem; background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }
+.directory-list button:hover { background: var(--surface-hover); }
+.directory-picker [role="alert"] { margin: .5rem 1rem; color: var(--status-danger); }
+.trust-dialog { width: min(520px, 100%); padding: 1.25rem; border: 1px solid var(--border-control); border-radius: 10px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 20px 60px #0009; }
+.trust-dialog h2 { margin-bottom: .75rem; }
+.trust-dialog p { color: var(--text-secondary); }
+.trust-dialog code { display: block; margin: 1rem 0; padding: .7rem; overflow-wrap: anywhere; border-radius: 5px; color: var(--status-warning); background: var(--surface-input); }
+.trust-dialog [role="alert"] { color: var(--status-danger); }
+.trust-dialog footer { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; }
+.trust-dialog button { min-height: 44px; padding: .6rem .8rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
+.trust-dialog button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }

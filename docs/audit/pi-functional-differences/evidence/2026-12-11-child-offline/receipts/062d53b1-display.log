@@ -1,0 +1,129 @@
+
+Running 14 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 1440 light › keeps the offline notice, install action and phone draft reachable (585ms)
+  ✓   2 [chromium] › e2e/app.spec.ts:91:3 › PWA notice en 1440 light › keeps the side draft and Stop above the offline notice (777ms)
+  ✘   3 [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 1440 light › keeps the loaded child history above the offline notice (5.8s)
+  ✓   4 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 1440 dark › keeps the offline notice, install action and phone draft reachable (523ms)
+  ✓   5 [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 1440 dark › keeps the side draft and Stop above the offline notice (596ms)
+  ✓   6 [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 1440 dark › keeps the loaded child history above the offline notice (766ms)
+  ✓   7 [chromium] › e2e/app.spec.ts:9:3 › PWA notice fr 320 light › keeps the offline notice, install action and phone draft reachable (522ms)
+  ✓   8 [chromium] › e2e/app.spec.ts:53:15 › PWA notice fr 320 light › keeps the loaded file actions above the offline notice (610ms)
+  ✓   9 [chromium] › e2e/app.spec.ts:91:3 › PWA notice fr 320 light › keeps the side draft and Stop above the offline notice (739ms)
+  ✘  10 [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 320 light › keeps the loaded child history above the offline notice (5.7s)
+  ✓  11 [chromium] › e2e/app.spec.ts:9:3 › PWA notice en 390 dark › keeps the offline notice, install action and phone draft reachable (587ms)
+  ✓  12 [chromium] › e2e/app.spec.ts:53:15 › PWA notice en 390 dark › keeps the loaded file actions above the offline notice (605ms)
+  ✓  13 [chromium] › e2e/app.spec.ts:91:3 › PWA notice en 390 dark › keeps the side draft and Stop above the offline notice (655ms)
+  ✘  14 [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 390 dark › keeps the loaded child history above the offline notice (5.7s)
+
+
+  1) [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 1440 light › keeps the loaded child history above the offline notice 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('log').getByText('Saved child reply.', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('log').getByText('Saved child reply.', { exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('log').getByText('Saved child reply.', { exact: true })
+        14 × locator resolved to <p>Saved child reply.</p>
+           - unexpected value "viewport ratio 0"
+
+
+      191 |       const box = (await panel.boundingBox())!;
+      192 |       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+    > 193 |       await expect(reply).toBeInViewport({ ratio: 1 });
+          |                           ^
+      194 |       await expect(copy).toBeInViewport({ ratio: 1 });
+      195 |       await copy.click({ trial: true });
+      196 |       await expect(close).toBeFocused();
+        at /app/e2e/app.spec.ts:193:27
+
+    Error Context: test-results/app-PWA-notice-en-1440-lig-0edb5-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-1440-lig-0edb5-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-1440-lig-0edb5-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 320 light › keeps the loaded child history above the offline notice 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Historique de l’agent enfant', exact: true }).getByRole('log').getByRole('button', { name: 'Copier le message', exact: true }).last()
+    Expected: in viewport
+    Received: viewport ratio 0.7134233117103577
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Historique de l’agent enfant', exact: true }).getByRole('log').getByRole('button', { name: 'Copier le message', exact: true }).last() with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Historique de l’agent enfant', exact: true }).getByRole('log').getByRole('button', { name: 'Copier le message', exact: true }).last()
+        14 × locator resolved to <button type="button" title="Copier le message" aria-label="Copier le message">…</button>
+           - unexpected value "viewport ratio 0.7134233117103577"
+
+
+      192 |       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      193 |       await expect(reply).toBeInViewport({ ratio: 1 });
+    > 194 |       await expect(copy).toBeInViewport({ ratio: 1 });
+          |                          ^
+      195 |       await copy.click({ trial: true });
+      196 |       await expect(close).toBeFocused();
+      197 |     } finally { await context.setOffline(false); }
+        at /app/e2e/app.spec.ts:194:26
+
+    Error Context: test-results/app-PWA-notice-fr-320-ligh-c56b4-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-320-ligh-c56b4-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-320-ligh-c56b4-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 390 dark › keeps the loaded child history above the offline notice 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('log').getByRole('button', { name: 'Copy message', exact: true }).last()
+    Expected: in viewport
+    Received: viewport ratio 0.7134233117103577
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('log').getByRole('button', { name: 'Copy message', exact: true }).last() with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Child agent history', exact: true }).getByRole('log').getByRole('button', { name: 'Copy message', exact: true }).last()
+        14 × locator resolved to <button type="button" title="Copy message" aria-label="Copy message">…</button>
+           - unexpected value "viewport ratio 0.7134233117103577"
+
+
+      192 |       expect(box.y + box.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      193 |       await expect(reply).toBeInViewport({ ratio: 1 });
+    > 194 |       await expect(copy).toBeInViewport({ ratio: 1 });
+          |                          ^
+      195 |       await copy.click({ trial: true });
+      196 |       await expect(close).toBeFocused();
+      197 |     } finally { await context.setOffline(false); }
+        at /app/e2e/app.spec.ts:194:26
+
+    Error Context: test-results/app-PWA-notice-en-390-dark-7b648-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-390-dark-7b648-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-390-dark-7b648-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 1440 light › keeps the loaded child history above the offline notice 
+    [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 320 light › keeps the loaded child history above the offline notice 
+    [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 390 dark › keeps the loaded child history above the offline notice 
+  11 passed (27.3s)

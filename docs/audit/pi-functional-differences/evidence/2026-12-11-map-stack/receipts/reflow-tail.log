@@ -1,0 +1,47 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (884ms)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (765ms)
+  ✘  3 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (5.9s)
+  ✓  4 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (1.1s)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Carte de la conversation', exact: true }).locator('.minimap-entry').nth(2)
+    Expected: in viewport
+    Received: viewport ratio 0.9943181872367859
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Carte de la conversation', exact: true }).locator('.minimap-entry').nth(2) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Carte de la conversation', exact: true }).locator('.minimap-entry').nth(2)
+        14 × locator resolved to <button class="minimap-entry user">…</button>
+           - unexpected value "viewport ratio 0.9943181872367859"
+
+
+      79 |     }
+      80 |     for (const action of [close, latest, download, entry]) {
+    > 81 |       await expect(action).toBeInViewport({ ratio: 1 });
+         |                            ^
+      82 |       if (touch) {
+      83 |         const box = (await action.boundingBox())!;
+      84 |         expect(box.width).toBeGreaterThanOrEqual(44);
+        at /app/e2e/sessions.spec.ts:81:28
+
+    Error Context: test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+  3 passed (11.2s)

@@ -1,0 +1,15 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-status-widget",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [],
+      "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for getByText('Audit native plugin ready', { exact: true }) to be visible\n    42 × locator resolved to hidden <pre>Audit native plugin ready</pre>\n\n    at /audit/scripts/workflows-v4.mjs:155:70\n    at async step (/audit/scripts/workflows-v4.mjs:29:6)\n    at async file:///audit/scripts/workflows-v4.mjs:152:1",
+      "url": "http://127.0.0.1:3088/chat/08bed449-dbd7-4512-8847-762bc12dbcce?cwd=%2Faudit-fixture%2Fproject",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n10 · 9 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nWorktree review\n/audit-fixture/project\nChild agents\n0\nSide chats\nBranches\nContext\nInformation\nConversation map\naudit-status\n You\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\n10:25:14 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n10:25:14 AM\naudit-model\n60 tokens · $0.0000\nCopy\n You\n\nAUDIT_ASK Ask the synthetic review question.\n\n10:35:58 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nAgent process\n2 process blocks\naudit-loopback/audit-model\n0.01s\n60 tokens\nTool call: audit_question\n10:35:58 AM\naudit-model\n60 tokens\nCopy\n audit_question\nTool error: audit_question\n\nTool is not enabled for this run: audit_question\n\n10:35:58 AM\nCopy\n Assistant\n\nAudit questionnaire completed. The approved review is recorded.\n\n10:35:58 AM\naudit-model\n60 tokens\nCopy\n You\n\nAUDIT_ASK Ask the synthetic review question.\n\n10:40:37 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nAgent process\n2 process blocks\naudit-loopback/audit-model\n0.03s\n60 tokens\nTool call: audit_question\n10:40:37 AM\naudit-model\n60 tokens\nCopy\n audit_question\nTool result: audit_question\n\nAudit answer: {\"cancelled\":false,\"value\":true}\n\n10:40:37 AM\nCopy\n Assistant\n\nAudit questionnaire completed. The approved review is recorded.\n\n10:40:37 AM\naudit-model\n60 tokens\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSend\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation"
+    }
+  ]
+}

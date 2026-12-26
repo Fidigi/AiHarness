@@ -1,0 +1,155 @@
+Original progress and process state, first copy
+ca770e97ef667b2df883fd81c8e6f507bddb1a27aa4700bbf4cad31bab919d8d /aiharness-test-parity-qa01-commit-focus-0387dc55-parity sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c running pid=4030223 running=true exit=0 oom=false 2026-12-23T19:07:36.045265177Z 0001-01-01T00:00:00Z
+2026-12-23T20:15:54Z
+PID                 TID                 PPID                STAT                ELAPSED             TIME                COMMAND
+top=0
+OCI runtime exec failed: exec failed: unable to start container process: error executing setns process: exit status 1
+exec=128
+pids=3 memory=83.12MiB / 31.24GiB CPU=0.00%
+111100 2026-12-23 19:24:33.215687988 +0000 ../parity.log
+229976 2026-12-23 19:24:33.000000000 +0000 vitest.json
+202494 2026-12-23 19:24:33.000000000 +0000 outcomes.json
+101212 2026-12-23 19:24:33.000000000 +0000 progress.jsonl
+Second independent copy before stop
+2b45a290bd72db75758e562f7f562e6608fdf524fb815af2d979e7466903f331  confirm-outcomes.json
+b5165373192ac46ea0633fa5e5176d19e2ae8a508523aa761b071dc73eecc3ef  confirm-progress.jsonl
+4c90385ce233f15eb083e90124b91a4cd92190ff39faf7761e9b94787eb3cb9e  confirm-vitest.json
+Original Make receipts after local attachment interruption
+30b6975a93544659d55f89c32535582222397a2b35d9452188339e2b08f3d477  accounting.json
+459fcda5dc496028110e4caa1008d69af3ef96e49687915bcdf6a53a55ce6038  container.json
+bef073d0d655f40e3280162e7759df44484a7de317ea23072738eb7e22e21df0  export.json
+2b45a290bd72db75758e562f7f562e6608fdf524fb815af2d979e7466903f331  outcomes.json
+b5165373192ac46ea0633fa5e5176d19e2ae8a508523aa761b071dc73eecc3ef  progress.jsonl
+4c90385ce233f15eb083e90124b91a4cd92190ff39faf7761e9b94787eb3cb9e  vitest.json
+Disposal attempt and attachment state (QA container only)
+2026-12-23T20:16:11Z
+Requesting docker stop --time 15 on original isolated parity container only, after run end and byte comparison of both copies.
+Error response from daemon: cannot stop container: ca770e97ef667b2df883fd81c8e6f507bddb1a27aa4700bbf4cad31bab919d8d: tried to kill container, but did not receive an exit event
+stop status=1
+2026-12-23T20:16:41Z
+running pid=4030223 running=true exit=0 oom=false 0001-01-01T00:00:00Z
+2026-12-23T20:16:53Z
+1331400 bash
+State:	S (sleeping)
+PPid:	1
+1348802 make
+State:	S (sleeping)
+PPid:	1331400
+make test-parity RUN_ID=qa01-commit-focus-0387dc55-parity
+
+1348827 bash
+State:	S (sleeping)
+PPid:	1348802
+1348843 docker
+State:	S (sleeping)
+2026-12-23T20:17:03Z
+SIGKILL local docker start --attach client PID 1348843 only to release the original Make runner cleanup. This is NOT a native runner, daemon or container exit.
+.docker/run-unit.sh: line 143: 1348843 Killed                  docker start --attach "$container"
+make: *** [Makefile:212: test-parity] Error 137
+2026-12-23T18:42:28Z start full-e2e
+2026-12-23T19:07:32Z exit full-e2e 2
+2026-12-23T19:07:35Z start parity
+2026-12-23T20:17:15Z exit parity 2
+2026-12-23T20:17:18Z start root
+First strict terminal check: unable to bind the attachment to an exited container
+observed title comparison=0
+observed progress comparison=0
+2026-12-23T20:17:19Z parity make=2
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 1 false
+parity report check=1
+Native records and Demo trace verified separately; these do not supply a container exit
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 0 false
+Container receipt running NO TERMINAL EXIT; attach client 137 export failed True
+Native run end 2026-12-23T19:24:33.218Z 5860a7b3-d178-414d-a9b7-9fcf4620650f
+Same identities as 52565217-4613-45be-85c5-248b946e15e0 all 532 paired with reporter, zero retries or repeats
+/app/tests/functional-parity/functional-parity.test.ts passed {'passed': 30}
+/app/tests/functional-parity/installed-executable.test.ts failed {'passed': 477, 'failed': 5}
+/app/tests/functional-parity/installed-process.test.ts passed {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs passed {'passed': 3}
+/app/tests/functional-parity/installed-executable.test.ts Hook timed out in 10000ms.
+989839312_0_92 CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/json/MiniMax-M2.7-highspeed) 4463.7 ms ['SIGSEGV']
+989839312_0_253 CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (json/queued) 2305.3 ms ['SIGSEGV']
+989839312_0_295 CLI-RUN-01 genuine locally packed installed executable > preserves home selectors and template arguments through installed packages (rpc/explicit/allow) 2336.5 ms ['SIGSEGV']
+989839312_0_325 CLI-RUN-01 genuine locally packed installed executable > retains bounded QuickJS intrinsics through installed public packages (rpc/error) 4289.6 ms ['SIGTRAP', 'GenerateCodeFromTurboshaftGraph']
+989839312_3 validates installed public provider discovery declarations and keyless based-path runtime with original Anthropic caller tools, scoped strict policy, unsigned results, user images and signed continuation 60005.5 ms ['Test timed out in 60000ms']
+Demo call@424 click internal:role=navigation[name="Workspace views"i] >> internal:role=link[name="Chat"s]
+Demo call@436 evaluateExpression None Target crashed
+Screenshot calls in failed Demo page trace: 0
+Synthetic fixture stage files
+2026-12-23T20:18:10Z
+A /tmp/aih-installed-cli-aMPpBL/consumer/responses-tools-public.ts
+A /tmp/aih-installed-cli-aMPpBL/consumer/consumer.mjs
+A /tmp/aih-installed-cli-aMPpBL/consumer/provider-public.ts
+A /tmp/aih-installed-cli-aMPpBL/consumer/consumer.ts
+A /tmp/aih-installed-cli-aMPpBL/consumer/anthropic-tool-schema.json
+diff-filter status=0
+2026-12-23T20:18:22Z
+6a2ff251ceb6512f2c790e0c73187983d303903b83448ce8afb680f6e72f171c  provider-public.ts
+Error: No such container:path: aiharness-test-parity-qa01-commit-focus-0387dc55-parity:/tmp/aih-installed-cli-aMPpBL/consumer/provider-public.mjs
+provider-public.mjs docker cp exit=1
+171b2ce2de48f7952a5e3b333d06d0c720a2aab52edc1483c26cea24001f8209  responses-tools-public.ts
+2026-12-23T20:18:22Z
+Expected declaration literal from installed-executable.test.ts
+6a2ff251ceb6512f2c790e0c73187983d303903b83448ce8afb680f6e72f171c  -
+Failure excerpts (no child payloads)
+ FAIL  tests/functional-parity/installed-executable.test.ts [ tests/functional-parity/installed-executable.test.ts ]
+Error: Hook timed out in 10000ms.
+ FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/json/MiniMax-M2.7-highspeed)
+ FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (json/queued)
+ FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > preserves home selectors and template arguments through installed packages (rpc/explicit/allow)
+ FAIL  tests/functional-parity/installed-executable.test.ts > CLI-RUN-01 genuine locally packed installed executable > retains bounded QuickJS intrinsics through installed public packages (rpc/error)
+ FAIL  tests/functional-parity/installed-executable.test.ts > validates installed public provider discovery declarations and keyless based-path runtime with original Anthropic caller tools, scoped strict policy, unsigned results, user images and signed continuation
+Error: Test timed out in 60000ms.
+ Test Files  1 failed | 3 passed (4)
+      Tests  5 failed | 527 passed (532)
+JSON report written to /app/test-results/unit/vitest.json
+# Fatal error in , line 0
+# Check failed: GenerateCodeFromTurboshaftGraph(&linkage, turboshaft_pipeline, &pipeline, data.osr_helper_ptr()).
+#
+#
+#
+#FailureMessage Object: 0x72f54247d5f0
+----- Native stack trace -----
+
+ 1: 0x9b0281  [node]
+ 2: 0x2719173 V8_Fatal(char const*, ...) [node]
+ 3: 0x28a9946  [node]
+ 4: 0x27e2b32  [node]
+ 5: 0x179d041  [node]
+ 6: 0x17acdc0  [node]
+ 7: 0x17ae585  [node]
+ 8: 0x1fff5a5  [node]
+ 9: 0x9b0ab8  [node]
+10: 0x72f542e3e1f5  [/lib/x86_64-linux-gnu/libc.so.6]
+11: 0x72f542ebdb50 __clone [/lib/x86_64-linux-gnu/libc.so.6]
+Same-image Node stack symbols
+2026-12-23T20:18:00Z
+v24.15.0
+d1de76d8edf2fededf6f8b30d244e2c0529ac607923a018283b77e9c74bd932c  /usr/local/bin/node
+0x00000000009b0281
+node::NodePlatform::GetStackTracePrinter()::{lambda()#1}::_FUN()
+node_platform.cc:?
+0x0000000002719173
+V8_Fatal(char const*, ...)
+??:?
+0x00000000028a9946
+v8::internal::compiler::Pipeline::GenerateWasmCode(v8::internal::wasm::CompilationEnv*, v8::internal::compiler::WasmCompilationData&, v8::internal::wasm::WasmDetectedFeatures*, v8::internal::Counters*)
+:?
+0x00000000027e2b32
+v8::internal::compiler::turboshaft::ExecuteTurboshaftWasmCompilation(v8::internal::wasm::CompilationEnv*, v8::internal::compiler::WasmCompilationData&, v8::internal::wasm::WasmDetectedFeatures*, v8::internal::Counters*)
+:?
+0x000000000179d041
+v8::internal::wasm::WasmCompilationUnit::ExecuteCompilation(v8::internal::wasm::CompilationEnv*, v8::internal::wasm::WireBytesStorage const*, v8::internal::Counters*, v8::internal::wasm::WasmDetectedFeatures*)
+:?
+0x00000000017acdc0
+v8::internal::wasm::(anonymous namespace)::ExecuteCompilationUnits(std::weak_ptr<v8::internal::wasm::NativeModule>, v8::internal::Counters*, v8::JobDelegate*, v8::internal::wasm::(anonymous namespace)::CompilationTier) [clone .isra.0]
+module-compiler.cc:?
+0x00000000017ae585
+v8::internal::wasm::(anonymous namespace)::BackgroundCompileJob::Run(v8::JobDelegate*)
+module-compiler.cc:?
+0x0000000001fff5a5
+v8::platform::DefaultJobWorker::Run()
+:?
+0x00000000009b0ab8
+node::(anonymous namespace)::PlatformWorkerThread(void*)
+node_platform.cc:?

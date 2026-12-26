@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: en (612ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: fr (620ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: en 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      175 |       const { x, y, width, height } = button.getBoundingClientRect();
+      176 |       return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    > 177 |     })).toBe(true);
+          |         ^
+      178 |     await expect(more).toHaveText(fr ? 'Plus de réglages' : 'More controls');
+      179 |     await expect(more).toBeInViewport({ ratio: 1 });
+      180 |     const target = await more.boundingBox();
+        at /app/e2e/keyboard-responsive.spec.ts:177:9
+
+    Error Context: test-results/keyboard-responsive-compos-fbb27-e-queue-button-clickable-en-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-compos-fbb27-e-queue-button-clickable-en-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-compos-fbb27-e-queue-button-clickable-en-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: fr 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      175 |       const { x, y, width, height } = button.getBoundingClientRect();
+      176 |       return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    > 177 |     })).toBe(true);
+          |         ^
+      178 |     await expect(more).toHaveText(fr ? 'Plus de réglages' : 'More controls');
+      179 |     await expect(more).toBeInViewport({ ratio: 1 });
+      180 |     const target = await more.boundingBox();
+        at /app/e2e/keyboard-responsive.spec.ts:177:9
+
+    Error Context: test-results/keyboard-responsive-compos-fb061-e-queue-button-clickable-fr-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-compos-fb061-e-queue-button-clickable-fr-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-compos-fb061-e-queue-button-clickable-fr-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: en 
+    [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: fr 

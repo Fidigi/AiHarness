@@ -28,7 +28,7 @@ export default function ToolProgressBoundary({ value, toolCallId, toolName, term
   value: unknown; toolCallId: string; toolName: string; terminal?: boolean;
 }) {
   const progress = normalizeToolProgress(value, toolCallId, toolName);
-  if (!progress || (terminal ? progress.status === 'running' : progress.status !== 'running')) return null;
+  if (!progress || (progress.status === 'running') === terminal) return null;
   return <LoadBoundary key={toolCallId} progress={progress}>
     <Suspense fallback={<Fallback progress={progress} />}><Card progress={progress} /></Suspense>
   </LoadBoundary>;

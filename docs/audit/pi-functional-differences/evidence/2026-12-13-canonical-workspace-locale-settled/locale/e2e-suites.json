@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "f0a87761-831c-4fec-a86e-0a5f7472388a",
+    "contextValid": true,
+    "context": null
+  },
+  "status": 0,
+  "finished": true,
+  "plannedSuites": [
+    "locale"
+  ],
+  "results": [
+    {
+      "name": "locale",
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "phases": [
+    {
+      "kind": "build",
+      "owner": null,
+      "state": "finished",
+      "startedAt": "2026-12-13T05:55:58.150Z",
+      "finishedAt": "2026-12-13T05:56:35.191Z",
+      "controllerWaitDurationMs": 36292.032186,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    },
+    {
+      "kind": "browser",
+      "owner": "locale",
+      "state": "finished",
+      "startedAt": "2026-12-13T05:56:35.192Z",
+      "finishedAt": "2026-12-13T05:57:10.687Z",
+      "controllerWaitDurationMs": 34742.996961,
+      "status": 0,
+      "code": 0,
+      "signal": null
+    }
+  ],
+  "uninvokedSuites": []
+}

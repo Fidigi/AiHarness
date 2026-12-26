@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/visual.spec.ts:104:5 › Régression visuelle confiance et PWA › desktop-dark reste dans la baseline AiHarness (1.5s)
+  ✓  2 [chromium] › e2e/visual.spec.ts:104:5 › Régression visuelle confiance et PWA › desktop-light reste dans la baseline AiHarness (1.3s)
+  ✓  3 [chromium] › e2e/visual.spec.ts:104:5 › Régression visuelle confiance et PWA › tablet-dark reste dans la baseline AiHarness (1.4s)
+  ✓  4 [chromium] › e2e/visual.spec.ts:104:5 › Régression visuelle confiance et PWA › tablet-light reste dans la baseline AiHarness (1.4s)
+  ✓  5 [chromium] › e2e/visual.spec.ts:104:5 › Régression visuelle confiance et PWA › mobile-dark reste dans la baseline AiHarness (899ms)
+  ✓  6 [chromium] › e2e/visual.spec.ts:104:5 › Régression visuelle confiance et PWA › mobile-light reste dans la baseline AiHarness (894ms)
+
+  6 passed (9.8s)

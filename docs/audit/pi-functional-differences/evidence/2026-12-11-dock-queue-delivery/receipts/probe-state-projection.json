@@ -1,0 +1,42 @@
+[
+  {
+    "phase": "streaming",
+    "messages": [
+      [
+        "user",
+        "queued:<fixture session>"
+      ],
+      [
+        "assistant",
+        "Live reading prefix. Completed turn 1."
+      ],
+      [
+        "user",
+        "First follow-up — summer"
+      ]
+    ],
+    "followUpQueue": [
+      "Second follow-up — ready"
+    ]
+  },
+  {
+    "phase": "streaming",
+    "messages": [
+      [
+        "user",
+        "queued:<fixture session>"
+      ],
+      [
+        "assistant",
+        "Live reading prefix. Completed turn 1."
+      ],
+      [
+        "user",
+        "Premier suivi — été"
+      ]
+    ],
+    "followUpQueue": [
+      "Deuxième suivi — déjà prêt"
+    ]
+  }
+]

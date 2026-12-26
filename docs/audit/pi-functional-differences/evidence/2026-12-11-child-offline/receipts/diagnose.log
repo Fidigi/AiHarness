@@ -1,0 +1,489 @@
+
+Running 4 tests using 1 worker
+
+before {
+  top: 0,
+  total: 938,
+  log: {
+    x: 1016.203125,
+    y: 49.78125,
+    width: 423.796875,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 1016.203125
+  },
+  copy: {
+    x: 1026.59375,
+    y: 944.9375,
+    width: 32,
+    height: 32,
+    top: 944.9375,
+    right: 1058.59375,
+    bottom: 976.9375,
+    left: 1026.59375
+  }
+}
+after {
+  top: 118,
+  total: 938,
+  log: {
+    x: 1016.203125,
+    y: 49.78125,
+    width: 423.796875,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 1016.203125
+  },
+  copy: {
+    x: 1026.59375,
+    y: 826.9375,
+    width: 32,
+    height: 32,
+    top: 826.9375,
+    right: 1058.59375,
+    bottom: 858.9375,
+    left: 1026.59375
+  }
+}
+before {
+  top: 128,
+  total: 1025,
+  log: {
+    x: 1016.203125,
+    y: 49.78125,
+    width: 423.796875,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 1016.203125
+  },
+  copy: {
+    x: 1026.59375,
+    y: 904.765625,
+    width: 32,
+    height: 32,
+    top: 904.765625,
+    right: 1058.59375,
+    bottom: 936.765625,
+    left: 1026.59375
+  }
+}
+after {
+  top: 205,
+  total: 1025,
+  log: {
+    x: 1016.203125,
+    y: 49.78125,
+    width: 423.796875,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 1016.203125
+  },
+  copy: {
+    x: 1026.59375,
+    y: 827.765625,
+    width: 32,
+    height: 32,
+    top: 827.765625,
+    right: 1058.59375,
+    bottom: 859.765625,
+    left: 1026.59375
+  }
+}
+after capture {
+  top: 205,
+  total: 1025,
+  log: {
+    x: 1016.203125,
+    y: 49.78125,
+    width: 423.796875,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 1016.203125
+  },
+  copy: {
+    x: 1026.59375,
+    y: 827.765625,
+    width: 32,
+    height: 32,
+    top: 827.765625,
+    right: 1058.59375,
+    bottom: 859.765625,
+    left: 1026.59375
+  }
+}
+  ✓  1 [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 1440 light › keeps the loaded child history above the offline notice (757ms)
+before {
+  top: 0,
+  total: 1025,
+  log: {
+    x: 922.609375,
+    y: 49.78125,
+    width: 517.390625,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 922.609375
+  },
+  copy: {
+    x: 933,
+    y: 1032.765625,
+    width: 32,
+    height: 32,
+    top: 1032.765625,
+    right: 965,
+    bottom: 1064.765625,
+    left: 933
+  }
+}
+after {
+  top: 205,
+  total: 1025,
+  log: {
+    x: 922.609375,
+    y: 49.78125,
+    width: 517.390625,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 922.609375
+  },
+  copy: {
+    x: 933,
+    y: 827.765625,
+    width: 32,
+    height: 32,
+    top: 827.765625,
+    right: 965,
+    bottom: 859.765625,
+    left: 933
+  }
+}
+before {
+  top: 205,
+  total: 1025,
+  log: {
+    x: 922.609375,
+    y: 49.78125,
+    width: 517.390625,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 922.609375
+  },
+  copy: {
+    x: 933,
+    y: 827.765625,
+    width: 32,
+    height: 32,
+    top: 827.765625,
+    right: 965,
+    bottom: 859.765625,
+    left: 933
+  }
+}
+after {
+  top: 205,
+  total: 1025,
+  log: {
+    x: 922.609375,
+    y: 49.78125,
+    width: 517.390625,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 922.609375
+  },
+  copy: {
+    x: 933,
+    y: 827.765625,
+    width: 32,
+    height: 32,
+    top: 827.765625,
+    right: 965,
+    bottom: 859.765625,
+    left: 933
+  }
+}
+after capture {
+  top: 205,
+  total: 1025,
+  log: {
+    x: 922.609375,
+    y: 49.78125,
+    width: 517.390625,
+    height: 820.03125,
+    top: 49.78125,
+    right: 1440,
+    bottom: 869.8125,
+    left: 922.609375
+  },
+  copy: {
+    x: 933,
+    y: 827.765625,
+    width: 32,
+    height: 32,
+    top: 827.765625,
+    right: 965,
+    bottom: 859.765625,
+    left: 933
+  }
+}
+  ✓  2 [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 1440 dark › keeps the loaded child history above the offline notice (757ms)
+before {
+  top: 0,
+  total: 1070,
+  log: {
+    x: 0,
+    y: 513.4375,
+    width: 320,
+    height: 282.375,
+    top: 513.4375,
+    right: 320,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 1528.59375,
+    width: 44,
+    height: 44,
+    top: 1528.59375,
+    right: 54.390625,
+    bottom: 1572.59375,
+    left: 10.390625
+  }
+}
+after {
+  top: 788,
+  total: 1070,
+  log: {
+    x: 0,
+    y: 513.4375,
+    width: 320,
+    height: 282.375,
+    top: 513.4375,
+    right: 320,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 740.59375,
+    width: 44,
+    height: 44,
+    top: 740.59375,
+    right: 54.390625,
+    bottom: 784.59375,
+    left: 10.390625
+  }
+}
+before {
+  top: 852,
+  total: 1157,
+  log: {
+    x: 0,
+    y: 513.4375,
+    width: 320,
+    height: 282.375,
+    top: 513.4375,
+    right: 320,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 764.421875,
+    width: 44,
+    height: 44,
+    top: 764.421875,
+    right: 54.390625,
+    bottom: 808.421875,
+    left: 10.390625
+  }
+}
+after {
+  top: 875,
+  total: 1157,
+  log: {
+    x: 0,
+    y: 513.4375,
+    width: 320,
+    height: 282.375,
+    top: 513.4375,
+    right: 320,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 741.421875,
+    width: 44,
+    height: 44,
+    top: 741.421875,
+    right: 54.390625,
+    bottom: 785.421875,
+    left: 10.390625
+  }
+}
+after capture {
+  top: 875,
+  total: 1157,
+  log: {
+    x: 0,
+    y: 513.4375,
+    width: 320,
+    height: 282.375,
+    top: 513.4375,
+    right: 320,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 741.421875,
+    width: 44,
+    height: 44,
+    top: 741.421875,
+    right: 54.390625,
+    bottom: 785.421875,
+    left: 10.390625
+  }
+}
+  ✓  3 [chromium] › e2e/app.spec.ts:154:3 › PWA notice fr 320 light › keeps the loaded child history above the offline notice (617ms)
+before {
+  top: 0,
+  total: 1070,
+  log: {
+    x: 0,
+    y: 503.4375,
+    width: 390,
+    height: 292.375,
+    top: 503.4375,
+    right: 390,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 1518.59375,
+    width: 44,
+    height: 44,
+    top: 1518.59375,
+    right: 54.390625,
+    bottom: 1562.59375,
+    left: 10.390625
+  }
+}
+after {
+  top: 778,
+  total: 1070,
+  log: {
+    x: 0,
+    y: 503.4375,
+    width: 390,
+    height: 292.375,
+    top: 503.4375,
+    right: 390,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 740.59375,
+    width: 44,
+    height: 44,
+    top: 740.59375,
+    right: 54.390625,
+    bottom: 784.59375,
+    left: 10.390625
+  }
+}
+before {
+  top: 778,
+  total: 1070,
+  log: {
+    x: 0,
+    y: 503.4375,
+    width: 390,
+    height: 292.375,
+    top: 503.4375,
+    right: 390,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 740.59375,
+    width: 44,
+    height: 44,
+    top: 740.59375,
+    right: 54.390625,
+    bottom: 784.59375,
+    left: 10.390625
+  }
+}
+after {
+  top: 865,
+  total: 1157,
+  log: {
+    x: 0,
+    y: 503.4375,
+    width: 390,
+    height: 292.375,
+    top: 503.4375,
+    right: 390,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 741.421875,
+    width: 44,
+    height: 44,
+    top: 741.421875,
+    right: 54.390625,
+    bottom: 785.421875,
+    left: 10.390625
+  }
+}
+after capture {
+  top: 865,
+  total: 1157,
+  log: {
+    x: 0,
+    y: 503.4375,
+    width: 390,
+    height: 292.375,
+    top: 503.4375,
+    right: 390,
+    bottom: 795.8125,
+    left: 0
+  },
+  copy: {
+    x: 10.390625,
+    y: 741.421875,
+    width: 44,
+    height: 44,
+    top: 741.421875,
+    right: 54.390625,
+    bottom: 785.421875,
+    left: 10.390625
+  }
+}
+  ✓  4 [chromium] › e2e/app.spec.ts:154:3 › PWA notice en 390 dark › keeps the loaded child history above the offline notice (635ms)
+
+  4 passed (4.6s)

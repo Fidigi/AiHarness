@@ -1,0 +1,34 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › aligns the desktop composer with the reading column without stretching the model selector (518ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › aligns the desktop composer with the reading column without stretching the model selector 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1
+    Received:    58
+
+      79 |   await expect(draft).toBeVisible(); await expect(response).toBeVisible();
+      80 |   const [composer, answer, modelBox] = await Promise.all([draft.boundingBox(), response.boundingBox(), model.boundingBox()]);
+    > 81 |   expect(Math.abs(composer!.x - answer!.x)).toBeLessThanOrEqual(1);
+         |                                             ^
+      82 |   expect(Math.abs(composer!.width - answer!.width)).toBeLessThanOrEqual(1);
+      83 |   expect(modelBox!.width).toBeLessThanOrEqual(288);
+      84 |   await draft.fill('Unsent review'); await model.focus(); await expect(model).toBeFocused();
+        at /app/e2e/keyboard-responsive.spec.ts:81:45
+
+    Error Context: test-results/keyboard-responsive-aligns-44937-retching-the-model-selector-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-aligns-44937-retching-the-model-selector-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-aligns-44937-retching-the-model-selector-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › aligns the desktop composer with the reading column without stretching the model selector 

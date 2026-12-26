@@ -1,0 +1,28 @@
+Prior hosted runner and package metadata from the five measured attempts:
+a-0.zip {('ubuntu-26.04', '20261214.36.1'): 13} apt Chromium ['156.0.8078.159-1~deb12u1'] Node base ['4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d']
+a-1.zip {('ubuntu-26.04', '20261214.36.1'): 13} apt Chromium ['156.0.8078.159-1~deb12u1'] Node base ['4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d']
+a-2.zip {('ubuntu-26.04', '20261214.36.1'): 13} apt Chromium ['156.0.8078.159-1~deb12u1'] Node base ['4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d']
+a-3.zip {('ubuntu-26.04', '20261214.36.1'): 13} apt Chromium ['156.0.8078.159-1~deb12u1'] Node base ['4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d']
+a-4.zip {('ubuntu-26.04', '20261214.36.1'): 15} apt Chromium ['156.0.8078.159-1~deb12u1'] Node base ['4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d']
+P1 components from run 51739990178 (nested times, not additive):
+conversation cases 101
+Before Hooks 101 31.194 35 58.26
+beforeEach hook 101 31.186 35 58.26
+Fixture "ownedReadBudget" 101 30.968 35 58.12
+Fixture "page" 101 0.163 0 0.13
+/api/auth/login 102 0.022 0 0.04
+/api/agent/running 238 0.02 0 0.03
+Fixture "serverReadBudget" 101 0.018 0 0.02
+Quota admission 101 0.017 0 0.02
+/api/auth/status 238 0.016 0 0.03
+Fixture "context" 101 0.012 0 0.03
+Fixture "request" 103 0.007 0 0.02
+beforeAll hook 1 0.007 0 0.43
+POST 3 0.005 0 0.21
+slow before-groups with four or more quota probes 35 largest interprobe gaps seconds count > 40 35 sum 1835.32 range [43.18, 58.1] remaining count by found probes {}
+Largest installed native owners, from 51767849035 partition 2:
+all installed native cases 482 sum charged seconds 1247.69 module report seconds 1247.76
+owns native Copilot login and account routing through the installed executable 22 124.42 6.74
+preserves explicit SSE error/retry boundaries through installed public packages 22 115.14 1.84
+retains private continuation with an extension-default-only key through the installed PATH 18 114.06 3.49
+retains original Anthropic/Google/Vertex/Bedrock/MiniMax signed continuation through the i 18 113.05 3.39

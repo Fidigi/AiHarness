@@ -23,6 +23,7 @@ interface TerminalTextRedactor {
 
 export interface TerminalOptions {
   title?: string;
+  wsl?: boolean;
   /** Hide the initial status snapshot until the first submitted nonempty input. */
   startupDetails?: boolean;
   theme?: 'dark' | 'light' | TerminalTheme;
@@ -48,6 +49,7 @@ export interface ShellCommandSummary {
   exitCode?: number;
   truncated: boolean;
   fullOutputPath?: string;
+  fullOutputError?: string;
 }
 
 export interface ShellCommandWriter {
@@ -85,9 +87,10 @@ export class TerminalUI {
 
   async projectMermaid(text: string, signal?: AbortSignal): Promise<string> {
     if (this.mermaidMode() === 'off') return text;
-    return this.mermaid.project(this.safeText(text), Math.max(1, (process.stdout.columns ?? 80) - 4), signal);
+    return this.mermaid.project(this.safeText(text), Math.max(1, (process.stdout.columns ?? 80) - 4), signal, true);
   }
-  protected nextImageId(): number { return randomInt(1, 2 ** 32); }
+  // Konsole parses Kitty IDs as signed 32-bit integers. Zero is not an owned placement.
+  protected nextImageId(): number { return randomInt(1, 2 ** 31); }
   protected terminalStatus?: TerminalStatus;
 
   /** Composition owns snapshots; rendering never reads journals or contacts providers. */
@@ -144,7 +147,9 @@ export class TerminalUI {
   protected multiLineBuffer: string[] = [];
   protected readonly maxMultiLineLines = 100;
 
+  protected readonly wsl: boolean;
   constructor(options: TerminalOptions = {}) {
+    this.wsl = options.wsl === true;
     this.redact = options.redactText ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
     this.terminalLinks = options.terminalLinks;
@@ -383,7 +388,7 @@ export class TerminalUI {
   /** Stream a direct `!`/`!!` command without buffering unbounded terminal output. */
   startShellCommand(command: string, excludedFromContext: boolean): ShellCommandWriter {
     const policy = excludedFromContext ? 'excluded from model context' : 'included in model context';
-    process.stdout.write(`${chalk.hex(this.theme.colors.bashMode)(`[shell] $ ${this.safeText(command)}`)} ${chalk.hex(this.theme.colors.dim)(`(${policy})`)}\n`);
+    process.stdout.write(`${chalk.hex(this.theme.colors.bashMode)(`[shell] $ ${this.safeText(command)}`)} ${chalk.hex(this.theme.colors.dim)(`(${policy}) · Ctrl+C to cancel`)}\n`);
     const redactor = this.createSafeTextRedactor();
     let wroteOutput = false;
     let endedWithNewline = true;
@@ -408,7 +413,9 @@ export class TerminalUI {
           ? 'cancelled'
           : `exit ${summary.exitCode ?? 'unknown'}`;
         process.stdout.write(chalk.dim(`[${status}${summary.truncated ? ' · truncated' : ''}]\n`));
-        if (summary.fullOutputPath) {
+        if (summary.fullOutputError) {
+          process.stdout.write(chalk.dim(`[Full output unavailable: ${this.safeText(summary.fullOutputError)}]\n`));
+        } else if (summary.fullOutputPath) {
           process.stdout.write(chalk.dim(`[full output: ${this.safeText(summary.fullOutputPath)}]\n`));
         }
         process.stdout.write('\n');
@@ -505,7 +512,7 @@ ${chalk.bold('Input')}
   ${chalk.cyan('Alt+J')}                         Insert a newline; Enter submits the whole draft
   ${chalk.cyan('Ctrl+Left/Right / Alt+B/F')}      Move by whitespace-delimited word
   ${chalk.cyan('Alt+Backspace / Alt+D')}          Delete previous/next word
-  ${chalk.cyan('Ctrl+Z / Alt+Z')}                Undo/redo draft edits (bounded, not submitted messages)
+  ${chalk.cyan('Ctrl+Z / Alt+Z')}                ${this.wsl ? 'Undo draft edits · Alt+Q restore queue · Alt+V / Ctrl+V paste clipboard' : 'Undo/redo draft edits (bounded, not submitted messages)'}
   Bracketed paste is inert until Enter (64 KiB maximum); unbracketed input is ordinary typing.
   Native terminal selection only; no application mouse, inline images or custom terminal component protocol.
   Stored unsupported preferences are reported by /settings, not silently applied.

@@ -1,0 +1,64 @@
+--- original inventory control
++++ fixed 8 pairs, isolated diagnostic
+@@ -126,8 +126,8 @@
+   assert.deepEqual(discoveryError('opaque thrown value'), { thrownType: 'string' });
+ });
+ 
+-test('native collection failures retain associated error/cause without executing hooks or bodies', async () => {
+-  for (const loss of [false, true]) {
++for (let sample=1;sample<=8;sample++) for (const loss of sample%2?[false,true]:[true,false]) {
++  test(`native collection failures ${sample} ${loss?'worker-loss':'import-error'}`, async () => {
+     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-failed-inventory-'));
+     try {
+       await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
+@@ -145,6 +145,7 @@
+           termination = { signal: error.signal ?? null, killed: error.killed === true };
+           return error.code;
+         });
++      console.log(JSON.stringify({ sample, loss, code:exit, ...termination, inventory:await access(output).then(()=>true,()=>false) }));
+       assert.equal(exit, 1, JSON.stringify({ code: exit, ...termination }));
+       const result = JSON.parse(await readFile(output, 'utf8'));
+       assert.equal(result.complete, false); assert.throws(() => validateInventory(result));
+@@ -163,8 +164,8 @@
+       }
+       await assert.rejects(access(path.join(root, 'must-not-run')));
+     } finally { await rm(root, { recursive: true, force: true }); }
+-  }
+-});
++  });
++}
+ 
+ test('native identities retain duplicate names and confirmed skipped/todo dispositions', () => {
+   const actual = report([['same', 'passed'], ['same', 'failed'], ['skip', 'pending'], ['todo', 'todo']]);
+--- original collector
++++ isolated SIGTERM injection
+@@ -76,6 +76,7 @@
+   if (!/^[1-4]$/.test(String(partition))) throw new Error('Expected unit partition1..4.');
+   // Vitest5 list defaults to static estimates and its dynamic CLI omits skip/todo.
+   // Public collection expands tables/imports but never runs hooks/test callbacks.
++  if (process.env.PROBE === 'import-before') process.kill(process.pid,'SIGTERM');
+   const { createVitest } = await import('vitest/node');
+   const ctx = await createVitest({ watch: false, reporters: [], shard: `${partition}/4` });
+   try {
+@@ -103,6 +104,7 @@
+     await writeFile(output, JSON.stringify({ complete, partition: Number(partition),
+       unhandledErrors: result.unhandledErrors.length, discoveryErrorCount,
+       discoveryErrorsTruncated: discoveryErrorCount - discoveryErrors.length, discoveryErrors, modules }, null, 2) + '\n', { flag: 'wx' });
++    if (result.unhandledErrors.length && process.env.PROBE === 'loss-after') process.kill(process.pid,'SIGTERM');
+     if (!complete) process.exitCode = 1;
+   } finally { await ctx.close(); }
+ }
+#!/usr/bin/env bash
+set -eu
+q=$(dirname "$(realpath "$0")")
+for which in import-before loss-after;do
+  test ! -f "$q/$1-$which.log"
+  c=$(docker create --init --network none -e PROBE="$which" ai-harness:qa01-return-types node --test --test-name-pattern='native collection failures' .docker/unit-inventory.test.mjs)
+  docker cp "$q/kill.mjs" "$c":/app/.docker/unit-inventory.mjs
+  docker cp "$2" "$c":/app/.docker/unit-inventory.test.mjs
+  docker start -a "$c" > "$q/$1-$which.log" 2>&1 || :
+  printf '%s ' "$which"
+  docker inspect -f '{{.Image}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} {{.State.FinishedAt}}' "$c"
+  docker rm "$c" >/dev/null
+  grep 'AssertionError \[ERR_ASSERTION\]' "$q/$1-$which.log"
+done

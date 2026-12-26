@@ -1,0 +1,8 @@
+d9069f902b4b20b2ee6d4c576a72e261b9134c846be07f8b4a74fbeaf429d37c  /tmp/aih-qa01-sdk.sJ9QVR/inputs.sha256
+arch: sha256:06aef8240afe0c1876262248422857380e1b00c934c01ef0d4a78f1d9788a1be
+types: sha256:06aef8240afe0c1876262248422857380e1b00c934c01ef0d4a78f1d9788a1be
+architecture exit: 0
+sdk exit: 0
+types exit: 0
+./node_modules/minimatch/package.json 3.1.5
+./packages/core/node_modules/minimatch/package.json 11.0.9

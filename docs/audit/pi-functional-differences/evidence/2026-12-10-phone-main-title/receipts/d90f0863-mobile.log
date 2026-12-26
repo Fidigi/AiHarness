@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:228:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles ready never publish stale compact layout (784ms)
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:228:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles blur never publish stale compact layout (640ms)
+  ✓  3 [chromium] › e2e/mobile-keyboard.spec.ts:228:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles unmount never publish stale compact layout (1.0s)
+  ✓  4 [chromium] › e2e/mobile-keyboard.spec.ts:228:5 › lazy stylesheet lifecycle in real ChatView › delayed mobile styles failed never publish stale compact layout (523ms)
+  ✓  5 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (792ms)
+  ✓  6 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (842ms)
+  ✓  7 [chromium] › e2e/mobile-keyboard.spec.ts:366:3 › real product and disposable server › rotation, focus and closing signals use an orientation-specific baseline (1.1s)
+  ✓  8 [chromium] › e2e/mobile-keyboard.spec.ts:517:3 › exact compact composer and retry guards › compact Mod+Enter keeps newline and IME, attachment submission and actual Stop available (570ms)
+
+  8 passed (8.6s)

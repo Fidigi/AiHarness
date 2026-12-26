@@ -1,0 +1,83 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 320 › reveals only the current terminal strip after narrowing (6.0s)
+  ✘  2 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 390 › reveals only the current terminal strip after narrowing (5.9s)
+  ✓  3 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 1440 › reveals only the current terminal strip after narrowing (1.0s)
+  ✓  4 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 1440 › reveals only the current terminal strip after narrowing (883ms)
+
+
+  1) [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 320 › reveals only the current terminal strip after narrowing 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Vérification — ModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModul', exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0.15828515589237213
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Vérification — ModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModul', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Vérification — ModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModul', exact: true })
+        14 × locator resolved to <button aria-current="true" aria-description="En cours">…</button>
+           - unexpected value "viewport ratio 0.15828515589237213"
+
+
+      218 |     await page.setViewportSize({ width, height });
+      219 |     await page.screenshot({ path: testInfo.outputPath('current-terminal-strip.png'), animations: 'disabled', caret: 'hide' });
+    > 220 |     await expect(current).toBeInViewport({ ratio: 1 });
+          |                           ^
+      221 |     await expect(close).toBeInViewport({ ratio: 1 });
+      222 |     await expect(add).toBeInViewport({ ratio: 1 });
+      223 |     await add.click({ trial: true });
+        at /app/e2e/terminal-controls.spec.ts:220:27
+
+    Error Context: test-results/terminal-controls-current--22b3e-minal-strip-after-narrowing-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-current--22b3e-minal-strip-after-narrowing-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-current--22b3e-minal-strip-after-narrowing-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 390 › reveals only the current terminal strip after narrowing 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Review — ModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModul', exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0.2969991862773895
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Review — ModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModul', exact: true }) with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('header nav').getByRole('button', { name: 'Review — ModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModuleModul', exact: true })
+        14 × locator resolved to <button aria-current="true" aria-description="Running">…</button>
+           - unexpected value "viewport ratio 0.2969991862773895"
+
+
+      218 |     await page.setViewportSize({ width, height });
+      219 |     await page.screenshot({ path: testInfo.outputPath('current-terminal-strip.png'), animations: 'disabled', caret: 'hide' });
+    > 220 |     await expect(current).toBeInViewport({ ratio: 1 });
+          |                           ^
+      221 |     await expect(close).toBeInViewport({ ratio: 1 });
+      222 |     await expect(add).toBeInViewport({ ratio: 1 });
+      223 |     await add.click({ trial: true });
+        at /app/e2e/terminal-controls.spec.ts:220:27
+
+    Error Context: test-results/terminal-controls-current--b4753-minal-strip-after-narrowing-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-current--b4753-minal-strip-after-narrowing-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-current--b4753-minal-strip-after-narrowing-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 320 › reveals only the current terminal strip after narrowing 
+    [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 390 › reveals only the current terminal strip after narrowing 
+  2 passed (16.8s)

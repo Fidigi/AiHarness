@@ -1,0 +1,4 @@
+fr-mobile-light { changed: 707, bounds: [ 160, 305, 273, 314 ] }
+mobile-dark { changed: 0, bounds: null }
+desktop-light { changed: 0, bounds: null }
+fr-desktop-dark { changed: 1436, bounds: [ 876, 226, 1142, 238 ] }

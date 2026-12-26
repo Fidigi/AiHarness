@@ -1,0 +1,113 @@
+Frozen final product/test inputs and exact-commit build replay (no rerun of suite)
+==> /tmp/aih-qa01-push-tree.kkq3Ci/commit <==
+3af2539b3656db6985bbc5f16ee31b38d04689fa
+
+==> /tmp/aih-qa01-push-tree.kkq3Ci/tree <==
+0914cbee25345959ec05717817f9ced3d3f79f42
+
+==> /tmp/aih-qa01-push-tree.kkq3Ci/image.txt <==
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad
+0d18ba5522868154c8fd63e7a75e6fa02f2fc3ca7e7842dd47d9385762a84853  /tmp/aih-qa01-dom-owners.oVePAg/inputs.sha256
+0977f745540ca98c1b0800b3f03811d5453fa0ce21f7606a10a62a397337f38f  /tmp/aih-qa01-push-tree.kkq3Ci/inputs.sha256
+24eef8792394366d99265014bf97c8ddca136a34c82ea3cca62679b1a0753158  /tmp/aih-qa01-push-tree.kkq3Ci/build.log
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  /tmp/aih-qa01-dom-owners.oVePAg/work/packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  /tmp/aih-qa01-dom-owners.oVePAg/work/build-inputs/plantuml.jar
+All non-doc file hashes identical; cached build image equals executed Root and desktop base.
+2026-12-24T21:50:58Z start typecheck
+2026-12-24T21:51:37Z typecheck Make=0
+2026-12-24T21:51:37Z start architecture
+2026-12-24T21:52:12Z architecture Make=0
+2026-12-24T21:52:13Z start complete root coverage
+2026-12-24T23:02:34Z complete root coverage Make=2
+==> /tmp/aih-qa01-dom-owners.oVePAg/root-review.state <==
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 1 false
+
+==> /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/coverage-qa01-commit-focus-dom-qualification/container.json <==
+{"imageId":"sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-24T21:52:14.188694284Z","finishedAt":"2026-12-24T23:02:33.453944414Z"}
+
+==> /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/coverage-qa01-commit-focus-dom-qualification/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":true,"exportFailed":false,"coverage":"copied"}
+072577bf0b69d720865661efdcca274d092a368d79a67ccb598b6166589d2797  /tmp/aih-qa01-dom-owners.oVePAg/qualification.coverage.log
+sha256 3a9130f86634cf82e800dd6fbe501353775b505dee0f00a55e0ad492de60aa6e accounting.json
+sha256 bafae7ea120c5242a83811c7a46b9fed742f5e93f55f0645d566b97bef42caec outcomes.json
+sha256 0fe7e9d1a7a9e6dd53901c2691facf668811960d6e4d5548014c312af8b1b307 vitest.json
+sha256 e2551cfc5feaad1b87bee75f1636db43bedf029941b42198db651fd902b2c852 container.json
+sha256 c7a570df940eccd04cfbdad75dc3a513f4143b5e7776c7bbe048ef1be9eb70bd export.json
+sha256 c9239ad0a116cd160de644a05186d6dd7d922f42ab0f7a66b18ec3693020d986 coverage/coverage-final.json
+invocation b8dd2dd5-365d-4692-ad7e-274b658c30ee modules 710
+states {'passed': 12935, 'failed': 6} complete False unhandled 1
+container sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 1 OOM False runner 1 final 1 export failed False
+case /app/tests/functional-parity/installed-executable.test.ts 989839312_3 failed validates installed public provider discovery declarations and keyless based-path runtime with original Anthropic caller tools, scoped strict policy, unsigned results, user images and signed cont
+case /app/tests/functional-parity/installed-executable.test.ts 989839312_11 failed dispatches native OpenRouter C through installed declarations, reasoning, tools and virtual classification
+case /app/packages/cli/src/cli/anthropic-thinking-process.test.ts 992669333_0_73 failed emitted built-in Anthropic reasoning selection > minimax/MiniMax-M3/json: emitted default-key-only full native lifecycle
+case /app/packages/cli/src/cli/anthropic-thinking-process.test.ts 992669333_0_77 failed emitted built-in Anthropic reasoning selection > minimax-cn/MiniMax-M2.7/rpc: emitted default-key-only full native lifecycle
+case /app/packages/cli/src/cli/opencode-process.test.ts -797698353_4_26 failed emitted CLI mixed OpenCode Zen composition > openai-completions/rpc/high/native=true owns native API,physical clamp and durable provenance
+case /app/packages/cli/src/cli/vertex-auth-process.test.ts -414090805_2 failed uses emitted Vertex Cloud API-key rpc without project/discovery, then signed journal restart
+module /app/tests/functional-parity/installed-executable.test.ts failed
+module /app/packages/cli/src/cli/anthropic-thinking-process.test.ts failed
+module /app/packages/cli/src/cli/opencode-process.test.ts failed
+module /app/packages/cli/src/cli/vertex-auth-process.test.ts failed
+module /app/packages/server/src/api/provider-usage-http.test.ts pending
+covered sources 609
+functions 10772 15400 69.9481 >= 70
+statements 59233 82670 71.6499 >= 68
+branches 55651 82370 67.5622 >= 55
+lines 45910 60409 75.9986 >= 70
+retries/repeats 0
+Traceback (most recent call last):
+  File "/tmp/read-root.py", line 46, in <module>
+    assert c['exitCode']==e['runnerExitCode']==e['finalExitCode']==0 and not c['oomKilled'] and not e['exportFailed'] and not e['accountingFailed']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+Caused by: Error: Worker exited unexpectedly with signal SIGSEGV during started state while running test file /app/packages/server/src/api/provider-usage-http.test.ts
+ Test Files  4 failed | 705 passed (710)
+      Tests  6 failed | 12935 passed (12941)
+   Duration  4134.65s (tests 92%, import 8%)
+ERROR: Coverage for functions (69.94%) does not meet global threshold (70%)
+Bounded source and signal witness (same underlying reports, no process stream payloads):
+  signal: 'SIGSEGV',
+  signal: 'SIGSEGV',
++   signal: 'SIGSEGV'
+  actual: { code: null, signal: 'SIGSEGV' },
+AssertionError: expected { code: null, signal: 'SIGSEGV', …(2) } to match object { code: +0, signal: null }
+AssertionError: expected { code: null, signal: 'SIGSEGV', …(2) } to match object { code: +0, signal: null }
+Separate focused missing-owner diagnosis (no coverage union)
+==> /tmp/aih-qa01-dom-owners.oVePAg/usage-focus.exit <==
+2
+
+==> /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-unreported-provider-usage/container.json <==
+{"imageId":"sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-24T23:03:30.499799344Z","finishedAt":"2026-12-24T23:03:49.471959744Z"}
+
+==> /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-unreported-provider-usage/export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false,"coverage":"copied"}
+
+==> /tmp/aih-qa01-dom-owners.oVePAg/reconcile-root.state <==
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 0 false
+b9aab4a1a8112bd777a43d64451da7a82a9c195c41e282ea6a0891e2cdba4528  /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-unreported-provider-usage/accounting.json
+7b23ad64f814cb5c46b3b4c330cbe7eba7919918f0a0bb16cf9bf021484ecad7  /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-unreported-provider-usage/outcomes.json
+f94d36ff5e6e8780fd5368e4d791b29cce95a24349af964c9bfe2ac26f451548  /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-unreported-provider-usage/vitest.json
+3ba4b82fcc27e8772d1755a5d70ee43584e98f7727b702421e25e52817532552  /tmp/aih-qa01-dom-owners.oVePAg/work/unit-test-results/qa01-commit-focus-unreported-provider-usage/coverage/coverage-final.json
+90e003aee6685e9bad141565ee31091cb419244da6dc6e2d7b618e39e5d77931  /tmp/aih-qa01-dom-owners.oVePAg/reconcile-root.py
+Root and focused invocation IDs b8dd2dd5-365d-4692-ad7e-274b658c30ee c88c6c8c-bf18-4ff6-9ada-45d8f9a9e287
+Root failure, earlier hosted state 989839312_3 /app/tests/functional-parity/installed-executable.test.ts passed
+Root failure, earlier hosted state 989839312_11 /app/tests/functional-parity/installed-executable.test.ts passed
+Root failure, earlier hosted state 992669333_0_73 /app/packages/cli/src/cli/anthropic-thinking-process.test.ts passed
+Root failure, earlier hosted state 992669333_0_77 /app/packages/cli/src/cli/anthropic-thinking-process.test.ts passed
+Root failure, earlier hosted state -797698353_4_26 /app/packages/cli/src/cli/opencode-process.test.ts passed
+Root failure, earlier hosted state -414090805_2 /app/packages/cli/src/cli/vertex-auth-process.test.ts passed
+Root candidate witness chat-view-ownership.test.tsx 1
+Root candidate witness workspace-panel-ownership.test.tsx 1
+Root candidate witness github-copilot-transport.test.ts 187
+Provider usage: Root unreported, focused passed, earlier hosted -1273135059_0 passed
+Provider usage: Root unreported, focused passed, earlier hosted -1273135059_1 passed
+Provider usage: Root unreported, focused passed, earlier hosted -1273135059_2 passed
+Provider usage: Root unreported, focused passed, earlier hosted -1273135059_3 passed
+Provider usage: Root unreported, focused passed, earlier hosted -1273135059_4 passed
+Provider usage: Root unreported, focused passed, earlier hosted -1273135059_5 passed
+Distinct focused positive counters at Root zero on compatible function maps 35 incompatible 0
+focus-only 13 /app/packages/server/src/api/provider-usage-routes.ts
+focus-only 13 /app/packages/server/src/runtime/provider-registry.ts
+focus-only 4 /app/packages/server/src/runtime/openai-codex.ts
+focus-only 3 /app/packages/core/src/providers/credentials.ts
+focus-only 2 /app/packages/server/src/index.ts
+No union, neither global gate nor hosted correction inferred.

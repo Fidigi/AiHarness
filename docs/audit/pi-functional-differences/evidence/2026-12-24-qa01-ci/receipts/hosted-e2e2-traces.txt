@@ -1,0 +1,15 @@
+Standard {'startTime': '2026-12-24T09:11:55.588Z', 'duration': 1486545.899, 'expected': 257, 'skipped': 0, 'unexpected': 5, 'flaky': 0}
+interaction-live-boundary--0f544-ires-the-exact-pending-edit-chromium
+recorded HTTP {('GET', 'workspaces/default', 200): 2, ('GET', 'sessions', 200): 1, ('POST', 'plugins', 409): 1, ('POST', 'plugins/reload', 200): 1}
+test.trace {'PROJECT_TRUST_REQUIRED': 1}
+interaction-live-boundary--793bf-nformation-after-reload-fr--chromium
+recorded HTTP {('GET', 'workspaces/default', 200): 2, ('GET', 'sessions', 200): 2, ('POST', 'agent/reload', 200): 1, ('POST', 'sessions', 201): 1}
+test.trace {'Test timeout': 2}
+interaction-live-boundary--b7fcc-nformation-after-reload-en--chromium
+recorded HTTP {('GET', 'workspaces/default', 200): 2, ('GET', 'sessions', 200): 2, ('POST', 'agent/reload', 200): 1, ('POST', 'sessions', 201): 1}
+test.trace {'Test timeout': 2}
+interaction-live-boundary--f1eab-ires-the-exact-pending-edit-chromium
+recorded HTTP {('GET', 'workspaces/default', 200): 2, ('GET', 'sessions', 200): 1, ('POST', 'plugins', 409): 1, ('POST', 'plugins/reload', 200): 1}
+test.trace {'PROJECT_TRUST_REQUIRED': 1}
+native-dialects-live-Setti-2a33b--PNG-with-template-thinking-chromium
+recorded HTTP {('GET', 'sessions', 200): 4, ('GET', 'plugins', 200): 3, ('POST', 'agent/runs', 202): 1, ('POST', 'workspaces/trust', 200): 1}

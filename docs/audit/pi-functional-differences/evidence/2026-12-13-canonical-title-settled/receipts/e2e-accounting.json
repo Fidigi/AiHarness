@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "3655e4db-8855-4cc3-9d97-9ec3fdabc642",
+    "contextValid": true,
+    "context": null
+  },
+  "plannedSuites": [
+    "title"
+  ],
+  "uninvokedSuites": [],
+  "suites": [
+    {
+      "name": "title",
+      "version": 1,
+      "valid": true,
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 3,
+      "unreportedCases": 0,
+      "nativeDispositions": {
+        "expected": 3,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "cases": [
+        {
+          "id": "84370e12df9d02c91cc0-32b497c8598166320629",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 642
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "84370e12df9d02c91cc0-c9c78f3bfbf8af4eb42e",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 944
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "84370e12df9d02c91cc0-9378d4726aa398af461b",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 451
+            }
+          ],
+          "bodyEntryProven": false
+        }
+      ],
+      "nativeRunDurationMs": 3474.883,
+      "bodyEntryProven": false
+    }
+  ],
+  "complete": true,
+  "unaccountedSuites": [],
+  "plannedCases": 3,
+  "unreportedCases": 0
+}

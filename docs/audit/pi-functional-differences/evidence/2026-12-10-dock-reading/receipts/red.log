@@ -1,0 +1,45 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration (6.8s)
+
+
+  1) [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  locator('.workspace-panel.panel-open').getByText('Keep this line visible', { exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" locator('.workspace-panel.panel-open').getByText('Keep this line visible', { exact: true }) with timeout 5000ms
+      - waiting for locator('.workspace-panel.panel-open').getByText('Keep this line visible', { exact: true })
+        12 × locator resolved to <code>Keep this line visible</code>
+           - unexpected value "viewport ratio 0"
+
+
+      86 |           await panel.locator('.xterm').evaluate(node => node.setAttribute('data-resize-witness', 'same-terminal'));
+      87 |           await files.getByRole('button', { name: 'review.txt', exact: true }).click();
+    > 88 |           await expect(files.getByText('Keep this line visible', { exact: true })).toBeInViewport({ ratio: 1 });
+         |                                                                                    ^
+      89 |           expect((await panel.boundingBox())!.height).toBeLessThan(dockHeight);
+      90 |           await expect(panel.locator('.xterm[data-resize-witness="same-terminal"]')).toHaveCount(1);
+      91 |           await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+        at /app/e2e/terminal-lifecycle-live.spec.ts:88:84
+
+    Error Context: test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-lifecycle-live-na-41553-ndent-workspace-restoration-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/terminal-lifecycle-live.spec.ts:11:5 › native PTY lifetime fr/390 › owns Unicode paste, reconnect, exit, expired IDs and independent workspace restoration 

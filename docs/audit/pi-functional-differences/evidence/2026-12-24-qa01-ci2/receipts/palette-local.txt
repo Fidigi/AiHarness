@@ -1,0 +1,31 @@
+1bf6f53dccb87b32de9ac776de5d7cdb5a0b5c26078950e227e12d1c429604bc  red/settings-drafts.spec.ts
+2026-12-24T13:24:13Z red attach=1
+74d2c8fd84eef3f7fd5af54f4014d9a9b9af7c62dcbffd3bb5fad4ce11e2b67c  green/settings-drafts.spec.ts
+2026-12-24T13:24:31Z green attach=0
+==> red/state <==
+sha256:42911b44a1ed3e7d5bf497c99250a335138da5d32ed25b36bab70d01a8e9220d exited 1 false 2026-12-24T13:23:59.046058634Z 2026-12-24T13:24:13.828972595Z
+
+==> green/state <==
+sha256:42911b44a1ed3e7d5bf497c99250a335138da5d32ed25b36bab70d01a8e9220d exited 0 false 2026-12-24T13:24:14.183228925Z 2026-12-24T13:24:31.473336252Z
+
+==> candidate/browser.state <==
+sha256:90fe284e1be3240b025b1f972519681ebf77120c0b8dff195210017d8dfae051 exited 0 false 2026-12-24T13:27:03.460684219Z 2026-12-24T13:27:29.404678099Z
+
+==> candidate/image.txt <==
+sha256:90fe284e1be3240b025b1f972519681ebf77120c0b8dff195210017d8dfae051
+5e684864b13b2fc8aa5f3c1353b83621302744247b3d2d748179949c05353c1e  candidate/inputs.sha256
+a7ccc7f5ac9a236faf00f879d14497ae7f272fcf11453b7abb2120a678d0f244  candidate/result.json
+156c2d4e1adfeda32f11f11a38fff7b93b03e9447c6f0bdd3aa405a39ca0f8b2  candidate/types.log
+    Expected: > 0
+    Received:   0
+
+      361 |     await expect(page).toHaveURL(/\/chat\/(?!palette-draft-target)[^?]+\?cwd=/);
+  ✓  1 [chromium] › e2e/settings-drafts.spec.ts:287:1 › Pending palette Escape does not ask to discard Settings drafts (10.0s)
+  1 passed (16.8s)
+2026-12-24T13:27:02Z build/types Make=0
+2026-12-24T13:27:29Z browser attach=0
+  ✓  1 [chromium] › e2e/settings-drafts.spec.ts:108:1 › New-session shortcut keeps Settings drafts until admitted without creating a peer session (3.7s)
+  ✓  2 [chromium] › e2e/settings-drafts.spec.ts:155:3 › Settings history departure keeps drafts until admitted: 1280px en (4.6s)
+  ✓  3 [chromium] › e2e/settings-drafts.spec.ts:155:3 › Settings history departure keeps drafts until admitted: 390px fr (4.4s)
+  ✓  4 [chromium] › e2e/settings-drafts.spec.ts:287:1 › Pending palette Escape does not ask to discard Settings drafts (5.8s)
+  4 passed (25.5s)

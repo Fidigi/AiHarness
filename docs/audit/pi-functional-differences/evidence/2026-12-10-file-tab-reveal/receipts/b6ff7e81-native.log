@@ -1,0 +1,91 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 (16.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 (11.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 (11.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 (9.2s)
+
+
+  1) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ──────────
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'File reader' }).getByRole('tab', { name: 'bad.docx', exact: true, selected: true })
+    Expected: in viewport
+    Received: viewport ratio 0.9980383515357971
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'File reader' }).getByRole('tab', { name: 'bad.docx', exact: true, selected: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader' }).getByRole('tab', { name: 'bad.docx', exact: true, selected: true })
+        14 × locator resolved to <button role="tab" id="_r_1_-4" tabindex="0" title="bad.docx" aria-selected="true" aria-controls="_r_1_-panel">bad.docx</button>
+           - unexpected value "viewport ratio 0.9980383515357971"
+
+
+      109 |     expect(await page.evaluate(() => 'web04Executed' in globalThis)).toBe(false); expect(external).toEqual([]);
+      110 |     await open('bad.docx'); await expect(panel.getByRole('alert')).toContainText(copy.failed);
+    > 111 |     await expect(panel.getByRole('tab', { name: 'bad.docx', selected: true, exact: true })).toBeInViewport({ ratio: 1 });
+          |                                                                                             ^
+      112 |     await expect(panel).not.toContainText('PRIVATE-DOCX-PARSER-DETAIL');
+      113 |     // Inactive tabs cache no document bytes: returning requires a fresh native read.
+      114 |     const fresh = csv + 'fresh,canonical read\r\n'; await writeFile(path.join(cwd, 'data.csv'), fresh);
+        at /app/e2e/file-previews-live.spec.ts:111:93
+
+    Error Context: test-results/file-previews-live-native-file-previews-en-dark-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ─────────
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers' }).getByRole('tab', { name: 'bad.docx', exact: true, selected: true })
+    Expected: in viewport
+    Received: viewport ratio 0.9980383515357971
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Lecteur de fichiers' }).getByRole('tab', { name: 'bad.docx', exact: true, selected: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' }).getByRole('tab', { name: 'bad.docx', exact: true, selected: true })
+        14 × locator resolved to <button role="tab" id="_r_1_-4" tabindex="0" title="bad.docx" aria-selected="true" aria-controls="_r_1_-panel">bad.docx</button>
+           - unexpected value "viewport ratio 0.9980383515357971"
+
+
+      109 |     expect(await page.evaluate(() => 'web04Executed' in globalThis)).toBe(false); expect(external).toEqual([]);
+      110 |     await open('bad.docx'); await expect(panel.getByRole('alert')).toContainText(copy.failed);
+    > 111 |     await expect(panel.getByRole('tab', { name: 'bad.docx', selected: true, exact: true })).toBeInViewport({ ratio: 1 });
+          |                                                                                             ^
+      112 |     await expect(panel).not.toContainText('PRIVATE-DOCX-PARSER-DETAIL');
+      113 |     // Inactive tabs cache no document bytes: returning requires a fresh native read.
+      114 |     const fresh = csv + 'fresh,canonical read\r\n'; await writeFile(path.join(cwd, 'data.csv'), fresh);
+        at /app/e2e/file-previews-live.spec.ts:111:93
+
+    Error Context: test-results/file-previews-live-native-file-previews-fr-light-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ───────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ──────────
+  2 passed (1.0m)

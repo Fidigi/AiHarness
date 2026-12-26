@@ -45,6 +45,38 @@ for (const scenario of [
   });
 }
 
+test('assistant tables fill the reading column and keep wide rows locally scrollable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const columns = Array.from({ length: 18 }, (_, i) => `Column ${i + 1}`);
+  const wide = [columns, columns.map(() => '---'), columns].map(row => row.join(' | ')).join('\n');
+  await installMockApi(page, { sessions: [mockSession('tables', 'Tables', [
+    { role: 'assistant', content: `Item | Result\n--- | ---\nNative | Ready\n\n${wide}\n\n[After table](https://example.test/)` },
+  ])] });
+  await page.goto('/chat/tables');
+  const log = page.getByRole('log');
+  const tables = log.getByRole('table');
+  await expect(tables).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await tables.first().evaluate(table => table.parentElement!.clientWidth - table.getBoundingClientRect().width)).toBe(0);
+  await expect(tables.first()).toHaveCSS('font-size', '16px');
+  const last = tables.last().getByRole('columnheader', { name: 'Column 18' });
+  await expect(last).not.toBeInViewport();
+  const areas = log.locator('.table-scroll');
+  await expect(areas.first()).not.toHaveAttribute('tabindex', '0');
+  const accessibility = await new AxeBuilder({ page }).include('.messages-container')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(accessibility.violations).toEqual([]);
+  await log.getByRole('link', { name: 'After table' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(areas.last()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => areas.last().evaluate(area => area.scrollLeft)).toBeGreaterThan(0);
+  await areas.last().evaluate(area => { area.scrollLeft = area.scrollWidth; });
+  await expect(last).toBeInViewport({ ratio: 1 });
+  expect(await log.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
 for (const operation of ['paste', 'list'] as const) {
   test(`${operation} caret restoration never crosses a session switch on a reused textarea`, async ({ page }) => {
     await installMockApi(page, { sessions: [mockSession('caret-source', 'Source'), mockSession('caret-target', 'Target')] });
@@ -251,7 +283,7 @@ test('file preview and noninteractive minimap share currency, CJK and math seman
   await expect(minimap.locator('.minimap-entry a, .minimap-entry button')).toHaveCount(0);
   await expect(minimap.locator('.markdown-compact').filter({ hasText: 'Price:' })).not.toContainText('**');
   const mapEntry = minimap.locator('.minimap-entry').filter({ hasText: 'Price:' });
-  await expect(mapEntry).toHaveAccessibleName('assistant: Price: $20/month Plus a $6 fee. Formula: 2 + 2 = 4. https://example.com/docs，后面');
+  await expect(mapEntry).toHaveAccessibleName('Assistant: Price: $20/month Plus a $6 fee. Formula: 2 + 2 = 4. https://example.com/docs，后面');
   expect(await mapEntry.getAttribute('title')).toBeNull();
   const panel = page.getByRole('complementary', { name: 'File reader' });
   await page.getByRole('region', { name: 'Workspace explorer' }).locator('.file-name').filter({ hasText: 'README.md' }).click();

@@ -1,0 +1,38 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files (7.3s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      194 |         const box = node.getBoundingClientRect();
+      195 |         return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    > 196 |       })).toBe(true);
+          |           ^
+      197 |       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      198 |       await page.keyboard.press('Escape');
+      199 |       await expect(pane).toHaveCount(0);
+        at /app/e2e/subagent-lifecycle-live.spec.ts:196:11
+
+    Error Context: test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-na-f13fe-top-dock-fr-1280-with-Files-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:116:3 › native child history above the desktop dock fr/1280 with Files 

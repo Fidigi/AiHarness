@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/open-side-family.spec.ts:9:3 › en-1440-light › keeps the existing switcher usable beside the selected side draft and Stop (1.0s)
+  ✓  2 [chromium] › e2e/open-side-family.spec.ts:9:3 › fr-1440-dark › keeps the existing switcher usable beside the selected side draft and Stop (871ms)
+  ✓  3 [chromium] › e2e/open-side-family.spec.ts:9:3 › fr-320-light › keeps the existing switcher usable beside the selected side draft and Stop (943ms)
+  ✓  4 [chromium] › e2e/open-side-family.spec.ts:9:3 › en-390-dark › keeps the existing switcher usable beside the selected side draft and Stop (809ms)
+
+  4 passed (5.5s)

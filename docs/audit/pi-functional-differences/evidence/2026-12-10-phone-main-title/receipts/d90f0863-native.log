@@ -1,0 +1,70 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent (1.4s)
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (1.0m)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for locator('.subagent-toggle')
+        - locator resolved to <button aria-expanded="false" class="subagent-toggle " aria-label="Conversation family · Child agents: 0">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <strong>Side chats</strong> from <aside class="side-chat-panel" aria-label="Side chats" data-mobile-keyboard="false">…</aside> subtree intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <strong>Side chats</strong> from <aside class="side-chat-panel" aria-label="Side chats" data-mobile-keyboard="false">…</aside> subtree intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        110 × waiting for element to be visible, enabled and stable
+            - element is visible, enabled and stable
+            - scrolling into view if needed
+            - done scrolling
+            - <strong>Side chats</strong> from <aside class="side-chat-panel" aria-label="Side chats" data-mobile-keyboard="false">…</aside> subtree intercepts pointer events
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      858 |     expect((await state(page, side.id)).run.phase).toBe('streaming');
+      859 |     await page.reload(); await expect(panel).toContainText('No open side tabs'); await expect(sideComposer).toHaveCount(0);
+    > 860 |     await page.locator('.subagent-toggle').click();
+          |                                            ^
+      861 |     const family = page.getByRole('navigation', { name: 'Family conversations' });
+      862 |     const parentLink = family.getByRole('link', { name: /^Main conversation/ });
+      863 |     const sideLink = family.getByRole('link').filter({ hasNotText: 'Main conversation' });
+        at /app/e2e/conversation-live.spec.ts:860:44
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/attachments/canonical-failure-state-6ec904de30b509315de5b0bbbcc3443d195ffce2.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 
+  1 passed (1.2m)

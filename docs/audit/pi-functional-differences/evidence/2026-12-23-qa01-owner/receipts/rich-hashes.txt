@@ -1,0 +1,39 @@
+==> margin.state <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 1 false 2026-12-23T08:36:28.208704904Z 2026-12-23T08:36:56.149905521Z
+
+==> clamp.state <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 1 false 2026-12-23T08:37:30.54670083Z 2026-12-23T08:37:47.499167175Z
+
+==> offsets.state <==
+sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 0 false 2026-12-23T08:38:28.242657038Z 2026-12-23T08:38:47.169161639Z
+c2bf075d5fac6ff74cda6b6fa8820c9496a9b0be5652d9c35409fcecfad00d80  light/trace.zip
+965a3d5d74e4d615b2e685b1a17f44b2ec800e136a3fb0b59d84ec3edc3c7bc8  light/reader-start.png
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  light/reading-mobile-light-actual.png
+bc32316549f6713030e552f38bbb1e3e7db0975e453f5df151f2288ee3fdc1b9  light/reading-mobile-light-diff.png
+1de2d84666069e457fa79ab32cd13681f9e37c6c8eaec8a37b3c9dbe63516176  light/reading-mobile-light-expected.png
+5b8ffef9ca90f2acdb23d2244e40593d547f13e312932946e00b9d62a0353e3c  dark/trace.zip
+fed31c907d957035c9bc67aa2d62de1c879e08752d61de529a8d2e08bf027101  dark/reader-start.png
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  dark/reading-mobile-dark-actual.png
+2cd49afe40d85377459d24d100231d41bb8d7a1cc31b53591597b9433b21931a  dark/reading-mobile-dark-diff.png
+6da9b4161b7845f51ed059dd7e740ffc7694939ab8a56f244fa005ede83614b1  dark/reading-mobile-dark-expected.png
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  margin-results/conversation-live-native-rich-reading-mobile-dark-chromium/current.png
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  margin-results/conversation-live-native-rich-reading-mobile-light-chromium/current.png
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  clamp-results/conversation-live-native-rich-reading-mobile-dark-chromium/current.png
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  clamp-results/conversation-live-native-rich-reading-mobile-light-chromium/current.png
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  offsets-results/conversation-live-native-rich-reading-mobile-dark-chromium/current.png
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  offsets-results/conversation-live-native-rich-reading-mobile-light-chromium/current.png
+9f74f37b59a5ef4cc3f153f10c1fa70b7202acf6822f365b93a629e549e537da  offsets-results/conversation-live-native-rich-reading-mobile-dark-chromium/previous-margin.png
+d4d729605c7f75a8ef470296ad3be8f9e8d31f75fe7886d7e5e4f88dd971084e  offsets-results/conversation-live-native-rich-reading-mobile-light-chromium/previous-margin.png
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  offsets-results/conversation-live-native-rich-reading-mobile-dark-chromium/restored.png
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  offsets-results/conversation-live-native-rich-reading-mobile-light-chromium/restored.png
+6cd8cc573d345e4f255c2d1d91f917014a2a132c864b2ad672c9a77aa051cc0f  offsets-results/conversation-live-native-rich-reading-mobile-dark-chromium/wheel.png
+1848e61921ba83df3fe21401fd63f5bf93fd11b55c34c3a37ebd4f35f4070868  offsets-results/conversation-live-native-rich-reading-mobile-light-chromium/wheel.png
+3ecdd4dba87d0c0f0daf2956c7f56dda9a337f9beffd302c827feffb64f83ccf  margin-wheel.spec.ts
+bdf6aa47d6c98bdef660e520ebc1ac390325fb069dbf76f8650c18ea61cc96ff  margin-clamp.spec.ts
+58b56adb991cabf1521e0726b57d0a90afab0ee3f011cd520b1fc0dc273275e2  probe/e2e/conversation-live.spec.ts
+c2bd8f16e04d4efead3880ff2bf9bbd9c1939f44f2bc069de8e8f2c5761ba0da  qa01-composer-emitted.config.ts
+38c1ea894590c9bd0b03347016afa3ed1cbd0833ba73ba63ba56dbca85539280  compare.cjs
+65cab117c6fca6772989fddf57635c14a4ad43159ecb28708eabd8dd098bec53  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+0b5ec777321c24b8f6750c4f502fab602bdbbc7a5b2f560530cd4f851cda0ddc  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+6da9b4161b7845f51ed059dd7e740ffc7694939ab8a56f244fa005ede83614b1  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+1de2d84666069e457fa79ab32cd13681f9e37c6c8eaec8a37b3c9dbe63516176  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png

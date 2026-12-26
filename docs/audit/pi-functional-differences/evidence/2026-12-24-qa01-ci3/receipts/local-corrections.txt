@@ -1,0 +1,91 @@
+2026-12-24T21:32:53Z start build/typecheck
+2026-12-24T21:33:33Z build/typecheck Make=0
+2026-12-24T21:33:33Z unit start
+2026-12-24T21:34:03Z unit Docker attach=1
+2026-12-24T21:34:03Z browser start
+2026-12-24T21:34:20Z browser Docker attach=0
+30c935964824c2fff3270c77c4cb9790e5599f16fd7ec6f178ac565e71dbbc87  inputs.sha256
+8b26844cd4d224d95a7ab62ffb39e33efb0671fc4e70ca1582e8f083d6c68516  baseline.unit.json
+44c2e98f1f06e38469e0174d90325433cff9e665388c7a3b216d260f7518c9d5  baseline.browser.json
+==> baseline.unit.state <==
+sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193 exited 1 false 2026-12-24T21:33:33.268479159Z 2026-12-24T21:34:03.206667698Z
+
+==> baseline.browser.state <==
+sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193 exited 0 false 2026-12-24T21:34:03.788122942Z 2026-12-24T21:34:19.944100608Z
+
+==> held-red.state <==
+sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193 exited 1 false
+
+==> held-geometry.state <==
+sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193 exited 1 false
+
+==> held-owned.state <==
+sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193 exited 0 false
+
+==> held-immediate.state <==
+sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193 exited 0 false
+
+==> compact-red.state <==
+sha256:6797acdff473f015c954b9d4447361ebe910a72a263b02b0ea97db19c03ac193 exited 1 false
+dde591775c8147171df473b8cd8d1e18fc4559a78f3e80b06918259bb82c58ba  held-red.json
+4bdcdc83ce975fb30c8704c51fbf6f490a91c14c705a49e4a9e061008a636407  held-geometry.json
+722048ba20f6ab9e6fd00a07cdca52f8c27139824c5cd8c9071b579fafd8f071  held-owned.json
+d5c72ca7d05a064632e99a9dd73b3f5c4e884675f51f5fe6a929117d3329b608  held-immediate.json
+a5aabbef9d130d33b6ea1d3832b06ca8366ad7fb1ef6ef72334094748d13e788  compact-red.json
+held-immediate.log:held markdown [ 3100, 2434, 666 ]
+held-immediate.log:held markdown [ 3100, 2422, 678 ]
+held-immediate.log:held markdown [ 3087, 2394, 693 ]
+held-immediate.log:held markdown [ 3087, 2394, 693 ]
+held-immediate.log:  4 passed (13.3s)
+held-geometry.log:held markdown [ 3087, 2394, 693 ]
+held-geometry.log:held markdown [ 3087, 2394, 693 ]
+held-geometry.log:    Expected: < 1
+held-geometry.log:    Received:   105
+held-geometry.log:      1031 |       console.log('held markdown', await held.evaluate(el => [el.scrollHeight, el.scrollTop, el.clientHeight]));
+held-geometry.log:    Expected: < 1
+held-geometry.log:    Received:   105
+held-geometry.log:      1031 |       console.log('held markdown', await held.evaluate(el => [el.scrollHeight, el.scrollTop, el.clientHeight]));
+held-geometry.log:  2 failed
+held-geometry.log:  2 passed (22.6s)
+held-owned.log:held markdown [ 3100, 2434, 666 ]
+held-owned.log:held markdown [ 3100, 2422, 678 ]
+held-owned.log:held markdown [ 3087, 2394, 693 ]
+held-owned.log:held markdown [ 3087, 2394, 693 ]
+held-owned.log:  4 passed (13.3s)
+    -   "sequence": 1,
+    +   "sequence": 0,
+  1 failed
+  3 passed (10.3s)
+2026-12-24T21:41:56Z start build/typecheck
+2026-12-24T21:43:43Z build/typecheck Make=0
+2026-12-24T21:43:43Z unit start
+2026-12-24T21:44:13Z unit Docker attach=1
+2026-12-24T21:44:13Z browser start
+2026-12-24T21:44:32Z browser Docker attach=0
+==> corrected.unit.state <==
+sha256:144316c8784320d1ba69f14a0510dfb09df7a07c7d43d3cc9a96f8df3fa7f5e5 exited 1 false 2026-12-24T21:43:43.535924462Z 2026-12-24T21:44:13.56281251Z
+
+==> corrected.browser.state <==
+sha256:144316c8784320d1ba69f14a0510dfb09df7a07c7d43d3cc9a96f8df3fa7f5e5 exited 0 false 2026-12-24T21:44:14.006851547Z 2026-12-24T21:44:32.21986338Z
+
+==> emitted.state <==
+sha256:144316c8784320d1ba69f14a0510dfb09df7a07c7d43d3cc9a96f8df3fa7f5e5 exited 0 false 2026-12-24T21:45:34.624761516Z 2026-12-24T21:47:57.809544849Z
+
+==> eager-bytes.txt <==
+184299 184320
+7af089e1ec28e458dd7b2bcef01709e4e8e7990131f9692b8146ef0a901bda36  inputs.sha256
+c03187093125ed6c6ffe5cd7008fc777f05ee7842b5a8ac7ead8f07c3c2606da  corrected.unit.json
+61a8e2de31415cd73d31df0e6678998b26df731d0dc3b0aeb949bc1d369a63d5  corrected.browser.json
+4d3029275bcf71df8bf4c74dccbf7fa9c3f21340ad9cb1101701eae09536d945  emitted.config.ts
+d75ed691b750264e62901687edd8ab49ba97be1a52ee4b958ad703a1508fb821  emitted.json
+187 0 187
+passed 567 authorizes native Copilot Messages historical schemas on claude-fable-5.2 only through the owned session
+passed 2220 checks Copilot Messages historical schemas under request authority
+passed 1195 checks Copilot Messages historical schemas under journal and branch scope
+passed 1254 checks Copilot Messages historical schemas under bounded replay
+ERROR: Coverage for lines (9.39%) does not meet global threshold (70%)
+ERROR: Coverage for functions (7.9%) does not meet global threshold (70%)
+ERROR: Coverage for statements (8.27%) does not meet global threshold (68%)
+ERROR: Coverage for branches (7.2%) does not meet global threshold (55%)
+emitted.log:  9 passed (2.3m)
+corrected.browser.log:  8 passed (17.0s)

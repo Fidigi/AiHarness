@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent (1.0m)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.press: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Open side chats', exact: true })
+
+
+      577 |   await mainDraft.fill('Keep the parent draft');
+      578 |   await emptyFamily.press('Enter');
+    > 579 |   await page.getByRole('button', { name: 'Open side chats', exact: true }).press('Enter');
+          |                                                                            ^
+      580 |   const emptyPane = page.getByRole('complementary', { name: 'Side chats', exact: true });
+      581 |   await expect(emptyPane).toBeFocused();
+      582 |   await expect(emptyPane).toContainText('No side chats yet.');
+        at /app/e2e/conversation-live.spec.ts:579:76
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/attachments/canonical-failure-state-661d525870c5616adf4eb85c73e1e43f55c9c3e0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent 

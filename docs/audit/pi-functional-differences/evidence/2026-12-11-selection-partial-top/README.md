@@ -1,0 +1,20 @@
+# Keep quote actions in the log when the selected line is partly clipped
+
+VIS-04, VIS-09, VIS-10 and QA-01 remain PARTIAL. Frozen candidate `90ff6ade78ab5eeadbf227a6c764e29741495088`, test image `sha256:0233ffe2aba6fd12eb9a59e1394235535fc4f40e917793ffa45a32215b3f8071`. The [previous top-edge case](../2026-12-11-selection-top/README.md) covered a fully visible selection. The [extended case](../../../../../e2e/keyboard-responsive.spec.ts) scrolls a focused toolbar's range four CSS pixels through the top of the log, verifies it still intersects the reading viewport, and checks the gap to the toolbar.
+
+The [test overlay on `5fda584a`](./receipts/red.log) failed all four profiles: the toolbar top was 79 px (phone) or 61.1875 px (desktop) **above** the range's bottom. It covered the title and checkout and, on desktop, was cut off by the viewport. The lazy [selection owner](../../../../../packages/web/src/components/SelectionActions.tsx) now allows the original below-range placement as long as part of the range remains visible at the top and the whole toolbar fits below. The four candidate cases measure the same 8 px gap, a center-hit-testable action, and retained focus. Escape dismisses only the owned toolbar and retains the range and draft; the separate recapture and tap/Enter append the same exact EN/FR quote and focus the original draft with no model or terminal command dispatch. No change to ownership, fully offscreen behavior, or short viewports where the toolbar cannot fit below.
+
+| Profile | Baseline | Candidate |
+| --- | --- | --- |
+| FR/light 320 × 844 | [PNG](./before/fr-320-light.png) | [PNG](./after/fr-320-light.png) |
+| EN/dark 390 × 844 | [PNG](./before/en-390-dark.png) | [PNG](./after/en-390-dark.png) |
+| EN/light 1440 × 900 | [PNG](./before/en-1440-light.png) | [PNG](./after/en-1440-light.png) |
+| FR/dark 1440 × 900 | [PNG](./before/fr-1440-dark.png) | [PNG](./after/fr-1440-dark.png) |
+
+Title and cwd become readable again in all four captures; the following reading lines remain partly covered by the toolbar. The [decoded bounds](./receipts/decoded-comparison.txt) confine the differences to the former/current toolbar and shadow areas. The initial [bind-mounted decode](./receipts/decoded-bind-failure.txt) did not find the script; the successful calculation copies both PNG sets into a networkless container. Pinned Pi Web `0.21.0` [light phone](../2026-12-06/pi-web/captures/mobile-light-history.png), [dark phone](../2026-12-06/pi-web/captures-remaining-profile/mobile-dark-history.png), [light desktop](../2026-12-06/pi-web/captures/desktop-light-history.png) and [dark desktop](../2026-12-06/pi-web/captures/desktop-dark-history.png) show an unobstructed header in normal reading, not this active quote position. No adjacent-paragraph/process intersection fix, physical long press, AT speech or parity claim.
+
+## Replay
+
+Freeze by `git archive` and `tar --touch`; copy the pinned offline PlantUML jar and run `make build-test IMAGE_TEST=ai-harness:v013-90ff6ade PLANTUML_OFFLINE=1`. The [runner](./run.sh) uses the [display](./notice-touch.config.ts), [selection neighbors](./selection-neighbors.config.ts) and [native](./settled.config.ts) configs with one worker and zero retries.
+
+[Build](./receipts/90ff6ade-build.exit), [typecheck](./receipts/90ff6ade-typecheck.exit), [four display profiles](./receipts/90ff6ade-display.log), [36 owner tests](./receipts/90ff6ade-owners.exit), [five emitted-Server reading cases](./receipts/90ff6ade-native.log) and [16 no-update visual cases](./receipts/90ff6ade-visual.exit) passed. The [unchanged cap](./receipts/exact-web-budget.txt) is 184,320 B gzip eager; candidate 184,317 B vs baseline 184,314 B. The first [selection-neighbor invocation](./receipts/90ff6ade-neighbors.log) exited 133 with V8 `Check failed: static_cast<unsigned>(index) < static_cast<unsigned>(word_count()).` before case reporting. A [separate same-image invocation](./receipts/90ff6ade-neighbors-replay.log) passed six neighbors, including genuine range tracking and scope-limited axe in two browser lanes; that does not alter the failed first invocation. [Checksums](./SHA256SUMS).

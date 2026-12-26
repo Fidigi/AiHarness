@@ -1,0 +1,34 @@
+--- d6894082/e2e/conversation-live.spec.ts
++++ diagnostic/e2e/conversation-live.spec.ts
+@@ -4439,8 +4439,29 @@
+   await testInfo.attach('reader-start', { body: await reading.screenshot({ path: testInfo.outputPath('reader-start.png'), animations: 'disabled', caret: 'hide' }), contentType: 'image/png' });
+   await page.mouse.wheel(0, 10_000);
+   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
+-  await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+-    mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
++  const mask = [page.locator('time'), page.locator('.process-summary')];
++  const measure = async (label: string) => {
++    await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
++    console.log(theme, label, await reading.evaluate(log => {
++      const tail = log.querySelector('.message:has(+ div:empty:last-child)')!;
++      return {margin: getComputedStyle(tail).marginBottom, height: log.scrollHeight, top: log.scrollTop, viewport: log.clientHeight, answerY: tail.getBoundingClientRect().top - log.getBoundingClientRect().top};
++    }));
++    await reading.screenshot({path:testInfo.outputPath(`${label}.png`),mask,animations:'disabled',caret:'hide'});
++  };
++  await measure('current');
++  const style = await page.addStyleTag({content:'.messages-container > .message:has(+ div:empty:last-child) { margin-bottom: 1.5rem; }'});
++  try {
++    // Separate the two offsets instead of assuming wheel and DOM maxima coincide.
++    await page.mouse.wheel(0, 10000);
++    await reading.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
++    console.log(theme, 'wheel', await reading.evaluate(el => el.scrollTop));
++    await reading.screenshot({path:testInfo.outputPath('wheel.png'),mask,animations:'disabled',caret:'hide'});
++    await reading.evaluate(el => { el.scrollTop = el.scrollHeight; });
++    await measure('previous-margin');
++    await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
++      mask, maxDiffPixelRatio: 0.02 });
++  } finally { await style.evaluate(el => el.remove()); }
++  await measure('restored');
+   await reading.screenshot({ path: testInfo.outputPath('reader-tail.png'), animations: 'disabled', caret: 'hide' });
+   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);

@@ -288,6 +288,30 @@ describe('ShellCommandRuntime', () => {
     });
   });
 
+  it('keeps command status and a redacted tail when the temporary output directory is unavailable', async () => {
+    const redactor = new CredentialRedactor(['synthetic-private']);
+    const { runtime, session, sessions, cwd } = await setup({ maxOutputBytes: 32, outputTruncation: 'tail', retainFullOutput: true,
+      createTextRedactor: () => redactor.createStream(), redactText: text => redactor.redact(text) });
+    const tmp = vi.spyOn(os, 'tmpdir').mockReturnValue(path.join(cwd, 'unavailable'));
+    try {
+      for (const excludedFromContext of [false, true]) {
+        const started = runtime.start({ sessionId: session.id, cwd, excludedFromContext,
+          command: nodeCommand("process.stdout.write('x'.repeat(100)+'synthetic-private END');process.exitCode=9") });
+        const done = await runtime.wait(started.id);
+        expect(done).toMatchObject({ status: 'failed', exitCode: 9, truncated: true, fullOutputError: 'ENOENT', output: expect.stringMatching(/ END$/) });
+        expect(done).not.toHaveProperty('fullOutputPath');
+        expect(JSON.stringify(runtime.replay(started.id, 0))).not.toMatch(/unavailable|synthetic-private/);
+        expect(session.commands?.at(-1)).toMatchObject({ fullOutputError: 'ENOENT', excludedFromContext, exitCode: 9 });
+      }
+      const history = sessions.getEffectiveContext(session.id).filter(entry => entry.type === 'message');
+      expect(history).toHaveLength(1); expect(history[0].content).toContain('Full output unavailable: ENOENT');
+      const short = runtime.start({ sessionId: session.id, cwd, excludedFromContext: false, command: 'echo short' });
+      const done = await runtime.wait(short.id);
+      expect(done).toMatchObject({ status: 'completed', exitCode: 0, truncated: false, output: 'short\n' });
+      expect(done).not.toHaveProperty('fullOutputError');
+    } finally { tmp.mockRestore(); await runtime.shutdown(); }
+  });
+
   it('retains owner-only complete output only when the bounded transcript truncates', async () => {
     const { cwd, sessions, session, runtime } = await setup({
       maxOutputBytes: 32,

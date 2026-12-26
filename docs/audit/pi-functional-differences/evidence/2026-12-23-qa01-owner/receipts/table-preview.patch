@@ -1,0 +1,50 @@
+--- bbd35734/e2e/conversation-live.spec.ts
++++ diagnostic/e2e/conversation-live.spec.ts
+@@ -4442,6 +4442,39 @@
+   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+   await reading.screenshot({ path: testInfo.outputPath('reader-tail.png'), animations: 'disabled', caret: 'hide' });
++  // Disposable geometry preview after the unmodified snapshot assertion. No baseline write.
++  const table = reading.getByRole('table');
++  const geometry = () => table.evaluate(element => {
++    const area = element.parentElement!, log = element.closest('[role=log]')!, box = element.getBoundingClientRect();
++    return { width: box.width, height: box.height, font: getComputedStyle(element).fontSize,
++      left: box.left, right: box.right, tableArea: area.clientWidth, documentWidth: document.documentElement.scrollWidth,
++      logWidth: log.clientWidth, logScrollWidth: log.scrollWidth, logHeight: log.scrollHeight, localScroll: area.scrollWidth - area.clientWidth };
++  });
++  const before = await geometry();
++  const proposal = await page.addStyleTag({ content: `
++    :where(.aih-web) .messages-container .message.assistant .markdown-content {
++      .table-scroll { margin: .5rem 0; border: 1px solid var(--border-subtle); border-radius: 7px; }
++      table { min-width: 100%; width: max-content; margin: 0; }
++      th, td { padding: .4rem .625rem; max-width: 15rem; vertical-align: top; border: 0; border-bottom: 1px solid var(--border-subtle); }
++      th:not([align]) { text-align: start; }
++      tbody tr:last-child td { border-bottom: 0; }
++    }` });
++  await reading.evaluate(el=>{el.scrollTop=el.scrollHeight});
++  await reading.screenshot({path:testInfo.outputPath('proposed-table.png'),mask:[page.locator('time'),page.locator('.process-summary')],animations:'disabled',caret:'hide'});
++  const after = await geometry();
++  console.log('TABLE_PREVIEW', JSON.stringify({mobile,theme,before,after}));
++  expect(after.width).toBe(after.tableArea); expect(after.font).toBe(before.font);expect(after.logScrollWidth).toBe(after.logWidth);
++  const overflow = await table.evaluate(element => {
++    const clone = element.cloneNode(true) as HTMLTableElement;
++    for (const row of clone.rows) for (let i=0;i<16;i++) row.appendChild(row.cells[0]!.cloneNode(true));
++    element.replaceWith(clone);
++    const area = clone.parentElement!,log=clone.closest('[role=log]')!;
++    area.scrollLeft=area.scrollWidth;
++    const result = {scroll:area.scrollLeft,log:log.scrollWidth-log.clientWidth,root:document.documentElement.scrollWidth-window.innerWidth};
++    clone.replaceWith(element);return result;
++  });
++  console.log('WIDE_PREVIEW',JSON.stringify({mobile,theme,overflow}));
++  expect(overflow.scroll).toBeGreaterThan(0);expect(overflow.log).toBe(0);expect(overflow.root).toBe(0);
+   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+   const paragraph = page.locator('.message.assistant p').filter({ hasText: 'Owned selection survives' });
+@@ -4460,6 +4493,7 @@
+   await expect(ask).toBeFocused(); expect(await page.evaluate(() => getSelection()!.toString())).toBe('Owned selection survives live updates.');
+   await ask.click(); await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue('> Owned selection survives live updates.\n\n');
+   expect((await state(page, id)).session.messages.some(message => message.blocks?.some(block => block.type === 'image'))).toBe(true);
++  await proposal.evaluate(el=>el.remove());
+ });
+ 
+ test('native partial provider error remains durable after reconnect and reload', async ({ page }, testInfo) => {

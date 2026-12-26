@@ -1,0 +1,17 @@
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-tool-questionnaire",
+      "passed": false,
+      "errors": [
+        "Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag."
+      ],
+      "httpErrors": [],
+      "error": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('iframe[data-web-card=\"audit_question\"]').last().contentFrame().getByRole('button', { name: 'Approve audit review', exact: true }) to be visible\n\n    at /audit/scripts/workflows-v2.mjs:98:173\n    at async step (/audit/scripts/workflows-v2.mjs:29:6)\n    at async file:///audit/scripts/workflows-v2.mjs:94:1",
+      "url": "http://127.0.0.1:3088/?session=11111111-1111-4111-8111-111111111111",
+      "text": "Pi Web\nNew\nother-project\nproject\nWorktree review\nReview feature A\nfeature/a\nnow\nReview feature B\nfeature/b\nnow\nOpen another project…\nFILES\n/audit-fixture/project\nmain\n3\nsrc\nREADME.md\nModels\nSkills\nSettings\nFull history\nGenerate title\nAgents\n1\nSystem\nTools\n360\n180\n0% / 128k\nExtension panel\nClose\nAudit questionnaire: approve review? (y/n)\n1 message · 1 tool call · took 0s\nAudit model\n\nAudit questionnaire completed. The approved review is recorded.\n\n↑40\n↓20\nCopy\n10:36 AM\n\n/audit-panel\n\nCopy\nNew session\n10:36 AM\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:36 AM\n\n/reload\n\nCopy\nNew session\n10:39 AM\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:39 AM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nNew session\n10:40 AM\n1 message · 1 tool call · took 0s\nAudit model\n\nAudit questionnaire completed. The approved review is recorded.\n\n↑40\n↓20\nCopy\n10:40 AM\n\n/audit-panel\n\nCopy\nNew session\n10:41 AM\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:41 AM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nNew session\n10:41 AM\nAudit model\naudit_question\n19.0s\n↑40\n↓20\n10:41 AM\nRunning audit_question...\nSteer\nFollow-up\nAudit model\noff\nStop\nNo file open"
+    }
+  ]
+}

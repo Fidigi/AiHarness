@@ -255,7 +255,8 @@ export class FullscreenUI extends TerminalUI {
       '↑/↓ historique · Alt+↓ transcript · Ctrl+L rafraîchir',
       'F1 / Alt+K : actions et raccourcis · filtre + Entrée · Escape pour revenir',
       'Alt+J : nouvelle ligne · Ctrl+←/→ ou Alt+B/F : mots · Alt+Backspace/D : supprimer un mot',
-      'Ctrl+Z / Alt+Z : annuler/rétablir le brouillon (historique borné, pas les messages envoyés)',
+      this.wsl ? 'Ctrl+Z / Alt+Z : annuler · Alt+Q : restaurer la file · Alt+V / Ctrl+V : coller le presse-papiers'
+        : 'Ctrl+Z / Alt+Z : annuler/rétablir le brouillon (historique borné, pas les messages envoyés)',
       'Collage bracketed paste : inerte avant Entrée, maximum 64 Kio ; sinon saisie ordinaire.',
       'Molette et barre : défiler · glisser : sélectionner · Ctrl+X : copier si la copie automatique est désactivée.',
       'Clavier enrichi, liens et images d’outil : disponibles selon le terminal, sinon repli natif ou texte.',
@@ -323,7 +324,7 @@ export class FullscreenUI extends TerminalUI {
     const redactor = this.createSafeTextRedactor();
     let output = '';
     let outputBounded = false;
-    this.status = 'Commande en cours…';
+    this.status = 'Commande en cours… · Ctrl+C pour annuler';
     this.render();
     const append = (chunk: string): void => {
       output += chunk;
@@ -343,7 +344,8 @@ export class FullscreenUI extends TerminalUI {
         const status = summary.status === 'cancelled'
           ? 'annulée'
           : `code ${summary.exitCode ?? 'inconnu'}`;
-        const details = [status, summary.truncated ? 'tronquée' : undefined].filter(Boolean).join(' · ');
+        const details = [status, summary.truncated ? 'tronquée' : undefined,
+          summary.fullOutputError ? `sortie complète indisponible : ${this.safeText(summary.fullOutputError)}` : undefined].filter(Boolean).join(' · ');
         this.updateScreenEntry(
           entry,
           `$ ${safeCommand}\n(${policy})\n${outputBounded ? '[… sortie précédente masquée …]\n' : ''}${output || '(aucune sortie)'}\n[${details}]${summary.fullOutputPath ? `\n[sortie complète : ${this.safeText(summary.fullOutputPath)}]` : ''}`,
@@ -424,7 +426,7 @@ export class FullscreenUI extends TerminalUI {
   async rememberMermaid(content: string, signal: AbortSignal, current: () => boolean): Promise<void> {
     if (this.mermaidMode() === 'off' || !current() || !/mermaid/iu.test(content)) return;
     const raw = this.safeText(content), width = this.diagramWidth();
-    const text = await this.mermaid.project(raw, width, signal);
+    const text = await this.mermaid.project(raw, width, signal, true);
     if (text === raw || signal.aborted || !current()) return;
     this.diagramFrames.set(raw, { text, width });
     if (this.diagramFrames.size > 16) this.diagramFrames.delete(this.diagramFrames.keys().next().value!);

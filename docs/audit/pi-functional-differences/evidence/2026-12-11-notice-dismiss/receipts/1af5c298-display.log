@@ -1,0 +1,12 @@
+
+Running 7 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:197:3 › pending queue touch fr › recalls exact text and clears only the pending queue (962ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:197:3 › pending queue touch en › recalls exact text and clears only the pending queue (870ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal fr 320 › dismisses the attachment warning without removing the draft or attachment (494ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal en 390 › dismisses the attachment warning without removing the draft or attachment (456ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal en 1440 › dismisses the attachment warning without removing the draft or attachment (466ms)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal fr 1440 › dismisses the attachment warning without removing the draft or attachment (436ms)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:281:1 › keeps the complete Stop target clear of the explorer at 320px in French (854ms)
+
+  7 passed (6.6s)

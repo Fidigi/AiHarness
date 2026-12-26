@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal fr 320 › dismisses the attachment warning without removing the draft or attachment (522ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal en 390 › dismisses the attachment warning without removing the draft or attachment (524ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal en 1440 › dismisses the attachment warning without removing the draft or attachment (503ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal fr 1440 › dismisses the attachment warning without removing the draft or attachment (422ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal fr 320 › dismisses the attachment warning without removing the draft or attachment 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    28
+
+      264 |     const target = (await close.boundingBox())!;
+      265 |     if (touch) {
+    > 266 |       expect(target.width).toBeGreaterThanOrEqual(44);
+          |                            ^
+      267 |       expect(target.height).toBeGreaterThanOrEqual(44);
+      268 |       await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
+      269 |     } else {
+        at /app/e2e/keyboard-responsive.spec.ts:266:28
+
+    Error Context: test-results/keyboard-responsive-notice-f7633-ing-the-draft-or-attachment-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-notice-f7633-ing-the-draft-or-attachment-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-notice-f7633-ing-the-draft-or-attachment-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal en 390 › dismisses the attachment warning without removing the draft or attachment 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    28
+
+      264 |     const target = (await close.boundingBox())!;
+      265 |     if (touch) {
+    > 266 |       expect(target.width).toBeGreaterThanOrEqual(44);
+          |                            ^
+      267 |       expect(target.height).toBeGreaterThanOrEqual(44);
+      268 |       await page.touchscreen.tap(target.x + 2, target.y + target.height / 2);
+      269 |     } else {
+        at /app/e2e/keyboard-responsive.spec.ts:266:28
+
+    Error Context: test-results/keyboard-responsive-notice-54750-ing-the-draft-or-attachment-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-notice-54750-ing-the-draft-or-attachment-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-notice-54750-ing-the-draft-or-attachment-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal fr 320 › dismisses the attachment warning without removing the draft or attachment 
+    [chromium] › e2e/keyboard-responsive.spec.ts:244:3 › notice dismissal en 390 › dismisses the attachment warning without removing the draft or attachment 
+  2 passed (4.8s)

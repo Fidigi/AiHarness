@@ -1,0 +1,5 @@
+cp: cannot stat '/tmp/aih-phone-dock-return.nnPwUr/641a3f57-models/*-f4db6-*/pending-phone-dock-swipe.png': No such file or directory
+cp: cannot stat '/tmp/aih-phone-dock-return.nnPwUr/641a3f57-models/*-f4db6-*/pending-phone-dock-return.png': No such file or directory
+cp: cannot stat '/tmp/aih-phone-dock-return.nnPwUr/641a3f57-models/*-f4db6-*/pending-phone-dock-tail.png': No such file or directory
+cp: cannot stat '/tmp/aih-phone-dock-return.nnPwUr/641a3f57-models/*-55aeb-*/pending-phone-dock-tail.png': No such file or directory
+Subsequent copy after conversation command termination passed.

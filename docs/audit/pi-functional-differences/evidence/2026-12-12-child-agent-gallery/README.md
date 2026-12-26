@@ -1,0 +1,20 @@
+# Reconcile the standard child-agent gallery with the native Family panel
+
+**Bounded QA-01 / PAR-01 evidence.** Six ordinary screenshot references last changed at `b0797f5d` (v0.1.1), before the native Family switcher at `63a0902a`. The old frames show a child-only panel and an older shell; the current frames show the main conversation link, side entry and child cards with explicit Details, View in panel and running-only Stop. This is native baseline reconciliation, not an equivalent-state Pi Web comparison.
+
+## Reference decision
+
+The [two original standard-host failures](../2026-12-12-saved-child-forced-colors/README.md#freeze-and-failure-attribution) remain **0/6** on both images with six byte-identical actuals. The retained failed commands and exits are separate from this replay. The `e2e/visual.spec.ts` gallery now checks that the exact main link is current, that the two cards retain their own visible running/completed labels and exact `3/12` and `2/8` progress, and that Details and View in panel are in the viewport on each card. Only the running card exposes Stop. The existing no-horizontal-overflow and `maxDiffPixelRatio: 0.02` checks are unchanged.
+
+Before starting a new `ai-harness:v013-322d7cdb` container, copy only the strengthened gallery spec to `/app/e2e/`. Run the [gallery runner](./run.sh)'s browser command on the same Vite development host/internal bridge, adding `--update-snapshots=changed` (list reporter). The [proposal](./receipts/proposal.log.gz) passes 6/6 and changes only the six named child-agent references. Each is [byte-identical to the earlier failed actual](./receipts/proposal-comparison.txt). Reviewed EN desktop [light](../2026-12-12-saved-child-forced-colors/ordinary/subagent-panel-desktop-light-actual.png)/[dark](../2026-12-12-saved-child-forced-colors/ordinary/subagent-panel-desktop-dark-actual.png), tablet [light](../2026-12-12-saved-child-forced-colors/ordinary/subagent-panel-tablet-light-actual.png)/[dark](../2026-12-12-saved-child-forced-colors/ordinary/subagent-panel-tablet-dark-actual.png) and 390 px [light](../2026-12-12-saved-child-forced-colors/ordinary/subagent-panel-mobile-light-actual.png)/[dark](../2026-12-12-saved-child-forced-colors/ordinary/subagent-panel-mobile-dark-actual.png). These are intercepted browser geometry, not authority to dispatch or stop a child. No product, fixture, tolerance, mask or deadline changed.
+
+## Frozen replay
+
+`88613e9705a91d84393a7d92ddd025fe450b1a29`, `ai-harness:v013-88613e97`, [image ID](./receipts/image.txt). Extract `git archive 88613e97` with `tar --touch`, stage the pinned offline PlantUML JAR and run `make typecheck IMAGE_TYPECHECK=ai-harness:v013-88613e97 PLANTUML_OFFLINE=1`. The image build and workspace/parity types pass; all [140 Web dist path/hash pairs](./receipts/web-assets.txt) match `322d7cdb`, retaining its 184,316 B eager size under the unchanged 184,320 B cap. Verify with [the runner](./run.sh) on one worker, zero retries and no snapshot update:
+
+| Owner | Result |
+|---|---|
+| Standard host, ordinary child-agent gallery | 6/6, exit 0, [native report](./receipts/gallery-report.json.gz). |
+| Emitted Server, real saved-child preview and Details/Parent control | 4/4, exit 0, [native report](./receipts/native-report.json.gz); no product or test changes to this owner. |
+
+The emitted Server uses a disposable workspace and mock provider. The ordinary return captures [FR light 320](./captures/fr-light-320-parent.png), [EN dark 390](./captures/en-dark-390-parent.png), [EN light 1440](./captures/en-light-1440-parent.png) and [FR dark 1440](./captures/fr-dark-1440-parent.png) show the same unsent draft and the localized shell after returning to the exact parent. The assertions separately distinguish the bounded read-only preview from the child lease acquired on explicit Details. These are not French ordinary gallery snapshots, whole-product acceptance or a new accessibility claim. The short French stacked-pane clipping and other QA-01 failures remain open; no criterion promotion.

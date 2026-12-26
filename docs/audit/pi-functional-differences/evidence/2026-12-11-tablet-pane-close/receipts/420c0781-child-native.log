@@ -1,0 +1,11 @@
+80e1590266b708c1b6d12080a7d35f45327c4e5425c62116c9cb13b3dc0e4bda
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:7:1 › saved child preview shares the side pane without navigating or dispatching a second run (8.0s)
+
+  1 passed (19.6s)

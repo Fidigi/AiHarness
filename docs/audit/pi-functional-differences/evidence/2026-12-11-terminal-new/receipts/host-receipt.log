@@ -1,0 +1,1 @@
+An early ls of e1bbf539-typecheck.exit returned ENOENT (exit 2) while the typecheck container was still running. This artifact lookup is not a test result. The completed typecheck exit and log are retained separately.

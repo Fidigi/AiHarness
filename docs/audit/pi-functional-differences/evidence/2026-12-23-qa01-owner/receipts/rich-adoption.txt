@@ -1,0 +1,29 @@
+Previous and adopted frozen manifest hashes:
+2f892833c2fab3b08b3c2502e5f9c8202bd9d78fc4014c1216dc58ce25e6c78a  /tmp/aih-qa01-follow.C0hWYV/card/inputs.sha256
+c11f81079906b0c9b16135ecd041d3b23089cf5f01281ff439ad1b275f2755af  /tmp/aih-qa01-rich.Nxxuoi/inputs.sha256
+Previous and adopted reference hashes:
+==> /tmp/aih-qa01-follow.C0hWYV/card/rich/before-adoption.sha256 <==
+65cab117c6fca6772989fddf57635c14a4ad43159ecb28708eabd8dd098bec53  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+0b5ec777321c24b8f6750c4f502fab602bdbbc7a5b2f560530cd4f851cda0ddc  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+6da9b4161b7845f51ed059dd7e740ffc7694939ab8a56f244fa005ede83614b1  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+1de2d84666069e457fa79ab32cd13681f9e37c6c8eaec8a37b3c9dbe63516176  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+
+==> /tmp/aih-qa01-follow.C0hWYV/card/rich/after-adoption.sha256 <==
+65cab117c6fca6772989fddf57635c14a4ad43159ecb28708eabd8dd098bec53  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+0b5ec777321c24b8f6750c4f502fab602bdbbc7a5b2f560530cd4f851cda0ddc  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+Exact retained PNGs:
+6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  docs/audit/pi-functional-differences/evidence/2026-12-23-qa01-owner/captures/reading-mobile-dark-actual.png
+b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  docs/audit/pi-functional-differences/evidence/2026-12-23-qa01-owner/captures/reading-mobile-light-actual.png
+6da9b4161b7845f51ed059dd7e740ffc7694939ab8a56f244fa005ede83614b1  docs/audit/pi-functional-differences/evidence/2026-12-23-qa01-owner/captures/reading-mobile-dark-original.png
+1de2d84666069e457fa79ab32cd13681f9e37c6c8eaec8a37b3c9dbe63516176  docs/audit/pi-functional-differences/evidence/2026-12-23-qa01-owner/captures/reading-mobile-light-original.png
+Non-doc differences between frozen manifests:
+< 6da9b4161b7845f51ed059dd7e740ffc7694939ab8a56f244fa005ede83614b1  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+< 1de2d84666069e457fa79ab32cd13681f9e37c6c8eaec8a37b3c9dbe63516176  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+> 6e9333db61d3cc0ce54a7fed56c4a395c2601d6448d48ab2870a1d2960f6b5fc  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+> b454b2833f7d34ee68b2be3ad9fd5d39c77b00b94af802df7ffd71e241e03f8f  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+Selected frozen inputs:
+b2f0f9b4de0efe4dde2ce5dcd4c68f245e946e58d4a873359e301d94abf812b1  e2e/conversation-live.spec.ts
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar

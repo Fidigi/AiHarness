@@ -1,0 +1,24 @@
+/tmp/aih-virtual-dock.hxsDgy/probe/conversation-live-native-v-42f18-nded-virtual-history-window-chromium/trace.zip
+200 GET /api/sessions?messageLimit=0&includeCommands=false&cwd=%2Ftmp%2Faih-web02-jTBJg6%2Fwork 
+200 GET /api/agent/sessions/44f88940-219c-48e7-86d3-3e67cf417b43/state?messageLimit=80&visibleCustom=true&widgets=true 
+-1 GET /api/sessions/44f88940-219c-48e7-86d3-3e67cf417b43/messages?limit=80&around=f15fe374-6848-482b-bdc2-8cf310cd538e 
+200 GET /api/agent/sessions/44f88940-219c-48e7-86d3-3e67cf417b43/events?after=0 
+200 GET /api/sessions/ui-state 
+200 POST /api/agent/sessions/44f88940-219c-48e7-86d3-3e67cf417b43/lease 
+200 GET /api/agent/sessions/44f88940-219c-48e7-86d3-3e67cf417b43/state?messageLimit=80&visibleCustom=true&widgets=true 
+200 GET /api/agent/sessions/44f88940-219c-48e7-86d3-3e67cf417b43/state?messageLimit=80&visibleCustom=true&widgets=true 
+200 GET /api/agent/sessions/44f88940-219c-48e7-86d3-3e67cf417b43/events?after=0 
+201 POST /api/sessions 
+/tmp/aih-virtual-dock.hxsDgy/probe/conversation-live-native-v-691d0-nded-virtual-history-window-chromium/trace.zip
+200 GET /api/sessions?messageLimit=0&includeCommands=false&cwd=%2Ftmp%2Faih-web02-IKOxRe%2Fwork 
+200 GET /api/agent/sessions/fae7ed9e-c14c-4e90-9985-2fbc75c0775c/state?messageLimit=80&visibleCustom=true&widgets=true 
+200 GET /api/agent/sessions/fae7ed9e-c14c-4e90-9985-2fbc75c0775c/state?messageLimit=80&visibleCustom=true&widgets=true 
+200 POST /api/agent/sessions/fae7ed9e-c14c-4e90-9985-2fbc75c0775c/lease 
+200 GET /api/sessions/fae7ed9e-c14c-4e90-9985-2fbc75c0775c/messages?limit=80&around=3c45c667-905b-4d15-bbb8-77117d3fe24f 
+200 GET /api/terminals?cwd=%2Ftmp%2Faih-web02-IKOxRe%2Fwork 
+201 POST /api/terminals 
+200 POST /api/terminals/bbf1eb23-26c4-4333-bd35-7c1ff9274a3e/resize 
+200 GET /api/terminals/bbf1eb23-26c4-4333-bd35-7c1ff9274a3e/events?after=0 
+200 GET /api/agent/sessions/fae7ed9e-c14c-4e90-9985-2fbc75c0775c/events?after=0 
+201 POST /api/sessions 
+200 DELETE /api/terminals/bbf1eb23-26c4-4333-bd35-7c1ff9274a3e 

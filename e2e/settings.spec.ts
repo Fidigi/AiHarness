@@ -1835,7 +1835,18 @@ test.describe('Settings and authentication', () => {
       animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
     });
     await selectGeneralSettings(page, 'appearance');
-    await appearance.getByLabel(/^(Theme|Thème)/u).selectOption('pine');
+    const themes = appearance.getByRole('group', { name: /^(Theme|Thème)$/u });
+    const choices = themes.getByRole('radio');
+    const names = scenario.locale === 'fr'
+      ? ['Système', 'Clair', 'Sombre', 'Brume', 'Rose', 'Pin'] : ['System', 'Light', 'Dark', 'Mist', 'Rose', 'Pine'];
+    await expect(choices).toHaveCount(names.length);
+    for (const [index, name] of names.entries()) await expect(choices.nth(index)).toHaveAccessibleName(name);
+    expect(await choices.evaluateAll(inputs => inputs.every(input => {
+      const { width, height } = input.getBoundingClientRect();
+      return width >= 44 && height >= 44;
+    }))).toBe(true);
+    const pine = choices.last();
+    await pine.check();
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'pine');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ai-harness-preferences-v4') || '{}')))
@@ -1846,11 +1857,16 @@ test.describe('Settings and authentication', () => {
         pushEvents: { completion: true, attention: true },
       });
     await page.reload();
-    const theme = page.locator('#appearance').getByLabel(/^(Theme|Thème)/u);
-    await expect(theme).toHaveValue('pine');
-    await expect(theme.locator('option')).toHaveText(scenario.locale === 'fr'
-      ? ['Système', 'Clair', 'Sombre', 'Brume', 'Rose', 'Pin'] : ['System', 'Light', 'Dark', 'Mist', 'Rose', 'Pine']);
-    await theme.selectOption('system');
+    await expect(pine).toBeChecked();
+    await page.emulateMedia({ forcedColors: 'active' });
+    await pine.press('ArrowRight');
+    await expect(choices.first()).toBeFocused();
+    await expect(choices.first()).toBeChecked();
+    await expect(themes.locator('label:has(:checked)')).toHaveCSS('outline-style', 'solid');
+    await expect(themes.locator('label:has(:checked) .ui-icon')).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(appearance.getByRole('slider').first()).toBeFocused();
+    await page.emulateMedia({ forcedColors: 'none' });
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.emulateMedia({ colorScheme: 'light' });

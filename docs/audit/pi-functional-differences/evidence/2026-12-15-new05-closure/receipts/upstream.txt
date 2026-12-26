@@ -1,0 +1,7 @@
+Pi archive: 0cee95fcf33fa33e59f953e04e23d61ae31ce455
+9aa5e60dab7229ef306d0bd4fedb0b4d235cfc29df5de0897524c8348c669e85  source.tar.gz
+1b4a2e5279b56cfd456e471c2be120b234fed5000b7ec917d5cf6b09ce573d80  packages/mcp/src/client.ts
+b07646f79816fbfe47c3558dff2ea9bb44072c2152637c83fa772762f5280b87  packages/mcp/src/protocol/stateless.ts
+736d922ee1275690ccb0d909a2a6cf57b20439803447251b7f63f5e822403063  packages/mcp/src/protocol/http-headers.ts
+b83ec8a3c316d38a8e85ff01bbed4d2acb62e3a3b242f84307fbdd4cd48d1b75  packages/mcp/src/protocol/types.ts
+873130710dd737e5721319fc07d9ea0e6677034163accd43c4fc41cf54e474bd  packages/coding-agent/src/extensions/mcp/runtime.ts

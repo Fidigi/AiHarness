@@ -1,0 +1,1937 @@
+[
+  {
+    "name": "catalogue-search-organization",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "catalogue": [
+      {
+        "id": "08bed449-dbd7-4512-8847-762bc12dbcce",
+        "title": "Worktree review",
+        "cwd": "/audit-fixture/project"
+      },
+      {
+        "id": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+        "title": "Review feature A",
+        "cwd": "/audit-fixture/project-worktrees/a"
+      },
+      {
+        "id": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+        "title": "Review feature B",
+        "cwd": "/audit-fixture/project-worktrees/b"
+      },
+      {
+        "id": "56b81b65-9ac0-48bb-8d5d-8d5da174648f",
+        "title": "Other project review",
+        "cwd": "/audit-fixture/other-project"
+      }
+    ],
+    "scopedCount": 1,
+    "multiTermSearch": {
+      "query": "implementation independent",
+      "count": 0,
+      "truncated": false,
+      "results": []
+    },
+    "afterArchive": {
+      "id": "08bed449-dbd7-4512-8847-762bc12dbcce",
+      "pinned": true,
+      "archived": true
+    },
+    "organizationJournalUnchanged": true,
+    "source": "native/workflow-repaired-catalogue-search-organization-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "checkout-draft-handoff",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "beforeDraft": "Carry this unsent review draft",
+    "beforeImages": 1,
+    "afterDraft": "",
+    "afterImages": 0,
+    "draftCarried": false,
+    "url": "http://127.0.0.1:3088/chat/01fe7c78-37f7-4b62-a670-a6ea6ea0bce5?cwd=%2Faudit-fixture%2Fproject-worktrees%2Fa",
+    "source": "native/workflow-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "parallel-runs-targeted-stop",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "before": {
+      "a": {
+        "sessionId": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+        "lastSequence": 7,
+        "markdown": {
+          "cwd": "/audit-fixture/project-worktrees/a",
+          "revision": "84702a8e-777b-40c6-afee-a4c9a4fa51c4:shared:0:0",
+          "items": []
+        },
+        "components": [],
+        "run": {
+          "id": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+          "sessionId": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+          "workspaceId": "1d03e17bc6b5f9012d31e8dc",
+          "cwd": "/audit-fixture/project-worktrees/a",
+          "provider": "audit-loopback",
+          "model": "audit-model",
+          "phase": "streaming",
+          "extensionRequests": [],
+          "steerQueue": [],
+          "followUpQueue": [],
+          "lastSequence": 7,
+          "startedAt": "2026-12-06T10:35:54.025Z",
+          "partialMessage": {
+            "id": "stream:928ce8de-eb80-438d-87d6-4e0cf9cc0b32:a8a8e67b-0164-4017-baeb-a663460dc3bc",
+            "content": "Audit running AUDIT_WAIT_A. "
+          },
+          "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+        },
+        "session": {
+          "id": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+          "schemaVersion": 2,
+          "title": "Review feature A",
+          "activeLeafId": "loadout-aaf8b82a-54b9-42a5-9d9a-0b2196668302",
+          "agentId": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+          "cwd": "/audit-fixture/project-worktrees/a",
+          "workspaceId": "1d03e17bc6b5f9012d31e8dc",
+          "model": "audit-model",
+          "thinking": "off",
+          "toolPreset": "full",
+          "autoCompaction": false,
+          "usage": {
+            "inputTokens": 40,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 60,
+            "costUsd": 0
+          },
+          "providerConfig": {
+            "type": "audit-loopback",
+            "model": "audit-model"
+          },
+          "messages": [
+            {
+              "id": "0f66c8ac-2092-4233-839b-0b70acd5282f",
+              "role": "user",
+              "content": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+              "timestamp": "2026-12-06T10:25:14.129Z"
+            },
+            {
+              "id": "7f230583-ec34-404f-aafd-20f76a5f0b8f",
+              "role": "assistant",
+              "content": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.",
+              "timestamp": "2026-12-06T10:25:14.133Z",
+              "provider": "audit-loopback",
+              "model": "audit-model",
+              "usage": {
+                "inputTokens": 40,
+                "outputTokens": 20,
+                "totalTokens": 60,
+                "costUsd": 0
+              },
+              "parentMessageId": "0f66c8ac-2092-4233-839b-0b70acd5282f"
+            },
+            {
+              "id": "eea187dc-7e8b-4210-ab67-dc7823f90b88",
+              "role": "user",
+              "content": "AUDIT_WAIT_A",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "AUDIT_WAIT_A"
+                }
+              ],
+              "agentId": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+              "metadata": {
+                "queueKind": "initial"
+              },
+              "parentMessageId": "7f230583-ec34-404f-aafd-20f76a5f0b8f",
+              "timestamp": "2026-12-06T10:35:54.031Z"
+            }
+          ],
+          "createdAt": "2026-12-06T10:25:14.124Z",
+          "updatedAt": "2026-12-06T10:35:54.051Z",
+          "messagePage": {
+            "start": 0,
+            "end": 3,
+            "total": 3,
+            "hasMoreBefore": false,
+            "hasMoreAfter": false,
+            "revision": 1796553354051,
+            "tailMessageId": "eea187dc-7e8b-4210-ab67-dc7823f90b88",
+            "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+          },
+          "showCacheMissNotices": true,
+          "cacheNotices": []
+        }
+      },
+      "b": {
+        "sessionId": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+        "lastSequence": 7,
+        "markdown": {
+          "cwd": "/audit-fixture/project-worktrees/b",
+          "revision": "84702a8e-777b-40c6-afee-a4c9a4fa51c4:shared:0:0",
+          "items": []
+        },
+        "components": [],
+        "run": {
+          "id": "d730bb56-5076-4572-a164-ff3c5e85e92a",
+          "sessionId": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+          "workspaceId": "a64ebc3ce7bd2718b7d3e853",
+          "cwd": "/audit-fixture/project-worktrees/b",
+          "provider": "audit-loopback",
+          "model": "audit-model",
+          "phase": "streaming",
+          "extensionRequests": [],
+          "steerQueue": [],
+          "followUpQueue": [],
+          "lastSequence": 7,
+          "startedAt": "2026-12-06T10:35:54.219Z",
+          "partialMessage": {
+            "id": "stream:d730bb56-5076-4572-a164-ff3c5e85e92a:57db133d-6a7f-43e1-992b-f75d665387c6",
+            "content": "Audit running AUDIT_WAIT_B. "
+          },
+          "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+        },
+        "session": {
+          "id": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+          "schemaVersion": 2,
+          "title": "Review feature B",
+          "activeLeafId": "loadout-6115b883-ffb3-4e95-b1bb-b8e88d219ef8",
+          "agentId": "d730bb56-5076-4572-a164-ff3c5e85e92a",
+          "cwd": "/audit-fixture/project-worktrees/b",
+          "workspaceId": "a64ebc3ce7bd2718b7d3e853",
+          "model": "audit-model",
+          "thinking": "off",
+          "toolPreset": "full",
+          "autoCompaction": false,
+          "usage": {
+            "inputTokens": 40,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 60,
+            "costUsd": 0
+          },
+          "providerConfig": {
+            "type": "audit-loopback",
+            "model": "audit-model"
+          },
+          "messages": [
+            {
+              "id": "51fbf39f-c007-4cc3-a21b-d7dca528b3c8",
+              "role": "user",
+              "content": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+              "timestamp": "2026-12-06T10:25:14.142Z"
+            },
+            {
+              "id": "204e5fcf-97ad-48ac-a609-bdfc735be56e",
+              "role": "assistant",
+              "content": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.",
+              "timestamp": "2026-12-06T10:25:14.147Z",
+              "provider": "audit-loopback",
+              "model": "audit-model",
+              "usage": {
+                "inputTokens": 40,
+                "outputTokens": 20,
+                "totalTokens": 60,
+                "costUsd": 0
+              },
+              "parentMessageId": "51fbf39f-c007-4cc3-a21b-d7dca528b3c8"
+            },
+            {
+              "id": "679b07bb-7c75-4f10-a9e0-54a4a87714ff",
+              "role": "user",
+              "content": "AUDIT_WAIT_B",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "AUDIT_WAIT_B"
+                }
+              ],
+              "agentId": "d730bb56-5076-4572-a164-ff3c5e85e92a",
+              "metadata": {
+                "queueKind": "initial"
+              },
+              "parentMessageId": "204e5fcf-97ad-48ac-a609-bdfc735be56e",
+              "timestamp": "2026-12-06T10:35:54.222Z"
+            }
+          ],
+          "createdAt": "2026-12-06T10:25:14.137Z",
+          "updatedAt": "2026-12-06T10:35:54.231Z",
+          "messagePage": {
+            "start": 0,
+            "end": 3,
+            "total": 3,
+            "hasMoreBefore": false,
+            "hasMoreAfter": false,
+            "revision": 1796553354231,
+            "tailMessageId": "679b07bb-7c75-4f10-a9e0-54a4a87714ff",
+            "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+          },
+          "showCacheMissNotices": true,
+          "cacheNotices": []
+        }
+      }
+    },
+    "stopB": {
+      "id": "d730bb56-5076-4572-a164-ff3c5e85e92a",
+      "sessionId": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+      "workspaceId": "a64ebc3ce7bd2718b7d3e853",
+      "cwd": "/audit-fixture/project-worktrees/b",
+      "provider": "audit-loopback",
+      "model": "audit-model",
+      "phase": "stopped",
+      "extensionRequests": [],
+      "steerQueue": [],
+      "followUpQueue": [],
+      "lastSequence": 9,
+      "startedAt": "2026-12-06T10:35:54.219Z",
+      "completedAt": "2026-12-06T10:35:54.704Z"
+    },
+    "afterB": {
+      "sessionId": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+      "lastSequence": 9,
+      "markdown": {
+        "cwd": "/audit-fixture/project-worktrees/b",
+        "revision": "84702a8e-777b-40c6-afee-a4c9a4fa51c4:shared:0:0",
+        "items": []
+      },
+      "components": [],
+      "run": {
+        "id": "d730bb56-5076-4572-a164-ff3c5e85e92a",
+        "sessionId": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+        "workspaceId": "a64ebc3ce7bd2718b7d3e853",
+        "cwd": "/audit-fixture/project-worktrees/b",
+        "provider": "audit-loopback",
+        "model": "audit-model",
+        "phase": "stopped",
+        "extensionRequests": [],
+        "steerQueue": [],
+        "followUpQueue": [],
+        "lastSequence": 9,
+        "startedAt": "2026-12-06T10:35:54.219Z",
+        "completedAt": "2026-12-06T10:35:54.704Z",
+        "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+      },
+      "session": {
+        "id": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+        "schemaVersion": 2,
+        "title": "Review feature B",
+        "activeLeafId": "loadout-6115b883-ffb3-4e95-b1bb-b8e88d219ef8",
+        "agentId": "d730bb56-5076-4572-a164-ff3c5e85e92a",
+        "cwd": "/audit-fixture/project-worktrees/b",
+        "workspaceId": "a64ebc3ce7bd2718b7d3e853",
+        "model": "audit-model",
+        "thinking": "off",
+        "toolPreset": "full",
+        "autoCompaction": false,
+        "usage": {
+          "inputTokens": 40,
+          "outputTokens": 20,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 60,
+          "costUsd": 0
+        },
+        "providerConfig": {
+          "type": "audit-loopback",
+          "model": "audit-model"
+        },
+        "messages": [
+          {
+            "id": "51fbf39f-c007-4cc3-a21b-d7dca528b3c8",
+            "role": "user",
+            "content": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+            "timestamp": "2026-12-06T10:25:14.142Z"
+          },
+          {
+            "id": "204e5fcf-97ad-48ac-a609-bdfc735be56e",
+            "role": "assistant",
+            "content": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.",
+            "timestamp": "2026-12-06T10:25:14.147Z",
+            "provider": "audit-loopback",
+            "model": "audit-model",
+            "usage": {
+              "inputTokens": 40,
+              "outputTokens": 20,
+              "totalTokens": 60,
+              "costUsd": 0
+            },
+            "parentMessageId": "51fbf39f-c007-4cc3-a21b-d7dca528b3c8"
+          },
+          {
+            "id": "679b07bb-7c75-4f10-a9e0-54a4a87714ff",
+            "role": "user",
+            "content": "AUDIT_WAIT_B",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "AUDIT_WAIT_B"
+              }
+            ],
+            "agentId": "d730bb56-5076-4572-a164-ff3c5e85e92a",
+            "metadata": {
+              "queueKind": "initial"
+            },
+            "parentMessageId": "204e5fcf-97ad-48ac-a609-bdfc735be56e",
+            "timestamp": "2026-12-06T10:35:54.222Z"
+          }
+        ],
+        "createdAt": "2026-12-06T10:25:14.137Z",
+        "updatedAt": "2026-12-06T10:35:54.231Z",
+        "messagePage": {
+          "start": 0,
+          "end": 3,
+          "total": 3,
+          "hasMoreBefore": false,
+          "hasMoreAfter": false,
+          "revision": 1796553354231,
+          "tailMessageId": "679b07bb-7c75-4f10-a9e0-54a4a87714ff",
+          "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+        },
+        "showCacheMissNotices": true,
+        "cacheNotices": []
+      }
+    },
+    "aAfterStopB": {
+      "sessionId": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+      "lastSequence": 7,
+      "markdown": {
+        "cwd": "/audit-fixture/project-worktrees/a",
+        "revision": "84702a8e-777b-40c6-afee-a4c9a4fa51c4:shared:0:0",
+        "items": []
+      },
+      "components": [],
+      "run": {
+        "id": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+        "sessionId": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+        "workspaceId": "1d03e17bc6b5f9012d31e8dc",
+        "cwd": "/audit-fixture/project-worktrees/a",
+        "provider": "audit-loopback",
+        "model": "audit-model",
+        "phase": "streaming",
+        "extensionRequests": [],
+        "steerQueue": [],
+        "followUpQueue": [],
+        "lastSequence": 7,
+        "startedAt": "2026-12-06T10:35:54.025Z",
+        "partialMessage": {
+          "id": "stream:928ce8de-eb80-438d-87d6-4e0cf9cc0b32:a8a8e67b-0164-4017-baeb-a663460dc3bc",
+          "content": "Audit running AUDIT_WAIT_A. "
+        },
+        "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+      },
+      "session": {
+        "id": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+        "schemaVersion": 2,
+        "title": "Review feature A",
+        "activeLeafId": "loadout-aaf8b82a-54b9-42a5-9d9a-0b2196668302",
+        "agentId": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+        "cwd": "/audit-fixture/project-worktrees/a",
+        "workspaceId": "1d03e17bc6b5f9012d31e8dc",
+        "model": "audit-model",
+        "thinking": "off",
+        "toolPreset": "full",
+        "autoCompaction": false,
+        "usage": {
+          "inputTokens": 40,
+          "outputTokens": 20,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 60,
+          "costUsd": 0
+        },
+        "providerConfig": {
+          "type": "audit-loopback",
+          "model": "audit-model"
+        },
+        "messages": [
+          {
+            "id": "0f66c8ac-2092-4233-839b-0b70acd5282f",
+            "role": "user",
+            "content": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+            "timestamp": "2026-12-06T10:25:14.129Z"
+          },
+          {
+            "id": "7f230583-ec34-404f-aafd-20f76a5f0b8f",
+            "role": "assistant",
+            "content": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.",
+            "timestamp": "2026-12-06T10:25:14.133Z",
+            "provider": "audit-loopback",
+            "model": "audit-model",
+            "usage": {
+              "inputTokens": 40,
+              "outputTokens": 20,
+              "totalTokens": 60,
+              "costUsd": 0
+            },
+            "parentMessageId": "0f66c8ac-2092-4233-839b-0b70acd5282f"
+          },
+          {
+            "id": "eea187dc-7e8b-4210-ab67-dc7823f90b88",
+            "role": "user",
+            "content": "AUDIT_WAIT_A",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "AUDIT_WAIT_A"
+              }
+            ],
+            "agentId": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+            "metadata": {
+              "queueKind": "initial"
+            },
+            "parentMessageId": "7f230583-ec34-404f-aafd-20f76a5f0b8f",
+            "timestamp": "2026-12-06T10:35:54.031Z"
+          }
+        ],
+        "createdAt": "2026-12-06T10:25:14.124Z",
+        "updatedAt": "2026-12-06T10:35:54.051Z",
+        "messagePage": {
+          "start": 0,
+          "end": 3,
+          "total": 3,
+          "hasMoreBefore": false,
+          "hasMoreAfter": false,
+          "revision": 1796553354051,
+          "tailMessageId": "eea187dc-7e8b-4210-ab67-dc7823f90b88",
+          "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+        },
+        "showCacheMissNotices": true,
+        "cacheNotices": []
+      }
+    },
+    "aSettled": {
+      "sessionId": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+      "lastSequence": 11,
+      "markdown": {
+        "cwd": "/audit-fixture/project-worktrees/a",
+        "revision": "84702a8e-777b-40c6-afee-a4c9a4fa51c4:shared:0:0",
+        "items": []
+      },
+      "components": [],
+      "run": {
+        "id": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+        "sessionId": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+        "workspaceId": "1d03e17bc6b5f9012d31e8dc",
+        "cwd": "/audit-fixture/project-worktrees/a",
+        "provider": "audit-loopback",
+        "model": "audit-model",
+        "phase": "completed",
+        "extensionRequests": [],
+        "steerQueue": [],
+        "followUpQueue": [],
+        "lastSequence": 11,
+        "startedAt": "2026-12-06T10:35:54.025Z",
+        "completedAt": "2026-12-06T10:35:54.741Z",
+        "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+      },
+      "session": {
+        "id": "01fe7c78-37f7-4b62-a670-a6ea6ea0bce5",
+        "schemaVersion": 2,
+        "title": "Review feature A",
+        "activeLeafId": "708d2b0c-fe08-49ae-a3d0-dca8013a67a4",
+        "agentId": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+        "cwd": "/audit-fixture/project-worktrees/a",
+        "workspaceId": "1d03e17bc6b5f9012d31e8dc",
+        "model": "audit-model",
+        "thinking": "off",
+        "toolPreset": "full",
+        "autoCompaction": false,
+        "usage": {
+          "inputTokens": 80,
+          "outputTokens": 40,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 120
+        },
+        "providerConfig": {
+          "type": "audit-loopback",
+          "model": "audit-model"
+        },
+        "messages": [
+          {
+            "id": "0f66c8ac-2092-4233-839b-0b70acd5282f",
+            "role": "user",
+            "content": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+            "timestamp": "2026-12-06T10:25:14.129Z"
+          },
+          {
+            "id": "7f230583-ec34-404f-aafd-20f76a5f0b8f",
+            "role": "assistant",
+            "content": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.",
+            "timestamp": "2026-12-06T10:25:14.133Z",
+            "provider": "audit-loopback",
+            "model": "audit-model",
+            "usage": {
+              "inputTokens": 40,
+              "outputTokens": 20,
+              "totalTokens": 60,
+              "costUsd": 0
+            },
+            "parentMessageId": "0f66c8ac-2092-4233-839b-0b70acd5282f"
+          },
+          {
+            "id": "eea187dc-7e8b-4210-ab67-dc7823f90b88",
+            "role": "user",
+            "content": "AUDIT_WAIT_A",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "AUDIT_WAIT_A"
+              }
+            ],
+            "agentId": "928ce8de-eb80-438d-87d6-4e0cf9cc0b32",
+            "metadata": {
+              "queueKind": "initial"
+            },
+            "parentMessageId": "7f230583-ec34-404f-aafd-20f76a5f0b8f",
+            "timestamp": "2026-12-06T10:35:54.031Z"
+          },
+          {
+            "id": "708d2b0c-fe08-49ae-a3d0-dca8013a67a4",
+            "role": "assistant",
+            "content": "Audit running AUDIT_WAIT_A. Audit independent run completed.",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "Audit running AUDIT_WAIT_A. Audit independent run completed."
+              }
+            ],
+            "provider": "audit-loopback",
+            "model": "audit-model",
+            "usage": {
+              "inputTokens": 40,
+              "outputTokens": 20,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 60
+            },
+            "durationMs": 679,
+            "parentMessageId": "loadout-aaf8b82a-54b9-42a5-9d9a-0b2196668302",
+            "timestamp": "2026-12-06T10:35:54.719Z"
+          }
+        ],
+        "createdAt": "2026-12-06T10:25:14.124Z",
+        "updatedAt": "2026-12-06T10:35:54.719Z",
+        "messagePage": {
+          "start": 0,
+          "end": 4,
+          "total": 4,
+          "hasMoreBefore": false,
+          "hasMoreAfter": false,
+          "revision": 1796553354719,
+          "tailMessageId": "708d2b0c-fe08-49ae-a3d0-dca8013a67a4",
+          "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+        },
+        "showCacheMissNotices": true,
+        "cacheNotices": []
+      }
+    },
+    "provider": {
+      "records": [
+        {
+          "call": 1,
+          "model": "audit-model",
+          "prompt": "AUDIT_WAIT_A",
+          "marker": "AUDIT_WAIT_A",
+          "toolResult": false,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "ls",
+            "find",
+            "grep",
+            "bash",
+            "load_skill",
+            "spawn_subagent"
+          ],
+          "closed": true
+        },
+        {
+          "call": 2,
+          "model": "audit-model",
+          "prompt": "AUDIT_WAIT_B",
+          "marker": "AUDIT_WAIT_B",
+          "toolResult": false,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "ls",
+            "find",
+            "grep",
+            "bash",
+            "load_skill",
+            "spawn_subagent"
+          ],
+          "closed": true
+        }
+      ],
+      "waiting": []
+    },
+    "source": "native/workflow-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "side-chat-draft-restoration",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "initialDraft": "What should be reviewed independently?",
+    "initialPromptAutoSent": false,
+    "sideId": "c518cbbb-9781-459a-a698-5bf29d03852e",
+    "restoredDraft": "",
+    "draftRestored": false,
+    "source": "native/workflow-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "plugin-tool-questionnaire",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "calls": [
+      {
+        "call": 6,
+        "model": "audit-model",
+        "prompt": "AUDIT_ASK Ask the synthetic review question.",
+        "toolResult": false,
+        "tools": [
+          "read",
+          "write",
+          "edit",
+          "ls",
+          "find",
+          "grep",
+          "bash",
+          "load_skill",
+          "spawn_subagent",
+          "audit_question"
+        ],
+        "closed": true
+      },
+      {
+        "call": 7,
+        "model": "audit-model",
+        "prompt": "AUDIT_ASK Ask the synthetic review question.",
+        "toolResult": true,
+        "tools": [
+          "read",
+          "write",
+          "edit",
+          "ls",
+          "find",
+          "grep",
+          "bash",
+          "load_skill",
+          "spawn_subagent",
+          "audit_question"
+        ],
+        "closed": true
+      }
+    ],
+    "source": "native/workflow-repaired-plugin-tool-questionnaire-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "plugin-custom-panel",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "hostKind": "blocking headless terminal component",
+    "frames": 0,
+    "providerCalls": 0,
+    "source": "native/workflow-repaired-plugin-custom-panel-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "disposable-worktree-lifecycle",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [
+      {
+        "status": 409,
+        "path": "/api/workspaces/worktrees",
+        "expected": true
+      }
+    ],
+    "created": {
+      "cwd": "/audit-fixture/project-worktrees/audit-remove"
+    },
+    "dirtyRefusal": {
+      "error": "Worktree removal requires force confirmation.",
+      "code": "force-required"
+    },
+    "removed": {
+      "success": true
+    },
+    "branchPreserved": true,
+    "worktrees": [
+      {
+        "path": "/audit-fixture/project",
+        "head": "2e8021c6d9bb38e3d3be7c7897e4ccf8b985f95b",
+        "branch": "main",
+        "bare": false,
+        "detached": false
+      },
+      {
+        "path": "/audit-fixture/project-worktrees/a",
+        "head": "2e8021c6d9bb38e3d3be7c7897e4ccf8b985f95b",
+        "branch": "feature/a",
+        "bare": false,
+        "detached": false
+      },
+      {
+        "path": "/audit-fixture/project-worktrees/b",
+        "head": "2e8021c6d9bb38e3d3be7c7897e4ccf8b985f95b",
+        "branch": "feature/b",
+        "bare": false,
+        "detached": false
+      }
+    ],
+    "source": "native/workflow-repaired-disposable-worktree-lifecycle-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "settings-surface-inventory",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "categories": [
+      {
+        "name": "General",
+        "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nAppearance\nBehavior\nNotifications\nAccess\nAbout\nAppearance\n\nThese preferences apply immediately in this browser, not to project or server configuration.\n\nTheme\nSystem\nLight\nDark\nMist\nRose\nPine\nContent width: 1000px\nFont size: 16px"
+      },
+      {
+        "name": "Models",
+        "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nAI Provider\nProvider connections and custom providers\nModel\nCustom models\nAI Provider\nOpenAI (GPT-4, GPT-3.5)\nAnthropic (Claude)\nGoogle AI (Gemini)\nAzure OpenAI\nGoogle Vertex AI (Gemini)\nAWS Bedrock (Claude)\nLocal Model (Ollama, etc.)\nMock (Testing Only)\ngithub-copilot\nopenai-codex\nAudit synthetic provider (audit-loopback)\nOpenAI\nopenai\nAnthropic\nanthropic\nGoogle AI\ngoogle\nAzure OpenAI\nazure\nGoogle Vertex AI\nvertex\nAWS Bedrock\nbedrock\nLocal Model\nlocal\nMock (Testing)\nmock\nOpenAI\nSave\n🔧 Using Mock Provider (no API Key needed)"
+      },
+      {
+        "name": "Skills",
+        "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nSkills\n\nReview discovered skills and choose which trusted instructions the model may load autonomously. Instruction bodies remain on the server.\n\nFilter skills or sources\nRefresh skills\n\nModel invocation scope: built-in default (skill metadata) · Updated 12/6/2026, 10:40:35 AM\n\nNo skill matches this filter.\n\nBrowse Agent Skills registry\n\nOnly changed displayed rows are saved. Hidden rows and other groups are preserved."
+      },
+      {
+        "name": "Tools",
+        "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nTools and presets\nScope\nglobal\nworkspace\n\ndefault scope · built-in\n\nDefault tool preset\nconfigured\nchat-only\nread-only\ndefault\nfull\nread\nbuiltin:workspace-tools · Enabled\nwrite\nbuiltin:workspace-tools · Enabled\nedit\nbuiltin:workspace-tools · Enabled\nls\nbuiltin:workspace-tools · Enabled\nfind\nbuiltin:workspace-tools · Enabled\ngrep\nbuiltin:workspace-tools · Enabled\nbash\nbuiltin:workspace-tools · Enabled\nload_skill\nbuiltin:skills · Enabled\nspawn_subagent\nbuiltin:subagents · Enabled\naudit_question\n/audit-fixture/data/extensions/audit.mjs · Enabled\ncodemode\nbuiltin:codemode · Enabled\ntool_search\nbuiltin:tool-search · Enabled\nread\nRead a text file. Output is truncated to 2000 lines or 50.0 KiB. Use offset/limit to continue. · builtin:workspace-tools\n Enable PowerShell tool (Windows hosts only)"
+      },
+      {
+        "name": "Plugins",
+        "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nPlugins and packages\n\nInstall and inspect extensions, skills, prompts and themes. Installs, checks and updates run only when explicitly requested.\n\ngeneration 0\nPlugin release notes (0 unread)\n\nOptional notes supplied by plugin authors.\n\nPackage source\nInstall scope\nGlobal\nProject\nInstall\nAccepted sources: npm:package, git:https://an-allowed-host/owner/repository, or an absolute path inside an allowed root.\nFilter packages\nCheck all\nReload resources\nRefresh\nStandalone Extensions\naudit\nGLOBAL\n~/.ai-harness/extensions/audit.mjs\n1 extensions · 0 skills · 0 prompts · 0 themes"
+      },
+      {
+        "name": "Child agents",
+        "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nSub-agents\n\nConfigure reusable child-agent profiles, their context, tools and execution limits.\n\nConfiguration scope\nProject workspace\nGlobal defaults\nMaximum concurrent child agents\nEnable the integrated sub-agent engine\nEffective scope: global (built-in)\nFilter profiles\nCreate profile\nRefresh\nExplore\nexplore · Explore\nGeneral purpose\ngeneral · General purpose\nPlan\nplan · Plan\nExplore\nexplore\nExplore · built-in\n\nInspect the workspace and report focused findings without modifying files.\n\nMaximum turns\n8\nModel\nAuto\nTools\nls, read, grep, find, load_skill\nSkills\nAll allowed by the parent\nProfile enabled\nEdit\nDuplicate"
+      },
+      {
+        "name": "MCP",
+        "text": "Settings\nGeneral\nModels\nSkills\nTools\nPlugins\nChild agents\nMCP\nMCP servers\n\nInspect and edit redacted configuration. Test explicitly rereads one entry, may resolve its values, run configured commands, start its process or contact its URL once, then closes it; it never starts OAuth sign-in.\n\nRefresh\nPaste and preview a server\nGlobal configuration\n\nNo MCP server is declared in this scope.\n\nProject configuration\n\nNo MCP server is declared in this scope."
+      }
+    ],
+    "source": "native/workflow-repaired-settings-surface-inventory-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "reconnect-without-stop",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "initialRequests": 1,
+    "activeAfterReload": true,
+    "activeAfterLeaving": true,
+    "physicalRequests": 1,
+    "final": {
+      "sessionId": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+      "lastSequence": 29,
+      "markdown": {
+        "cwd": "/audit-fixture/project-worktrees/b",
+        "revision": "84702a8e-777b-40c6-afee-a4c9a4fa51c4:shared:0:0",
+        "items": []
+      },
+      "components": [],
+      "run": {
+        "id": "e58591db-329d-4dd4-9e1a-93f96eb0b628",
+        "sessionId": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+        "workspaceId": "a64ebc3ce7bd2718b7d3e853",
+        "cwd": "/audit-fixture/project-worktrees/b",
+        "provider": "audit-loopback",
+        "model": "audit-model",
+        "phase": "stopped",
+        "extensionRequests": [],
+        "steerQueue": [],
+        "followUpQueue": [],
+        "lastSequence": 29,
+        "startedAt": "2026-12-06T10:54:03.687Z",
+        "completedAt": "2026-12-06T10:54:04.696Z",
+        "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+      },
+      "session": {
+        "id": "7c1408f2-b255-405f-9ab3-f5d7469e5bc6",
+        "schemaVersion": 2,
+        "title": "Review feature B",
+        "activeLeafId": "f649de8a-6a03-43f4-a096-0d2e563a836c",
+        "agentId": "e58591db-329d-4dd4-9e1a-93f96eb0b628",
+        "cwd": "/audit-fixture/project-worktrees/b",
+        "workspaceId": "a64ebc3ce7bd2718b7d3e853",
+        "model": "audit-model",
+        "thinking": "off",
+        "toolPreset": "full",
+        "autoCompaction": false,
+        "usage": {
+          "inputTokens": 80,
+          "outputTokens": 40,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 120
+        },
+        "providerConfig": {
+          "type": "audit-loopback",
+          "model": "audit-model"
+        },
+        "messages": [
+          {
+            "id": "51fbf39f-c007-4cc3-a21b-d7dca528b3c8",
+            "role": "user",
+            "content": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+            "timestamp": "2026-12-06T10:25:14.142Z"
+          },
+          {
+            "id": "204e5fcf-97ad-48ac-a609-bdfc735be56e",
+            "role": "assistant",
+            "content": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.",
+            "timestamp": "2026-12-06T10:25:14.147Z",
+            "provider": "audit-loopback",
+            "model": "audit-model",
+            "usage": {
+              "inputTokens": 40,
+              "outputTokens": 20,
+              "totalTokens": 60,
+              "costUsd": 0
+            },
+            "parentMessageId": "51fbf39f-c007-4cc3-a21b-d7dca528b3c8"
+          },
+          {
+            "id": "679b07bb-7c75-4f10-a9e0-54a4a87714ff",
+            "role": "user",
+            "content": "AUDIT_WAIT_B",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "AUDIT_WAIT_B"
+              }
+            ],
+            "agentId": "d730bb56-5076-4572-a164-ff3c5e85e92a",
+            "metadata": {
+              "queueKind": "initial"
+            },
+            "parentMessageId": "204e5fcf-97ad-48ac-a609-bdfc735be56e",
+            "timestamp": "2026-12-06T10:35:54.222Z"
+          },
+          {
+            "id": "5c0c6377-a166-4158-b116-c505942f6a37",
+            "role": "user",
+            "content": "AUDIT_WAIT_RECONNECT",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "AUDIT_WAIT_RECONNECT"
+              }
+            ],
+            "agentId": "04a33259-9399-466c-927d-c126fc5a36bb",
+            "metadata": {
+              "queueKind": "initial"
+            },
+            "parentMessageId": "loadout-6115b883-ffb3-4e95-b1bb-b8e88d219ef8",
+            "timestamp": "2026-12-06T10:48:32.179Z"
+          },
+          {
+            "id": "1f8f5d99-1910-460e-a033-229d9aee7a85",
+            "role": "assistant",
+            "content": "Audit running AUDIT_WAIT_RECONNECT. Audit independent run completed.",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "Audit running AUDIT_WAIT_RECONNECT. Audit independent run completed."
+              }
+            ],
+            "provider": "audit-loopback",
+            "model": "audit-model",
+            "usage": {
+              "inputTokens": 40,
+              "outputTokens": 20,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 60
+            },
+            "durationMs": 20904,
+            "parentMessageId": "loadout-12ead109-2153-4fe7-bfdc-01e66f8f54be",
+            "timestamp": "2026-12-06T10:48:53.094Z"
+          },
+          {
+            "id": "f649de8a-6a03-43f4-a096-0d2e563a836c",
+            "role": "user",
+            "content": "AUDIT_WAIT_RECONNECT",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "AUDIT_WAIT_RECONNECT"
+              }
+            ],
+            "agentId": "e58591db-329d-4dd4-9e1a-93f96eb0b628",
+            "metadata": {
+              "queueKind": "initial"
+            },
+            "parentMessageId": "1f8f5d99-1910-460e-a033-229d9aee7a85",
+            "timestamp": "2026-12-06T10:54:03.695Z"
+          }
+        ],
+        "createdAt": "2026-12-06T10:25:14.137Z",
+        "updatedAt": "2026-12-06T10:54:03.695Z",
+        "messagePage": {
+          "start": 0,
+          "end": 6,
+          "total": 6,
+          "hasMoreBefore": false,
+          "hasMoreAfter": false,
+          "revision": 1796554443695,
+          "tailMessageId": "f649de8a-6a03-43f4-a096-0d2e563a836c",
+          "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+        },
+        "showCacheMissNotices": true,
+        "cacheNotices": []
+      }
+    },
+    "source": "native/workflow-controls-reconnect-without-stop-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "removed-checkout-history",
+    "passed": false,
+    "errors": [],
+    "httpErrors": [
+      {
+        "status": 404,
+        "path": "/api/workspaces/validate"
+      }
+    ],
+    "cwd": "/audit-fixture/project-worktrees/audit-history",
+    "run": {
+      "id": "b51977b8-035a-489a-8a19-396a8affb048",
+      "sessionId": "a7eb4f2c-7aa4-46d8-afed-448327b7961a",
+      "workspaceId": "49764916fd30ac37edf9c324",
+      "cwd": "/audit-fixture/project-worktrees/audit-history",
+      "provider": "audit-loopback",
+      "model": "audit-model",
+      "phase": "prompting",
+      "extensionRequests": [],
+      "steerQueue": [],
+      "followUpQueue": [],
+      "lastSequence": 3,
+      "startedAt": "2026-12-06T10:48:53.965Z",
+      "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+    },
+    "session": {
+      "id": "a7eb4f2c-7aa4-46d8-afed-448327b7961a",
+      "cwd": "/audit-fixture/project-worktrees/audit-history"
+    },
+    "removal": {
+      "success": true
+    },
+    "catalogueRetainsSession": true,
+    "persisted": {
+      "id": "a7eb4f2c-7aa4-46d8-afed-448327b7961a",
+      "schemaVersion": 2,
+      "title": "Removed checkout history",
+      "activeLeafId": "aacf61c6-5a4f-42ec-adfe-0bb49617d534",
+      "agentId": "b51977b8-035a-489a-8a19-396a8affb048",
+      "cwd": "/audit-fixture/project-worktrees/audit-history",
+      "workspaceId": "49764916fd30ac37edf9c324",
+      "model": "audit-model",
+      "toolPreset": "full",
+      "autoCompaction": false,
+      "usage": {
+        "inputTokens": 40,
+        "outputTokens": 20,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 60
+      },
+      "messages": [
+        {
+          "id": "dc660548-3e8b-47b2-9d57-fb32fc190fd8",
+          "role": "user",
+          "content": "Review this disposable checkout before removal.",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Review this disposable checkout before removal."
+            }
+          ],
+          "agentId": "b51977b8-035a-489a-8a19-396a8affb048",
+          "metadata": {
+            "queueKind": "initial"
+          },
+          "timestamp": "2026-12-06T10:48:53.970Z"
+        },
+        {
+          "id": "aacf61c6-5a4f-42ec-adfe-0bb49617d534",
+          "role": "assistant",
+          "content": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```"
+            }
+          ],
+          "provider": "audit-loopback",
+          "model": "audit-model",
+          "usage": {
+            "inputTokens": 40,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 60
+          },
+          "durationMs": 10,
+          "parentMessageId": "loadout-5b94dea6-0990-4d65-891f-2ce35889c39b",
+          "timestamp": "2026-12-06T10:48:53.987Z"
+        }
+      ],
+      "createdAt": "2026-12-06T10:48:53.927Z",
+      "updatedAt": "2026-12-06T10:48:53.987Z",
+      "showCacheMissNotices": true,
+      "cacheNotices": []
+    },
+    "console": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "error": "Error: Observation timed out: removed checkout presentation\n    at wait (file:///audit/scripts/workflows-v4.mjs:14:184)\n    at async file:///audit/scripts/workflows-v4.mjs:149:2\n    at async step (file:///audit/scripts/workflows-v4.mjs:29:6)\n    at async file:///audit/scripts/workflows-v4.mjs:140:1",
+    "url": "http://127.0.0.1:3088/chat/a7eb4f2c-7aa4-46d8-afed-448327b7961a?cwd=%2Faudit-fixture%2Fproject-worktrees%2Faudit-history",
+    "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n10 · 9 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nLoading…",
+    "source": "native/workflow-additional-removed-checkout-history-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "plugin-status-widget",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n10 · 13 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nWorktree review\n/audit-fixture/project\nChild agents\n0\nSide chats\nBranches\nContext\nInformation\nConversation map\naudit-status\nAudit native plugin ready\n You\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n10:25:14 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\n## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.\n10:25:14 AM\naudit-model\n60 tokens · $0.0000\nCopy\n You\nAUDIT_ASK Ask the synthetic review question.\n10:35:58 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nAgent process\n2 process blocks\naudit-loopback/audit-model\n0.01s\n60 tokens\nTool call: audit_question\n10:35:58 AM\naudit-model\n60 tokens\nCopy\n audit_question\nTool error: audit_question\nTool is not enabled for this run: audit_question\n10:35:58 AM\nCopy\n Assistant\nAudit questionnaire completed. The approved review is recorded.\n10:35:58 AM\naudit-model\n60 tokens\nCopy\n You\nAUDIT_ASK Ask the synthetic review question.\n10:40:37 AM\nCopy\nEdit from here\nNew chat from here\n Assistant\nAgent process\n2 process blocks\naudit-loopback/audit-model\n0.03s\n60 tokens\nTool call: audit_question\n10:40:37 AM\naudit-model\n60 tokens\nCopy\n audit_question\nTool result: audit_question\nAudit answer: {\"cancelled\":false,\"value\":true}\n10:40:37 AM\nCopy\n Assistant\nAudit questionnaire completed. The approved review is recorded.\n10:40:37 AM\naudit-model\n60 tokens\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSend\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation",
+    "tuiCustomRendererVisible": false,
+    "providerCalls": 0,
+    "source": "native/workflow-controls-plugin-status-widget-results.json",
+    "platform": "native"
+  },
+  {
+    "name": "catalogue-search-organization",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "catalogue": [
+      {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "title": "Worktree review",
+        "cwd": "/audit-fixture/project",
+        "projectRoot": "/audit-fixture/project",
+        "branch": "main"
+      },
+      {
+        "id": "44444444-4444-4444-8444-444444444444",
+        "title": "Other project review",
+        "cwd": "/audit-fixture/other-project",
+        "projectRoot": "/audit-fixture/other-project"
+      },
+      {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "title": "Review feature B",
+        "cwd": "/audit-fixture/project-worktrees/b",
+        "projectRoot": "/audit-fixture/project",
+        "branch": "feature/b"
+      },
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "title": "Review feature A",
+        "cwd": "/audit-fixture/project-worktrees/a",
+        "projectRoot": "/audit-fixture/project",
+        "branch": "feature/a"
+      }
+    ],
+    "scopedCount": 4,
+    "multiTermSearch": {
+      "results": [
+        {
+          "session": {
+            "path": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_11111111-1111-4111-8111-111111111111.jsonl",
+            "id": "11111111-1111-4111-8111-111111111111",
+            "cwd": "/audit-fixture/project",
+            "name": "Worktree review",
+            "created": "2026-12-06T12:00:00.000Z",
+            "modified": "2026-12-06T12:00:00.000Z",
+            "messageCount": 2,
+            "firstMessage": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+            "transient": false,
+            "projectRoot": "/audit-fixture/project",
+            "projectKey": "/audit-fixture/project",
+            "branch": "main"
+          },
+          "entryId": "user-1",
+          "blockIndex": 0,
+          "before": "Review the ",
+          "match": "implementation",
+          "after": " in this checkout. Summarize the changes and suggest an independent follow-up."
+        },
+        {
+          "session": {
+            "path": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_44444444-4444-4444-8444-444444444444.jsonl",
+            "id": "44444444-4444-4444-8444-444444444444",
+            "cwd": "/audit-fixture/other-project",
+            "name": "Other project review",
+            "created": "2026-12-06T12:00:00.000Z",
+            "modified": "2026-12-06T12:00:00.000Z",
+            "messageCount": 2,
+            "firstMessage": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+            "transient": false,
+            "projectRoot": "/audit-fixture/other-project",
+            "projectKey": "/audit-fixture/other-project"
+          },
+          "entryId": "user-4",
+          "blockIndex": 0,
+          "before": "Review the ",
+          "match": "implementation",
+          "after": " in this checkout. Summarize the changes and suggest an independent follow-up."
+        },
+        {
+          "session": {
+            "path": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_33333333-3333-4333-8333-333333333333.jsonl",
+            "id": "33333333-3333-4333-8333-333333333333",
+            "cwd": "/audit-fixture/project-worktrees/b",
+            "name": "Review feature B",
+            "created": "2026-12-06T12:00:00.000Z",
+            "modified": "2026-12-06T12:00:00.000Z",
+            "messageCount": 2,
+            "firstMessage": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+            "transient": false,
+            "projectRoot": "/audit-fixture/project",
+            "projectKey": "/audit-fixture/project",
+            "branch": "feature/b",
+            "isWorktree": true
+          },
+          "entryId": "user-3",
+          "blockIndex": 0,
+          "before": "Review the ",
+          "match": "implementation",
+          "after": " in this checkout. Summarize the changes and suggest an independent follow-up."
+        },
+        {
+          "session": {
+            "path": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_22222222-2222-4222-8222-222222222222.jsonl",
+            "id": "22222222-2222-4222-8222-222222222222",
+            "cwd": "/audit-fixture/project-worktrees/a",
+            "name": "Review feature A",
+            "created": "2026-12-06T12:00:00.000Z",
+            "modified": "2026-12-06T12:00:00.000Z",
+            "messageCount": 2,
+            "firstMessage": "Review the implementation in this checkout. Summarize the changes and suggest an independent follow-up.",
+            "transient": false,
+            "projectRoot": "/audit-fixture/project",
+            "projectKey": "/audit-fixture/project",
+            "branch": "feature/a",
+            "isWorktree": true
+          },
+          "entryId": "user-2",
+          "blockIndex": 0,
+          "before": "Review the ",
+          "match": "implementation",
+          "after": " in this checkout. Summarize the changes and suggest an independent follow-up."
+        }
+      ],
+      "truncated": false
+    },
+    "afterArchive": {
+      "state": {
+        "version": 1,
+        "revision": 16,
+        "sessions": {
+          "11111111-1111-4111-8111-111111111111": {
+            "archivedAt": 1796553334446
+          }
+        },
+        "projects": {},
+        "projectOrder": [
+          "/audit-fixture/other-project",
+          "/audit-fixture/project"
+        ],
+        "readAt": {
+          "11111111-1111-4111-8111-111111111111": 1796553334317
+        }
+      }
+    },
+    "organizationJournalUnchanged": true,
+    "source": "pi-web/workflow-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "checkout-draft-handoff",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "beforeDraft": "Carry this unsent review draft",
+    "beforeImages": 1,
+    "afterDraft": "Carry this unsent review draft",
+    "afterImages": 1,
+    "draftCarried": true,
+    "url": "http://127.0.0.1:3088/?cwd=%2Faudit-fixture%2Fproject-worktrees%2Fa",
+    "source": "pi-web/workflow-repaired-checkout-draft-handoff-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "parallel-runs-targeted-stop",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "before": {
+      "a": {
+        "running": true,
+        "state": {
+          "sessionId": "22222222-2222-4222-8222-222222222222",
+          "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_22222222-2222-4222-8222-222222222222.jsonl",
+          "isStreaming": true,
+          "isPromptRunning": true,
+          "isBashRunning": false,
+          "isCompacting": false,
+          "autoCompactionEnabled": false,
+          "autoRetryEnabled": true,
+          "model": {
+            "id": "audit-model",
+            "provider": "audit-loopback"
+          },
+          "messageCount": 0,
+          "pendingMessageCount": 0,
+          "queuedMessages": {
+            "steering": [],
+            "followUp": []
+          },
+          "contextUsage": {
+            "percent": 1.07109375,
+            "contextWindow": 128000,
+            "tokens": 1371
+          },
+          "totalActiveMs": 0,
+          "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/a\n</cwd>",
+          "thinkingLevel": "off",
+          "extensionStatuses": [],
+          "extensionWidgets": []
+        }
+      },
+      "b": {
+        "running": true,
+        "state": {
+          "sessionId": "33333333-3333-4333-8333-333333333333",
+          "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_33333333-3333-4333-8333-333333333333.jsonl",
+          "isStreaming": true,
+          "isPromptRunning": true,
+          "isBashRunning": false,
+          "isCompacting": false,
+          "autoCompactionEnabled": false,
+          "autoRetryEnabled": true,
+          "model": {
+            "id": "audit-model",
+            "provider": "audit-loopback"
+          },
+          "messageCount": 0,
+          "pendingMessageCount": 0,
+          "queuedMessages": {
+            "steering": [],
+            "followUp": []
+          },
+          "contextUsage": {
+            "percent": 1.07109375,
+            "contextWindow": 128000,
+            "tokens": 1371
+          },
+          "totalActiveMs": 0,
+          "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/b\n</cwd>",
+          "thinkingLevel": "off",
+          "extensionStatuses": [],
+          "extensionWidgets": []
+        }
+      }
+    },
+    "stopB": {
+      "success": true,
+      "data": null
+    },
+    "afterB": {
+      "running": true,
+      "state": {
+        "sessionId": "33333333-3333-4333-8333-333333333333",
+        "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_33333333-3333-4333-8333-333333333333.jsonl",
+        "isStreaming": false,
+        "isPromptRunning": false,
+        "isBashRunning": false,
+        "isCompacting": false,
+        "autoCompactionEnabled": false,
+        "autoRetryEnabled": true,
+        "model": {
+          "id": "audit-model",
+          "provider": "audit-loopback"
+        },
+        "messageCount": 0,
+        "pendingMessageCount": 0,
+        "queuedMessages": {
+          "steering": [],
+          "followUp": []
+        },
+        "contextUsage": {
+          "percent": 1.0765624999999999,
+          "contextWindow": 128000,
+          "tokens": 1378
+        },
+        "totalActiveMs": 1433,
+        "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/b\n</cwd>",
+        "thinkingLevel": "off",
+        "extensionStatuses": [],
+        "extensionWidgets": []
+      }
+    },
+    "aAfterStopB": {
+      "running": true,
+      "state": {
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_22222222-2222-4222-8222-222222222222.jsonl",
+        "isStreaming": true,
+        "isPromptRunning": true,
+        "isBashRunning": false,
+        "isCompacting": false,
+        "autoCompactionEnabled": false,
+        "autoRetryEnabled": true,
+        "model": {
+          "id": "audit-model",
+          "provider": "audit-loopback"
+        },
+        "messageCount": 0,
+        "pendingMessageCount": 0,
+        "queuedMessages": {
+          "steering": [],
+          "followUp": []
+        },
+        "contextUsage": {
+          "percent": 1.07109375,
+          "contextWindow": 128000,
+          "tokens": 1371
+        },
+        "totalActiveMs": 0,
+        "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/a\n</cwd>",
+        "thinkingLevel": "off",
+        "extensionStatuses": [],
+        "extensionWidgets": []
+      }
+    },
+    "aSettled": {
+      "running": true,
+      "state": {
+        "sessionId": "22222222-2222-4222-8222-222222222222",
+        "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_22222222-2222-4222-8222-222222222222.jsonl",
+        "isStreaming": false,
+        "isPromptRunning": false,
+        "isBashRunning": false,
+        "isCompacting": false,
+        "autoCompactionEnabled": false,
+        "autoRetryEnabled": true,
+        "model": {
+          "id": "audit-model",
+          "provider": "audit-loopback"
+        },
+        "messageCount": 0,
+        "pendingMessageCount": 0,
+        "queuedMessages": {
+          "steering": [],
+          "followUp": []
+        },
+        "contextUsage": {
+          "percent": 0.046875,
+          "contextWindow": 128000,
+          "tokens": 60
+        },
+        "totalActiveMs": 1655,
+        "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/a\n</cwd>",
+        "thinkingLevel": "off",
+        "extensionStatuses": [],
+        "extensionWidgets": []
+      }
+    },
+    "provider": {
+      "records": [
+        {
+          "call": 1,
+          "model": "audit-model",
+          "prompt": "AUDIT_WAIT_A",
+          "marker": "AUDIT_WAIT_A",
+          "toolResult": false,
+          "tools": [
+            "read",
+            "bash",
+            "edit",
+            "write"
+          ],
+          "closed": true
+        },
+        {
+          "call": 2,
+          "model": "audit-model",
+          "prompt": "AUDIT_WAIT_B",
+          "marker": "AUDIT_WAIT_B",
+          "toolResult": false,
+          "tools": [
+            "read",
+            "bash",
+            "edit",
+            "write"
+          ],
+          "closed": true
+        }
+      ],
+      "waiting": []
+    },
+    "source": "pi-web/workflow-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "side-chat-draft-restoration",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "initialPromptAutoSent": true,
+    "restoredDraft": "Keep this unsent side draft",
+    "draftRestored": true,
+    "source": "pi-web/workflow-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "plugin-tool-questionnaire",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "frames": [
+      {
+        "sandbox": "allow-scripts",
+        "title": "audit_question"
+      }
+    ],
+    "calls": [
+      {
+        "call": 12,
+        "model": "audit-model",
+        "prompt": "AUDIT_ASK Ask the synthetic review question.",
+        "toolResult": false,
+        "tools": [
+          "read",
+          "bash",
+          "edit",
+          "write",
+          "audit_question"
+        ],
+        "closed": true
+      },
+      {
+        "call": 13,
+        "model": "audit-model",
+        "prompt": "AUDIT_ASK Ask the synthetic review question.",
+        "toolResult": true,
+        "tools": [
+          "read",
+          "bash",
+          "edit",
+          "write",
+          "audit_question"
+        ],
+        "closed": true
+      }
+    ],
+    "source": "pi-web/workflow-frame-safe-plugin-tool-questionnaire-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "plugin-custom-panel",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "hostKind": "nonblocking custom Web module in shared panel",
+    "isolation": {
+      "parentDOM": "SecurityError",
+      "cookie": "SecurityError",
+      "csp": "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    },
+    "panelSurvivesRunStop": true,
+    "providerCalls": 1,
+    "source": "pi-web/workflow-frame-safe-plugin-custom-panel-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "disposable-worktree-lifecycle",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [
+      {
+        "status": 409,
+        "path": "/api/worktrees",
+        "expected": true
+      }
+    ],
+    "created": {
+      "cwd": "/audit-fixture/project-worktrees/audit-remove"
+    },
+    "dirtyRefusal": {
+      "error": "fatal: '/audit-fixture/project-worktrees/audit-remove' contains modified or untracked files, use --force to delete it",
+      "dirty": true
+    },
+    "removed": {
+      "success": true
+    },
+    "branchPreserved": true,
+    "worktrees": {
+      "projectRoot": "/audit-fixture/project",
+      "projectKey": "/audit-fixture/project",
+      "isGit": true,
+      "isTopLevel": true,
+      "currentWorktreePath": "/audit-fixture/project",
+      "worktrees": [
+        {
+          "path": "/audit-fixture/project",
+          "branch": "main",
+          "isMain": true
+        },
+        {
+          "path": "/audit-fixture/project-worktrees/a",
+          "branch": "feature/a",
+          "isMain": false
+        },
+        {
+          "path": "/audit-fixture/project-worktrees/b",
+          "branch": "feature/b",
+          "isMain": false
+        }
+      ]
+    },
+    "source": "pi-web/workflow-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "settings-surface-inventory",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "categories": [
+      {
+        "name": "General",
+        "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nAppearance\nSystem\nSystem\nLight\nLight\nMist\nMist\nLilac\nLilac\nSand\nSand\nRose\nRose\nDark\nDark\nPine\nPine\nDusk\nDusk\nEmber\nEmber\nSlate\nSlate\nHigh contrast light\nHigh contrast light\nHigh contrast dark\nHigh contrast dark\nZenburn\nZenburn\nFonts & layout\n\nNames of fonts installed on this device, comma-separated; leave blank for the default. The monospace font is used for code and the terminal. Saved in this browser only.\n\nInterface font\nRegular\nMonospace font\nRegular\nChat & terminal font size\n14px\nChat content width\n820px\nChat\nExpand thinking blocks by default\nShow actions for selected text\nSend key\nEnter\nCtrl/Cmd+Enter\nSteering mode\nOne at a time\nAll at once\nFollow-up mode\nOne at a time\nAll at once\nNotices\nCache misses\nCache warming\nCompaction costs\nReasoning drops\n\npi's own notices in the chat: a reply re-billing a large part of the prompt cache, what cache warming and compactions cost, a provider dropping reasoning from a request. Saved to the global settings.json; a project's .pi/settings.json can override each one.\n\nSidebar\nFile browser\nBelow sessions\nSeparate tab\n\nPhones always use tabs.\n\nBuilt-in tools\n\nNew sessions on the configured tool preset start with these. Saved to the global defaultTools.\n\nread\ngrep\nfind\nls\nedit\nwrite\nbash\nNetwork proxy\nBackground push\nNotifies you when a session finishes in the background. On iPhone, add this site to the home screen first (iOS 16.4+).\nRegister push\nLanguage\nEnglish\nen\n简体中文\nzh-CN\n繁體中文\nzh-TW\n한국어\nko"
+      },
+      {
+        "name": "Models",
+        "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nLoading...\nAdd provider\nOpen sessions: select the model again to apply.\nSave"
+      },
+      {
+        "name": "Skills",
+        "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nLoading...\nAdd skill"
+      },
+      {
+        "name": "Sub-agents",
+        "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nEnable Pi Web built-in sub-agents\nProvides Pi Web's integrated Agent tools and disables a conflicting pi-subagents extension.\nConcurrent sub-agents\nLoading sub-agents...\nNew sub-agent\nSelect or create a sub-agent profile"
+      },
+      {
+        "name": "Plugins",
+        "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nLoading...\nAdd plugin\nRefresh"
+      },
+      {
+        "name": "MCP",
+        "text": "Settings\nGeneral\nModels\nSkills\nSub-agents\nPlugins\nMCP\n×\nLoading...\nRefresh"
+      }
+    ],
+    "source": "pi-web/workflow-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "reconnect-without-stop",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "initialRequests": 1,
+    "activeAfterReload": true,
+    "activeAfterLeaving": true,
+    "physicalRequests": 1,
+    "final": {
+      "running": true,
+      "state": {
+        "sessionId": "33333333-3333-4333-8333-333333333333",
+        "sessionFile": "/audit-fixture/agent/sessions/audit/2026-12-06T12-00-00.000Z_33333333-3333-4333-8333-333333333333.jsonl",
+        "isStreaming": false,
+        "isPromptRunning": false,
+        "isBashRunning": false,
+        "isCompacting": false,
+        "autoCompactionEnabled": false,
+        "autoRetryEnabled": true,
+        "model": {
+          "id": "audit-model",
+          "provider": "audit-loopback"
+        },
+        "messageCount": 0,
+        "pendingMessageCount": 0,
+        "queuedMessages": {
+          "steering": [],
+          "followUp": []
+        },
+        "contextUsage": {
+          "percent": 1.128125,
+          "contextWindow": 128000,
+          "tokens": 1444
+        },
+        "totalActiveMs": 764214,
+        "systemPrompt": "You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.\n\n<tools>\n- read: Read file contents\n- bash: Execute bash commands (ls, grep, find, etc.)\n- edit: Make precise file edits with exact text replacement, including multiple disjoint edits in one call\n- write: Create or overwrite files\n\nAdditional tools may be available.\n</tools>\n\n<rules>\n- Use bash for file operations like ls, rg, find\n- Use read to examine files instead of cat or sed.\n- You can inspect PI_* environment variables for current model and session details.\n- Use edit for targeted changes. Batch changes to one file in a single call.\n- Each edits[].oldText must exactly and uniquely match the original file. Keep matches short and non-overlapping; merge nearby changes without including large unchanged regions.\n- Use write only for new files or complete rewrites.\n- Be concise in your responses\n- Show file paths clearly when working with files\n</rules>\n\n<docs>\nPi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):\n- Main documentation: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/README.md\n- Additional docs: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/docs\n- Examples: /audit/pi-web/node_modules/@earendil-works/pi-coding-agent/examples (extensions, custom tools, SDK)\n- When reading pi docs or examples, resolve docs/... under Additional docs and examples/... under Examples, not the current working directory\n- When asked about: extensions (docs/extensions.md, examples/extensions/), themes (docs/themes.md), skills (docs/skills.md), prompt templates (docs/prompt-templates.md), TUI components (docs/tui.md), keybindings (docs/keybindings.md), SDK integrations (docs/sdk.md), custom providers (docs/custom-provider.md), adding models (docs/models.md), packages (docs/packages.md), environment variables (docs/environment-variables.md), MCP servers (docs/mcp.md), codemode scripts and non-LLM models such as classifiers and image models (docs/codemode.md)\n- Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.\n</docs>\n\n<cwd>\n/audit-fixture/project-worktrees/b\n</cwd>",
+        "thinkingLevel": "off",
+        "extensionStatuses": [],
+        "extensionWidgets": []
+      }
+    },
+    "source": "pi-web/workflow-controls-reconnect-without-stop-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "removed-checkout-history",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [
+      {
+        "status": 400,
+        "path": "/api/worktrees"
+      },
+      {
+        "status": 403,
+        "path": "/api/project-trust"
+      },
+      {
+        "status": 404,
+        "path": "/api/files/audit-fixture/project-worktrees/audit-history"
+      },
+      {
+        "status": 404,
+        "path": "/api/files/audit-fixture/project-worktrees/audit-history"
+      },
+      {
+        "status": 404,
+        "path": "/api/git/status"
+      }
+    ],
+    "cwd": "/audit-fixture/project-worktrees/audit-history",
+    "session": {
+      "id": "01a24af8-5028-755d-a081-d19c3c05b431",
+      "cwd": "/audit-fixture/project-worktrees/audit-history"
+    },
+    "removal": {
+      "success": true
+    },
+    "catalogueRetainsSession": true,
+    "persisted": {
+      "sessionId": "01a24af8-5028-755d-a081-d19c3c05b431",
+      "filePath": "/audit-fixture/agent/sessions/--audit-fixture-project-worktrees-audit-history--/2026-12-06T10-48-37-161Z_01a24af8-5028-755d-a081-d19c3c05b431.jsonl",
+      "info": {
+        "path": "/audit-fixture/agent/sessions/--audit-fixture-project-worktrees-audit-history--/2026-12-06T10-48-37-161Z_01a24af8-5028-755d-a081-d19c3c05b431.jsonl",
+        "id": "01a24af8-5028-755d-a081-d19c3c05b431",
+        "cwd": "/audit-fixture/project-worktrees/audit-history",
+        "created": "2026-12-06T10:48:37.161Z",
+        "modified": "2026-12-06T10:48:37.199Z",
+        "messageCount": 3,
+        "firstMessage": "Review this disposable checkout before removal.",
+        "transient": false,
+        "projectRoot": "/audit-fixture/project",
+        "projectKey": "/audit-fixture/project",
+        "branch": "audit-history",
+        "isWorktree": true
+      },
+      "leafId": "7b6bcb35",
+      "tree": [
+        {
+          "entry": {
+            "type": "model_change",
+            "id": "0088c23b",
+            "parentId": null,
+            "timestamp": "2026-12-06T10:48:37.190Z",
+            "provider": "audit-loopback",
+            "modelId": "audit-model"
+          },
+          "children": [
+            {
+              "entry": {
+                "type": "message",
+                "id": "7b6bcb35",
+                "parentId": "47a2b084",
+                "timestamp": "2026-12-06T10:48:37.202Z",
+                "message": {
+                  "role": "assistant",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```"
+                    }
+                  ],
+                  "api": "openai-completions",
+                  "provider": "audit-loopback",
+                  "model": "audit-model",
+                  "usage": {
+                    "input": 40,
+                    "output": 20,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "reasoning": 0,
+                    "totalTokens": 60,
+                    "cost": {
+                      "input": 0,
+                      "output": 0,
+                      "cacheRead": 0,
+                      "cacheWrite": 0,
+                      "total": 0,
+                      "totalFromProvider": false
+                    }
+                  },
+                  "stopReason": "stop",
+                  "timestamp": 1796554117197,
+                  "responseId": "audit-16",
+                  "rawStopReason": "stop",
+                  "durationMs": 4,
+                  "thinkingLevel": "off"
+                }
+              },
+              "children": [],
+              "compressedEntryIds": [
+                "05996e90",
+                "4b02bf42",
+                "47a2b084"
+              ],
+              "branchPreview": {
+                "role": "user",
+                "text": "Review this disposable checkout before r…"
+              }
+            }
+          ]
+        }
+      ],
+      "snapshotRevision": "IqSQSP7gP6K-yLSrhXRWev",
+      "context": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Review this disposable checkout before removal."
+              }
+            ],
+            "timestamp": 1796554117195
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```"
+              }
+            ],
+            "api": "openai-completions",
+            "provider": "audit-loopback",
+            "model": "audit-model",
+            "usage": {
+              "input": 40,
+              "output": 20,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "reasoning": 0,
+              "totalTokens": 60,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0,
+                "totalFromProvider": false
+              }
+            },
+            "stopReason": "stop",
+            "timestamp": 1796554117197,
+            "responseId": "audit-16",
+            "rawStopReason": "stop",
+            "durationMs": 4,
+            "thinkingLevel": "off"
+          }
+        ],
+        "entryIds": [
+          "47a2b084",
+          "7b6bcb35"
+        ],
+        "oldestEntryId": "0088c23b",
+        "hasMore": false,
+        "turnsBefore": 0,
+        "thinkingLevel": "off",
+        "model": {
+          "provider": "audit-loopback",
+          "modelId": "audit-model"
+        }
+      },
+      "stats": {
+        "userMessages": 1,
+        "assistantMessages": 1,
+        "toolCalls": 0,
+        "toolResults": 0,
+        "totalMessages": 3,
+        "tokens": {
+          "input": 40,
+          "output": 20,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 60
+        },
+        "cost": 0
+      },
+      "totalActiveMs": 6
+    },
+    "console": [
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load project trust: Error: Access denied\n    at readJsonOrThrow (http://127.0.0.1:3088/_next/static/chunks/lib_11ez5v8e1w88g._.js:3629:51)\n    at async AppShell.useEffect (http://127.0.0.1:3088/_next/static/chunks/components_AppShell_tsx_0s7278ar5lo33._.js:2396:34)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "text": "Pi Web\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nReview this disposable checkout before removal.\naudit-history\nnow\nOpen another project…\nFILES\n/audit-fixture/project\nNot found\nModels\nSkills\nSettings\nFull history\nGenerate title\nAgents\nSystem\nTools\n40\n20\n\nReview this disposable checkout before removal.\n\nCopy\nEdit from here\nNew session\n10:48 AM\naudit-loopback/audit-model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:48 AM\nSend\naudit-model\nauto\nconfigured\nCompact\nNo file open",
+    "historyReadable": true,
+    "url": "http://127.0.0.1:3088/?session=01a24af8-5028-755d-a081-d19c3c05b431",
+    "source": "pi-web/workflow-additional-removed-checkout-history-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "plugin-status-widget",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "text": "Pi Web\nNew\nother-project\nproject\nWorktree review\nnow\nReview feature B\nfeature/b\nnow\nReview feature A\nfeature/a\nnow\nReview this disposable checkout before removal.\naudit-history\n5m\nOpen another project…\nFILES\n/audit-fixture/project\nmain\n3\nsrc\nREADME.md\nModels\nSkills\nSettings\nFull history\nGenerate title\nAgents\n1\nSystem\nTools\n440\n220\n0% / 128k\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:36 AM\n\n/reload\n\nCopy\nEdit from here\nNew session\n10:39 AM\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:39 AM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nEdit from here\nNew session\n10:40 AM\n1 message · 1 tool call · took 0s\nAudit model\n\nAudit questionnaire completed. The approved review is recorded.\n\n↑40\n↓20\nCopy\n10:40 AM\n\n/audit-panel\n\nCopy\nEdit from here\nNew session\n10:41 AM\nAudit model\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n↑40\n↓20\n·\ntook 0s\nCopy\n10:41 AM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nEdit from here\nNew session\n10:41 AM\n1 message · 1 tool call · took 1m 1s\nAudit model\naudit_question\n1m 3s\n↑40\n↓20\nAudit model\nStopped\n10:42 AM\n\nAUDIT_ASK Ask the synthetic review question.\n\nCopy\nEdit from here\nNew session\n10:44 AM\n1 message · 1 tool call · took 0s\nAudit model\n\nAudit questionnaire completed. The approved review is recorded.\n\n↑40\n↓20\nCopy\n10:44 AM\n\nAUDIT_WAIT_PANEL\n\nCopy\nEdit from here\nNew session\n10:44 AM\nAudit model\n\nAudit running AUDIT_WAIT_PANEL.\n\nStopped\n·\ntook 0s\nCopy\n10:44 AM\naudit-note\n\nAudit native custom message\n\nCopy\nShow details\n10:48 AM\naudit-note\n\nAudit native custom message\n\nCopy\nShow details\n10:54 AM\nSend\nAudit model\noff\nconfigured\nCompact\naudit-widget\nAudit plugin widget ready\naudit-widget\nAudit plugin status ready\nNo file open",
+    "tuiCustomRendererVisible": false,
+    "providerCalls": 0,
+    "source": "pi-web/workflow-controls-plugin-status-widget-results.json",
+    "platform": "pi-web"
+  },
+  {
+    "name": "plugin-floating-command",
+    "passed": true,
+    "errors": [],
+    "httpErrors": [],
+    "hasStop": true,
+    "providerCalls": 0,
+    "source": "pi-web/workflow-additional-plugin-floating-command-results.json",
+    "platform": "pi-web"
+  }
+]

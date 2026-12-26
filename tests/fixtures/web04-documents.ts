@@ -67,7 +67,7 @@ export function richDocxDocument(image = embeddedDocxPng()): Buffer {
   ]);
 }
 
-export function pdfDocument(pages = 2): Buffer {
+export function pdfDocument(pages = 2, pageHeight = 200): Buffer {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (globalThis.web04Executed=true) >> >>',
     `<< /Type /Pages /Kids [${Array.from({ length: pages }, (_, i) => `${4 + i * 2} 0 R`).join(' ')}] /Count ${pages} >>`,
@@ -75,7 +75,7 @@ export function pdfDocument(pages = 2): Buffer {
   ];
   for (let index = 0; index < pages; index++) {
     const stream = `BT /F1 18 Tf 20 160 Td (Read-only PDF page ${index + 1}) Tj ET`;
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 200] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`,
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 ${pageHeight}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`,
       `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`);
   }
   let source = '%PDF-1.4\n'; const offsets = [0];

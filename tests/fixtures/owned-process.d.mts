@@ -8,6 +8,12 @@ export interface OwnedResult {
   executionMs: number;
   cleanupMs: number;
 }
+export function spawnOwned(command: string, args: string[], options: {
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  stdio: 'inherit';
+  signal?: AbortSignal;
+}): { child: ChildProcessByStdio<null, null, null>; stop(): void; result: Promise<OwnedResult> };
 export function spawnOwned<Input extends 'pipe' | 'ignore' = 'pipe'>(command: string, args: string[], options: {
   cwd: string;
   env: NodeJS.ProcessEnv;

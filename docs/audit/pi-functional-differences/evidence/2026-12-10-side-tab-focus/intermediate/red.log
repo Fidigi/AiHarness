@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:541:1 › side draft survives visiting another conversation and returning to the parent (8.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:541:1 › side draft survives visiting another conversation and returning to the parent 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: 'First detour', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: 'First detour', exact: true }) with timeout 5000ms
+      - waiting for getByRole('button', { name: 'First detour', exact: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">First detour</button>
+           - unexpected value "inactive"
+
+
+      581 |     peer.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) mutations.push(request.method()); });
+      582 |     await close.focus(); await peer.keyboard.press('Enter');
+    > 583 |     await expect(remaining).toHaveAttribute('aria-pressed', 'true'); await expect(remaining).toBeFocused();
+          |                                                                                              ^
+      584 |     await expect(peer.getByRole('button', { name: 'Second detour', exact: true })).toHaveCount(0);
+      585 |     expect(new URL(peer.url()).searchParams.get('side')).toBe(first.id); expect(mutations).toEqual([]);
+      586 |     await expect(side).toHaveValue('Unsent side note');
+        at /app/e2e/conversation-live.spec.ts:583:94
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/attachments/canonical-failure-state-661d525870c5616adf4eb85c73e1e43f55c9c3e0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-side-dra-30edf-and-returning-to-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:541:1 › side draft survives visiting another conversation and returning to the parent 

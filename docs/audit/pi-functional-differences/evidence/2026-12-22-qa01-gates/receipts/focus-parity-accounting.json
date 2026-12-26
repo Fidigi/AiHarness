@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "9ec19b3c-b4e0-420f-9bc2-43eab7e5416b",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 1,
+  "complete": false,
+  "hasFailures": true,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/tests/functional-parity/functional-parity.test.ts",
+    "/app/tests/functional-parity/installed-executable.test.ts",
+    "/app/tests/functional-parity/installed-process.test.ts",
+    "/app/tests/functional-parity/provider-coverage.test.mjs"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 532,
+  "knownCases": 532,
+  "pairedTerminalCases": 520,
+  "unreportedCases": [
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_17_0",
+      "name": "rpc-extension-ui > round-trips a correlated declarative extension confirmation over RPC",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_18_0",
+      "name": "rpc-invalid-extension > reports an invalid extension on stderr and keeps the RPC channel usable",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_19_0",
+      "name": "parity subprocess ownership > removes its workspace after preparation fails without removing caller-owned siblings",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_19_1",
+      "name": "parity subprocess ownership > joins caller withdrawal before deleting the process-scenario workspace",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_19_2",
+      "name": "parity subprocess ownership > keeps runtime JSON/channels exact while reaping an inherited-pipe detached descendant",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_20_0",
+      "name": "session-v2-tree > loads the current parent-linked entry tree and excludes its abandoned branch from active state",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_21_0",
+      "name": "session-legacy-migration > reads legacy unversioned entries and rewrites them as the current AiHarness schema",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_22_0",
+      "name": "session-invalid-lines > skips malformed, future-version, unknown, and structurally invalid entries",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_23_0",
+      "name": "sdk-specialized-models > executes typed classifier/image bridges and credential/kind negatives through the public Core entry",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_24_0",
+      "name": "sdk-runtime > executes the built Core entry point with session and extension primitives",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_25_0",
+      "name": "sdk-types-positive > compiles a consumer against the supported Core and extension declarations",
+      "mode": "run"
+    },
+    {
+      "file": "/app/tests/functional-parity/functional-parity.test.ts",
+      "id": "137935074_26_0",
+      "name": "sdk-types-negative > rejects an undeclared compatibility alias at the public package boundary",
+      "mode": "run"
+    }
+  ],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 516,
+    "failed": 4
+  },
+  "unhandledErrors": 1,
+  "failedModules": 1,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}

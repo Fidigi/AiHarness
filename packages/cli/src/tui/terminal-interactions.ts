@@ -7,7 +7,7 @@ import { EditorState } from './editor-state.js';
 import type { TerminalActionId } from '../utils/terminal-actions.js';
 import type { SessionSelector } from './session-selector.js';
 
-type Dialog = { kind: 'confirm' | 'select' | 'input' | 'editor'; title: string; message?: string; output?: string; placeholder?: string; options?: { label: string; value: string }[] };
+type Dialog = { kind: 'confirm' | 'select' | 'input' | 'editor'; blockedKind?: ExtensionInteractionRequest['blockedKind']; title: string; message?: string; output?: string; placeholder?: string; options?: { label: string; value: string }[] };
 type Pending = { dialog: Dialog; selected: number; editor?: EditorState; privateInput?: boolean; error?: string;
   component?: TerminalComponentSession<unknown>; componentSize?: TerminalComponentSize; componentFailed?: boolean;
   selector?: SessionSelector; lines?: string[]; scheduled?: NodeJS.Immediate; finish(response: ExtensionInteractionResponse): void };
@@ -22,6 +22,13 @@ export class TerminalInteractions {
     private readonly viewport: () => TerminalComponentSize = () => ({ columns: process.stdout.columns || 80, rows: process.stdout.rows || 24 })) {}
   get active(): boolean { return this.pending.size > 0; }
   get selectingSession(): boolean { return this.pending.values().next().value?.selector !== undefined; }
+  get blockedKind(): ExtensionInteractionRequest['blockedKind'] {
+    const item = this.pending.values().next().value;
+    if (!item) return undefined;
+    if (item.privateInput) return 'auth';
+    if (item.selector || item.component) return 'question';
+    return item.dialog.blockedKind ?? (item.dialog.kind === 'confirm' ? 'permission' : 'question');
+  }
 
   async selectSession(selector: SessionSelector, signal: AbortSignal): Promise<string | undefined> {
     if (this.active) return undefined;
@@ -98,7 +105,10 @@ export class TerminalInteractions {
         return this.redact(value);
       };
       if (input.kind === 'select' && (!Array.isArray(input.options) || !input.options.length || input.options.length > 100)) throw new Error('Invalid terminal dialog options.');
-      return { kind: input.kind as Dialog['kind'], title: text(input.title),
+      if (input.blockedKind !== undefined && !['permission', 'question', 'auth'].includes(input.blockedKind)) {
+        throw new Error('Invalid terminal blocked kind.');
+      }
+      return { kind: input.kind as Dialog['kind'], title: text(input.title), blockedKind: input.blockedKind,
         ...(input.message === undefined ? {} : { message: text(input.message) }),
         ...(input.output === undefined ? {} : { output: terminalText(text(input.output)) }),
         ...(input.placeholder === undefined ? {} : { placeholder: text(input.placeholder) }),

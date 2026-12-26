@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/settings-locale-asset-load.spec.ts:207:3 › late locale resolution after session cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat (836ms)
+
+  1 passed (2.6s)

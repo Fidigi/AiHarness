@@ -1,0 +1,118 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file (722ms)
+  ✘  2 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file (695ms)
+  ✘  3 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 1440 › opens the current Markdown metadata without rereading the file (700ms)
+  ✘  4 [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 1440 › opens the current Markdown metadata without rereading the file (714ms)
+
+
+  1) [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 827
+
+      388 |     await page.mouse.move(0, height - 1);
+      389 |     await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
+    > 390 |     expect(await metadata.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+          |                                                                                           ^
+      391 |     expect(await metadata.evaluate((element, length) => {
+      392 |       const text = element.firstChild!;
+      393 |       const range = document.createRange();
+        at /app/e2e/files.spec.ts:390:91
+
+    Error Context: test-results/files-reader-frontmatter-t-c2465--without-rereading-the-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-reader-frontmatter-t-c2465--without-rereading-the-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-reader-frontmatter-t-c2465--without-rereading-the-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 757
+
+      388 |     await page.mouse.move(0, height - 1);
+      389 |     await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
+    > 390 |     expect(await metadata.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+          |                                                                                           ^
+      391 |     expect(await metadata.evaluate((element, length) => {
+      392 |       const text = element.firstChild!;
+      393 |       const range = document.createRange();
+        at /app/e2e/files.spec.ts:390:91
+
+    Error Context: test-results/files-reader-frontmatter-t-2afd7--without-rereading-the-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-reader-frontmatter-t-2afd7--without-rereading-the-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-reader-frontmatter-t-2afd7--without-rereading-the-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 1440 › opens the current Markdown metadata without rereading the file 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 627
+
+      388 |     await page.mouse.move(0, height - 1);
+      389 |     await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
+    > 390 |     expect(await metadata.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+          |                                                                                           ^
+      391 |     expect(await metadata.evaluate((element, length) => {
+      392 |       const text = element.firstChild!;
+      393 |       const range = document.createRange();
+        at /app/e2e/files.spec.ts:390:91
+
+    Error Context: test-results/files-reader-frontmatter-t-e24ab--without-rereading-the-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-reader-frontmatter-t-e24ab--without-rereading-the-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-reader-frontmatter-t-e24ab--without-rereading-the-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 1440 › opens the current Markdown metadata without rereading the file 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 627
+
+      388 |     await page.mouse.move(0, height - 1);
+      389 |     await page.screenshot({ path: testInfo.outputPath('frontmatter.png'), animations: 'disabled', caret: 'hide' });
+    > 390 |     expect(await metadata.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+          |                                                                                           ^
+      391 |     expect(await metadata.evaluate((element, length) => {
+      392 |       const text = element.firstChild!;
+      393 |       const range = document.createRange();
+        at /app/e2e/files.spec.ts:390:91
+
+    Error Context: test-results/files-reader-frontmatter-t-d31f1--without-rereading-the-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-reader-frontmatter-t-d31f1--without-rereading-the-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-reader-frontmatter-t-d31f1--without-rereading-the-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file 
+    [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file 
+    [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target en 1440 › opens the current Markdown metadata without rereading the file 
+    [chromium] › e2e/files.spec.ts:347:3 › reader frontmatter target fr 1440 › opens the current Markdown metadata without rereading the file 

@@ -1,0 +1,26 @@
+--- catalog-pair.mjs
++++ api-install.mjs
+@@ -17,3 +17 @@
+-await writeFile(`${source}/package.json`, JSON.stringify({ name, version: '1.0.0', description: 'Synthetic catalogue entry',
+-  pi: { extensions: [], skills: [], prompts: [], themes: [] } }));
+-let rowName = name;
++await writeFile(`${source}/package.json`, JSON.stringify({ name, version: '1.0.0', description: 'Synthetic catalogue entry' }));
+@@ -90,3 +88 @@
+-        const actual = result.fixtureInstall.body.packages.find(pkg => pkg.installedPath === source && pkg.scope === 'global');
+-        assert.equal(actual?.source, '../audit-catalogue-kit');
+-        rowName = actual.source;
++        const actual = result.fixtureInstall.body.packages.find(pkg => pkg.source === source);
+@@ -146 +142 @@
+-      const row = page.getByRole('button', { name: rowName, exact: true });
++      const row = page.getByRole('button', { name: platform === 'native' ? name : source, exact: true });
+@@ -150,3 +145,0 @@
+-      const stateNode = state === 'present' ? row : empty;
+-      record.initialBounds = await stateNode.boundingBox();
+-      await stateNode.scrollIntoViewIfNeeded();
+@@ -154 +147 @@
+-      record.metrics = await stateNode.evaluate(node => {
++      record.metrics = await (state === 'present' ? row : empty).evaluate(node => {
+@@ -166,3 +158,0 @@
+-      const bounds = record.metrics.state;
+-      assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= width + 1 && bounds.y + bounds.height <= height + 1,
+-        `Catalogue state must fit inside the captured profile: ${JSON.stringify(bounds)}`);

@@ -1,0 +1,11 @@
+==> container.json <==
+{"imageId":"sha256:bbd35734b39f12cfce1839ff4a8a669ecb8e31a6d52939a610b23e312c8dc2a0","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T08:50:58.718270885Z","finishedAt":"2026-12-23T08:51:41.630027358Z"}
+
+==> export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+3ea3c86583fb574e81f579219356048a8ff6d3613525f9dd5b0ac44ea3a07e58  accounting.json
+7a9bd0599d496f09e08cd18a518c59806f07c26a3d84a335bcadf59c47ef224b  container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  export.json
+098b33fd65d7fa3f83808578211a6ae0acd2423e7af8c58aa29ee5d1190d71a2  outcomes.json
+141767328b00fcb4c05ce1418b0d2acc48c6d2bad969873bcb501fdbd6f84dd2  vitest.json
+2e133a817a41809b190e52fadc5a8b1f43a1e7e59de1c223c91e1e679e8b1e28  progress.jsonl

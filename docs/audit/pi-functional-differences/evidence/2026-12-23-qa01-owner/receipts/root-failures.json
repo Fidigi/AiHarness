@@ -1,0 +1,30 @@
+[
+  {
+    "file": "/app/packages/cli/src/cli/anthropic-thinking-process.test.ts",
+    "title": "emitted built-in Anthropic reasoning selection rpc: claude-sonnet-5-5/low reaches the actual built-in payload"
+  },
+  {
+    "file": "/app/packages/cli/src/cli/copilot-interactive-process.test.ts",
+    "title": "native Copilot private-r-history-rpc owns login, inference, withdrawal and its selected lifetime"
+  },
+  {
+    "file": "/app/packages/cli/src/cli/module-entry-process.test.ts",
+    "title": "actual emitted module-entry resolution rpc: direct .cjs entry to .cts with exact-source deduplication"
+  },
+  {
+    "file": "/app/packages/cli/src/cli/module-entry-process.test.ts",
+    "title": "actual emitted module-entry resolution rpc refuses project main metadata and preserves explicit module selection under automatic suppression"
+  },
+  {
+    "file": "/app/packages/cli/src/cli/startup-credential-arity-process.test.ts",
+    "title": "definitive CLI credential authority after contributed-option arity regular/genuine=true: actual initial turns and post-reload input keep the definitive authority"
+  },
+  {
+    "file": "/app/packages/cli/src/cli/summary-transcript-process.test.ts",
+    "title": "fullscreen/ordinary preserves useful summary context, not reasoning/replay/private data"
+  },
+  {
+    "file": "/app/packages/core/src/plugins/plugin-service.test.ts",
+    "title": "PluginService executes real bun package and Git dependencies with host identity, build rollback and cancellation"
+  }
+]

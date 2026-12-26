@@ -1,0 +1,49 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (7.0s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('complementary', { name: 'Side chats' }).getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('complementary', { name: 'Side chats' }).getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats' }).getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true })
+
+
+      861 |     await page.setViewportSize({ width: 390, height: 844 });
+      862 |     const familyButton = panel.getByRole('button', { name: 'Conversation family · Child agents: 0', exact: true });
+    > 863 |     await expect(familyButton).toBeVisible();
+          |                                ^
+      864 |     await familyButton.click();
+      865 |     const family = page.getByRole('navigation', { name: 'Family conversations' });
+      866 |     const parentLink = family.getByRole('link', { name: /^Main conversation/ });
+        at /app/e2e/conversation-live.spec.ts:863:32
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/attachments/canonical-failure-state-6ec904de30b509315de5b0bbbcc3443d195ffce2.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 

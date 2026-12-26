@@ -1,0 +1,1 @@
+image=sha256:57631009b4a68be55141bd4dc157567e4b374caef756445456276bacd1ebeda2 network=aih-vis05-family-ses03-baseline state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-14T16:32:39.125110861Z","FinishedAt":"2026-12-14T16:32:53.655546612Z"}

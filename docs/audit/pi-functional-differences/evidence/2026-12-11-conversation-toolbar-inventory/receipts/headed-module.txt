@@ -1,0 +1,2 @@
+[Fri Dec 11 15:01:47 2026 : 341422] speechd:     Command sent to output module: |<speak><mark name="0:11"/>Information <mark name="12:21"/>collapsed <mark name="22:26"/>push <mark name="27:34"/>button.<mark name="__spd_0"/></speak>| (0)
+[Fri Dec 11 15:01:52 2026 : 881306] speechd:     Command sent to output module: |<speak><mark name="0:12"/>Informations <mark name="13:22"/>collapsed <mark name="23:27"/>push <mark name="28:35"/>button.<mark name="__spd_0"/></speak>| (0)

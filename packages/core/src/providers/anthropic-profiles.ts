@@ -1,4 +1,4 @@
-import type { AnthropicChatOptions, ChatResponse } from './index.js';
+import type { AnthropicChatOptions, ChatResponse, ResponsesChatOptions } from './index.js';
 import type { Message } from '../types/index.js';
 import { makeStrictToolSchema, UnsupportedStrictToolSchema } from './strict-tool-schema.js';
 import type { PublishedModelMetadata, PublishedThinkingLevel } from './model-metadata.js';
@@ -67,11 +67,23 @@ const strictUnsupportedKeys = new Set(['minimum', 'maximum', 'exclusiveMinimum',
 const strictFormats = new Set(['date-time', 'time', 'date', 'duration', 'email', 'hostname', 'uri', 'ipv4', 'ipv6', 'uuid']);
 const unsupportedStrictKeyword = (key: string, value: unknown): boolean => strictUnsupportedKeys.has(key)
   || (key === 'minItems' && value !== 0 && value !== 1) || (key === 'format' && (typeof value !== 'string' || !strictFormats.has(value)));
+
+/** Resolve only current constrained declarations; caller owns exact model and protocol admission. */
+export function anthropicStrictToolSchema(parameters: Record<string, unknown>, sampling: NonNullable<ResponsesChatOptions['tools']>[number]['constrainedSampling'], admitted: boolean): Record<string, unknown> | undefined {
+  if (sampling === undefined || sampling === false) return undefined;
+  if (!sampling || sampling.type !== 'json_schema' || !['prefer', 'require'].includes(sampling.strict)) throw new Error('Invalid Anthropic tool policy.');
+  if (admitted) {
+    try { return makeStrictToolSchema(parameters, unsupportedStrictKeyword); }
+    catch (error) { if (!(error instanceof UnsupportedStrictToolSchema)) throw new Error('Invalid Anthropic tool policy.'); }
+  }
+  if (sampling.strict === 'require') throw new Error('Anthropic tool requires unsupported constrained sampling.');
+  return undefined;
+}
+
 /** Caller declarations only; native deferred/inline tool changes remain a separate policy. */
 export function applyAnthropicProfileToolDeclarations(body: Record<string, unknown>, owned: boolean, options?: AnthropicChatOptions, scaffold = true): void {
   const admitted = owned && typeof body.model === 'string' && profiles.has(body.model), choice = options?.toolChoice;
   const invalid = (): never => { throw new Error('Invalid Anthropic tool policy.'); };
-  const unsupported = (): never => { throw new Error('Anthropic tool requires unsupported constrained sampling.'); };
   if (choice !== undefined) {
     if (!admitted) invalid();
     if (typeof choice === 'string' && ['auto', 'none', 'any'].includes(choice)) body.tool_choice = { type: choice };
@@ -81,22 +93,13 @@ export function applyAnthropicProfileToolDeclarations(body: Record<string, unkno
   }
   if (!Array.isArray(body.tools)) return;
   const declarations = body.tools.map((tool, index) => {
-    let parameters = tool.input_schema, strict = false;
-    const sampling = options?.tools?.[index]?.constrainedSampling;
-    if (sampling !== undefined && sampling !== false) {
-      if (!sampling || sampling.type !== 'json_schema' || !['prefer', 'require'].includes(sampling.strict)) return invalid();
-      if (!admitted) { if (sampling.strict === 'require') unsupported(); }
-      else {
-        try { parameters = makeStrictToolSchema(parameters, unsupportedStrictKeyword); strict = true; }
-        catch (error) {
-          if (!(error instanceof UnsupportedStrictToolSchema)) return invalid();
-          if (sampling.strict === 'require') unsupported();
-        }
-      }
-    }
+    const strict = anthropicStrictToolSchema(tool.input_schema, options?.tools?.[index]?.constrainedSampling, admitted);
     if (!admitted) return tool;
+    const parameters = strict ?? tool.input_schema;
+    const dialect = strict ? undefined : Object.getOwnPropertyDescriptor(parameters, '$schema')?.value;
+    const draft7 = dialect === 'http://json-schema.org/draft-07/schema#' || dialect === 'https://json-schema.org/draft-07/schema#';
     return { ...tool, eager_input_streaming: true, ...(strict ? { strict: true } : {}),
-      input_schema: { ...(strict ? parameters : {}), type: 'object', properties: parameters.properties ?? {}, required: parameters.required ?? [] } };
+      input_schema: { ...(strict ?? (draft7 ? { $schema: dialect } : {})), type: 'object', properties: parameters.properties ?? {}, required: parameters.required ?? [] } };
   });
   if (scaffold && admitted && anthropicInlineTools(String(body.model), declarations.length)) {
     if (declarations.some(tool => tool.name === '__aih_deferred_placeholder__')) invalid();

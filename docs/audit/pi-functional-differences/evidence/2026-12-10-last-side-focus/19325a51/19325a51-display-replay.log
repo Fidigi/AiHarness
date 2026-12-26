@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/last-side-focus-display.spec.ts:11:3 › desktop-light › focuses New without executing it when the last linked tab closes (574ms)
+  ✓  2 [chromium] › e2e/last-side-focus-display.spec.ts:11:3 › desktop-dark › focuses New without executing it when the last linked tab closes (480ms)
+  ✓  3 [chromium] › e2e/last-side-focus-display.spec.ts:11:3 › mobile-light › focuses New without executing it when the last linked tab closes (389ms)
+  ✓  4 [chromium] › e2e/last-side-focus-display.spec.ts:11:3 › mobile-dark › focuses New without executing it when the last linked tab closes (400ms)
+  ✓  5 [chromium] › e2e/last-side-focus-display.spec.ts:11:3 › desktop-forced › focuses New without executing it when the last linked tab closes (477ms)
+
+  5 passed (4.1s)

@@ -1,0 +1,36 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport (748ms)
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard en-dark › keeps the active side draft and Stop inside the reduced visual viewport (657ms)
+
+
+  1) [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 179.84375
+    Received:    185.5625
+
+      342 |     const [reading, reply] = await Promise.all([log.boundingBox(), log.getByText(side.messages[0]!.content, { exact: true }).boundingBox()]);
+      343 |     expect(reading!.height).toBeGreaterThanOrEqual(24);
+    > 344 |     expect(reply!.y + reply!.height).toBeLessThanOrEqual(reading!.y + reading!.height);
+          |                                      ^
+      345 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      346 |     await page.screenshot({ path: test.info().outputPath(`side-keyboard-${locale}-${theme}.png`), animations: 'disabled', caret: 'hide' });
+      347 |     await signals(page, { height: 844, offsetTop: 0 });
+        at /app/e2e/mobile-keyboard.spec.ts:344:38
+
+    Error Context: test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/mobile-keyboard-side-keybo-33cbf-the-reduced-visual-viewport-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/mobile-keyboard.spec.ts:306:3 › side keyboard fr-light › keeps the active side draft and Stop inside the reduced visual viewport 
+  1 passed (3.8s)

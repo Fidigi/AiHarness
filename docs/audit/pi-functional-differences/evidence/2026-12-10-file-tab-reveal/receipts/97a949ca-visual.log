@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › tablet-dark garde fichiers, Git et aperçu lisibles (1.8s)
+  ✓  2 [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › tablet-light garde fichiers, Git et aperçu lisibles (1.6s)
+  ✓  3 [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › mobile-dark garde fichiers, Git et aperçu lisibles (887ms)
+  ✓  4 [chromium] › e2e/visual.spec.ts:1022:5 › Régression visuelle de l’explorer et du viewer › mobile-light garde fichiers, Git et aperçu lisibles (866ms)
+
+  4 passed (7.5s)

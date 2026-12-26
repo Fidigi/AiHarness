@@ -1,0 +1,1796 @@
+{
+  "native": [
+    {
+      "batch": "capture-finish-mobile-dark--results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "mobile-dark-history",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -357,
+            "y": 0,
+            "width": 340,
+            "height": 844,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 96.859375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "7.68px 8.8px 4px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 698.625,
+            "width": 390,
+            "height": 145.375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "12px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 12,
+            "y": 711.625,
+            "width": 366,
+            "height": 72.375,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 56px 12px 16px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-dark-empty-composer",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -357,
+            "y": 0,
+            "width": 340,
+            "height": 844,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 44,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "2.4px 56.8px 2.4px 54.4px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 721.8125,
+            "width": 390,
+            "height": 122.1875,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "12px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 12,
+            "y": 734.8125,
+            "width": 366,
+            "height": 49.1875,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 56px 12px 16px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-dark-settings",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -357,
+            "y": 0,
+            "width": 340,
+            "height": 844,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "toolbar": null,
+          "composer": null,
+          "textarea": null,
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-dark-files",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -357,
+            "y": 0,
+            "width": 340,
+            "height": 844,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 96.859375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "7.68px 8.8px 4px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 698.625,
+            "width": 390,
+            "height": 145.375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "12px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 12,
+            "y": 711.625,
+            "width": 366,
+            "height": 72.375,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 56px 12px 16px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-finish-mobile-light-files-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "mobile-light-files",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -357,
+            "y": 0,
+            "width": 340,
+            "height": 844,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 96.859375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "7.68px 8.8px 4px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 698.625,
+            "width": 390,
+            "height": 145.375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "12px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 12,
+            "y": 711.625,
+            "width": 366,
+            "height": 72.375,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 56px 12px 16px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-finish-mobile-light-settings-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "mobile-light-settings",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -357,
+            "y": 0,
+            "width": 340,
+            "height": 844,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "toolbar": null,
+          "composer": null,
+          "textarea": null,
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-review-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "desktop-light-history",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 350,
+            "y": 0,
+            "width": 1000,
+            "height": 44,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "4px 12px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 350,
+            "y": 737.015625,
+            "width": 1000,
+            "height": 162.984375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "16px 90px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 440,
+            "y": 754.015625,
+            "width": 820,
+            "height": 49.1875,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 112px 12px 16px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-light-empty-composer",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 350,
+            "y": 0,
+            "width": 1000,
+            "height": 44,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "4px 12px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 350,
+            "y": 737.015625,
+            "width": 1000,
+            "height": 162.984375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "16px 90px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 440,
+            "y": 754.015625,
+            "width": 820,
+            "height": 49.1875,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 112px 12px 16px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-light-settings",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "toolbar": null,
+          "composer": null,
+          "textarea": null,
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-light-files",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 260,
+            "y": 0,
+            "width": 660,
+            "height": 44,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "4px 12px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 769.8125,
+            "width": 660,
+            "height": 130.1875,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "16px 59.3906px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 319.390625,
+            "y": 786.8125,
+            "width": 541.21875,
+            "height": 49.1875,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 56px 12px 16px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-dark-history",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 350,
+            "y": 0,
+            "width": 1000,
+            "height": 44,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "4px 12px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 350,
+            "y": 737.015625,
+            "width": 1000,
+            "height": 162.984375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "16px 90px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 440,
+            "y": 754.015625,
+            "width": 820,
+            "height": 49.1875,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 112px 12px 16px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-dark-empty-composer",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 350,
+            "y": 0,
+            "width": 1000,
+            "height": 44,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "4px 12px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 350,
+            "y": 737.015625,
+            "width": 1000,
+            "height": 162.984375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "16px 90px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 440,
+            "y": 754.015625,
+            "width": 820,
+            "height": 49.1875,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 112px 12px 16px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-dark-settings",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "toolbar": null,
+          "composer": null,
+          "textarea": null,
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-dark-files",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 260,
+            "y": 0,
+            "width": 660,
+            "height": 44,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "4px 12px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 769.8125,
+            "width": 660,
+            "height": 130.1875,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "16px 59.3906px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 319.390625,
+            "y": 786.8125,
+            "width": 541.21875,
+            "height": 49.1875,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 56px 12px 16px",
+            "background": "rgb(32, 35, 39)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-light-history",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -357,
+            "y": 0,
+            "width": 340,
+            "height": 844,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 96.859375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "7.68px 8.8px 4px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 698.625,
+            "width": 390,
+            "height": 145.375,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "12px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 12,
+            "y": 711.625,
+            "width": 366,
+            "height": 72.375,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 56px 12px 16px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-light-empty-composer",
+          "overflow": false,
+          "rootFont": "16px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -357,
+            "y": 0,
+            "width": 340,
+            "height": 844,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "0px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 0,
+            "y": 0,
+            "width": 390,
+            "height": 44,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "2.4px 56.8px 2.4px 54.4px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 721.8125,
+            "width": 390,
+            "height": 122.1875,
+            "fontSize": "16px",
+            "lineHeight": "normal",
+            "padding": "12px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 12,
+            "y": 734.8125,
+            "width": 366,
+            "height": 49.1875,
+            "fontSize": "16px",
+            "lineHeight": "23.2px",
+            "padding": "12px 56px 12px 16px",
+            "background": "rgb(255, 255, 255)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    }
+  ],
+  "pi-web": [
+    {
+      "batch": "capture-detail-desktop-dark-files-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "desktop-dark-files",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 796.5,
+            "width": 575,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 291,
+            "y": 812.25,
+            "width": 393.734375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-detail-desktop-light-files-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "desktop-light-files",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 796.5,
+            "width": 575,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 291,
+            "y": 812.25,
+            "width": 393.734375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-detail-mobile-dark-files-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "mobile-dark-files",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -280,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-detail-mobile-dark-settings-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "mobile-dark-settings",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-detail-mobile-light-files-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "mobile-light-files",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -280,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-detail-mobile-light-settings-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "mobile-light-settings",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    },
+    {
+      "batch": "capture-review-results.json",
+      "browser": "156.0.8078.129",
+      "observations": [
+        {
+          "state": "desktop-light-history",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 796.5,
+            "width": 1180,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 437,
+            "y": 812.25,
+            "width": 706.734375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-light-empty-composer",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 464.59375,
+            "width": 1180,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 437,
+            "y": 480.34375,
+            "width": 706.734375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-light-settings",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 796.5,
+            "width": 1180,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 437,
+            "y": 812.25,
+            "width": 706.734375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-light-files",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 796.5,
+            "width": 651.640625,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 291,
+            "y": 812.25,
+            "width": 470.375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-dark-history",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 796.5,
+            "width": 1180,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 437,
+            "y": 812.25,
+            "width": 706.734375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-dark-empty-composer",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 464.59375,
+            "width": 1180,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 437,
+            "y": 480.34375,
+            "width": 706.734375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-dark-settings",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 796.5,
+            "width": 1180,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 437,
+            "y": 812.25,
+            "width": 706.734375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "desktop-dark-files",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 260,
+            "height": 900,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": null,
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 260,
+            "y": 796.5,
+            "width": 577.375,
+            "height": 103.5,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 52px 8px 16px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 291,
+            "y": 812.25,
+            "width": 396.109375,
+            "height": 24,
+            "fontSize": "14px",
+            "lineHeight": "22.4px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-light-history",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -280,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [
+            "__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.default.useMemo is not a function",
+            "__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.default.useMemo is not a function",
+            "__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.default.useMemo is not a function",
+            "__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.default.useMemo is not a function",
+            "__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.default.useMemo is not a function"
+          ],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-light-empty-composer",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -267.2566223144531,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 440.1875,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 452.1875,
+            "width": 294,
+            "height": 26,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-light-settings",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-light-files",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -280,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(245, 245, 245)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-dark-history",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -280,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-dark-empty-composer",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -258.98779296875,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 440.1875,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 452.1875,
+            "width": 294,
+            "height": 26,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-dark-settings",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        },
+        {
+          "state": "mobile-dark-files",
+          "overflow": false,
+          "rootFont": "14px",
+          "sidebar": {
+            "selector": ".sidebar,#session-sidebar",
+            "x": -280,
+            "y": 0,
+            "width": 280,
+            "height": 844,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgb(36, 36, 36)"
+          },
+          "toolbar": {
+            "selector": ".chat-toolbar,[data-mobile-toolbar]",
+            "x": 44,
+            "y": 0,
+            "width": 346,
+            "height": 43,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "composer": {
+            "selector": ".input-container,.chat-input-shell",
+            "x": 0,
+            "y": 738,
+            "width": 390,
+            "height": 106,
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "padding": "0px 16px 8px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "textarea": {
+            "selector": "textarea",
+            "x": 29,
+            "y": 750.203125,
+            "width": 294,
+            "height": 25.59375,
+            "fontSize": "16px",
+            "lineHeight": "25.6px",
+            "padding": "0px",
+            "background": "rgba(0, 0, 0, 0)"
+          },
+          "pageErrors": [],
+          "httpErrors": []
+        }
+      ]
+    }
+  ]
+}

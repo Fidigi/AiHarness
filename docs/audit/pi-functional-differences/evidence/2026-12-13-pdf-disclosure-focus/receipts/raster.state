@@ -1,0 +1,1 @@
+name=/aih-pdf-canvas-probe-38b31dee image=sha256:1a11f98be03fdad925dab716d3c81b4716712e2e5a36f0a7921b094957c8b4f5 network=aih-v013-composer-2057 state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T07:08:01.874437528Z","FinishedAt":"2026-12-13T07:09:02.389478212Z"}

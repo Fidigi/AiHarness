@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar fr 1024 › keeps direct actions reachable without a second header row (920ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar en 1180 › keeps direct actions reachable without a second header row (702ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar en 1440 › keeps direct actions reachable without a second header row (850ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar fr 1440 › keeps direct actions reachable without a second header row (597ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:189:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.5s)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:802:3 › layout mobile-narrow sans débordement (1.3s)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:802:3 › layout mobile sans débordement (1.4s)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:802:3 › layout tablet sans débordement (854ms)
+  ✓  9 [chromium] › e2e/keyboard-responsive.spec.ts:802:3 › layout desktop sans débordement (800ms)
+
+  9 passed (11.0s)

@@ -1,0 +1,310 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[1;33m[BUILD] Construction de l'image de test...[0m 
+docker build -f .docker/Dockerfile.test \
+	-t ai-harness:v013-89a4899c \
+	--target test-runner \
+	.
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:5f6d87c33b6f09db137ea4112a9acf0bbab37cf1ee89abca86964cc104236fbd
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE 0.4s
+
+#3 [internal] load .dockerignore
+#3 sha256:2c5d3fa3c13ed47be6401f9504cc76fb0883000c6f73c5487d7719cc4f3b0b6b
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 sha256:fd9bada010af44658814057bafca71b47d6a785ef6631cf1b8b1befbb8db2803
+#6 transferring context: 157.54kB 0.0s done
+#6 DONE 0.1s
+
+#4 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#4 sha256:3904261e4c17d6173e3bf8d7dd269977a7ba588177458918ebf19fa32d0defb7
+#4 CACHED
+
+#16 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#16 sha256:2d90dde99bce001d80f31c0cd20f458e6a840810403cf79825dd0b50c8ebad3e
+#16 CACHED
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#18 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#18 sha256:091d3636063570c2c32946168663d21e8e22f706adaadd0db8c3f08f6f103509
+#18 CACHED
+
+#7 [base 16/19] COPY . .
+#7 sha256:c3fd2e3dd0550b2c0638f94959e94e8436a66d932bb152415f49d194779a514c
+#7 CACHED
+
+#10 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#10 sha256:b07f1f1ad13443aef342e1b3cee7f50a291db6fe716fb82484e3c5e6758505a7
+#10 CACHED
+
+#15 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#15 sha256:8246890f76007cd5fbb8a81f41bf2ef11f46fcd613c5fb08071fbfca4ec5103c
+#15 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:edae76583806a788b915e27cfe431b748d871877a2f31b83758090b88fd4e00a
+#23 CACHED
+
+#17 [base 13/19] COPY packages/web/package.json packages/web/
+#17 sha256:6e0bbfcc1aefc666919ca5614c90fd6a7e1cd7b686dca7908dcd161a16d87a80
+#17 CACHED
+
+#12 [base  9/19] WORKDIR /app
+#12 sha256:873cce1e9150b97ffaae18fde891e14670c77098d89ffdee44a49b67e47b98cc
+#12 CACHED
+
+#21 [base 11/19] COPY packages/core/package.json packages/core/
+#21 sha256:0fbf63c455cb43edd38e308bd60c193cd7a3f246f6f559ae54665e1ea4f58f57
+#21 CACHED
+
+#8 [base 12/19] COPY packages/cli/package.json packages/cli/
+#8 sha256:3fd42c27825fa2a625c494dc7e40a3fe1e4083c2f59659529963b9eab5ff3b73
+#8 CACHED
+
+#14 [base 14/19] COPY packages/server/package.json packages/server/
+#14 sha256:2a0d0a38cc2ca6dc36396c16243310fa40ad3c0577a831c87754366796f48a13
+#14 CACHED
+
+#13 [base 15/19] RUN npm ci
+#13 sha256:0f5c085b688cbc51383e9dcf6dba3947fe4373c07c24899566bf58f6ae157f41
+#13 CACHED
+
+#11 [base  2/19] RUN npm install --global npm@12.1.0
+#11 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#11 CACHED
+
+#9 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#9 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#9 CACHED
+
+#19 [base 18/19] RUN node --test .docker/test-build.test.mjs
+#19 sha256:d9ec0ed9a24922a47d1d6835e8b06b1a89cb1bf10c1617348f31b94b2d1c3358
+#19 CACHED
+
+#22 [base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/timing-comparison.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
+#22 sha256:9b34e3c272d01a7c96c2bf114aba10ea4c0c0fbd60d5aca96a7a7892edf95d7f
+#22 0.463 ✔ ordinary CI step budgets leave positive job/export margins without extending case clocks (1.246526ms)
+#22 0.463 ✔ does not delay when quota covers the case, including the exact boundary (0.150807ms)
+#22 0.463 ✔ waits through the genuine reset with a small rounding margin, even after 429 (0.068034ms)
+#22 0.463 ✔ waits once for the latest independent GET/auth window, rather than summing waits (0.062283ms)
+#22 0.463 ✔ does not delay for expired windows or hosts with no limiter headers (0.063162ms)
+#22 0.463 ✔ fails on malformed applicable headers instead of silently disabling scheduling (0.255764ms)
+#22 1.463 ✔ bounds and disposes quota requests while rechecking genuine headers, not retrying bodies (1002.207993ms)
+#22 1.522 ✔ cancels a quota wait without its private reason and refuses a reset outside the budget (51.018183ms)
+#22 1.522 ✔ preserves deadline exhaustion after response disposal before starting a quota wait (0.585427ms)
+#22 1.631 ✔ native quota request timeout retires a real loopback read before its outer owner (116.411428ms)
+#22 1.639 ✔ coverage mode is default-off, mutually exclusive and required only when selected (6.518002ms)
+#22 1.639 ✔ only the partial config defers thresholds, preserving all source/test/runtime scope (6.04947ms)
+#22 1.639 ✔ four native receipts and disjoint file plans corroborate terminal cases (27.044957ms)
+#22 1.639 ✔ complete terminal failures are diagnostic inputs, not successful tests (27.526481ms)
+#22 1.639 ✔ diagnostic publication never overrides producer or native merge failure (0.189956ms)
+#22 1.639 ✔ negative producer counters remain diagnostic even when final counts are positive (24.970071ms)
+#22 1.639 ✔ raw counter integrity checks all metrics and bounds diagnostics without changing values (0.826165ms)
+#22 1.639 ✔ missing, duplicate, stale and native-loss partitions never become diagnostic coverage (211.918018ms)
+#22 1.639 ✔ package summaries sum counters rather than averaging percentages and reject missing sources (0.695429ms)
+#22 1.639 ✔ reporter separates unsharded discovery from native terminal module ownership (303.531516ms)
+#22 1.639 ✔ source fingerprint includes unimported TSX and test bytes, excluding declarations (12.176661ms)
+#22 2.012 ✔ opt-in export clocks separate inspection,tree transfer/validation,accounting and retirement without changing native authority (1043.421852ms)
+#22 2.012 ✔ nominal success fails when copy transport fails (259.721578ms)
+#22 2.012 ✔ Make retains actual tar HTML/JSON and native container receipt before removal (491.735206ms)
+#22 2.592 ✔ native nonzero outranks successful or failed artifact collection (579.324122ms)
+#22 3.883 ✔ missing required native JSON or HTML cannot produce a green export (1290.969663ms)
+#22 4.529 ✔ partial and truncated streams remain failed without inventing reports (646.11364ms)
+#22 5.162 ✔ archive symlinks and hardlinks are rejected before extraction (633.225076ms)
+#22 5.538 ✔ archive traversal is refused while the other safe tree remains available (322.075151ms)
+#22 5.538 ✔ file,total,entry and depth limits accept exact boundaries and reject excess (53.290087ms)
+#22 6.175 ✔ wire ceiling aborts an oversized Docker stream, not just its published files (636.867513ms)
+#22 6.358 ✔ failed creation never inspects or removes a pre-existing container (183.807245ms)
+#22 6.683 ✔ only complete changed baseline bytes are restored, never unrelated images (324.825944ms)
+#22 7.008 ✔ linked host baseline destinations are refused without modifying their target (324.717576ms)
+#22 7.012 ✔ source-side validation refuses original links and oversized files before Docker serialization (3.678416ms)
+#22 7.045 ✔ wrapper preserves child37 when later snapshot collection fails (33.240248ms)
+#22 7.353 ✔ a rejected source tree is not copied even if a transport could flatten its links (307.936774ms)
+#22 8.014 ✔ every owning suite in a partition needs its own native JSON and HTML (661.373671ms)
+#22 8.122 ✔ missing host GNU tar fails before build, container creation or output removal (107.697314ms)
+#22 9.088 ✔ missing referenced first-failure trace or screenshot is explicit, never complete evidence (965.403734ms)
+#22 9.095 ✔ container E2E entry point and preparation inputs survive the Docker build context (15.015427ms)
+#22 9.095 E2E suite: standard
+#22 9.095 E2E suite: interactions
+#22 9.095 E2E suite: locale
+#22 9.095 E2E suite: workspace
+#22 9.095 E2E suite: pane
+#22 9.095 E2E suite: linked
+#22 9.095 E2E suite: title
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 ✔ every excluded development file belongs to a mandatory whole-file suite (6.405681ms)
+#22 9.095 ✔ default executes every owning configuration with zero retries, one worker and separate artifacts (2.773586ms)
+#22 9.095 E2E suite: standard
+#22 9.095 E2E suite: interactions
+#22 9.095 E2E suite: locale
+#22 9.095 E2E suite: workspace
+#22 9.095 E2E suite: pane
+#22 9.095 E2E suite: linked
+#22 9.095 E2E suite: title
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 E2E suite: standard
+#22 9.095 E2E suite: interactions
+#22 9.095 E2E suite: locale
+#22 9.095 E2E suite: workspace
+#22 9.095 E2E suite: pane
+#22 9.095 E2E suite: linked
+#22 9.095 E2E suite: title
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 E2E suite: focused
+#22 9.095 E2E suite: standard
+#22 9.095 E2E suite: interactions
+#22 9.095 E2E suite: locale
+#22 9.095 E2E suite: workspace
+#22 9.095 E2E suite: pane
+#22 9.095 E2E suite: linked
+#22 9.095 E2E suite: title
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 E2E suite: standard (shard 1/4)
+#22 9.095 E2E suite: interactions
+#22 9.095 E2E suite: standard (shard 2/4)
+#22 9.095 E2E suite: pane
+#22 9.095 E2E suite: linked
+#22 9.095 E2E suite: standard (shard 3/4)
+#22 9.095 E2E suite: locale
+#22 9.095 E2E suite: workspace
+#22 9.095 E2E suite: title
+#22 9.095 E2E suite: standard (shard 4/4)
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 E2E suite: standard (shard 4/4)
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 E2E suite: standard (shard 4/4)
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 E2E suite: standard (shard 4/4)
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: standard (shard 4/4)
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 ✔ all owning configs retain active JSON and retry-zero failure traces (237.87325ms)
+#22 9.095 ✔ failed suite remains a failure and does not erase sibling lifetimes (0.605416ms)
+#22 9.095 ✔ demo policy tests precede rebuilding the selected artifact base (0.395431ms)
+#22 9.095 ✔ explicit focused configuration is not replaced by an unrelated suite (0.239094ms)
+#22 9.095 ✔ named whole-suite lanes retain their owner, preparation and exact files without filters (1.286603ms)
+#22 9.095 ✔ all-suite flags cannot replace each owning configuration with one filtered suite (0.163204ms)
+#22 9.095 ✔ CI partitions shard standard once each and conserve every dedicated owning suite exactly once (1.026343ms)
+#22 9.095 ✔ CI failures keep remaining owning suites running, including preparation and shard failures (0.549234ms)
+#22 9.095 ✔ CI selectors fail closed before building on malformed, duplicate or filtering arguments (0.519317ms)
+#22 9.095 ✔ CI discovery and reporter flags retain all ownership and demo preparation ordering (0.327956ms)
+#22 9.095 ✔ GitHub matrix matches the dispatcher and retains every result and artifact (3.68426ms)
+#22 9.095 ✔ real dispatcher preserves child termination without leaking command data (signal) (51.623839ms)
+#22 9.095 ✔ real dispatcher preserves child termination without leaking command data (interrupt) (48.849107ms)
+#22 9.095 ✔ real dispatcher preserves child termination without leaking command data (nonzero) (49.706491ms)
+#22 9.095 ✔ real dispatcher preserves child termination without leaking command data (success) (47.105068ms)
+#22 9.095 E2E suite: standard (shard 4/4)
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: demo
+#22 9.095 E2E suite: standard (shard 4/4)
+#22 9.095 E2E suite: progress
+#22 9.095 E2E suite: standard
+#22 9.095 ✔ real dispatcher preserves child termination without leaking command data (spawn-error) (34.483669ms)
+#22 9.095 ✔ process receipts survive build, CI shard and preparation failures without dropping siblings (0.724815ms)
+#22 9.095 ✔ failed build prevents starting tests and is not reported as green (0.129694ms)
+#22 9.095 ✔ durable E2E plan distinguishes interrupted preparation or invocation from completed case evidence (0.509951ms)
+#22 9.095 ✔ installer HTTP rejection retains numeric status without body reads or retries (10.80981ms)
+#22 9.095 ✔ installer retains fixed source,redirect refusal and60s signal with pinned valid JAR bytes (44.918162ms)
+#22 9.095 ✔ installer digest mismatch remains fatal without another fetch (0.344412ms)
+#22 9.095 ✔ installer propagates original transport error and cause without retry (0.223458ms)
+#22 9.095 ✔ staged PlantUML accepts exact pinned bytes without any fetch (53.076206ms)
+#22 9.095 ✔ missing,corrupt or linked staged PlantUML refuses without network fallback (15.627186ms)
+#22 9.095 ✔ unit first failure survives two later greens on the exact frozen image (34.427101ms)
+#22 9.095 ✔ simulated native139 keeps unavailable evidence and cannot become a green campaign (20.790961ms)
+#22 9.095 ✔ unit discovery failure stops before bodies and partial nominal success remains failed (108.785393ms)
+#22 9.095 ✔ all four E2E partitions use complete canonical ownership in three fresh containers (91.855226ms)
+#22 9.095 ✔ E2E missing report or wrong container identity fails even nominal runner success (35.376437ms)
+#22 9.095 ✔ immutable identity loss stops safely and records remaining passes as not-run (4.381812ms)
+#22 9.095 ✔ invalid selectors and stale plan/ledger never overwrite earlier evidence (13.340362ms)
+#22 9.095 ✔ manual workflow freezes one archive, publishes plans first and preserves failed matrices (1.029442ms)
+#22 9.405 ✔ opt-in monotonic transport spans keep native authority while default profiles remain uninstrumented (847.097625ms)
+#22 9.405 ✔ opt-in partial coverage keeps its blob/context and native exits without pretending HTML exists (1103.21192ms)
+#22 9.405 ✔ Make coverage merge exports before deletion and keeps simulated nonzero dispositions (1098.193238ms)
+#22 9.405 ✔ success retains JSON, selected container identity and exact unchanged test arguments (150.640145ms)
+#22 9.405 ✔ Make parity retains its full scope and exports simulated success/failure before removal (501.210768ms)
+#22 9.405 ✔ ordinary failure still exports its report and preserves the failing exit (147.549255ms)
+#22 9.405 ✔ missing report after a simulated137 disposition never invents results or erases that exit (149.660769ms)
+#22 9.405 ✔ missing, linked, oversized, pending or inconsistent reports fail an otherwise successful export (1646.623776ms)
+#22 9.405 ✔ failed creation preserves setup status and never removes a pre-existing container (47.775146ms)
+#22 9.405 ✔ existing output is refused without deleting prior evidence or invoking Docker (9.501475ms)
+#22 9.405 ✔ CI retains available per-attempt artifacts after failed unit jobs with read-only permissions (0.678534ms)
+#22 9.405 ✔ Make coverage retains full scope and generated reports after success or failure (561.038427ms)
+#22 9.405 ✔ missing or incomplete coverage fails nominal success while retaining safe partial bytes (824.537243ms)
+#22 9.405 ✔ coverage rejects unsafe roots,links,oversized,deep,large or excessive trees without retaining them (2093.92505ms)
+#22 9.947 ✔ coverage absence never replaces the original simulated native failure (542.394743ms)
+#22 10.05 ✔ verified PlantUML cache builds without an acquisition container (105.977937ms)
+#22 10.11 ✔ missing offline,corrupt or linked PlantUML inputs fail closed without Docker or fallback (60.718386ms)
+#22 10.38 ✔ one PlantUML acquisition exports verified bytes before removal and the next preparation reuses them (267.677816ms)
+#22 10.61 ✔ failed PlantUML acquisition or corrupt export publishes no input and never retries (225.296492ms)
+#22 10.61 ✔ CI acquires one pinned PlantUML input and every image consumer is offline (1.338261ms)
+#22 10.62 ✔ attempt identity accepts only the existing public context and separates local invocations (1.338668ms)
+#22 10.62 ✔ unit accounting pairs terminal states without turning pending or native failure into success (1.090669ms)
+#22 10.62 ✔ unavailable collection, truncated plans, missing timings and inconsistent reports remain explicit (1.53067ms)
+#22 10.62 ✔ browser accounting preserves repeats, expected failures, skips, not-run and missing catalogs separately (1.201801ms)
+#22 10.62 ✔ lane manifest partitions configured files and names distinct browser host repetitions (147.521291ms)
+#22 10.62 ✔ lane drift, duplicate ownership, stale paths and unsafe manifest paths fail closed (2.681756ms)
+#22 10.62 ✔ lane entrypoints keep aggregate, collector, coverage and physical authority distinct (1.884443ms)
+#22 10.62 ✔ control-lane listing is metadata only and unknown control selectors are errors (67.603345ms)
+#22 10.62 ✔ fixed native catalog refuses changed owners,counts,modes,incomplete and duplicate identities (1.977086ms)
+#22 10.62 ✔ monotonic centisecond spans require exact pairs and never clamp signed regressions (0.30935ms)
+#22 10.62 ✔ comparison executes exactly three disjoint canonical invocations after its same-image baseline and refuses stale evidence (46.366534ms)
+#22 10.62 ✔ first native,timeout,pending,collection,image,resource,UUID or retry failure retains failure and admits no later body (136.011757ms)
+#22 10.62 ✔ baseline,checkout,image and catalog rejection preserve unknown counts and native collection failures without admitting bodies (41.385365ms)
+#22 10.62 ✔ one cumulative eight-minute clock stops before the next body instead of restarting a fresh budget (18.564122ms)
+#22 10.62 ✔ actual controller command timeout kills and joins its SIGTERM-refusing synthetic direct child (2012.472395ms)
+#22 10.62 ✔ actual outer watchdog interrupts a stubborn synthetic CLI preflight and admits no case (2011.207797ms)
+#22 10.62 ✔ workflow is default-off,exclusive,one existing partition after baseline and inside unchanged 70/90 minute ceilings (0.618664ms)
+#22 10.62 ✔ native collection and final states preserve duplicates,skip,todo,runtime-skip and failure (624.039048ms)
+#22 10.62 ✔ native collection and final states preserve worker-loss uncertainty (575.990915ms)
+#22 10.62 ✔ native setup and cleanup failures retain distinct module and case evidence without inventing body entry (643.668365ms)
+#22 10.62 ✔ discovery error detail is bounded,own-data only and cannot mask hostile fields (0.401752ms)
+#22 10.62 ✔ native collection failures retain associated error/cause without executing hooks or bodies (559.530923ms)
+#22 10.62 ✔ native identities retain duplicate names and confirmed skipped/todo dispositions (0.316854ms)
+#22 10.62 ✔ JSON pending placeholders never become terminal results or invented skips (0.133575ms)
+#22 10.62 ✔ unavailable or malformed reports/final states preserve planned cases as unreported (0.204999ms)
+#22 10.62 ✔ partial,extra,duplicated or contradictory native states cannot change scope (0.208351ms)
+#22 10.62 ✔ incomplete,empty or malformed discovery is not accepted as an executable case manifest (0.203303ms)
+#22 10.62 ℹ tests 123
+#22 10.62 ℹ suites 0
+#22 10.62 ℹ pass 123
+#22 10.62 ℹ fail 0
+#22 10.62 ℹ cancelled 0
+#22 10.62 ℹ skipped 0
+#22 10.62 ℹ todo 0
+#22 10.62 ℹ duration_ms 10436.183719
+#22 DONE 10.6s
+
+#24 exporting to image
+#24 sha256:2ec460e1d627dcc9a010997e5e547c9dedebef1d5de3855c923b69375c7272e6
+#24 exporting layers
+#24 exporting layers 1.6s done
+#24 exporting manifest sha256:9f54f4c66b3cf9bdd851662d9ae03c7b37686d6e672b1edf09eb153e20abe3b7 done
+#24 exporting config sha256:40e528af1c6395984ecebfaf92309bb05b98de3465aa7eb58d4d7d74619e6884 done
+#24 naming to docker.io/library/ai-harness:v013-89a4899c done
+#24 unpacking to docker.io/library/ai-harness:v013-89a4899c
+#24 unpacking to docker.io/library/ai-harness:v013-89a4899c 0.6s done
+#24 DONE 2.3s

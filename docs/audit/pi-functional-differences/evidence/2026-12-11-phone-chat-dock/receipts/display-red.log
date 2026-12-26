@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/desktop-composer-dock.spec.ts:7:3 › phone composer dock fr 320 (1.8s)
+  ✘  2 [chromium] › e2e/desktop-composer-dock.spec.ts:7:3 › phone composer dock en 390 (1.8s)
+
+
+  1) [chromium] › e2e/desktop-composer-dock.spec.ts:7:3 › phone composer dock fr 320 ───────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 332.8125
+    Received:    580
+
+      28 |     for (const control of [draft, page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })]) {
+      29 |       const box = (await control.boundingBox())!;
+    > 30 |       expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+         |                                  ^
+      31 |       await control.click({ trial: true });
+      32 |     }
+      33 |     await draft.tap();
+        at /app/e2e/desktop-composer-dock.spec.ts:30:34
+
+    Error Context: test-results/desktop-composer-dock-phone-composer-dock-fr-320-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/desktop-composer-dock-phone-composer-dock-fr-320-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/desktop-composer-dock-phone-composer-dock-fr-320-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/desktop-composer-dock.spec.ts:7:3 › phone composer dock en 390 ───────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 438.890625
+    Received:    784
+
+      28 |     for (const control of [draft, page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })]) {
+      29 |       const box = (await control.boundingBox())!;
+    > 30 |       expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+         |                                  ^
+      31 |       await control.click({ trial: true });
+      32 |     }
+      33 |     await draft.tap();
+        at /app/e2e/desktop-composer-dock.spec.ts:30:34
+
+    Error Context: test-results/desktop-composer-dock-phone-composer-dock-en-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/desktop-composer-dock-phone-composer-dock-en-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/desktop-composer-dock-phone-composer-dock-en-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/desktop-composer-dock.spec.ts:7:3 › phone composer dock fr 320 ────────────────
+    [chromium] › e2e/desktop-composer-dock.spec.ts:7:3 › phone composer dock en 390 ────────────────

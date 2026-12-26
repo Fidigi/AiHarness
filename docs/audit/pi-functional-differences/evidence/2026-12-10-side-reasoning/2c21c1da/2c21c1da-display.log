@@ -1,0 +1,16 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › desktop-light › opens readable saved reasoning without exposing opaque fields (1.0s)
+  ✓  2 [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › desktop-dark › opens readable saved reasoning without exposing opaque fields (927ms)
+  ✘  3 [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-light › opens readable saved reasoning without exposing opaque fields (0ms)
+  ✓  4 [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-dark › opens readable saved reasoning without exposing opaque fields (1.1s)
+
+
+  1) [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-light › opens readable saved reasoning without exposing opaque fields 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    [chromium] › e2e/side-reasoning-display.spec.ts:8:3 › mobile-light › opens readable saved reasoning without exposing opaque fields 
+  3 passed (10.4s)

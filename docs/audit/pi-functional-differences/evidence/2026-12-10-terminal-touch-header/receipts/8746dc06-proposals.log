@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+/app/e2e/terminal-controls.spec.ts-snapshots/terminal-controls-en-dark-390-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/terminal-controls.spec.ts:185:5 › en terminal dark 390 › independent native terminal presentation, persistence, contrast and focus (3.2s)
+/app/e2e/terminal-controls.spec.ts-snapshots/terminal-controls-fr-light-390-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/terminal-controls.spec.ts:185:5 › fr terminal light 390 › independent native terminal presentation, persistence, contrast and focus (3.0s)
+
+  2 passed (8.1s)

@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row en 1440 light › keeps selection separate from opening the create form (515ms)
+  ✓  2 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row fr 1440 dark › keeps selection separate from opening the create form (410ms)
+  ✘  3 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row fr 320 light › keeps selection separate from opening the create form (389ms)
+  ✘  4 [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row en 390 dark › keeps selection separate from opening the create form (478ms)
+
+
+  1) [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row fr 320 light › keeps selection separate from opening the create form 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      31 |     if (touch) for (const box of [selectBox, createBox]) {
+      32 |       expect(box.width).toBeGreaterThanOrEqual(44);
+    > 33 |       expect(box.height).toBeGreaterThanOrEqual(44);
+         |                          ^
+      34 |     }
+      35 |     if (touch) await create.tap(); else await create.press('Enter');
+      36 |     await expect(page.locator('.worktree-form')).toBeVisible();
+        at /app/e2e/workspaces.spec.ts:33:26
+
+    Error Context: test-results/workspaces-Checkout-touch--582c9-rom-opening-the-create-form-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspaces-Checkout-touch--582c9-rom-opening-the-create-form-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspaces-Checkout-touch--582c9-rom-opening-the-create-form-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row en 390 dark › keeps selection separate from opening the create form 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      31 |     if (touch) for (const box of [selectBox, createBox]) {
+      32 |       expect(box.width).toBeGreaterThanOrEqual(44);
+    > 33 |       expect(box.height).toBeGreaterThanOrEqual(44);
+         |                          ^
+      34 |     }
+      35 |     if (touch) await create.tap(); else await create.press('Enter');
+      36 |     await expect(page.locator('.worktree-form')).toBeVisible();
+        at /app/e2e/workspaces.spec.ts:33:26
+
+    Error Context: test-results/workspaces-Checkout-touch--f9a96-rom-opening-the-create-form-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspaces-Checkout-touch--f9a96-rom-opening-the-create-form-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspaces-Checkout-touch--f9a96-rom-opening-the-create-form-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row fr 320 light › keeps selection separate from opening the create form 
+    [chromium] › e2e/workspaces.spec.ts:10:3 › Checkout touch row en 390 dark › keeps selection separate from opening the create form 
+  2 passed (4.1s)

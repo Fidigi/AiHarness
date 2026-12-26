@@ -1,0 +1,22 @@
+--- a/workflows-v5.mjs
++++ b/workflows-v5.mjs
+@@ -15,7 +15,7 @@
+ async function step(name,body){
+  if(process.env.AUDIT_CASE&&process.env.AUDIT_CASE!==name)return;
+  const row={name,passed:false,errors:[],httpErrors:[]};results.steps.push(row);console.log('START',f.platform,name);
+- const context=await browser.newContext({viewport:{width:1440,height:900},locale:'en-US',colorScheme:'light',reducedMotion:'reduce'});
++ const context=await browser.newContext({viewport:{width:390,height:name.startsWith('plugin-')?900:844},hasTouch:true,isMobile:true,locale:'en-US',colorScheme:'light',reducedMotion:'reduce'});
+  await context.tracing.start({screenshots:true,snapshots:true});
+  await context.route('**/*',route=>{const u=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(u.hostname)||['data:','blob:','about:'].includes(u.protocol)?route.continue():route.abort();});
+  await context.addInitScript(platform=>{if(window.top!==window||location.origin==='null')return;if(platform==='native'){localStorage.setItem('ai-harness-locale','en');localStorage.setItem('ai-harness-preferences-v4',JSON.stringify({version:4,theme:'light'}));}else localStorage.setItem('pi-theme','light');},f.platform);
+@@ -70,7 +70,9 @@
+   pendingA=run(api,f.sessions.a,'AUDIT_WAIT_A');pendingA.catch(()=>{});await wait(provider,v=>v.waiting.includes('AUDIT_WAIT_A'),'A physical request');
+   pendingB=run(api,f.sessions.b,'AUDIT_WAIT_B');pendingB.catch(()=>{});await wait(provider,v=>v.waiting.includes('AUDIT_WAIT_B'),'B physical request');
+   if(native){startA=await pendingA;startB=await pendingB;}
+-  await open(f.sessions.a);await page.getByText('Audit running AUDIT_WAIT_A.',{exact:false}).first().waitFor();await shot('both-running');
++  await open(f.sessions.a);await page.getByText('Audit running AUDIT_WAIT_A.',{exact:false}).first().waitFor();
++  await page.locator('pre').filter({hasText:'export const reviewed = true;'}).first().waitFor({state:'attached'});
++  await shot('both-running');
+   row.before={a:await state(api,f.sessions.a),b:await state(api,f.sessions.b)};
+   assert(active(row.before.a)&&active(row.before.b));row.stopB=await stop(api,f.sessions.b,startB);
+   row.afterB=await wait(()=>state(api,f.sessions.b),s=>!active(s),'B settled');row.aAfterStopB=await state(api,f.sessions.a);assert(active(row.aAfterStopB));

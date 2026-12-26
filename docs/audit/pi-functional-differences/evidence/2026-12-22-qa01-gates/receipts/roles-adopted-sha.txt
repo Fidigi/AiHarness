@@ -1,0 +1,21 @@
+Before
+a18776a4daaa9f7aa5b7bcbfb2f2d62a194852731d2da70c48cebe0ba9a6610d  e2e/visual.spec.ts-snapshots/theme-shell-light-chromium-linux.png
+6db255050b91340cfb25048873e41cab07b4ae5479765368aef7c9e4bd84129d  e2e/visual.spec.ts-snapshots/theme-shell-dark-chromium-linux.png
+d4b343b294a2cb7f8865d53ca44f2360dc895ac4b9fb2b3e18e6e6adda0d43b4  e2e/visual.spec.ts-snapshots/theme-shell-mist-chromium-linux.png
+f01372b438f43d5572eff2ae5a38e9513cecddcfdbfb169eac3fedf88a1c8d51  e2e/visual.spec.ts-snapshots/theme-shell-rose-chromium-linux.png
+baa204353b10286012015341c1211c36becee1a39a71873085698b8b26736566  e2e/visual.spec.ts-snapshots/theme-shell-pine-chromium-linux.png
+fb9f28cb6c05b4c69934de227eaebfad20b67426bd528123c3fe9a4592feef9d  e2e/visual.spec.ts-snapshots/theme-shell-system-light-chromium-linux.png
+6db255050b91340cfb25048873e41cab07b4ae5479765368aef7c9e4bd84129d  e2e/visual.spec.ts-snapshots/theme-shell-system-dark-chromium-linux.png
+c80d1f4f22a9db9cd22c4c1eaa3580a8a755da7ad4b916f95e93dec1b3025a86  e2e/workspace-defaults.spec.ts-snapshots/workspace-unavailable-desktop-light-chromium-linux.png
+b37ffb2195de2263934b3e20cdc1fd9bc46d0bb43fb572be022c5b482b835501  e2e/workspace-defaults.spec.ts-snapshots/workspace-unavailable-desktop-dark-chromium-linux.png
+
+After
+47c6206074d6452e54b9dc4f63d30169cf7fc50fc07f85cd9caac9841e4606fd  e2e/visual.spec.ts-snapshots/theme-shell-light-chromium-linux.png
+df6c24b2ee0577c1df8ce380b3e8ebdc9e0886ba106a092c4526a2eb77acb23d  e2e/visual.spec.ts-snapshots/theme-shell-dark-chromium-linux.png
+9333a82d3a69f2636d6ed9fde65c1eb67be0def0fa00d75cb157b78cd8d48f3e  e2e/visual.spec.ts-snapshots/theme-shell-mist-chromium-linux.png
+c3c6a5f3232e31e75d857935745094b210b5f535310e04917c023ba501ced8b1  e2e/visual.spec.ts-snapshots/theme-shell-rose-chromium-linux.png
+360be85875232e1e0f845cd9f18dee944465cb48424b24bcafd5923e4c74f5a8  e2e/visual.spec.ts-snapshots/theme-shell-pine-chromium-linux.png
+47c6206074d6452e54b9dc4f63d30169cf7fc50fc07f85cd9caac9841e4606fd  e2e/visual.spec.ts-snapshots/theme-shell-system-light-chromium-linux.png
+df6c24b2ee0577c1df8ce380b3e8ebdc9e0886ba106a092c4526a2eb77acb23d  e2e/visual.spec.ts-snapshots/theme-shell-system-dark-chromium-linux.png
+672cd62f9607c114dfc98b119773b5959dd86ae2d42ecfb6a797b4e445292583  e2e/workspace-defaults.spec.ts-snapshots/workspace-unavailable-desktop-light-chromium-linux.png
+1afe43c8bf0c5d4b3a9577ea1d1bdf01462b8ff43e3b113f2b6f1e8c28ee190d  e2e/workspace-defaults.spec.ts-snapshots/workspace-unavailable-desktop-dark-chromium-linux.png

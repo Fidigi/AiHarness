@@ -1,0 +1,9 @@
+nested-base smoke: static assets only, models/tools/sessions, file preview, Git edit and terminal refusal
+offline reload preserves public shell, lazy Markdown and all exploratory views without a backend
+stop, reset modal keyboard/focus and deep-link restoration are local and safe
+pending replay targets its original session, retains newer drafts and reset cancels all effects
+desktop-light responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix
+desktop-dark responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix
+mobile-light responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix
+mobile-dark responsive Chat/Files/Git/Terminal/Models/Tools visual, axe and overflow matrix
+7079bd1b-56fa-4b48-a75f-7b5e5d764ad3 sha256:1a11f98be03fdad925dab716d3c81b4716712e2e5a36f0a7921b094957c8b4f5 {"startTime":"2026-12-13T07:04:46.196Z","duration":34632.856,"expected":8,"skipped":0,"unexpected":0,"flaky":0}

@@ -1,0 +1,46 @@
+linked: desktop-light real metadata, exact consent, scoped files, reload, revocation and focus
+linked: desktop-dark real metadata, exact consent, scoped files, reload, revocation and focus
+linked: mobile-light real metadata, exact consent, scoped files, reload, revocation and focus
+linked: mobile-dark real metadata, exact consent, scoped files, reload, revocation and focus
+linked: real link swap refuses a stale confirmation without reading target body
+linked: real source trust is independent of consent; direct files, Git, tools and execution stay forbidden
+linked: real external consent revocation retires stale file content and revision-bound descendants
+linked: real target replacement invalidates the open browser selector and requires new explicit consent
+linked: closing a real in-flight file open aborts its retired modal without late content or focus
+linked: real in-root file links retain ordinary file opening without consent requests
+linked: real nested directory refresh follows filesystem additions and removals
+linked: sidebar delayed real JS: local Close, no API, live Stop, no trap, ready handoff
+linked: sidebar failed real JS: local error, cached reopen, explicit reload warning and recovery
+linked: sidebar delayed real CSS: local Close, no API, live Stop, no trap, ready handoff
+linked: sidebar failed real CSS: local error, cached reopen, explicit reload warning and recovery
+linked: sidebar late real JS after close cannot reopen or request stale metadata
+linked: sidebar late real JS after session cannot reopen or request stale metadata
+linked: sidebar late real JS after settings cannot reopen or request stale metadata
+linked: sidebar late real JS after workspace cannot reopen or request stale metadata
+linked: sidebar late real JS after pane-close cannot reopen or request stale metadata
+linked: panel delayed real JS: local Close, no API, live Stop, no trap, ready handoff
+linked: panel failed real JS: local error, cached reopen, explicit reload warning and recovery
+linked: panel delayed real CSS: local Close, no API, live Stop, no trap, ready handoff
+linked: panel failed real CSS: local error, cached reopen, explicit reload warning and recovery
+linked: panel late real JS after close cannot reopen or request stale metadata
+linked: panel late real JS after session cannot reopen or request stale metadata
+linked: panel late real JS after settings cannot reopen or request stale metadata
+linked: panel late real JS after workspace cannot reopen or request stale metadata
+linked: panel late real JS after pane-close cannot reopen or request stale metadata
+linked: sidebar close/reopen while the real JS is pending keeps only the latest lifetime
+linked: panel close/reopen while the real JS is pending keeps only the latest lifetime
+linked: folder replacement during the real import requests only the latest explicit folder
+linked: latest Sidebar/pane activation during import owns one modal and one focus trap
+linked: pane waits for the real Sidebar destination before mounting linked-modal invokers
+linked: sidebar pending linked focus: composing Escape is inert
+linked: sidebar pending linked focus: ordinary Escape preserves newer composer focus
+linked: sidebar pending linked focus: late readiness cannot steal newer composer focus or open metadata
+linked: panel pending linked focus: composing Escape is inert
+linked: panel pending linked focus: ordinary Escape preserves newer composer focus
+linked: panel pending linked focus: late readiness cannot steal newer composer focus or open metadata
+linked: sidebar pending linked focus: consent completion preserves newer Close focus
+linked: panel pending linked focus: consent completion preserves newer Close focus
+linked: sidebar ready linked IME: composing and legacy Escape preserve the source edit
+linked: panel ready linked IME: composing and legacy Escape preserve the source edit
+linked: late refused ordinary link read cannot replace newer composer intent
+linked: 45/45; attempt 4c2fd958-24cb-4168-b426-9530c42accab; image sha256:2bbc51bd4645e1e0b8da7c9502495cd6bbd5bf593abc519db3f30c03d80fa086; phase/container/export exit 0

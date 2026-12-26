@@ -1,0 +1,18 @@
+# Sidebar selection after Files reflow: reproduced, not fixed
+
+**Bounded QA-01 / SES-04 / VIS-10 blocker.** On `056b2742a841b7679014ba8ff87c3ca8f0710c02`, the selected row for `library-178` remains mounted in its 40-row checkout window but can clip under Files. The [standard Sessions failure](../2026-12-13-map-entry-locale/README.md#separate-whole-file-blocker) is not a missing conversation, lease or permission problem.
+
+| Docker check | Measured result |
+| --- | --- |
+| Diagnostic overlay, development Vite | **0/1**. After late Files layout the list bottom is **492.66 CSS px**, selected row bottom **652.30 px**, and `scrollTop=383`; one diagnostic scroll inside only `.sidebar-nav` moves its bottom to **492.30 px** at `scrollTop=543`. Test still throws the original assertion. |
+| Same diagnostic overlay, emitted static Web | **1/1** on normal bootstrap: the first measurement already sees Files and `scrollTop=543` with the exact row visible. The development result is not proof of failure on every host. |
+| Deterministic emitted overlay, Files starts closed | **0/1** after the real `Control+Shift+F` toggle and narrower Sidebar list: assertion receives viewport ratio **0** after 5,000 ms. [EN/light 1280×720](./current-row-files.png): the conversation title and focused Unicode draft remain visible, while the list shows earlier rows through 173 but not 178. |
+| First observer, development overlays | **0/1** in both the exact-source and diagnostic commands. Comparing owned `scrollTop` rejected reflow at `349 → 419`, while selected row bottom stayed about **652.7 px** and the list bottom moved **652.66 → 492.66 px**. Scroll position alone did not identify a user's newer input. |
+| Frozen first observer `8bb3442e5754aa24605096a0863c0c66958dd5e8` | Both `make typecheck` and `make build-test` image preparation stop at **184,323 > 184,320 eager gzip bytes**. No admitted frozen image or typecheck body. No cap change. |
+| Relative-position observer, development overlay | **0/1**, still ratio **0** after Files opens; no second frozen candidate. |
+
+The fixture used actual Web layout and intercepted read APIs, not real filesystem/PTY ownership. The failure appears when the existing Files portal changes the conversation list's available height; neither overlay proves a fix that preserves reader scroll. The proposed checks for untouched draft, no focus steal and a later deliberate Sidebar scroll were not reached by the red cases. Desktop is the applicable placement for this witness; no fresh FR, dark, phone or AT result for the exact state.
+
+Replay the diagnostics in repository Docker using the [map candidate image and test host instructions](../2026-12-13-map-entry-locale/README.md#replay). Use only `--grep 'bounds checkout rows'`, no retries, one worker; for emitted use [map-touch.config.ts](./map-touch.config.ts), for development the standard config. Apply [probe](./receipts/probe.diff) for measurements on unmodified source or only the test hunk from [the rejected commit](./receipts/rejected.diff) for the deterministic failure. The first-source overlay uses both hunks; the diagnostic observer adds the `debug-browser` and `debug-source` patches, and the second source probe applies `position-probe` after the rejected diff. Preserve native status as recorded in `receipts/`. No command was rerun unchanged to claim a pass.
+
+`70d4d33a` restores the exact source/test tree of `3873bb12` before this receipt. Leave the existing selected-row, focus and authority rules untouched. The bounded SES-04 acceptance and its prior evidence are not reclassified here; QA-01 remains partial. [Checksums](./SHA256SUMS).

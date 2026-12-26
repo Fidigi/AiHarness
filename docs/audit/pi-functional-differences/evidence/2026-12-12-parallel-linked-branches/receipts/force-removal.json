@@ -1,0 +1,29 @@
+[
+  {
+    "status": 409,
+    "body": {
+      "cwd": "/tmp/aih-web02-T88jIr/parallel-quQzoY-feature-a",
+      "path": "/tmp/aih-web02-T88jIr/parallel-quQzoY-feature-b",
+      "force": false,
+      "confirm": true
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "cwd": "/tmp/aih-web02-T88jIr/parallel-quQzoY-feature-a",
+      "path": "/tmp/aih-web02-T88jIr/parallel-quQzoY-feature-b",
+      "force": false,
+      "confirm": true
+    }
+  },
+  {
+    "status": 200,
+    "body": {
+      "cwd": "/tmp/aih-web02-T88jIr/parallel-quQzoY-feature-a",
+      "path": "/tmp/aih-web02-T88jIr/parallel-quQzoY-feature-b",
+      "force": true,
+      "confirm": true
+    }
+  }
+]

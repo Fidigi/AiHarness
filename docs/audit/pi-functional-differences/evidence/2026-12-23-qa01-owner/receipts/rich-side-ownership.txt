@@ -1,0 +1,11 @@
+sha256:bbd35734b39f12cfce1839ff4a8a669ecb8e31a6d52939a610b23e312c8dc2a0 0 false 2026-12-23T08:50:20.831709534Z 2026-12-23T08:51:37.520762258Z
+
+Running 3 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:3924:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (6.1s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:4060:1 › native side output limit remains visible after reload without compaction or another run (847ms)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:4084:1 › native side partial error stays with its saved reply after a later turn (1.0s)
+
+  3 passed (1.2m)

@@ -1,0 +1,55 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (7.0s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (1.8s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('log').locator('.message.assistant').getByRole('button', { name: 'Copier', exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0.5990766882896423
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('log').locator('.message.assistant').getByRole('button', { name: 'Copier', exact: true }) with timeout 5000ms
+      - waiting for getByRole('log').locator('.message.assistant').getByRole('button', { name: 'Copier', exact: true })
+        14 × locator resolved to <button type="button" title="Copier" aria-label="Copier">…</button>
+           - unexpected value "viewport ratio 0.5990766882896423"
+
+
+      833 |           expect(copyBox.width).toBeGreaterThanOrEqual(44);
+      834 |           expect(copyBox.height).toBeGreaterThanOrEqual(44);
+    > 835 |           await expect(copy).toBeInViewport({ ratio: 1 });
+          |                              ^
+      836 |         } else {
+      837 |           await reply.evaluate(element => {
+      838 |             const scroller = element.closest<HTMLElement>('[role="log"]')!;
+        at /app/e2e/conversation-live.spec.ts:835:30
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/attachments/canonical-failure-state-a74611062a65759420430687c749f786f2c75af3.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-f4db6-d-Stop-above-the-active-PTY-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:736:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY 
+  1 passed (22.6s)

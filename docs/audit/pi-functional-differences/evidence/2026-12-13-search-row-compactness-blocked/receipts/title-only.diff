@@ -1,0 +1,18 @@
+--- a/packages/web/src/components/Sidebar.tsx
++++ b/packages/web/src/components/Sidebar.tsx
+@@ -522,2 +522,3 @@
+-            {searchResults.map((result, index) => (
+-              <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
++            {searchResults.map((result, index) => {
++              const content = result.field === 'content', Match = content ? 'span' : 'strong';
++              return <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
+@@ -530,2 +531,2 @@
+-                  <strong>{result.title || t('sidebar.untitled')}</strong>
+-                  <span>{highlightExcerpt(result, search.trim())}</span>
++                  {content && <strong>{result.title || t('sidebar.untitled')}</strong>}
++                  <Match>{highlightExcerpt(result, search.trim())}</Match>
+@@ -538,2 +539,2 @@
+-              </li>
+-            ))}
++              </li>;
++            })}

@@ -1,0 +1,45 @@
+# Read-only reconciliation of native case records. No invented container exit.
+from collections import Counter
+from pathlib import Path
+import json, zipfile
+
+def load(name): return json.loads(Path(name).read_text())
+a,c,e,o,v=[load('parity/'+n+'.json') for n in ('accounting','container','export','outcomes','vitest')]
+events=[json.loads(line) for line in Path('parity/progress.jsonl').read_text().splitlines()]
+assert c['status']=='running' and e['exportFailed'] and c['exitCode']!=e['runnerExitCode']
+assert e['runnerExitCode']==a['runnerExitCode']==e['finalExitCode']==137
+print('Container receipt',c['status'],'NO TERMINAL EXIT; attach client',e['runnerExitCode'],'export failed',e['exportFailed'])
+assert o['attempt']==a['attempt']==events[0]['attempt'] and a['attempt']['contextValid']
+assert events[-1]['kind']=='run-end-observed' and events[-1]['unhandledErrors']==o['unhandledErrors']==a['unhandledErrors']==0
+assert a['complete'] and a['hasFailures'] and not v['success'] and a['failedModules']==1
+assert not a['unreportedCases'] and not a['unexpectedCases'] and not a['unreportedFiles']
+print('Native run end',events[-1]['observedAt'],o['attempt']['invocationId'])
+ids=lambda f,r:(f,r['id'],r['name'],r['mode'])
+planned=Counter(ids(event['file'],r) for event in events if event['kind']=='collected' for r in event['cases'])
+actual=Counter(ids(r['file'],r) for r in o['cases'])
+previous=load('previous.json')
+assert actual==planned==Counter(ids(r['file'],r) for r in previous['cases'])
+assert all(r['state']=='passed' for r in previous['cases'])
+assert len(actual)==len(o['cases'])==a['pairedTerminalCases']==v['numTotalTests']==532
+assert Counter(r['state'] for r in o['cases'])==a['nativeDispositions']=={'failed':5,'passed':527}
+assert all(r['nativeDiagnostic']['retryCount']==r['nativeDiagnostic']['repeatCount']==0 for r in o['cases'])
+assert Counter((r['file'],r['name'],r['state']) for r in o['cases'])==Counter((f['name'],' > '.join([*t['ancestorTitles'],t['title']]),t['status']) for f in v['testResults'] for t in f['assertionResults'])
+print('Same identities as',previous['attempt']['invocationId'],'all 532 paired with reporter, zero retries or repeats')
+for m in o['modules']:
+    print(m['file'],m['state'],dict(Counter(r['state'] for r in o['cases'] if r['file']==m['file'])))
+for f in v['testResults']:
+    if f.get('message'):print(f['name'],f['message'].splitlines()[0])
+failures=Path('parity.clean').read_text().split('\n FAIL  ')[1:]
+for row in o['cases']:
+    if row['state']!='failed':continue
+    match,=[f for f in failures if f.splitlines()[0].endswith(' > '+row['name'])]
+    print(row['id'],row['name'],round(row['nativeDiagnostic']['durationMs'],1),'ms', [s for s in ('SIGSEGV','SIGTRAP','GenerateCodeFromTurboshaftGraph','Test timed out in 60000ms') if s in match])
+with zipfile.ZipFile('demo.zip') as archive:
+    assert archive.testzip() is None
+    page=[json.loads(line) for line in archive.read('1-trace.trace').splitlines()]
+starts={r['callId']:r for r in page if r['type']=='before'}
+for r in page:
+    if r['type']!='after':continue
+    b=starts[r['callId']]
+    if b['method']=='click' or r.get('error'): print('Demo',b['callId'],b['method'],b['params'].get('selector'),r.get('error',{}).get('message','').strip())
+print('Screenshot calls in failed Demo page trace:',sum('screenshot' in b['method'].lower() for b in starts.values()))

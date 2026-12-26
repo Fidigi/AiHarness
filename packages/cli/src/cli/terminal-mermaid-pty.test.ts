@@ -13,6 +13,8 @@ const model = 'MiniMax-M3';
 const source = '```mermaid\nflowchart LR\n  A[AlphaMarker] --> B[BetaMarker]\n```\n';
 const drawing = /│ *AlphaMarker *├/u;
 const prefix = `TERMINAL_MERMAID_START ${'.'.repeat(90)}\n`;
+const wide = '```mermaid\nflowchart LR\n  ' + Array.from({ length: 10 }, (_, i) => `N${i}[Marker${i}]`).join(' --> ') + '\n```\n';
+const warning = 'Mermaid diagram not rendered: needs 146 columns';
 const trailing = `TERMINAL_MERMAID_END ${'.'.repeat(90)}\n`;
 
 it.each([['regular', 'off'], ['regular', 'final'], ['regular', 'streaming'],
@@ -30,7 +32,7 @@ it.each([['regular', 'off'], ['regular', 'final'], ['regular', 'streaming'],
     response.setHeader('content-type', 'text/event-stream');
     send({ type: 'message_start', message: { id: 'diagram', type: 'message', role: 'assistant', model, content: [], usage: { input_tokens: 8, output_tokens: 0 } } });
     send({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
-    for (const text of [prefix + source.slice(0, 7), source.slice(7) + trailing]) send({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } });
+    for (const text of [prefix + source.slice(0, 7), source.slice(7) + wide + trailing]) send({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } });
     release = () => {
       send({ type: 'content_block_stop', index: 0 });
       send({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 12 } });
@@ -59,24 +61,31 @@ it.each([['regular', 'off'], ['regular', 'final'], ['regular', 'streaming'],
       expect(visible().replace(/\r/g, '')).toContain(source);
       expect(output).not.toMatch(drawing);
       expect(output).not.toContain('\x1b[>7u');
+      expect(visible()).not.toContain(warning);
     } else {
       await wait('editor ready · Enter send');
       output = ''; terminal.write('Draw one diagram\r');
       await wait('TERMINAL_MERMAID_START');
       if (mermaid === 'streaming') await vi.waitFor(() => expect(visible()).toMatch(drawing), { timeout: 4_000 });
       else { if (mode === 'fullscreen' || mermaid === 'off') await wait('flowchart LR'); expect(visible()).not.toMatch(drawing); }
+      expect(visible()).not.toContain(warning);
       const boundary = output.length;
       expect(release).toBeTypeOf('function'); release!(); release = undefined;
       await wait('TERMINAL_MERMAID_END');
       await vi.waitFor(() => expect(stripVTControlCharacters(output.slice(boundary))).toContain('editor ready · Enter send'), { timeout: 4_000 });
       if (mermaid === 'off') expect(visible()).not.toMatch(drawing);
       else await vi.waitFor(() => expect(visible()).toMatch(drawing), { timeout: 4_000 });
+      expect(visible()).toContain('N0[Marker0]');
+      if (mermaid === 'off') expect(visible()).not.toContain(warning);
+      else expect(stripVTControlCharacters(output.slice(boundary))).toContain(`${warning}, ${mode === 'regular' ? 136 : 138} available`);
       terminal.write('/quit\r');
     }
     await vi.waitFor(() => expect(exited).toBe(0), { timeout: 4_000 });
     expect(requests).toBe(1);
     const journal = await readFile(path.join(sessions, 'mermaid-fixture.jsonl'), 'utf8');
     expect(journal).toContain(JSON.stringify(source).slice(1, -1));
+    expect(journal).toContain(JSON.stringify(wide).slice(1, -1));
+    expect(journal).not.toContain(warning);
     expect(journal).not.toMatch(drawing);
   } finally {
     release?.();

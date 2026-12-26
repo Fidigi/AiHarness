@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "f0a87761-831c-4fec-a86e-0a5f7472388a",
+    "contextValid": true,
+    "context": null
+  },
+  "plannedSuites": [
+    "locale"
+  ],
+  "uninvokedSuites": [],
+  "suites": [
+    {
+      "name": "locale",
+      "version": 1,
+      "valid": true,
+      "complete": true,
+      "hasFailures": false,
+      "plannedCases": 11,
+      "unreportedCases": 0,
+      "nativeDispositions": {
+        "expected": 11,
+        "unexpected": 0,
+        "flaky": 0,
+        "skipped": 0
+      },
+      "globalErrors": 0,
+      "cases": [
+        {
+          "id": "96469faae484c8704be1-4a46b8b9002109656f58",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 10606
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-709f69b53045e0ce69bc",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 2589
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-645f345b5ba431d232c6",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 5252
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-224288ad76061dfab070",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 1951
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-fd54e33a8c8225a192e1",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 829
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-d1cf54c9c216e5c49518",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 1664
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-3dd988f64e85cba8eba1",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 796
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-85e9e468e06aea606ae2",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 1723
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-7f90bf4829f8c6f2cd9d",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 813
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-6ab83c7a1913b78b3aed",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 777
+            }
+          ],
+          "bodyEntryProven": false
+        },
+        {
+          "id": "96469faae484c8704be1-d4085af4679a7f312b2e",
+          "project": "chromium",
+          "testIndex": 0,
+          "nativeDisposition": "expected",
+          "expectedStatus": "passed",
+          "unreported": false,
+          "attempts": [
+            {
+              "retry": 0,
+              "status": "passed",
+              "durationMs": 981
+            }
+          ],
+          "bodyEntryProven": false
+        }
+      ],
+      "nativeRunDurationMs": 34290.335,
+      "bodyEntryProven": false
+    }
+  ],
+  "complete": true,
+  "unaccountedSuites": [],
+  "plannedCases": 11,
+  "unreportedCases": 0
+}

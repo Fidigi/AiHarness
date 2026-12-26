@@ -8,7 +8,9 @@ import { CloudflareAiGatewayProvider, VercelAiGatewayProvider, CLOUDFLARE_AI_GAT
   VERCEL_AI_GATEWAY_CLASSIFIER_MODELS, ProviderFactory } from './index.js';
 import { captureNativeOutputBudget } from './provider-output-budget.js';
 import { gatewayModels, gatewayProfile, gatewayUsage } from './ai-gateways.js';
+import { getSupportedThinkingLevels } from './model-metadata.js';
 import { SessionManager, JsonlSessionStore } from '../sessions/session-manager.js';
+import { serializeSessionForExport } from '../sessions/serialization.js';
 import type { Message } from '../types/index.js';
 
 const key = 'synthetic-gateway-key';
@@ -23,7 +25,7 @@ function aEvents() { return [
   { type: 'content_block_start', index: 2, content_block: { type: 'tool_use', id: 'call-1', name: 'echo', input: { x: 1 } } }, { type: 'content_block_stop', index: 2 },
   { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 2 } }, { type: 'message_stop' },
 ]; }
-async function fixture() {
+async function fixture(details: Record<string, unknown>[] = []) {
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   const upgrades: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders }> = [];
   let incomplete = false, unsigned = false, grammar = false;
@@ -35,6 +37,7 @@ async function fixture() {
       response.end(JSON.stringify({ answers: { label: { type: 'choice', choice: 'yes', confidence: 1, probabilities: { yes: 1, no: 0 } } }, usage: { input_tokens: 10, output_tokens: 2 } })); return; }
     let events: Array<Record<string, any>>;
     if (request.url?.endsWith('/chat/completions')) events = [
+      ...details.map(detail => ({ choices: [{ index: 0, delta: { reasoning_details: [detail] } }] })),
       { choices: [{ index: 0, delta: { content: 'gateway-ok', reasoning_content: 'visible' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 1, cache_write_tokens: 1 } } },
     ];
     else if (request.url?.endsWith('/responses')) {
@@ -61,25 +64,66 @@ const cfPlainR = CLOUDFLARE_AI_GATEWAY_MODELS.find(profile => profile.api === 'o
 const vcA = 'alibaba/qwen-3-14b';
 const vcAdaptive = VERCEL_AI_GATEWAY_MODELS.find(profile => profile.compat.forceAdaptiveThinking && profile.compat.supportsTemperature === false)!.id;
 
+const mandatory = ['claude-opus-5-5', 'claude-sonnet-5-5', 'anthropic/claude-opus-5.5', 'anthropic/claude-opus-5.5-fast',
+  'anthropic/claude-opus-5.5-batch', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-sonnet-5.5-batch'];
+
 describe('explicit native AI gateways', () => {
+  it.each(mandatory)('clamps explicit gateway off but keeps omitted effort separate on %s', async model => {
+    const { baseUrl, calls } = await fixture();
+    const Adapter = model.startsWith('anthropic/') ? VercelAiGatewayProvider : CloudflareAiGatewayProvider;
+    const provider = new Adapter({ type: 'operator', apiKey: key, baseUrl, model });
+    expect(getSupportedThinkingLevels('operator', model, undefined, provider)).toEqual(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+    for (const thinking of [undefined, 'off', 'max'] as const) {
+      const answer = await provider.chat([user()], { thinking, temperature: 0.1, maxTokens: 4096 });
+      if (model === 'claude-sonnet-5-5') expect(answer.usage?.costUsd).toBeCloseTo((8 * 2 + 2 * 10 + 0.1 + 2.5) / 1e6, 12);
+    }
+    expect(calls[0].body).not.toHaveProperty('thinking'); expect(calls[0].body).not.toHaveProperty('output_config');
+    expect(calls.slice(1).map(call => call.body.output_config)).toEqual([{ effort: 'low' }, { effort: 'max' }]);
+    for (const { body } of calls.slice(1)) expect(body.thinking).toEqual({ type: 'adaptive', display: 'summarized' });
+    for (const { body } of calls) { expect(body.max_tokens).toBe(4096); expect(body).not.toHaveProperty('temperature'); }
+  });
+
+  it('keeps new gateway Messages profiles chat-only and uses the updated limits and disjoint prices', async () => {
+    const { baseUrl, calls } = await fixture();
+    const provider = new VercelAiGatewayProvider({ type: 'operator', baseUrl, apiKey: key, model: 'zai/glm-5.4' });
+    expect(provider.getSpecializedModels().some(row => row.virtual)).toBe(false);
+    expect(provider.getSpecializedModels()).toHaveLength(11);
+    await expect(provider.classify({ model: 'zai/glm-5.4', input: 'classify', labels: ['yes', 'no'] })).rejects.toThrow('Gateway classifier is not supported.');
+    expect(calls).toHaveLength(0);
+    const image: Message = { ...user(), blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,iVBORw0KGgo=' }] };
+    const reply = await provider.chat([image], { maxTokens: 4096 });
+    expect(reply.usage?.costUsd).toBeCloseTo((8 * 1.4 + 2 * 4.4 + 0.14) / 1e6, 12);
+    expect(calls[0].body.messages[0].content).toContainEqual(expect.objectContaining({ type: 'image' }));
+    await expect(provider.chat([image], { model: 'recursive/flint-v1.1' })).rejects.toThrow('Gateway request failed.');
+    await expect(provider.chat([user()], { model: 'alibaba/qwen3.8-27b', maxTokens: 262145 })).rejects.toThrow('Gateway request failed.');
+    expect(calls).toHaveLength(1);
+    const unknown = await provider.chat([user()], { model: 'scaledown/toolcall' });
+    expect(calls[1].body.max_tokens).toBe(4096); expect(unknown.usage).not.toHaveProperty('costUsd');
+    const qwen = await provider.chat([user()], { model: 'alibaba/qwen3.8-27b', maxTokens: 4096 });
+    expect(qwen.usage?.costUsd).toBeCloseTo((8 * 0.06 + 2 * 1.96 + 0.059) / 1e6, 12);
+  });
   it('owns pinned private A/C/R and A/T declarations without discovery/factory or zero-price borrowing', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
     const cloud = new CloudflareAiGatewayProvider({ type: 'operator', apiKey: key, accountId: 'synthetic-account', gatewayId: 'synthetic-gateway' });
     const vercel = new VercelAiGatewayProvider({ type: 'operator-vercel', apiKey: key });
-    expect(cloud.getPublishedModels()).toHaveLength(57); expect(vercel.getPublishedModels()).toHaveLength(245);
-    expect(VERCEL_AI_GATEWAY_CLASSIFIER_MODELS).toHaveLength(6); expect(vercel.getSpecializedModels().filter(model => !model.virtual)).toHaveLength(6);
+    expect(cloud.getPublishedModels()).toHaveLength(58); expect(vercel.getPublishedModels()).toHaveLength(263);
+    expect(VERCEL_AI_GATEWAY_CLASSIFIER_MODELS).toHaveLength(11); expect(vercel.getSpecializedModels().filter(model => !model.virtual)).toHaveLength(11);
     for (const [gateway, hash] of [[cf, '388aefd2f1e5c5b0783673de1acda4a7ea8de853ebb5beeeede9646a90159a2a'], [vc, '06e7ea1513bdcd3697b1b71f2b42654f8529d2c4d1c67cba8849053c04735c54']] as const) {
       const bytes = await readFile(new URL(`./data/${gateway}.json`, import.meta.url)); expect(createHash('sha256').update(bytes).digest('hex')).toBe(hash);
       const original = Object.values(JSON.parse(bytes.toString()) as Record<string, Record<string, any>>).flatMap(rows => Object.values(rows));
       for (const raw of original) { const profile = gatewayProfile(gateway, raw.id);
-        expect(profile).toMatchObject({ api: raw.api, contextWindow: raw.contextWindow, declaredInput: raw.input, compat: raw.compat ?? {} });
-        expect(profile.maxOutputTokens).toBe(raw.maxTokens); expect(profile.thinkingLevelMap).toEqual(raw.thinkingLevelMap);
+        const [contextWindow, maximum] = raw.id === 'alibaba/qwen3.8-27b' ? [262144, 262144]
+          : raw.id === 'deepseek/deepseek-v4-pro-0813' ? [1048600, 1048600]
+          : raw.id === 'minimax/minimax-m2.7' ? [204800, 131072] : [raw.contextWindow, raw.maxTokens];
+        expect(profile).toMatchObject({ api: raw.api, contextWindow, declaredInput: raw.input, compat: raw.compat ?? {} });
+        expect(profile.maxOutputTokens).toBe(maximum);
+        expect(profile.thinkingLevelMap).toEqual(mandatory.includes(raw.id) ? { ...raw.thinkingLevelMap, off: null } : raw.thinkingLevelMap);
         expect(profile.declaredInputLimits).toEqual(raw.inputLimits); expect(Object.isFrozen(profile)).toBe(true);
         if (Object.values(raw.cost).every(value => value === 0)) expect(profile.pricing).toBeUndefined();
       }
       expect(ProviderFactory.has(gateway)).toBe(false);
     }
-    expect(await cloud.getAvailableModels()).toHaveLength(57); expect(cloud.canDiscoverModels()).toBe(false); expect(vercel.canDiscoverModels()).toBe(false);
+    expect(await cloud.getAvailableModels()).toHaveLength(50); expect(await vercel.getAvailableModels()).toHaveLength(262); expect(cloud.canDiscoverModels()).toBe(false); expect(vercel.canDiscoverModels()).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
     expect(() => new CloudflareAiGatewayProvider({ type: cf, apiKey: key })).toThrow('account and gateway');
     expect(() => new VercelAiGatewayProvider({ type: vc, apiKey: key, model: 'unknown' })).toThrow('not supported');
@@ -150,6 +194,53 @@ describe('explicit native AI gateways', () => {
     expect(await readFile(path.join(directory, `${session.id}.jsonl`), 'utf8')).not.toContain(key);
   });
 
+  it('replays only structured C details on the same logical gateway after key, origin or tenant replacement', async () => {
+    const pair = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: `opaque-c-${index}` }));
+    const { baseUrl, calls } = await fixture(pair), other = await fixture();
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'aih-gateway-c-')); roots.push(directory);
+    const config = { type: 'logical-gateway', apiKey: key, baseUrl, model: cfPlainC, customHeaders: { 'x-tenant': 'tenant-a' } };
+    const result = await new CloudflareAiGatewayProvider(config).chat([user()]);
+    const manager = new SessionManager({ store: new JsonlSessionStore(directory) }), session = await manager.create();
+    await manager.addMessage(session.id, { role: 'assistant', content: result.content, blocks: result.blocks, model: result.model, provider: result.provider, api: result.api });
+    const cold = new SessionManager({ store: new JsonlSessionStore(directory) }); await cold.loadFromStore(session.id);
+    const row = cold.get(session.id)!.messages[0]!, before = structuredClone(row);
+    const rotated = { ...config, apiKey: 'synthetic-new-gateway-key' };
+    for (const recipient of [rotated, { ...config, baseUrl: other.baseUrl }, { ...config, customHeaders: { 'x-tenant': 'tenant-b' } }, config]) {
+      await new CloudflareAiGatewayProvider(recipient).chat([user(), row, user()]);
+      const call = (recipient.baseUrl === baseUrl ? calls : other.calls).at(-1)!;
+      expect(call.headers['cf-aig-authorization']).toBe(`Bearer ${recipient.apiKey}`);
+      expect(call.headers['x-tenant']).toBe(recipient.customHeaders['x-tenant']);
+      expect(call.body.messages[1].reasoning_details).toEqual(pair.map(detail => ({ ...detail, text: '' })));
+      expect(call.body.messages[1]).not.toHaveProperty('reasoning_content');
+    }
+    class Derived extends CloudflareAiGatewayProvider {}
+    for (const peer of [new Derived(config), new CloudflareAiGatewayProvider({ ...rotated, type: 'other' }), new CloudflareAiGatewayProvider({ ...rotated, model: cfC })]) {
+      await peer.chat([user(), row, user()]); expect(JSON.stringify(calls.at(-1)!.body)).not.toContain('opaque-c-');
+    }
+    const replacement = new CloudflareAiGatewayProvider(rotated);
+    const thought = row.blocks!.find(block => block.type === 'reasoning')!;
+    const envelope = JSON.parse(thought.thinkingSignature!);
+    const altered = (fields: object) => ({ blocks: [{ ...thought, thinkingSignature: JSON.stringify({ ...envelope, ...fields }) }] });
+    for (const change of [{ api: 'openai-responses' }, { metadata: { outputError: 'failed' } },
+      altered({ scope: 'malformed' }), altered({ kind: 'tool' }), altered({ value: 'opaque-c-invalid' }),
+      altered({ value: JSON.stringify([{ ...pair[0], text: 'x'.repeat(4 * 1024 * 1024) }]) }),
+      { blocks: [{ ...thought, redacted: true }] },
+      { blocks: [{ type: 'reasoning' as const, text: 'thought', thinkingSignature: JSON.stringify(pair.map(detail => ({ ...detail, text: '' }))) }] }]) {
+      await replacement.chat([user(), { ...row, ...change }, user()]); expect(JSON.stringify(calls.at(-1)!.body)).not.toContain('opaque-c-');
+    }
+    expect(JSON.stringify(serializeSessionForExport(cold.get(session.id)!))).not.toContain('opaque-c-');
+    const tool = { id: 'foreign|item', name: 'echo', input: {}, thoughtSignature: JSON.stringify({ ...envelope, kind: 'tool' }) };
+    await replacement.chat([user(), { ...row, toolCalls: [tool] }, { ...user(), role: 'tool', toolCallId: tool.id }]);
+    const messages = calls.at(-1)!.body.messages;
+    expect(messages[1].reasoning_details).toEqual(pair.map(detail => ({ ...detail, text: '' })));
+    expect(messages[1].tool_calls[0].id).toBe('foreign_item'); expect(messages[2].tool_call_id).toBe('foreign_item');
+    expect(JSON.stringify(messages)).not.toContain(envelope.scope);
+    const plain = await new CloudflareAiGatewayProvider({ ...config, baseUrl: other.baseUrl }).chat([user()]);
+    await replacement.chat([user(), { ...row, blocks: plain.blocks }, user()]);
+    expect(calls.at(-1)!.body.messages[1]).not.toHaveProperty('reasoning_content');
+    expect(row).toEqual(before); expect(await readFile(path.join(directory, `${session.id}.jsonl`), 'utf8')).not.toContain(key);
+  });
+
   it('keeps native gateway R grammar tools and paired image results on the shared codec without borrowing an original vendor profile', async () => {
     const { baseUrl, calls, grammar } = await fixture(); grammar();
     const provider = new CloudflareAiGatewayProvider({ type: cf, apiKey: key, baseUrl, model: cfR, transport: 'sse' });
@@ -175,13 +266,19 @@ describe('explicit native AI gateways', () => {
     expect(calls.at(-1)!.body.messages.find((message: any) => message.role === 'assistant').content).toContainEqual({ type: 'thinking', thinking: 'visible', signature: '' });
   });
 
-  it.each(['convaiinnovations/laya', 'typesafe-ai/jev'])('routes native Vercel System One %s without a chat alias or zero-price certificate', async model => {
+  it.each([
+    ['convaiinnovations/laya', undefined], ['typesafe-ai/jev', 0.042], ['baseten/bison-1', 0.1], ['baseten/groundhog-1', 0.035],
+    ['liquid/d1.3-ultra', 0.042], ['nace-ai/drex-max-v1.2', 0.04], ['subquadratic/subq-snap-1.2', 0.04],
+  ] as const)('routes native Vercel System One %s without a chat alias or zero-price certificate', async (model, rate) => {
     const { baseUrl, calls } = await fixture(), provider = new VercelAiGatewayProvider({ type: 'vercel-owned', apiKey: key, baseUrl });
     const result = await provider.classify({ model, input: 'probe', labels: ['yes', 'no'] }); expect(result).toMatchObject({ label: 'yes', usage: { totalTokens: 12 } });
     expect(calls[0]).toMatchObject({ url: '/owned/typesafe/v1/systemone', headers: { authorization: `Bearer ${key}` }, body: { model, state: { input: 'probe' } } });
     expect(calls[0]!.headers['x-api-key']).toBeUndefined();
-    if (model.endsWith('laya')) expect(result.usage?.costUsd).toBeUndefined(); else expect(result.usage?.costUsd).toBeCloseTo(0.00000042);
+    if (rate === undefined) expect(result.usage?.costUsd).toBeUndefined(); else expect(result.usage?.costUsd).toBeCloseTo(10 * rate / 1e6, 12);
+    expect(await provider.getAvailableModels()).not.toContain(model);
     await expect(provider.chat([user()], { model })).rejects.toThrow('Gateway request failed.');
+    await expect(provider.classify({ model, input: 'probe', labels: ['yes'], images: [{ mediaType: 'image/png', data: 'iVBORw0KGgo=' }] })).rejects.toThrow('does not support image');
+    expect(calls).toHaveLength(1);
   });
 
   it.each([cfA, cfC, cfR])('refuses incomplete %s transport before successful completion', async model => {
@@ -207,6 +304,6 @@ describe('explicit native AI gateways', () => {
     expect(gatewayUsage(profile, { input_tokens: 100001, output_tokens: 2, cache_read_input_tokens: 4, cache_creation_input_tokens: 2, cache_creation: { ephemeral_1h_input_tokens: 1 } }))
       .toMatchObject({ promptTokens: 100001, completionTokens: 2, totalTokens: 100009, costUsd: (100001 * 0.5 + 2 * 2.5 + 4 * 0.05 + 0.625 + 1) / 1e6 });
     expect(gatewayUsage(gatewayProfile(cf, cfC), { prompt_tokens: 1, completion_tokens: 1, prompt_tokens_details: { cached_tokens: 2 } })).toBeUndefined();
-    expect(gatewayModels(vc).filter(profile => !profile.pricing)).toHaveLength(6);
+    expect(gatewayModels(vc).filter(profile => !profile.pricing)).toHaveLength(9);
   });
 });

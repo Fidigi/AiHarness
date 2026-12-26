@@ -1,0 +1,41 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (5.9s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.chat-toolbar').getByRole('button', { name: 'More conversation actions', exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.chat-toolbar').getByRole('button', { name: 'More conversation actions', exact: true }) with timeout 5000ms
+      - waiting for locator('.chat-toolbar').getByRole('button', { name: 'More conversation actions', exact: true })
+
+
+       97 |   const toolbar = page.locator('.chat-toolbar');
+       98 |   const more = toolbar.getByRole('button', { name: 'More conversation actions', exact: true });
+    >  99 |   await expect(more).toBeVisible();
+          |                      ^
+      100 |   await more.focus(); await page.keyboard.press('Enter');
+      101 |   const menu = toolbar.getByRole('navigation', { name: 'Conversation actions' });
+      102 |   const [menuBox, chatBox] = await Promise.all([menu.boundingBox(), page.locator('.chat-view').boundingBox()]);
+        at /app/e2e/keyboard-responsive.spec.ts:99:22
+
+    Error Context: test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-keeps--5d6ae-er-narrows-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation 

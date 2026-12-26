@@ -16,23 +16,22 @@
 .workspace-panel.collapsed { flex-basis: 34px; min-width: 34px; }
 .workspace-panel.collapsed > button, .workspace-explorer.collapsed > button { min-height: 44px; border: 0; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
 .workspace-panel.collapsed .collapsed-label { display: none; }
-.workspace-explorer > header, .file-viewer > header { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: .45rem; border-bottom: 1px solid var(--border-subtle); }
-.workspace-explorer .panel-header-actions button, .file-viewer > header button { border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
-.workspace-explorer > header { position: relative; flex: 0 0 auto; flex-wrap: wrap; gap: .3rem; }
-.panel-header-actions { display: flex; gap: .2rem; }
-.workspace-explorer .panel-header-actions button { min-height: 32px; min-width: 32px; }
-.file-viewer > header > div { display: flex; flex-shrink: 0; align-items: center; gap: .25rem; }
-.file-viewer > header button { min-width: 32px; min-height: 32px; }
+.workspace-explorer > header { position: relative; flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; min-height: 46px; padding: .45rem; border-bottom: 1px solid var(--border-subtle); }
+.panel-header-actions { display: flex; align-items: center; gap: .2rem; }
+.workspace-explorer .panel-header-actions button { min-height: 32px; min-width: 32px; border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .panel-tabs { display: flex; gap: .2rem; }
 .panel-tabs button, .file-viewer nav button { padding: .4rem .35rem; border: 0; border-radius: 4px; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .panel-tabs button.active, .file-viewer nav button.active { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
+@media (forced-colors: active) {
+  :is(.panel-tabs, .file-viewer nav) button[aria-pressed="true"] { border-block-end: 2px solid ButtonText; }
+}
 .file-toolbar { display: flex; gap: .3rem; padding: .45rem; }
 .file-toolbar input[type="search"] { min-width: 0; flex: 1; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
 .file-toolbar input::placeholder { color: var(--text-secondary); }
 .file-toolbar button { display: grid; place-items: center; min-width: 32px; min-height: 32px; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
 .workspace-explorer .panel-header-actions button:disabled { cursor: not-allowed; opacity: .6; }
 .workspace-explorer .panel-header-actions button:not(:disabled):hover, .workspace-explorer.collapsed > button:hover,
-.file-toolbar button:hover, .open-file-tabs > button:hover, .file-viewer > header button:hover { background: var(--surface-hover); }
+.file-toolbar button:hover, .open-file-tabs > button:not(:disabled):hover { background: var(--surface-hover); }
 .workspace-explorer .panel-header-actions button[aria-expanded="true"] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 .hidden-toggle { padding: 0 .55rem .4rem; color: var(--text-secondary); font-size: .72rem; }
 .upload-options { align-items: stretch; color: var(--text-secondary); font-size: .8rem; }
@@ -44,8 +43,29 @@
 .upload-progress button { min-width: 32px; min-height: 32px; padding: .15rem .35rem; border: 1px solid var(--border-control); border-radius: 3px; color: inherit; background: transparent; cursor: pointer; }
 .file-tree { flex: 1; min-height: 0; overflow: auto; padding: .25rem; }
 .file-tree ul { list-style: none; }
+.file-entry-actions { position: relative; flex: 0 0 auto; }
+.file-entry-actions summary { display: grid; place-items: center; width: 28px; min-height: 32px; cursor: pointer; list-style: none; }
+.file-entry-actions summary::-webkit-details-marker { display: none; }
+.file-entry-actions > div { position: absolute; z-index: 4; right: 0; min-width: max-content; display: grid;
+  padding: 4px; background: var(--surface-panel); border: 1px solid var(--border-control); border-radius: 6px; }
+.file-entry-actions button { padding: 6px 8px; text-align: start; color: var(--text-primary); background: var(--surface-raised); border: 0; cursor: pointer; }
+.file-entry-actions button:hover { background: var(--surface-hover); }
+.file-manage-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+  padding: 16px; background: #0008; }
+.file-manage-dialog { width: min(100%, 440px); max-height: 100%; overflow: auto; padding: 16px;
+  color: var(--text-primary); background: var(--surface-panel); border: 1px solid var(--border-control); border-radius: 8px; overflow-wrap: anywhere; }
+.file-manage-dialog label, .file-manage-dialog input { display: block; width: 100%; }
+.file-manage-dialog input, .file-manage-footer button { padding: 6px 10px; border: 1px solid var(--border-control); border-radius: 4px;
+  color: var(--text-primary); background: var(--surface-raised); }
+.file-manage-dialog :focus-visible, .file-entry-actions :focus-visible { outline: 2px solid var(--text-link); outline-offset: -2px; }
+.file-manage-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+@media (pointer: coarse) {
+  .file-entry-actions summary, .file-entry-actions button, .file-manage-dialog input, .file-manage-footer button { min-width: 44px; min-height: 44px; }
+}
 .file-node > div, .file-tree > ul > li:not(.file-node) { display: flex; min-width: 0; align-items: center; }
 .file-name, .file-tree > ul > li > button:first-child { scroll-margin-block: .3rem; min-width: 0; min-height: 32px; flex: 1; overflow: hidden; padding: .35rem; border: 0; border-radius: 3px; color: var(--text-primary); background: transparent; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.file-tree > .file-search-results > li > button:first-child { display: flex; gap: .35rem; align-items: flex-start; white-space: normal; }
+.file-search-results > li > button:first-child > span { min-width: 0; overflow-wrap: anywhere; }
 .git-badge { float: right; min-width: 1.1rem; margin-left: .3rem; color: var(--status-warning); font: 600 .68rem ui-monospace, monospace; text-align: center; }
 .git-badge.added, .git-badge.untracked { color: var(--status-success); }
 .git-badge.deleted, .git-badge.conflict { color: var(--status-danger); }
@@ -56,6 +76,9 @@
 .file-node > small { display: block; padding-left: 1rem; color: var(--status-danger); }
 .file-node > .file-node-status { color: var(--text-secondary); }
 .file-tree button[aria-current="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
+@media (forced-colors: active) {
+  .file-tree [aria-current="true"] { border-inline-start: 3px solid ButtonText; }
+}
 .panel-empty, .panel-error { padding: 1rem; color: var(--text-secondary); }
 .panel-error { color: var(--status-danger); }
 .git-summary { display: flex; gap: .8rem; padding: .4rem .6rem; color: var(--text-secondary); }
@@ -69,13 +92,31 @@
 .change-row small i { color: var(--status-success); font-style: normal; }
 .change-row small em { color: var(--status-danger); font-style: normal; }
 .file-viewer { position: relative; z-index: 10; display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; color: var(--text-primary); background: var(--surface-panel); }
-.open-file-tabs { display: flex; flex: 0 0 auto; overflow-x: auto; border-block: 1px solid var(--border-subtle); }
-.open-file-tabs [role="tablist"] { display: flex; flex: 1; min-width: 0; overflow-x: auto; }
+.open-file-tabs { display: flex; flex: 0 0 auto; border-block: 1px solid var(--border-subtle); }
+.open-file-tabs [role="tablist"] { display: flex; flex: 1; min-width: 0; overflow-x: auto; padding-inline-end: 1px; }
+.workspace-tab-slot { display: contents; }
+.workspace-family-pane:not([hidden]) { display: flex; flex: 1; min-height: 0; }
+.file-viewer[hidden], .workspace-family-pane > [hidden] { display: none; }
+.workspace-family-pane > .side-chat-panel { position: static; flex: 1; min-width: 0; border: 0; }
+.workspace-family-pane > .side-chat-panel > header { padding-inline: .65rem; }
+.workspace-family-pane header > .side-chat-tabs { padding: 0; }
+.workspace-panel:has(.workspace-family-pane:not([hidden])) > .workspace-explorer { display: none; }
+.workspace-panel:has(.workspace-extension:not([hidden])) > .workspace-explorer:not([hidden]) { display: flex; }
+@media (800px <= width <= 959px) and (height >= 550px) {
+  .app:has(> .workspace-panel .workspace-family-pane) { --terminal-dock-height: clamp(180px, 34dvh, 440px); }
+}
+@media (max-width: 799px) and (height < 550px), (max-width: 959px) and (height < 390px), (min-width: 960px) and (height < 600px) {
+  .file-tools-popup .open-workspace-tabs { display: none; }
+}
 .open-file-tabs button { min-height: 36px; border: 0; color: var(--text-primary); background: transparent; cursor: pointer; }
-.open-file-tabs [role="tab"] { flex: 0 0 auto; max-width: min(320px, 80vw); overflow: hidden; padding: .4rem .55rem; text-overflow: ellipsis; white-space: nowrap; }
+.open-file-tabs [role="tab"] { flex: 0 0 auto; max-width: min(320px, 100%); overflow: hidden; padding: .4rem .55rem; text-overflow: ellipsis; white-space: nowrap; }
 .open-file-tabs [aria-selected="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -3px var(--text-link); }
 .open-file-tabs > button { flex: 0 0 36px; }
+.open-file-tabs > button:disabled { opacity: .6; cursor: default; }
 .open-file-tabs button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+@media (forced-colors: active) {
+  .open-file-tabs [aria-selected="true"] { border-block-end: 3px solid ButtonText; }
+}
 .docx-preview, .pdf-preview, .delimited-preview, .html-preview, .html-literal { padding: .7rem; }
 .docx-preview pre, .pdf-preview pre, .html-literal pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .docx-preview > p { margin-bottom: .7rem; font-size: .8rem; }
@@ -88,23 +129,48 @@
 .document-structure img { display: block; max-width: 100%; height: auto; }
 .pdf-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .7rem; }
 .pdf-controls button { min-height: 36px; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: inherit; background: transparent; }
+.pdf-controls button[aria-disabled="true"] { color: var(--text-secondary); cursor: not-allowed; }
 .pdf-preview canvas { display: block; max-width: 100%; height: auto; margin: auto; background: white; }
 .pdf-preview canvas[hidden] { display: none; }
 .pdf-preview details { margin-top: .7rem; }
+@media (pointer: coarse) and (max-width: 640px) and (min-height: 640px) {
+  /* The plain offline notice sits below the standard reader, not over its pager. */
+  .app:not(:has(> .terminal-panel, > .pwa-status button)):not(:has(> .pwa-status):has(.viewer-expanded, [data-mobile-keyboard='true'])) .pdf-controls {
+    position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface-panel);
+  }
+}
+@media (pointer: coarse) and (max-width: 360px) {
+  .pdf-controls { gap: .25rem; }
+  .pdf-controls button { padding-inline: .25rem; }
+}
 .delimited-preview table { border-collapse: collapse; font-size: .8rem; }
 .delimited-preview th, .delimited-preview td { max-width: 40rem; padding: .45rem; border: 1px solid var(--border-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (pointer: coarse) {
-  .open-file-tabs button, .pdf-controls button, .file-toolbar button, .file-viewer > header button,
+  .open-file-tabs button, .pdf-controls button, .pdf-preview summary, .file-toolbar button, .frontmatter-card summary,
   .workspace-explorer .panel-header-actions button, .file-tools-popup button, .file-tools-popup label, .panel-tabs button, .file-viewer nav button,
   .file-name, .file-mention, .file-tree > ul > li > button, .upload-options select, .upload-progress button,
   .workspace-panel .file-viewer footer button, .workspace-panel .file-viewer footer a { min-width: 44px; min-height: 44px; }
+  .change-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+  .change-row > button { min-height: 44px; }
+  .pdf-preview details[open] summary { margin-bottom: 5px; }
+  .app:not(:has(> .terminal-panel)) .file-toolbar input[type="search"] { min-height: 44px; }
   .file-mention, .file-tree > ul > li > button:last-child { opacity: 1; }
+  .file-tree > .file-search-results > li > button:is(:first-child, :last-child) { min-width: 44px; min-height: 44px; }
 }
-.viewer-path { display: block; flex: 1; min-width: 0; max-height: 4.5rem; overflow: auto; padding: .2rem .1rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
+@media (pointer: coarse) and (max-width: 360px) {
+  .workspace-explorer > header { padding-inline: .25rem; column-gap: .2rem; }
+  .workspace-explorer .panel-tabs button { padding-inline: .25rem; }
+}
+.file-viewer > header { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; padding: .2rem .45rem; border-bottom: 1px solid var(--border-subtle); }
+.viewer-path { display: block; flex: 1 1 7rem; min-width: 0; max-height: 4.5rem; overflow: auto; padding: .2rem .1rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
 .viewer-path:focus-visible { outline-offset: -2px; }
-.viewer-meta { padding: .35rem .6rem; color: var(--text-secondary); font-size: .72rem; }
-.file-viewer nav { display: flex; padding: 0 .4rem .35rem; border-bottom: 1px solid var(--border-subtle); }
+.viewer-meta { min-width: 0; overflow-wrap: anywhere; color: var(--text-secondary); font-size: .75rem; }
+.file-viewer nav { display: flex; flex-wrap: wrap; }
 .viewer-content { flex: 1; overflow: auto; }
+.file-text-editor { display: flex; flex-direction: column; min-height: 100%; gap: .35rem; padding: .35rem .45rem; }
+.file-text-editor textarea { flex: 1; min-height: 10rem; width: 100%; resize: vertical; padding: .5rem; border: 1px solid var(--border-control); border-radius: 4px; background: var(--surface-input); color: var(--text-primary); font: inherit; font-family: var(--font-mono, monospace); }
+.file-text-editor :focus-visible { outline: 2px solid var(--text-link); outline-offset: 1px; }
+.file-text-editor button:disabled { opacity: .6; cursor: default; }
 .source-view { min-width: max-content; padding: .5rem 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
 .source-view > span { display: block; min-height: 1.2rem; }
 .source-view i { display: inline-block; width: 3.5rem; padding-right: .8rem; color: var(--text-secondary); text-align: right; user-select: none; }
@@ -115,14 +181,15 @@
 .diff-view .added { color: var(--status-success); background: var(--surface-success); }
 .diff-view .removed { color: var(--status-danger); background: var(--surface-danger); }
 .diff-view .hunk { color: var(--text-link); }
-.file-viewer footer { display: flex; gap: .4rem; padding: .5rem; border-top: 1px solid var(--border-subtle); }
+.file-viewer footer { display: flex; flex-wrap: wrap; gap: .4rem; padding: .5rem; border-top: 1px solid var(--border-subtle); }
+.file-copy-status { align-self: center; color: var(--text-secondary); font-size: .75rem; overflow-wrap: anywhere; }
 .file-viewer footer button, .file-viewer footer a { min-height: 32px; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); text-decoration: none; cursor: pointer; }
 .file-viewer footer button:not(:disabled):hover, .file-viewer footer a:hover { background: var(--surface-hover); }
 .file-viewer footer button:not(:disabled):active, .file-viewer footer a:active { background: var(--surface-selected); }
 .text-preview, .markdown-preview { padding: 1rem; line-height: 1.5; }
 .frontmatter-card { margin-bottom: .8rem; border: 1px solid var(--border-subtle); border-radius: 5px; color: var(--text-secondary); }
 .frontmatter-card summary { padding: .45rem; cursor: pointer; }
-.frontmatter-card pre { padding: .55rem; overflow: auto; border-top: 1px solid var(--border-subtle); white-space: pre-wrap; }
+.frontmatter-card pre { padding: .55rem; overflow: auto; border-top: 1px solid var(--border-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
 .viewer-content img, .viewer-content video { display: block; max-width: 100%; max-height: 100%; margin: auto; }
 .viewer-content audio { width: calc(100% - 2rem); margin: 1rem; }
 
@@ -131,11 +198,32 @@
 }
 @media (max-width: 959px) {
   .workspace-panel { display: none; }
-  .workspace-panel.panel-open { position: fixed; z-index: 38; top: 56px; right: 0; bottom: 0; width: min(560px, calc(100vw - 48px)) !important; min-width: 0; max-width: 100vw; display: flex; box-shadow: -12px 0 36px #0009; }
+  .workspace-panel.panel-open { position: var(--files-position, fixed); grid-area: 1 / 1 / 2 / 2; z-index: 38; top: 56px; right: 0; bottom: 0; width: min(560px, calc(100vw - 48px)) !important; min-width: 0; max-width: 100vw; display: flex; box-shadow: -12px 0 36px #0009; }
   .panel-resizer { display: none; }
   .workspace-panel.panel-open.viewer-expanded { z-index: 60; inset: 0; width: 100vw !important; height: 100dvh; }
   .workspace-panel.panel-open.collapsed { left: auto; right: .5rem; bottom: auto; width: 44px !important; }
 }
 @media (max-width: 640px) {
   .workspace-panel.panel-open { left: 0; width: 100vw !important; }
+}
+@media (max-width: 640px) and (orientation: portrait) and (pointer: coarse) {
+  .workspace-panel.panel-open.phone-reading:not(.viewer-expanded) { top: 0; z-index: 47; border-inline-start: 0; }
+  .app:has(> .workspace-panel.phone-reading) > :is(main, .mobile-menu, .mobile-files) { display: none; }
+  .app:has(> .workspace-panel.phone-reading) > .pwa-status { grid-row: 2; }
+  .open-file-tabs > .reader-back { display: inline-flex; align-items: center; gap: .25rem; flex-basis: auto; padding-inline: .5rem; }
+}
+/* When the status row takes vertical space, use available width for Files. */
+@media (500px <= width <= 760px) and (360px <= height <= 440px) and (orientation: landscape) {
+  .app:has(> .pwa-status):not(:has(> .terminal-panel, [data-mobile-keyboard='true']))
+    > .workspace-panel.panel-open.viewer-open:not(.split, .viewer-expanded, .collapsed) {
+    flex-direction: row;
+    & > .workspace-explorer { flex: 0 0 11rem; min-height: 0; }
+  }
+}
+@media (min-width: 800px) and (max-width: 959px) and (min-height: 320px) and (height < 550px) {
+  .app:not(:has(> .terminal-panel)) > .workspace-panel.panel-open.viewer-open:not(.split, .viewer-expanded, .collapsed) {
+    flex-direction: row;
+    & > .workspace-explorer { flex: 0 0 11rem; border-inline-end: 1px solid var(--border-subtle); }
+    & .file-viewer > footer { padding-block: .35rem; }
+  }
 }

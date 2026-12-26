@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 844 › focuses and searches without replacing the open file or draft (630ms)
+  ✘  2 [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 390 › focuses and searches without replacing the open file or draft (615ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 1440 › focuses and searches without replacing the open file or draft (805ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 1440 › focuses and searches without replacing the open file or draft (726ms)
+
+
+  1) [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 844 › focuses and searches without replacing the open file or draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    29.78125
+
+      506 |     if (touch) {
+      507 |       const box = (await search.boundingBox())!;
+    > 508 |       expect(box.height).toBeGreaterThanOrEqual(44);
+          |                          ^
+      509 |       await page.touchscreen.tap(box.x + 8, box.y + box.height - 2);
+      510 |     } else await search.focus();
+      511 |     await expect(search).toBeFocused();
+        at /app/e2e/files.spec.ts:508:26
+
+    Error Context: test-results/files-explorer-search-targ-0a045-cing-the-open-file-or-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-explorer-search-targ-0a045-cing-the-open-file-or-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-explorer-search-targ-0a045-cing-the-open-file-or-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 390 › focuses and searches without replacing the open file or draft 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    29.78125
+
+      506 |     if (touch) {
+      507 |       const box = (await search.boundingBox())!;
+    > 508 |       expect(box.height).toBeGreaterThanOrEqual(44);
+          |                          ^
+      509 |       await page.touchscreen.tap(box.x + 8, box.y + box.height - 2);
+      510 |     } else await search.focus();
+      511 |     await expect(search).toBeFocused();
+        at /app/e2e/files.spec.ts:508:26
+
+    Error Context: test-results/files-explorer-search-targ-1b265-cing-the-open-file-or-draft-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-explorer-search-targ-1b265-cing-the-open-file-or-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-explorer-search-targ-1b265-cing-the-open-file-or-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/files.spec.ts:480:3 › explorer search target fr 844 › focuses and searches without replacing the open file or draft 
+    [chromium] › e2e/files.spec.ts:480:3 › explorer search target en 390 › focuses and searches without replacing the open file or draft 
+  2 passed (5.6s)

@@ -1,0 +1,23 @@
+2026-12-23T11:00:29Z
+3cd2fa9f212351d14b0376490786b92d03899b39
+SHA-256 of tracked E2E snapshot manifest, in git ls-files order:
+2c4bb064e9162027204b732b7d225471d4d3477664a0fc5520c0e55d4469e164  -
+f56ac16b887c78f6f31807964e9d6718d62f8b87a716a0a47316356ad548dee6  /tmp/aih-qa01-appearance.4iQAQy/inputs.sha256
+a365086cddcb6fcab4d6ec813e1a1661ab5b3050c8fd893ca687f1c6c350741c  /tmp/aih-qa01-owners.7raLko/inputs.sha256
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698: 330 match
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c: 330 match
+Frozen non-docs inputs on disk checked against 47aa870a:
+2196
+80b65beba865b461118dc4bed86ec535458c3cda5d04b06d4b6418daebde986a  -
+Review receipt and number of paths both changed from 3cd2fa9f and present in the approved/adopted digest set:
+2 docs/audit/pi-functional-differences/evidence/2026-12-22-qa01-composer/receipts/approved-reference-identities.txt
+2 docs/audit/pi-functional-differences/evidence/2026-12-22-qa01-gates/receipts/codemode-adopted-sha.txt
+10 docs/audit/pi-functional-differences/evidence/2026-12-22-qa01-gates/receipts/composer-markdown-adopted-sha.txt
+1 docs/audit/pi-functional-differences/evidence/2026-12-22-qa01-gates/receipts/discard-adopted-sha.txt
+9 docs/audit/pi-functional-differences/evidence/2026-12-22-qa01-gates/receipts/roles-adopted-sha.txt
+4 docs/audit/pi-functional-differences/evidence/2026-12-23-qa01-owner/receipts/table-tab-inputs.txt
+2 docs/audit/pi-functional-differences/evidence/2026-12-23-qa01-owner/receipts/keyboard-adopted-inputs.txt
+13 docs/audit/pi-functional-differences/evidence/2026-12-23-qa01-owner/receipts/appearance-adopted-inputs.txt
+Verified unique changed hashes:
+43
+6b3dadd59df3703d87a6fba2133b790fea5446b85a49c4c64b4e4929b3e54213  docs/audit/pi-functional-differences/evidence/2026-12-23-qa01-owner/receipts/appearance-reviewed-pngs.txt

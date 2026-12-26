@@ -1,0 +1,14 @@
+native-desktop-light capture 0
+native-desktop-dark capture 0
+native-mobile-light capture 0
+native-mobile-dark capture 0
+native-parallel-runs-targeted-stop capture 0
+native-plugin-tool-questionnaire capture 0
+native-plugin-custom-panel capture 1
+pi-web-desktop-light capture 0
+pi-web-desktop-dark capture 0
+pi-web-mobile-light readiness failed
+pi-web-mobile-dark capture 0
+pi-web-parallel-runs-targeted-stop capture 0
+pi-web-plugin-tool-questionnaire capture 0
+pi-web-plugin-custom-panel capture 137

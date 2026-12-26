@@ -1,0 +1,18 @@
+session-info-mobile-light-actual.png identical
+    baseline: f3ca9be65c8f0c7bce2e1860e1ea81ba731f5d22f357f67a257e550dbf5e3d66
+    candidate: f3ca9be65c8f0c7bce2e1860e1ea81ba731f5d22f357f67a257e550dbf5e3d66
+session-info-tablet-light-actual.png identical
+    baseline: 7e5bd4d22e0c74efe20e463fcbabdd5b07231cf73a6eec26975262e5525b5f45
+    candidate: 7e5bd4d22e0c74efe20e463fcbabdd5b07231cf73a6eec26975262e5525b5f45
+session-info-desktop-dark-actual.png identical
+    baseline: 080f485a058368cd45686b2c15634173cb76a8fa05f5a818d773d7ec9a68252b
+    candidate: 080f485a058368cd45686b2c15634173cb76a8fa05f5a818d773d7ec9a68252b
+session-info-desktop-light-actual.png identical
+    baseline: f255839a9df070023e9134e645e5870c2876d492f3e14fd85a6ea9cdf4e12bef
+    candidate: f255839a9df070023e9134e645e5870c2876d492f3e14fd85a6ea9cdf4e12bef
+session-info-mobile-dark-actual.png identical
+    baseline: 1f2837f72688e448fa1e1201c536e5b5d85ba00e7ef159a9759dfe9634c3aadb
+    candidate: 1f2837f72688e448fa1e1201c536e5b5d85ba00e7ef159a9759dfe9634c3aadb
+session-info-tablet-dark-actual.png identical
+    baseline: 9567c5ceb164ac4336f1d580f088757024d4f74699df911772d6dc484fe64324
+    candidate: 9567c5ceb164ac4336f1d580f088757024d4f74699df911772d6dc484fe64324

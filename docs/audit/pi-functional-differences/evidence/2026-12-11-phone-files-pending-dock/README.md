@@ -1,0 +1,21 @@
+# Keep the phone Files loading panel above the live terminal
+
+**Frozen candidate:** `a2df9900b82f9b909c634c4cf4fb45f0213669e8`; test image `sha256:429df4ecc6a8aa109d37e8435fa62882c42bd281df3caafd1294d05dd56a40b6`. VIS-05, VIS-09, VIS-10 and QA-01 remain PARTIAL. The [desktop loading handoff](../2026-12-11-dock-sidebar-pending/README.md) and ready phone reader did not cover this pending phone composition.
+
+## Verification
+
+- On `0918150a` with the candidate test overlay, the real FR/light 390 × 900 phone dock begins at y=468 px while the loading panel ends at y=900 px. The [failed geometry assertion](./receipts/red.log) and [baseline capture](./captures/fr-light-390-before.png) show the loading panel covering the entire dock.
+- `packages/web/src/components/terminal-panel.css` applies the existing narrow dock inset to both the pending panel and the ordinary open reader, with the original 959 px width and 550 px height bounds. Expanded and collapsed readers remain excluded. No new mount, transport, focus rule, or loading policy.
+- The [native FR journey](./receipts/a2df9900-native.log) holds only the Files module request while the emitted Server and real PTY continue in a disposable workspace. The waiting panel ends at or above the dock, and Annuler and Masquer le terminal pass center hit tests without activation. The original xterm remains connected, there is no second terminal and no `review.txt` read during the hold. After release the exact source opens with one content GET. The subsequent existing rotation and maximize/restore checks retain the draft, route, file, and PTY output without an agent/command start.
+- Frozen [build within unchanged budget](./receipts/a2df9900-build.log), [typecheck](./receipts/a2df9900-typecheck.exit), [two native PTY lifetimes](./receipts/a2df9900-native.exit), [four selected optional Files cases](./receipts/a2df9900-assets.exit), [50 owner tests](./receipts/a2df9900-owners.exit), [13 terminal controls](./receipts/a2df9900-controls.exit), [five conversation neighbors](./receipts/a2df9900-models.exit), and [eight no-update visual controls](./receipts/a2df9900-visual.exit) passed. Two earlier frozen selectors exceeded the unchanged 184,320 B eager gzip cap: [184,326 B on `ba808b67`](./receipts/ba808b67-build.log) and [184,321 B on `5930d97f`](./receipts/5930d97f-build.log). Neither was browser-qualified. The initial [attached conversation log](./receipts/a2df9900-models-initial-attach.log) ended after four cases and did not publish an exit receipt. The complete log, exit 0 and artifacts were recovered from the same stopped container via `docker logs`, `docker inspect` and `docker cp`; no rerun or invented pass.
+
+## Visual review
+
+| Profile | Native captures | Finding |
+| --- | --- | --- |
+| FR/light 390 × 900 | [Before](./captures/fr-light-390-before.png) → [after](./captures/fr-light-390-after.png) → [ready/restored](./captures/fr-light-390-restored.png) | Loading remains a named panel with Cancel. The terminal header, output and keypad are visible below it instead of being covered. The loaded reader still uses the existing compact dock height. |
+| EN/dark 1280 × 900 | [Separate desktop pending control](./captures/en-dark-1280-pending.png) | The right-hand loading region, editor and dock retain their separate placement after the Sidebar handoff. The narrow selector does not apply here. |
+
+Pinned Pi Web `0.21.0` [phone light](../2026-12-06/pi-web/captures/mobile-light-files.png) and [desktop dark](../2026-12-06/pi-web/captures/desktop-dark-files.png) show the ready file preview, not a held asset transfer over a live PTY. AiHarness retains separate Files and terminal owners. No EN phone pending parity, short landscape pending composition, Cancel activation, physical keyboard/touch, or speech claim.
+
+Freeze with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-a2df9900 PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [PTY config](./terminal-dock.config.ts) and [checksums](./SHA256SUMS). To reproduce the red, copy the candidate `e2e/terminal-lifecycle-live.spec.ts` and PTY config into `0918150a`, then select `native PTY lifetime fr` with one worker and zero retries.

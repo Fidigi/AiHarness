@@ -1,0 +1,146 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+
+Running 5 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, desktop light (3.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, desktop dark (3.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, mobile light (3.9s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, mobile dark (2.8s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  5 [chromium] › e2e/sidebar-organisation-live.spec.ts:203:1 › visible transcript reads clear an older badge in a second browser, never a newer reply (8.8s)
+
+
+  1) [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, desktop light 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.sidebar')
+      21040 pixels (ratio 0.09 of all image pixels) are different.
+
+      Snapshot: sidebar-desktop-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(sidebar-desktop-light.png)" locator('.sidebar') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.sidebar')
+        - locator resolved to <aside class="sidebar " aria-label="Main navigation">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 21040 pixels (ratio 0.09 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.sidebar')
+        - locator resolved to <aside class="sidebar " aria-label="Main navigation">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 21040 pixels (ratio 0.09 of all image pixels) are different.
+
+
+      121 |       const current = sidebar.locator('.sidebar-nav [aria-current="page"]'); await current.focus();
+      122 |       await expect(current).toBeFocused(); await expect(current).toBeInViewport();
+    > 123 |       await expect(sidebar).toHaveScreenshot(`sidebar-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { maxDiffPixelRatio: 0.02,
+          |                             ^
+      124 |         mask: [sidebar.locator('.workspace-button small')] });
+      125 |       // Native session anchor navigation preserves archives and closes the mobile modal.
+      126 |       await sidebar.locator('.sidebar-nav').getByRole('link', { name: /Root conversation/ }).first().click();
+        at /app/e2e/sidebar-organisation-live.spec.ts:123:29
+
+    attachment #1: sidebar-desktop-light (image/png) ───────────────────────────────────────────────
+    Expected: e2e/sidebar-organisation-live.spec.ts-snapshots/sidebar-desktop-light-chromium-linux.png
+    Received: test-results/sidebar-organisation-live--f62bd--and-projects-desktop-light-chromium/sidebar-desktop-light-actual.png
+    Diff:     test-results/sidebar-organisation-live--f62bd--and-projects-desktop-light-chromium/sidebar-desktop-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/sidebar-organisation-live--f62bd--and-projects-desktop-light-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sidebar-organisation-live--f62bd--and-projects-desktop-light-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sidebar-organisation-live--f62bd--and-projects-desktop-light-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, desktop dark 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.sidebar')
+      19825 pixels (ratio 0.09 of all image pixels) are different.
+
+      Snapshot: sidebar-desktop-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(sidebar-desktop-dark.png)" locator('.sidebar') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.sidebar')
+        - locator resolved to <aside class="sidebar " aria-label="Main navigation">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 19825 pixels (ratio 0.09 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.sidebar')
+        - locator resolved to <aside class="sidebar " aria-label="Main navigation">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 19825 pixels (ratio 0.09 of all image pixels) are different.
+
+
+      121 |       const current = sidebar.locator('.sidebar-nav [aria-current="page"]'); await current.focus();
+      122 |       await expect(current).toBeFocused(); await expect(current).toBeInViewport();
+    > 123 |       await expect(sidebar).toHaveScreenshot(`sidebar-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { maxDiffPixelRatio: 0.02,
+          |                             ^
+      124 |         mask: [sidebar.locator('.workspace-button small')] });
+      125 |       // Native session anchor navigation preserves archives and closes the mobile modal.
+      126 |       await sidebar.locator('.sidebar-nav').getByRole('link', { name: /Root conversation/ }).first().click();
+        at /app/e2e/sidebar-organisation-live.spec.ts:123:29
+
+    attachment #1: sidebar-desktop-dark (image/png) ────────────────────────────────────────────────
+    Expected: e2e/sidebar-organisation-live.spec.ts-snapshots/sidebar-desktop-dark-chromium-linux.png
+    Received: test-results/sidebar-organisation-live--54987-s-and-projects-desktop-dark-chromium/sidebar-desktop-dark-actual.png
+    Diff:     test-results/sidebar-organisation-live--54987-s-and-projects-desktop-dark-chromium/sidebar-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/sidebar-organisation-live--54987-s-and-projects-desktop-dark-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sidebar-organisation-live--54987-s-and-projects-desktop-dark-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sidebar-organisation-live--54987-s-and-projects-desktop-dark-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, desktop light 
+    [chromium] › e2e/sidebar-organisation-live.spec.ts:10:3 › durable sidebar families and projects, desktop dark 
+  3 passed (39.0s)

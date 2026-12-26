@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:852:3 › Conversation detached agent › rend Markdown, tableau, raisonnement, outils et HTML comme texte sûr (976ms)
+
+  1 passed (2.9s)

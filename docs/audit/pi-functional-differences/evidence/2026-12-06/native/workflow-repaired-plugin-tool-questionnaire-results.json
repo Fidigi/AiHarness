@@ -1,0 +1,52 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-tool-questionnaire",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "calls": [
+        {
+          "call": 6,
+          "model": "audit-model",
+          "prompt": "AUDIT_ASK Ask the synthetic review question.",
+          "toolResult": false,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "ls",
+            "find",
+            "grep",
+            "bash",
+            "load_skill",
+            "spawn_subagent",
+            "audit_question"
+          ],
+          "closed": true
+        },
+        {
+          "call": 7,
+          "model": "audit-model",
+          "prompt": "AUDIT_ASK Ask the synthetic review question.",
+          "toolResult": true,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "ls",
+            "find",
+            "grep",
+            "bash",
+            "load_skill",
+            "spawn_subagent",
+            "audit_question"
+          ],
+          "closed": true
+        }
+      ]
+    }
+  ]
+}

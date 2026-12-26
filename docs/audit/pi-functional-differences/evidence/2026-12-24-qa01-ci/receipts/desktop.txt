@@ -1,0 +1,72 @@
+996c3e7a53775b3419194c0e854c3a0bd6f8be51
+93048d7c5051d066faee401951936b796051f0268fc2de6c3affada6b9f130e3  inputs.sha256
+387606345ea6459960793cf179c4b95d42b2a048ee2a2129a3f0c9ef48a64f65  outside-docs.sha256
+  16898 inputs.sha256
+   2196 outside-docs.sha256
+  19094 total
+2026-12-24T08:18:09Z start desktop
+2026-12-24T08:19:28Z end desktop Make=0
+sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10
+sha256:319e34bbe1a695d284cb315f4ee292b74f353c593d567bfa51b914d9a3519d2f
+==> session-result.json <==
+{"phase":"finished","exitCode":0}
+
+==> container-state.json <==
+{"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-24T08:18:29.98728414Z","FinishedAt":"2026-12-24T08:19:28.147386797Z"}
+{
+  "types": {
+    "code": 0,
+    "signal": null
+  },
+  "controls": {
+    "code": 0,
+    "signal": null
+  },
+  "browser": {
+    "code": 0,
+    "signal": null
+  },
+  "audio": {
+    "frames": 1169112,
+    "sampleRate": 22050,
+    "channels": 1,
+    "nonzeroSamples": 756303,
+    "recorderExit": {
+      "code": 0,
+      "signal": null
+    },
+    "controlledStop": true,
+    "ok": true
+  },
+  "status": 0,
+  "scope": "Automated Linux Chromium/Orca only; not human usability or NVDA/VoiceOver qualification"
+}ℹ pass 2
+ℹ fail 0
+  ✓  1 tests/desktop-accessibility/conversation-zoom.spec.ts:24:3 › Chat en: native 200% Files Escape, draft and targeted Stop (6.4s)
+  ✓  2 tests/desktop-accessibility/conversation-zoom.spec.ts:146:3 › Files en: source stays readable beside the notice at native 200% (4.8s)
+  ✓  3 tests/desktop-accessibility/conversation-zoom.spec.ts:24:3 › Chat fr: native 200% Files Escape, draft and targeted Stop (5.2s)
+  ✓  4 tests/desktop-accessibility/conversation-zoom.spec.ts:146:3 › Files fr: source stays readable beside the notice at native 200% (5.0s)
+  ✓  5 tests/desktop-accessibility/settings.spec.ts:13:1 › environment: native 200% zoom and real Orca synthesis (4.4s)
+  ✓  6 tests/desktop-accessibility/settings.spec.ts:39:1 › Settings desktop: native reader navigation, history, reload and clean dismissal (8.5s)
+  ✓  7 tests/desktop-accessibility/settings.spec.ts:89:1 › Settings: native-zoom category/context navigation, Keep/Discard and focus return (17.4s)
+  7 passed (52.6s)
+    "startTime": "2026-12-24T08:18:34.427Z",
+    "duration": 52622.334,
+    "expected": 7,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+zero-retry entries: 7
+Speech Dispatcher 200 OK SPEAKING lines: 304
+2390b48db8ac10fb4e81972994428a55a06290795b9fc6aa24bb74b47d4ad948  image-ids.txt
+4ca5e7407c2343742720f8c54c52b5182ba3525fdf9f0a15e359ba44306ba923  session-result.json
+0e67692fc105b90c26e40fae9f5d3c1551f4da12e8bb26aff3e18488aebd75a6  container-state.json
+c0eea7c1860a23be499b8d7ce32b77940d2c95b8b5583f8f7f7bd952e9bd5745  run-result.json
+733b14656106b8269adee44f50b7e48ee1207d79c52e64a9d49791be8e6f10d3  report.json
+81a9b775c34406b47689411383c78dbd71641e94b5d7fa7f86a17812413e3718  run.log
+1df05fab179f9193bd2b22b8fd19ced6aabdb4a4d48e8100786d2c1071dbcf12  reader.wav
+d48a979956d6227af1b5ae290b093c09d994ebc1e1c1269cdf4c6d4cd5987ed8  speech-log/speech-dispatcher.log
+d796c4c60c3c06431e7277ead7ad78b3ea112a1ae58460b7bf925bd5e4d754f8  results/settings-Settings-native-z-e865e-ep-Discard-and-focus-return/discard-confirmation-200.png
+35aae3ce2c53c4a00bff27b70bc360c1318f4234f5fa447c424ecbb2eb78a23d  results/settings-Settings-native-z-e865e-ep-Discard-and-focus-return/models-context-200.png
+24501b942cba41086bda966a96fce20fd6e6eb32d9204935eb008b40c9931aac  results/settings-Settings-native-z-e865e-ep-Discard-and-focus-return/native-zoom-menu.png
+259222d35fbc39a438ffcd34173a34fa42f89b7a0a0a20ebfaa493c4de330b10  results/settings-Settings-native-z-e865e-ep-Discard-and-focus-return/theme-options-200.png

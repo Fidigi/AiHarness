@@ -1,0 +1,6 @@
+design-workspace-desktop-light.png exact PNG bytes
+design-workspace-tablet-dark.png exact PNG bytes
+design-workspace-mobile-dark.png exact PNG bytes
+design-workspace-mobile-light.png exact PNG bytes
+design-workspace-tablet-light.png exact PNG bytes
+design-workspace-desktop-dark.png exact PNG bytes

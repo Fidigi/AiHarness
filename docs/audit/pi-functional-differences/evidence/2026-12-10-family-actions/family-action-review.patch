@@ -1,0 +1,32 @@
+--- e2e/library-family-review.spec.ts
++++ e2e/library-family-review.spec.ts
+@@ -16,6 +16,11 @@
+       workspaceId: 'workspace-e2e', profileId: 'explore', profileName: 'Explore', task: 'Review the independent checkout.',
+       provider: 'mock', status: 'completed', phase: 'completed', background: true, attention: false, turn: 1, maxTurns: 4,
+       startedAt: '2025-01-01T10:00:00Z' }] });
++    const writes: string[] = [];
++    await page.route('**/api/sessions/ui-state', route => {
++      if (route.request().method() !== 'GET') writes.push(route.request().method());
++      return route.fulfill({ json: { version: 1, revision: 'display', projects: [], families: [] } });
++    });
+     await page.route('**/api/sessions/review/side-chats', route => route.fulfill({ json: [{ id: 'detour', title: 'Release notes', updatedAt: parent.updatedAt }] }));
+     await page.route('**/api/workspaces/session-library?*', route => route.fulfill({ json: { checkouts: [
+       { cwd: '/workspace', projectName: 'Review project', projectId: 'fixture-group', branch: 'main', missing: false, sessions: [] },
+@@ -27,7 +32,16 @@
+     const group = page.locator('.library-project').filter({ hasText: 'Review project' });
+     await expect(group.getByRole('link', { name: /Independent review/ })).toHaveAttribute('href', '/chat/other?cwd=%2Flinked');
+     await expect(group.locator('.library-checkout > header small')).toHaveText(['main', 'feature/review']);
+-    await page.screenshot({ path: `/tmp/library-${profile}.png`, animations: 'disabled' });
++    const link = group.getByRole('link', { name: /Worktree review/ }), row = link.locator('..');
++    const more = row.getByRole('button', { name: locale === 'fr' ? 'Actions de conversation' : 'Conversation actions' });
++    if (mobile) await more.tap(); else { await link.focus(); await page.keyboard.press('Tab'); await expect(more).toBeFocused(); await page.keyboard.press('Enter'); }
++    const action = page.getByRole('menuitem', { name: locale === 'fr' ? 'Organiser cette famille' : 'Organise this family' });
++    if (mobile) await action.tap(); else { await action.focus(); await page.keyboard.press('Enter'); }
++    const org = page.locator('.sidebar-organisation'); await expect(org.locator(':scope > summary')).toBeFocused();
++    await expect(org.locator('[aria-live]')).toHaveText(`${locale === 'fr' ? 'Famille sélectionnée' : 'Selected family'}: Worktree review`);
++    await expect(org.getByRole('button', { name: locale === 'fr' ? 'Archiver' : 'Archive', exact: true })).toBeEnabled();
++    expect(writes).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
++    await page.screenshot({ path: `/tmp/organisation-${profile}.png`, animations: 'disabled' });
+     if (mobile) await page.keyboard.press('Escape');
+     const toggle = page.locator('.subagent-toggle'); await expect(toggle.locator('.subagent-toggle-count')).toHaveText('1'); await toggle.click();
+     const panel = page.getByRole('complementary', { name: locale === 'fr' ? 'Famille de conversations' : 'Conversation family', exact: true });

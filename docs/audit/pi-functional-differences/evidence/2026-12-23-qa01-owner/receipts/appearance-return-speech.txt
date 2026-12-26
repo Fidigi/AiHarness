@@ -1,0 +1,42 @@
+a365086cddcb6fcab4d6ec813e1a1661ab5b3050c8fd893ca687f1c6c350741c  inputs.sha256
+f56ac16b887c78f6f31807964e9d6718d62f8b87a716a0a47316356ad548dee6  ../inputs.sha256
+==> non-doc.diff <==
+2013c2013
+< 8cef69219aa79573725b8b108ce48a92e193e12849772b8e336667a583014790  tests/desktop-accessibility/conversation-zoom.spec.ts
+---
+> 7826b6144b1e7d59d5c6ea1d2febfee4107bcc1b0284ed2179a4c540a08b2e34  tests/desktop-accessibility/conversation-zoom.spec.ts
+
+==> accessibility.exit <==
+0
+dd4b88c2c885f1e1fa61922ca31280f92098f12d1ca6412824d7b80b579f58a5  orca-debug.log
+322d1d5ed5fed8d0b953f6746ce21583317ab413167f9098e92e472507cd6374  speech-log/speech-dispatcher.log
+be1ebaafa2fc381ad440a0ff7fc4da391ed4c95f805fcd24e0143d0c132e7f6b  report.json
+10:12:56.679396 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+10:12:56.959329 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+10:13:02.833449 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+10:13:03.293750 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+10:13:08.167015 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+10:13:08.471059 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+10:13:12.763216 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+10:13:13.707500 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+[Wed Dec 23 10:12:56 2026 : 680494] speechd:     Command sent to output module: |<speak><mark name="0:8"/>notes.md <mark name="9:13"/>page <mark name="14:18"/>tab.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 10:12:56 2026 : 680497] speechd:     Command sent to output module: |
+[Wed Dec 23 10:12:56 2026 : 680529] speechd:     Reply from output module: |200 OK SPEAKING
+[Wed Dec 23 10:12:56 2026 : 960575] speechd:     Command sent to output module: |<speak><mark name="0:8"/>notes.md <mark name="9:13"/>page <mark name="14:18"/>tab.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 10:12:56 2026 : 960586] speechd:     Command sent to output module: |
+[Wed Dec 23 10:12:56 2026 : 960611] speechd:     Reply from output module: |200 OK SPEAKING
+[Wed Dec 23 10:13:02 2026 : 834493] speechd:     Command sent to output module: |<speak><mark name="0:8"/>notes.md <mark name="9:13"/>page <mark name="14:18"/>tab.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 10:13:02 2026 : 834496] speechd:     Command sent to output module: |
+[Wed Dec 23 10:13:02 2026 : 834502] speechd:     Reply from output module: |200 OK SPEAKING
+[Wed Dec 23 10:13:03 2026 : 295020] speechd:     Command sent to output module: |<speak><mark name="0:8"/>notes.md <mark name="9:13"/>page <mark name="14:18"/>tab.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 10:13:03 2026 : 295023] speechd:     Command sent to output module: |
+[Wed Dec 23 10:13:03 2026 : 295044] speechd:     Reply from output module: |200 OK SPEAKING
+[Wed Dec 23 10:13:08 2026 : 168279] speechd:     Command sent to output module: |<speak><mark name="0:8"/>notes.md <mark name="9:13"/>page <mark name="14:18"/>tab.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 10:13:08 2026 : 168282] speechd:     Command sent to output module: |
+[Wed Dec 23 10:13:08 2026 : 168350] speechd:     Reply from output module: |200 OK SPEAKING
+[Wed Dec 23 10:13:08 2026 : 472282] speechd:     Command sent to output module: |<speak><mark name="0:8"/>notes.md <mark name="9:13"/>page <mark name="14:18"/>tab.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 10:13:08 2026 : 472285] speechd:     Command sent to output module: |
+[Wed Dec 23 10:13:08 2026 : 472295] speechd:     Reply from output module: |200 OK SPEAKING
+[Wed Dec 23 10:13:13 2026 : 708651] speechd:     Command sent to output module: |<speak><mark name="0:8"/>notes.md <mark name="9:13"/>page <mark name="14:18"/>tab.<mark name="__spd_0"/></speak>| (0)
+[Wed Dec 23 10:13:13 2026 : 708653] speechd:     Command sent to output module: |
+[Wed Dec 23 10:13:13 2026 : 708705] speechd:     Reply from output module: |200 OK SPEAKING

@@ -1,0 +1,17 @@
+
+Running 6 tests using 1 worker
+
+/app/e2e/visual.spec.ts-snapshots/history-minimap-desktop-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-dark garde la mini-carte et les fenêtres lisibles (8.0s)
+/app/e2e/visual.spec.ts-snapshots/history-minimap-desktop-light-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › desktop-light garde la mini-carte et les fenêtres lisibles (7.8s)
+/app/e2e/visual.spec.ts-snapshots/history-minimap-tablet-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  3 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-dark garde la mini-carte et les fenêtres lisibles (6.4s)
+/app/e2e/visual.spec.ts-snapshots/history-minimap-tablet-light-chromium-linux.png is re-generated, writing actual.
+  ✓  4 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › tablet-light garde la mini-carte et les fenêtres lisibles (6.5s)
+/app/e2e/visual.spec.ts-snapshots/history-minimap-mobile-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  5 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-dark garde la mini-carte et les fenêtres lisibles (3.9s)
+/app/e2e/visual.spec.ts-snapshots/history-minimap-mobile-light-chromium-linux.png is re-generated, writing actual.
+  ✓  6 [chromium] › e2e/visual.spec.ts:824:5 › Régression visuelle des historiques paginés › mobile-light garde la mini-carte et les fenêtres lisibles (3.9s)
+
+  6 passed (38.6s)

@@ -1,0 +1,32 @@
+# Inspect only the summary and case JSON embedded in the retained HTML. Never extract or execute attachments.
+import base64, io, json, zipfile
+from pathlib import Path
+root=Path('/tmp/html')
+for owner in ('standard','interactions','locale','workspace','pane','linked','title','progress','demo'):
+    page=root/owner/'index.html'
+    if not page.exists():
+        print(owner,'NO HTML REPORT')
+        continue
+    payload=page.read_bytes().split(b'data:application/zip;base64,')[1].split(b'<')[0]
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(payload,validate=True))) as z:
+        assert sum(entry.file_size for entry in z.infolist())<64*1024**2
+        assert z.testzip() is None
+        report=json.loads(z.read('report.json'))
+        assert not report['errors'] and report['stats']['ok']
+        seen=set()
+        for summary in report['files']:
+            detail=json.loads(z.read(summary['fileId']+'.json'))
+            assert summary['fileName']==detail['fileName'] and summary['fileId']==detail['fileId']
+            assert len(detail['tests'])==len(summary['tests'])==summary['stats']['total']
+            for test,brief in zip(detail['tests'],summary['tests']):
+                for key in ('testId','projectName','title','outcome','ok','duration','location'):
+                    assert test[key]==brief[key]
+                identity=(test['testId'],test['projectName'])
+                assert identity not in seen
+                seen.add(identity)
+                assert test['outcome']=='expected' and test['ok'] and len(test['results'])==1
+                result=test['results'][0]
+                assert result['status']=='passed' and result['retry']==0 and not result['errors']
+        assert len(seen)==report['stats']['total']==report['stats']['expected']
+        assert not any(report['stats'][key] for key in ('unexpected','flaky','skipped'))
+        print(owner,'files',len(report['files']),'unique passed identities',len(seen),'retry/flaky/skipped/global errors: 0')

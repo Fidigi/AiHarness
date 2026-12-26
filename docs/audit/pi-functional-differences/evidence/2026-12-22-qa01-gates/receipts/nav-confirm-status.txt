@@ -1,0 +1,5 @@
+Fresh image: sha256:3087f3f6c861cfa8e88502f6a5468c40763fdb12cc06cc7190f89775cf212125
+Combined command exit code: 139
+Emitted host container ID: 7aea261462574e0ed223e85fac47b04b45c8995fba6e20512ab9d535bbfe30f3
+Exit code: 139
+Log bytes: 0

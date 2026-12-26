@@ -1,0 +1,4 @@
+title: real metadata producer retitles without retiring the live SSE subscription (en)
+title: real metadata producer retitles without retiring the live SSE subscription (fr)
+title: real session navigation still retires the old subscription
+title: 3/3; attempt 3655e4db-8855-4cc3-9d97-9ec3fdabc642; image sha256:2bbc51bd4645e1e0b8da7c9502495cd6bbd5bf593abc519db3f30c03d80fa086; phase/container/export exit 0

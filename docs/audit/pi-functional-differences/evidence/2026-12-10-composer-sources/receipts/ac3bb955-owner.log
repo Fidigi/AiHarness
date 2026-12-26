@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:103:3 › Conversation detached agent › saves reasoning during streaming without stopping or queueing a new prompt (1.0s)
+  ✓  2 [chromium] › e2e/chat.spec.ts:120:3 › Conversation detached agent › rend l’héritage explicite, persiste les surcharges puis restaure la portée projet (1.7s)
+  ✓  3 [chromium] › e2e/chat.spec.ts:198:3 › Conversation detached agent › verrouille et signale les réglages imposés par l’environnement serveur (433ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › aligns the desktop composer with the reading column without stretching the model selector (558ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:89:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.5s)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: en (675ms)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: fr (803ms)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:265:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (677ms)
+
+  8 passed (10.1s)

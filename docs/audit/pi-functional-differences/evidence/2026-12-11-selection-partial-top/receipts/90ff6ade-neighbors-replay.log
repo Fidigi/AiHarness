@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:555:3 › Conversation detached agent › préremplit la session courante ou un nouveau chat depuis le texte sélectionné (618ms)
+  ✓  2 [chromium] › e2e/chat.spec.ts:865:3 › Conversation detached agent › rend Markdown, tableau, raisonnement, outils et HTML comme texte sûr (753ms)
+  ✓  3 [chromium] › e2e/pane-lifetime.spec.ts:150:3 › built desktop selection actions stay anchored after native viewport scroll without stealing keyboard focus (1.4s)
+  ✓  4 [chromium] › e2e/pane-lifetime.spec.ts:150:3 › built mobile selection actions stay anchored after native viewport scroll without stealing keyboard focus (1.7s)
+  ✓  5 [chromium] › e2e/selection-anchor.spec.ts:5:3 › desktop selection actions follow their genuine live range after viewport scroll without taking focus (1.3s)
+  ✓  6 [chromium] › e2e/selection-anchor.spec.ts:5:3 › mobile selection actions follow their genuine live range after viewport scroll without taking focus (1.6s)
+
+  6 passed (9.5s)

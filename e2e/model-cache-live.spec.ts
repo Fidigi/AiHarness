@@ -8,7 +8,7 @@ import { expect, test } from './fixtures/test-budget';
 import { expectContrast, expectThemeRoles } from './fixtures/contrast';
 
 for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]] as const) {
-  test(`${locale}/${theme}: historical notices survive reload/branches and global hiding does not dispatch; virtual selection dispatches physically`, async ({ page }) => {
+  test(`${locale}/${theme}: historical notices follow four switches, project override and reload without dispatch; virtual selection dispatches physically`, async ({ page }) => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-model-cache-web-')), cwd = path.join(root, 'work');
     const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR'] as const;
     const before = names.map(name => process.env[name]);
@@ -71,8 +71,10 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       await manager.recordProviderUsage(session.id, { provider: 'anthropic', model: 'claude-sonnet-4-6',
         usage: { cacheReadTokens: 100_000, outputTokens: 1, costUsd: 0.03 } }, session.activeLeafId!);
       await manager.addMessage(session.id, { role: 'assistant', content: 'Uncached historical reply.', provider: 'anthropic', model: 'claude-sonnet-4-6',
-        usage: { inputTokens: 100_000, outputTokens: 1 } });
-      const last = session.messages.at(-1)!.id;
+        api: 'anthropic-messages', metadata: { reasoningDrops: 2 }, usage: { inputTokens: 100_000, outputTokens: 1 } });
+      await manager.applyCompaction(session.id, 'Retained synthetic summary', first, { usage: { totalTokens: 41, costUsd: 0.023 } });
+      const leaf = manager.get(session.id)!.activeLeafId!;
+      const projectId = (await services.workspaceManager.describe(cwd, false)).id;
       await page.setViewportSize({ width, height: 900 });
       await page.addInitScript(({ locale, theme, sessionId }) => {
         localStorage.setItem('ai-harness-locale', locale);
@@ -92,46 +94,62 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
         };
       }, { locale, theme, sessionId: session.id });
       const chat = `${base}/chat/${session.id}?cwd=${encodeURIComponent(cwd)}`;
+      const settings = `${base}/settings?cwd=${encodeURIComponent(cwd)}#provider-lifecycle`;
+      const notices = page.locator('.cache-notice');
+      const patchNotices = async (values: Record<string, boolean | null>) => {
+        expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { notices: values } } })).status()).toBe(200);
+      };
       await page.goto(chat);
-      await expect(page.locator('.cache-notice')).toHaveCount(2);
+      await expect(page.locator('.message.assistant')).toHaveCount(2);
+      await expect(notices).toHaveCount(0);
+      await page.goto(settings);
+      await page.locator('.cache-notice-settings summary').click();
+      const labels = locale === 'fr' ? ['Cache non réutilisé', 'Réchauffage du cache', 'Coût des résumés', 'Raisonnement écarté']
+        : ['Cache misses', 'Cache warming', 'Summary costs', 'Reasoning drops'];
+      const switches = labels.map(name => page.getByRole('checkbox', { name, exact: true }));
+      for (const control of switches) {
+        await expect(control).not.toBeChecked();
+        await control.click();
+        await expect(control).toBeChecked();
+      }
+      await expect(switches.at(-1)!).toBeEnabled();
+      for (const control of switches) await expect(control).toBeChecked();
+      await page.screenshot({ path: test.info().outputPath(`notice-settings-${locale}-${theme}.png`) });
+      const isSessionStream = (response: { url(): string; status(): number }) => response.url().includes(`/api/agent/sessions/${session.id}/events?`) && response.status() === 200;
+      const connected = page.waitForResponse(isSessionStream);
+      await page.goto(chat); await connected;
+      await expect(notices).toHaveCount(4);
+      await expect(page.locator('[data-notice-kind="summary_cost"]')).toContainText(locale === 'fr' ? 'Coût de la synthèse' : 'Compaction cost');
+      await expect(page.locator('[data-notice-kind="reasoning_dropped"]')).toContainText(locale === 'fr' ? 'Blocs de raisonnement écartés : 2' : 'Reasoning items dropped: 2');
       await expectThemeRoles(page.locator('.cache-notice'), '--surface-danger');
       await expectContrast(page.locator('.cache-notice'));
       await expect(page.locator('.cache-notice').first()).toContainText(locale === 'fr' ? 'Cache réchauffé' : 'Cache warmed');
-      const isSessionStream = (response: { url(): string; status(): number }) => response.url().includes(`/api/agent/sessions/${session.id}/events?`) && response.status() === 200;
-      const connected = page.waitForResponse(isSessionStream);
-      await page.reload(); await connected; await expect(page.locator('.cache-notice')).toHaveCount(2);
       expect(calls).toBe(0); expect(routes).toBe(0);
       let stateReads = 0;
       page.on('request', request => { if (request.url().includes(`/api/agent/sessions/${session.id}/state`)) stateReads++; });
-      for (const enabled of [false, true]) {
+      for (const enabled of [false, null]) {
         const beforeReconnect = stateReads;
         await page.context().setOffline(true);
         // Interrupt only the fixture's real session stream; document Stop does not own fetch SSE.
         expect(await page.evaluate(() => (window as unknown as { closeCacheSessionStream: () => number }).closeCacheSessionStream())).toBeGreaterThan(0);
         await expect.poll(() => stateReads).toBeGreaterThan(beforeReconnect);
-        await services.configurationStore.patch('global', { showCacheMissNotices: enabled });
+        await services.configurationStore.patch('project', { notices: { reasoningDrops: enabled } }, projectId);
         const reconnected = page.waitForResponse(isSessionStream);
         await page.context().setOffline(false);
         await reconnected;
-        await expect(page.locator('.cache-notice')).toHaveCount(enabled ? 2 : 0);
+        await expect(notices).toHaveCount(enabled === null ? 4 : 3);
+        await expect(page.locator('[data-notice-kind="reasoning_dropped"]')).toHaveCount(enabled === null ? 1 : 0);
       }
       expect(calls).toBe(0); expect(routes).toBe(0);
       await manager.navigateTree(session.id, first);
       await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1); await expect(page.locator('.cache-notice')).toHaveCount(0);
-      await manager.navigateTree(session.id, last);
-      await page.reload(); await expect(page.locator('.cache-notice')).toHaveCount(2);
+      await manager.navigateTree(session.id, leaf);
+      await page.reload(); await expect(notices).toHaveCount(4);
       await page.screenshot({ path: test.info().outputPath(`cache-history-${locale}-${theme}.png`), fullPage: true });
-      await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#provider-lifecycle`);
-      await page.locator('.cache-notice-settings summary').click();
-      const checkbox = page.getByRole('checkbox', { name: locale === 'fr' ? 'Afficher les notices de cache (global)' : 'Show cache notices (global)' });
-      await expect(checkbox).toBeChecked(); await checkbox.click(); await expect(checkbox).not.toBeChecked(); await expect(checkbox).toBeEnabled();
-      await page.reload(); await page.locator('.cache-notice-settings summary').click(); await expect(checkbox).not.toBeChecked();
-      await page.goto(chat); await expect(page.locator('.message.assistant')).toHaveCount(2); await expect(page.locator('.cache-notice')).toHaveCount(0);
       expect(calls).toBe(0); expect(routes).toBe(0);
       expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: {
-        showCacheMissNotices: true, provider: 'browser-router', model: 'auto', toolPreset: 'chat-only',
+        provider: 'browser-router', model: 'auto', toolPreset: 'chat-only',
       } } })).status()).toBe(200);
-      await page.reload(); await expect(page.locator('.cache-notice')).toHaveCount(2);
       if (width < 600) await page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true }).click();
       await page.getByRole('button', { name: locale === 'fr' ? 'Nouvelle conversation' : 'New chat', exact: true }).click();
       await page.getByRole('textbox', { name: locale === 'fr' ? 'Zone de rédaction' : 'Message composer' }).fill('Route this browser request');
@@ -167,7 +185,7 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
 
       // Real scheduler/host billing with disposable prices and an explicitly declared 11-second cache.
       expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: {
-        provider: 'mock', model: 'mock-model', showCacheMissNotices: false,
+        provider: 'mock', model: 'mock-model', notices: null,
       } } })).status()).toBe(200);
       const liveCache = await manager.create({ cwd, model: 'mock-model', title: 'Live warming proof' });
       await page.goto(`${base}/chat/${liveCache.id}?cwd=${encodeURIComponent(cwd)}`);
@@ -188,16 +206,14 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       await services.agentRuntime.wait(services.agentRuntime.getSessionRun(liveCache.id)!.id);
       await expect(page.locator('.message.assistant')).toContainText('Foreground cache proof.');
       const paid = await page.request.get(`${base}/api/sessions/${liveCache.id}`).then(response => response.json());
-      expect(paid.messages).toHaveLength(2); expect(paid.cacheNotices).toEqual([]);
+      expect(paid.messages).toHaveLength(2); expect(paid.transcriptNotices).toEqual([]);
       expect(JSON.stringify(paid)).not.toContain('WARM_ONLY_DO_NOT_PUBLISH');
       expect(getProxy().getUsage('mock')).toMatchObject({ requests: 2, cacheReadTokens: 1000 });
       // Adapter-owned prices apply to both the foreground turn and its cache warming.
       const foregroundCost = (1000 * 1000 + 10) / 1_000_000;
       const warmingCost = (1000 * 0.01 + 10) / 1_000_000;
       expect(getProxy().getUsage('mock')?.costUsd).toBeCloseTo(foregroundCost + warmingCost, 12);
-      expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: {
-        showCacheMissNotices: true,
-      } } })).status()).toBe(200);
+      await patchNotices({ cacheWarming: true });
       await page.reload(); await expect(page.locator('.cache-notice')).toHaveCount(1);
       await expect(page.locator('.cache-notice')).toContainText(locale === 'fr' ? 'Cache réchauffé' : 'Cache warmed');
       // Native reader intent retires scroll restoration; a programmatic target scroll can race it.

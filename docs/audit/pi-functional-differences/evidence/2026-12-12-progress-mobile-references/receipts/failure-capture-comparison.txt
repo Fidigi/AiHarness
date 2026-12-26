@@ -1,0 +1,2 @@
+generic-progress-preparing-mobile-light 0 exact RGBA pixel differences
+generic-progress-terminal-mobile-dark 0 exact RGBA pixel differences

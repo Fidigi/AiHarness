@@ -12,6 +12,7 @@ export interface TerminalResources {
 export type TerminalAccounting = SessionUsageAccounting;
 export interface TerminalStatus {
   cwd: string;
+  gitBranch?: string;
   sessionId?: string;
   sessionTitle?: string;
   sessionFile?: string;
@@ -87,7 +88,7 @@ export function statusText(status: TerminalStatus, editor: string): string[] {
   const pressure = status.contextTokens !== undefined && status.contextWindow
     ? ` (${Math.round(status.contextTokens / status.contextWindow * 100)}%)` : '';
   return [
-    `cwd ${status.cwd}`,
+    `cwd ${status.cwd}${status.gitBranch ? ` · branch ${status.gitBranch}` : ''}`,
     `session ${status.sessionTitle ?? 'untitled'} [${status.sessionId ?? 'none'}] · ${status.persistence === 'memory' ? 'memory (not saved)' : status.sessionFile}`,
     `model ${status.provider ?? '?'}/${status.model ?? '?'} · thinking ${status.thinking ?? '?'}`,
     `resources ${r.skills} skills · ${r.prompts} prompts · ${r.extensions} extensions · ${r.instructions} instructions · ${r.diagnostics} diagnostics`,

@@ -4,7 +4,7 @@ Run `make test-accessibility` from a clean, settled checkout. Only Docker is req
 
 ## Build and isolation
 
-The command builds `.docker/Dockerfile.test` from the current filtered checkout, then `.docker/Dockerfile.accessibility` using that unique base tag. It never depends on the historical local prototype image. Node/npm remain owned by the shared test Dockerfile; Debian desktop package revisions may evolve, so each run records actual versions and image IDs, not a promise of byte-identical future apt repositories. Installing the desktop tools must not change Chromium's version within that build.
+The command builds `.docker/Dockerfile.test` from the current filtered checkout, then `.docker/Dockerfile.accessibility` using that unique base tag. It never depends on the historical local prototype image. Node/npm and the dated Debian snapshot remain owned by the shared test Dockerfile. Each run records actual versions and image IDs; a future snapshot update requires a new comparison. Installing the desktop tools must not change Chromium's version within that build.
 
 The dedicated image adds Xvfb/Openbox, private D-Bus/AT-SPI, Orca, Speech Dispatcher/espeak-ng, a PulseAudio null sink and native input/capture tools. It runs as UID1201 with no host mounts, exposed ports, privileged mode or runtime network beyond container loopback. Shared memory is1GiB, not a RAM limit. No credentials, personal stores or real-account opt-in exist. All application APIs use the existing synthetic `installMockApi` fixture, with the real compiled Web assets served by an independent loopback Vite preview.
 

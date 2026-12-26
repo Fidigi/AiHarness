@@ -1,0 +1,39 @@
+diff --git a/e2e/file-tabs.spec.ts b/e2e/file-tabs.spec.ts
+index bec4b452..2882290a 100644
+--- a/e2e/file-tabs.spec.ts
++++ b/e2e/file-tabs.spec.ts
+@@ -71 +71,2 @@ for (const [locale, theme, width] of [
+-      { path: 'first.txt', content: 'First source — été' }, { path: 'second.txt', content: 'Second source — été' },
++      { path: 'first.txt', content: 'First source — été', gitStatus: 'modified', diff: '@@ -1 +1 @@\n-old\n+First change' },
++      { path: 'second.txt', content: 'Second source — été', gitStatus: 'modified', diff: '@@ -1 +1 @@\n-old\n+Second change' },
+@@ -129 +130 @@ for (const [locale, theme, width] of [
+-    const changes = explorer.getByRole('button', { name: fr ? 'Modifications' : 'Changes', exact: true });
++    const changes = explorer.getByRole('button', { name: fr ? 'Modifications (2)' : 'Changes (2)', exact: true });
+@@ -143,0 +145,23 @@ for (const [locale, theme, width] of [
++    const firstChange = explorer.locator('.change-row > button:first-child').filter({ hasText: 'first.txt' });
++    const secondChange = explorer.locator('.change-row > button:first-child').filter({ hasText: 'second.txt' });
++    const diffs: string[] = [];
++    await page.route('**/api/files/git/diff?*', route => {
++      diffs.push(new URL(route.request().url()).searchParams.get('path') ?? '');
++      return route.fallback();
++    });
++    await secondChange.press('Enter');
++    await expect(panel.locator('.diff-view .added')).toHaveText('+Second change');
++    await expect(secondChange).toHaveAttribute('aria-current', 'true');
++    await expect(secondChange).toHaveCSS('border-inline-start-width', '3px');
++    await firstChange.focus();
++    await expect(firstChange).toBeFocused();
++    await expect(firstChange).not.toHaveAttribute('aria-current');
++    await expect(firstChange).toHaveCSS('outline-style', 'solid');
++    await expect(secondChange).toBeInViewport({ ratio: 1 });
++    await page.screenshot({ path: testInfo.outputPath('current-change-row.png'), animations: 'disabled', caret: 'hide' });
++    await page.keyboard.press('Tab');
++    const mention = explorer.getByRole('button', { name: `${fr ? 'Mentionner' : 'Mention'} first.txt`, exact: true });
++    await expect(mention).toBeFocused();
++    await expect(secondChange).toHaveAttribute('aria-current', 'true');
++    await expect(panel.locator('.diff-view .added')).toHaveText('+Second change');
++    expect(diffs).toEqual(['second.txt']);
+@@ -148 +172,2 @@ for (const [locale, theme, width] of [
+-    expect(api.requests.filter(request => request.method === 'DELETE' || request.path === '/api/agent/runs')).toEqual([]);
++    expect(api.requests.filter(request => request.path === '/api/agent/runs'
++      || (request.path.startsWith('/api/files') && request.method !== 'GET'))).toEqual([]);

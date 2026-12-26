@@ -1,0 +1,5 @@
+[90mstderr[2m | packages/cli/src/cli/invocation.test.ts[2m > [22m[2mCLI invocation contract[2m > [22m[2mprints help/version and rejects unknown options before startup
+[22m[39mCLI_SIGNAL_EXIT {"signal":"SIGTRAP","node":"v24.15.0","argumentCount":1}
+--
+[90mstderr[2m | packages/cli/src/cli/invocation.test.ts[2m > [22m[2mCLI invocation contract[2m > [22m[2mjoins an aborted invocation before rejecting and retiring its fixtures
+[22m[39mCLI_SIGNAL_EXIT {"signal":"SIGKILL","node":"v24.15.0","argumentCount":0}

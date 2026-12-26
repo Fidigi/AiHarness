@@ -23,6 +23,9 @@ export interface TokenUsage {
   outputTokens?: number;
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
+  /** Optional subsets of outputTokens; never added again to totalTokens. */
+  reasoningTokens?: number;
+  imageOutputTokens?: number;
   totalTokens?: number;
   costUsd?: number;
 }
@@ -83,6 +86,7 @@ export interface ShellCommandRecord {
   excludedFromContext?: boolean;
   truncated?: boolean;
   downloadPath?: string;
+  fullOutputError?: string;
 }
 
 /** A single message in a conversation. */
@@ -122,6 +126,10 @@ export interface ProviderConfig {
   /** Explicit Azure protocol or native per-model v1 dispatch; absence preserves legacy endpoints and recognizes /openai/v1. */
   azureApi?: 'completions' | 'responses' | 'native';
   azureDeploymentMap?: Readonly<Record<string, string>>;
+  /** Identify AiHarness CLI on OpenRouter, OpenCode Zen/Go and NVIDIA chat requests only. */
+  cliAttribution?: boolean;
+  /** Read the llama.cpp inference catalogue on an explicit, direct loopback LocalProvider. */
+  llamaCppRouter?: boolean;
   /** Shared network settings resolved from agent settings. */
   transport?: 'auto' | 'sse' | 'websocket' | 'websocket-cached';
   httpProxy?: string;
@@ -553,6 +561,18 @@ export enum ProviderType {
   MOCK = 'mock',
 }
 
+/** Explicit attachment of a server-previewed conversation excerpt. */
+export interface SessionQuoteSelection {
+  sessionId: string;
+  revision: string;
+}
+
+export interface SessionQuotePreview extends SessionQuoteSelection {
+  title: string;
+  text: string;
+  truncated: boolean;
+}
+
 /** A session represents a conversation thread. Optional fields preserve v1 callers. */
 export interface Session {
   id: string;
@@ -616,8 +636,12 @@ export interface ScopedConfigurationValues {
   thinkingBudgets?: import('../providers/thinking-budgets.js').ThinkingBudgets;
   toolPreset?: Session['toolPreset'];
   autoCompaction?: boolean;
-  /** Global Web presentation only; never disables billable cache warming. */
+  /** Web presentation only. Project keys override the corresponding global choice. */
+  notices?: Partial<import('../providers/cache-notices.js').TranscriptNoticeSettings>;
+  /** Legacy global Web display switch, read only for migration. */
   showCacheMissNotices?: boolean;
+  steeringMode?: import('../config/agent-settings.js').AgentQueueMode;
+  followUpMode?: import('../config/agent-settings.js').AgentQueueMode;
   enabledModels?: string[];
   enabledSkills?: string[];
   enabledPlugins?: string[];

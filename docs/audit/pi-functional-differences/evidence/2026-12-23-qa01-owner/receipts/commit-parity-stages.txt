@@ -1,0 +1,16 @@
+Case 989839312_3 (installed provider discovery) on 381479fd, 074cf5ec, d6894082, ca3d99de and f9793511 respectively.
+Vitest diagnostic durations include the test lifecycle. Timestamps on copied files were rounded down to seconds.
+early.json 9ec19b3c-b4e0-420f-9bc2-43eab7e5416b passed {'durationMs': 4421.909064000007, 'startTime': 1797970492688, 'retryCount': 0, 'repeatCount': 0}
+spacing.json b7f89d35-0a40-4718-8d97-82bff25b88ad passed {'durationMs': 4487.428901999956, 'startTime': 1798008565279, 'retryCount': 0, 'repeatCount': 0}
+card.json 1697889c-e7ff-40be-8ad4-5de6ad25e164 passed {'durationMs': 4754.129672999959, 'startTime': 1798022895129, 'retryCount': 0, 'repeatCount': 0}
+adopted.json 52565217-4613-45be-85c5-248b946e15e0 passed {'durationMs': 4659.298118000035, 'startTime': 1798035533888, 'retryCount': 0, 'repeatCount': 0}
+held.json 5860a7b3-d178-414d-a9b7-9fcf4620650f failed {'durationMs': 60005.50700600003, 'startTime': 1798053671841, 'retryCount': 0, 'repeatCount': 0}
+provider-public.ts -841.0 ms from test start (mtime second precision)
+responses-tools-public.ts 59159.0 ms from test start (mtime second precision)
+
+Docker event retention is finite; only signal/exit/lifetime records for the QA parity container were selected.
+Retained Docker events 2026-12-23T19:07:00Z to 2026-12-23T20:26:13Z for ca770e97ef667b2df883fd81c8e6f507bddb1a27aa4700bbf4cad31bab919d8d
+1798056971 kill signal=15 exit=
+1798056987 kill signal=9 exit=
+1798057023 kill signal=9 exit=
+/aiharness-test-parity-qa01-commit-focus-0387dc55-parity true running pid=4030223 oom=false 0001-01-01T00:00:00Z

@@ -1,0 +1,11 @@
+Previous tracked references:
+0ad8454a4083f4945067f680a853c732d357c0ac7773b9b5944d7d4dda0e43c6  e2e/codemode.spec.ts-snapshots/codemode-nested-card-desktop-dark-chromium-linux.png
+e0f28c9622c61296016c1328210b59e026dcafcc03df896f48cc923db952cd7a  e2e/codemode.spec.ts-snapshots/codemode-nested-card-desktop-light-chromium-linux.png
+8725ba6598ece98504fb54369c27bac8b50284cb5f262e817910613e7cbd0152  e2e/codemode.spec.ts-snapshots/codemode-nested-card-mobile-dark-chromium-linux.png
+794e1d4b530466b5f964345fca830b50159f7fdb037625e4770d614d7eee2973  e2e/codemode.spec.ts-snapshots/codemode-nested-card-mobile-light-chromium-linux.png
+
+Approved desktop and unchanged mobile references:
+63dfda90035d205b94216dd0f59f6678883709cc9b61a9713eae58b50e1ebbc9  e2e/codemode.spec.ts-snapshots/codemode-nested-card-desktop-dark-chromium-linux.png
+de9edcfae8aecb37347a3e2742600f989dddd397d389ed2ec473a6d59770300b  e2e/codemode.spec.ts-snapshots/codemode-nested-card-desktop-light-chromium-linux.png
+8725ba6598ece98504fb54369c27bac8b50284cb5f262e817910613e7cbd0152  e2e/codemode.spec.ts-snapshots/codemode-nested-card-mobile-dark-chromium-linux.png
+794e1d4b530466b5f964345fca830b50159f7fdb037625e4770d614d7eee2973  e2e/codemode.spec.ts-snapshots/codemode-nested-card-mobile-light-chromium-linux.png

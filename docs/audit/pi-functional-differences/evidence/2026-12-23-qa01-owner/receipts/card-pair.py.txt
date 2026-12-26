@@ -1,0 +1,47 @@
+# Read only the bounded accounting records. Do not copy child output, argv or env.
+from collections import Counter
+from pathlib import Path
+import json,sys
+
+def load(folder):
+    root=Path(folder)
+    def read(name): return json.loads((root/(name+'.json')).read_text())
+    a,o,c,e,v=map(read,['accounting','outcomes','container','export','vitest'])
+    progress=[json.loads(line) for line in (root/'progress.jsonl').read_text().splitlines()]
+    print(root.name,c['imageId'],a['attempt']['invocationId'])
+    assert o['attempt']==a['attempt']==progress[0]['attempt'] and a['attempt']['contextValid']
+    assert a['runnerExitCode']==c['exitCode']==e['runnerExitCode']
+    assert c['imageId'].startswith('sha256:'+root.name)
+    print('container exit',c['exitCode'],'oomKilled',c['oomKilled'],'final',e['finalExitCode'],'accounting complete',a['complete'],'export failed',e['exportFailed'])
+    print('unreported files',a['unreportedFiles'],'unhandled',a['unhandledErrors'],'failed modules',a['failedModules'])
+    def key(file,row): return file,row['id'],row['name'],row['mode']
+    collected=Counter(key(ev['file'],r) for ev in progress if ev['kind']=='collected' for r in ev['cases'])
+    states={key(r['file'],r):r['state'] for r in o['cases']}
+    assert len(states)==len(o['cases']) and set(states)==set(collected) and all(count==1 for count in collected.values())
+    terminal=Counter(s for s in states.values() if s!='pending')
+    assert dict(terminal)==a['nativeDispositions'] and sum(terminal.values())==a['pairedTerminalCases']
+    pending=[r for r in o['cases'] if r['state']=='pending']
+    assert Counter(key(r['file'],r) for r in pending)==Counter(key(r['file'],r) for r in a['unreportedCases'])
+    assert not a['unexpectedCases'] and not a['unreportedFiles'] and len(states)==a['plannedCases']
+    assert Counter(a['plannedFiles'])==Counter(m['file'] for m in o['modules'])==Counter(f['name'] for f in v['testResults'])
+    assert o['unhandledErrors']==a['unhandledErrors']==progress[-1]['unhandledErrors']
+    assert len(states)==v['numTotalTests']
+    assert Counter((k[0],k[2],s) for k,s in states.items())==Counter((f['name'],' > '.join([*t['ancestorTitles'],t['title']]),t['status']) for f in v['testResults'] for t in f['assertionResults'])
+    print('Vitest success',v['success'],'modules',dict(Counter(m['state'] for m in o['modules'])))
+    for m in o['modules']:
+        if m['state']=='pending':print('pending module',m['file'],'observed events',[(p['kind'],p.get('hook'),p.get('event')) for p in progress if p.get('file')==m['file']])
+    assert all(r['nativeDiagnostic']['retryCount']==r['nativeDiagnostic']['repeatCount']==0 for r in o['cases'] if r['state']!='pending')
+    print('unique collected identities',len(states),'terminal',dict(terminal),'unreported',len(pending),'repeat/retry counts zero for reported cases')
+    print('Vitest total, passed, failed, pending:',v['numTotalTests'],v['numPassedTests'],v['numFailedTests'],v['numPendingTests'])
+    for file in sorted({k[0] for k,s in states.items() if s!='passed' or len(o['modules'])<5}): print(file,dict(Counter(s for k,s in states.items() if k[0]==file)))
+    return states
+
+runs=[load(name) for name in sys.argv[1:]]
+common=set.intersection(*(set(run) for run in runs))
+all_keys=set.union(*(set(run) for run in runs))
+print('file/id/full name/mode: common',len(common),'union',len(all_keys))
+print('states by invocation in column order:',*[Path(s).name for s in sys.argv[1:]])
+for k in sorted(all_keys):
+    states=[run.get(k,'absent') for run in runs]
+    if 'failed' in states or (len(all_keys)<1000 and set(states)!={'passed'}):print(*states,k[1],k[2])
+print('state transitions',dict(Counter(tuple(run.get(k,'absent') for run in runs) for k in all_keys)))

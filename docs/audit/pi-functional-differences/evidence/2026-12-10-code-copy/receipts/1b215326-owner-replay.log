@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:599:3 › Conversation detached agent › reports code copy refusal honestly and preserves the exact highlighted source (572ms)
+  ✓  2 [chromium] › e2e/chat.spec.ts:631:3 › Conversation detached agent › regroupe raisonnement et outils avec métriques, ANSI et sortie complète (604ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 1440 (2.4s)
+  ✓  4 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 390 (2.0s)
+
+  4 passed (7.7s)

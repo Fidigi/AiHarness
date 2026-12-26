@@ -1,0 +1,53 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:700:1 › native phone pending queue recall and clear leave the held model running (695ms)
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:725:1 › native phone command Stop cancels only the explicit shell command even without its styles (5.5s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:725:1 › native phone command Stop cancels only the explicit shell command even without its styles 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.command-run').locator('pre')
+    Expected: "running é"
+    Received: "running érunning é"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.command-run').locator('pre') with timeout 5000ms
+      - waiting for locator('.command-run').locator('pre')
+        14 × locator resolved to <pre>running érunning é</pre>
+           - unexpected value "running érunning é"
+
+
+      741 |   const card = page.locator('.command-run');
+      742 |   await expect(card.locator('code')).toHaveText(`$ ${commandText}`);
+    > 743 |   await expect(card.locator('pre')).toHaveText('running é');
+          |                                     ^
+      744 |   await stylesheetFailure;
+      745 |   const stop = card.getByRole('button', { name: 'Stop command', exact: true });
+      746 |   const cancelled = page.waitForResponse(r => r.request().method() === 'DELETE' && new URL(r.url()).pathname === `/api/agent/commands/${command.id}`);
+        at /app/e2e/conversation-live.spec.ts:743:37
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-p-64c45-and-even-without-its-styles-chromium/attachments/canonical-failure-state-50a80cd5b686b52bdc26c01fa636709305970bed.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-p-64c45-and-even-without-its-styles-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-p-64c45-and-even-without-its-styles-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-p-64c45-and-even-without-its-styles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-p-64c45-and-even-without-its-styles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:725:1 › native phone command Stop cancels only the explicit shell command even without its styles 
+  1 passed (18.4s)

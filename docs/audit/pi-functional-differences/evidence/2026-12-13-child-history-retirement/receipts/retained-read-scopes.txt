@@ -1,0 +1,8 @@
+standard saved child history retirement en/1440 passed [["preview-a",null],["preview-a",null],["preview-a","older-a"],["preview-b",null],["preview-b",null],["preview-a",null],["preview-a",null]]
+standard saved child history retirement fr/1440 passed [["preview-a",null],["preview-a",null],["preview-a","older-a"],["preview-b",null],["preview-b",null],["preview-a",null],["preview-a",null]]
+standard saved child history retirement fr/320 passed [["preview-a",null],["preview-a",null],["preview-a","older-a"],["preview-b",null],["preview-b",null],["preview-a",null],["preview-a",null]]
+standard saved child history retirement en/390 passed [["preview-a",null],["preview-a",null],["preview-a","older-a"],["preview-b",null],["preview-b",null],["preview-a",null],["preview-a",null]]
+emitted saved child history retirement en/1440 passed [["preview-a",null],["preview-a","older-a"],["preview-b",null],["preview-a",null]]
+emitted saved child history retirement fr/1440 passed [["preview-a",null],["preview-a","older-a"],["preview-b",null],["preview-a",null]]
+emitted saved child history retirement fr/320 passed [["preview-a",null],["preview-a","older-a"],["preview-b",null],["preview-a",null]]
+emitted saved child history retirement en/390 passed [["preview-a",null],["preview-a","older-a"],["preview-b",null],["preview-a",null]]

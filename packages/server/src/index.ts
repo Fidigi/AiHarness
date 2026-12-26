@@ -31,7 +31,10 @@ import {
 } from '@ai-harness/core';
 import type { AgentSettings, Session, SessionManager } from '@ai-harness/core';
 import { createAgentRouter, userBlocks } from './api/agent-routes.js';
+import { recoverCheckout } from './api/session-recovery.js';
 import { sessionCopyRequest } from './api/session-copy-request.js';
+import { sessionSearchTerms } from './api/session-search-terms.js';
+import { libraryCheckout } from './api/session-library.js';
 import { createSideChatRouter } from './api/side-chat-routes.js';
 import { createWorkspaceRouter } from './api/workspace-routes.js';
 import type { WorkspaceFileManagerOptions } from './api/workspace-file-manager.js';
@@ -55,7 +58,7 @@ import { createTerminalRouter } from './api/terminal-routes.js';
 import {
   MAX_MESSAGE_PAGE_SIZE,
   serializeSessionPage,
-  sessionCacheNotices,
+  sessionTranscriptNotices,
 } from './api/session-pagination.js';
 import {
   authenticationMiddleware,
@@ -285,6 +288,9 @@ function initializeCredentials(
         const mode = resolved.descriptor.source === 'environment' && !credentialEnvironment.GOOGLE_VERTEX_ACCESS_TOKEN && credentialEnvironment.GOOGLE_CLOUD_API_KEY ? 'api-key'
           : resolved.credential.type === 'api-key' ? resolved.credential.vertexAuthMode ?? 'bearer' : 'bearer';
         proxy.setApiKey(type, value, credentialEnvironment.VERTEX_BASE_URL, credentialEnvironment.VERTEX_MODEL, 'api-key', mode);
+      } else if (type === 'local' && !credentialEnvironment.LOCAL_BASE_URL && credentialEnvironment.LLAMA_BASE_URL) {
+        proxy.setLocalProvider({ apiKey: value, baseUrl: credentialEnvironment.LLAMA_BASE_URL,
+          model: credentialEnvironment.LOCAL_MODEL || credentialEnvironment.LLAMA_MODEL, llamaCppRouter: true });
       } else proxy.setApiKey(type, value);
     }
     if (runtime.closed) throw new Error('Application runtime is no longer active.');
@@ -662,6 +668,9 @@ export function createApp(config?: ServerConfig): express.Application {
   app.use('/api', originMiddleware(), authenticationMiddleware(Boolean(basicWebAccess)), rateLimit());
   // Local raster rendering has its own bounded body and never triggers provider bootstrap.
   app.use('/api/diagrams/plantuml', createPlantUmlRouter(value => redactor.redact(value), credentialRuntime.controller.signal));
+  // A text edit has its own small JSON envelope, independent of upload batches.
+  app.put('/api/files/content', express.json({ limit: '2mb', strict: true }));
+  app.post('/api/files/manage', express.json({ limit: '32kb', strict: true }));
   app.use('/api', jsonBody);
   // Retired stateless chat has no adapter, provider initialization or upgrade path.
   app.use('/api/chat', (_request, response) => { response.status(404).json({ error: 'Not found' }); });
@@ -676,7 +685,7 @@ export function createApp(config?: ServerConfig): express.Application {
     const unsafeRead = ['/files', '/workspaces'].some(prefix => route === prefix || route.startsWith(`${prefix}/`));
     const unsupportedCommand = !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
       && /^\/agent\/sessions\/[^/]+\/commands(?:\/|$)/.test(route);
-    if (unsupportedMutation || unsafeRead || unsupportedCommand) {
+    if (unsupportedMutation || unsafeRead || unsupportedCommand || /^\/sessions\/[^/]+\/recover\/?$/.test(route)) {
       response.status(409).json({ error: 'This operation is unavailable in exclusive provider-administration mode.', code: 'PROVIDER_REFERENCE_OWNER_UNAVAILABLE' });
       return;
     }
@@ -697,7 +706,7 @@ export function createApp(config?: ServerConfig): express.Application {
       || (['GET','HEAD'].includes(request.method) && /^\/provider-registry\/extension-oauth\/?$/i.test(request.path))
       || (request.method === 'GET' && /^\/plugins\/release-notes\/?$/i.test(request.path))
       || (request.method === 'POST' && (/^\/plugins\/release-notes\/(initialize|acknowledge)\/?$/i.test(request.path)
-        || /^\/agent\/sessions\/[^/]+\/lease\/?$/i.test(request.path)))
+        || /^\/agent\/sessions\/[^/]+\/lease\/?$/i.test(request.path) || /^\/sessions\/[^/]+\/recover\/?$/i.test(request.path)))
       || /^\/sessions\/ui-state(?:\/read)?\/?$/i.test(request.path)) {
       next();
       return;
@@ -722,8 +731,10 @@ export function createApp(config?: ServerConfig): express.Application {
   // Detached agent, workspace and scoped non-secret configuration routes.
   const readEpoch = crypto.randomUUID();
   app.use('/api/agent', requireCapability('chat'), createAgentRouter(servicesPromise, readEpoch));
-  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(servicesPromise, config?.fileManager));
-  app.use('/api/files', requireCapability('files:read'), createFileRouter(servicesPromise));
+  const sidebar = createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch);
+  activeSidebar = sidebar;
+  app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(servicesPromise, config?.fileManager, sidebar.projectPaths));
+  app.use('/api/files', requireCapability('files:read'), createFileRouter(servicesPromise, sidebar.projectPaths));
   app.use('/api/mcp', requireCapability('workspace:read'), createMcpRouter(servicesPromise, {
     getOAuthRuntime: async () => {
       const services = await servicesPromise;
@@ -762,8 +773,7 @@ export function createApp(config?: ServerConfig): express.Application {
   // Session Management Routes
   // ===================================================================
 
-  activeSidebar = createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch);
-  app.use('/api/sessions/ui-state', activeSidebar.router);
+  app.use('/api/sessions/ui-state', sidebar.router);
   const sideMutations = new Set<string>();
 
   /** GET /api/sessions - List sessions, optionally as metadata-only summaries. */
@@ -884,6 +894,8 @@ export function createApp(config?: ServerConfig): express.Application {
   });
 
   /** GET /api/sessions/search - Bounded title/content search with exact message anchors. */
+  app.get('/api/sessions/search', requireCapability('sessions'), (req, res, next) => req.query.scope === undefined ? next()
+    : requireCapability('workspace:read')(req, res, next));
   asyncGet('/api/sessions/search', async (req: Request, res: Response): Promise<void> => {
     const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     if (Array.from(rawQuery).length < 2 || Buffer.byteLength(rawQuery) > 500
@@ -891,7 +903,11 @@ export function createApp(config?: ServerConfig): express.Application {
       res.status(400).json({ error: 'Search must contain between 2 and 500 bounded characters' });
       return;
     }
-    const query = rawQuery.toLocaleLowerCase();
+    const syntax = req.query.syntax ?? 'literal';
+    if (syntax !== 'terms' && syntax !== 'literal') { res.status(400).json({ error: 'Invalid search syntax.' }); return; }
+    const terms = sessionSearchTerms(rawQuery, syntax);
+    if (terms.length > 12) { res.status(400).json({ error: 'Search accepts up to twelve distinct terms.' }); return; }
+    const [first, ...rest] = terms;
     const cwd = typeof req.query.cwd === 'string' && Buffer.byteLength(req.query.cwd) <= 4_096
       && !UNSAFE_SESSION_TEXT.test(req.query.cwd) ? req.query.cwd : undefined;
     const limit = req.query.limit === undefined ? 30 : boundedQueryInteger(req.query.limit, 1, 100);
@@ -899,54 +915,82 @@ export function createApp(config?: ServerConfig): express.Application {
       res.status(400).json({ error: 'Invalid search parameters.' });
       return;
     }
-    const sm = (await servicesPromise).sessionManager;
+    const scope = req.query.scope;
+    if (scope !== undefined && scope !== 'all' && scope !== 'project') { res.status(400).json({ error: 'Invalid search scope.' }); return; }
+    const services = await servicesPromise, sm = services.sessionManager;
+    const source = scope === 'project' && cwd ? await libraryCheckout(services, cwd) : undefined;
+    if (scope === 'project' && !source) { res.status(400).json({ error: 'Unavailable project scope.' }); return; }
+    const allowed = new Map<string, boolean>();
+    if (source) allowed.set(source.cwd, true);
+    res.setHeader('Cache-Control', 'no-store');
     const results: Array<Record<string, unknown>> = [];
     let scannedBytes = 0;
     let scannedMessages = 0;
     let truncated = false;
-    outer: for (const session of sm.list()) {
-      if (cwd && session.cwd !== cwd) continue;
+    for (const session of sm.list()) {
+      if (res.destroyed) return;
+      if (scope) {
+        if (!session.cwd) continue;
+        if (!allowed.has(session.cwd)) {
+          if (allowed.size >= 32) { truncated = true; break; }
+          const destination = await libraryCheckout(services, session.cwd, scope === 'project');
+          allowed.set(session.cwd, !!destination && (!source || destination.projectId === source.projectId));
+        }
+        if (!allowed.get(session.cwd)) continue;
+      } else if (cwd && session.cwd !== cwd) continue;
       const side = readSideChat(session);
       if (side === false) continue;
       const parent = side && session.parentId ? sm.get(session.parentId) : undefined;
       if (side && (!parent || parent.cwd !== session.cwd || parent.workspaceId !== session.workspaceId || readSideChat(parent) !== undefined)) continue;
       const sideTarget = parent ? { parentSessionId: parent.id } : {};
-      if (session.title?.toLocaleLowerCase().includes(query)) {
+      const titleHit = session.title && first!.exec(session.title);
+      if (titleHit && rest.every(term => term.test(session.title!))) {
         results.push({
           sessionId: session.id,
           title: session.title,
           cwd: session.cwd,
           updatedAt: session.updatedAt.toISOString(),
           excerpt: session.title,
-          field: 'title', ...sideTarget,
+          matchStart: titleHit.index, matchLength: titleHit[0].length, field: 'title', ...sideTarget,
         });
       }
       if (results.length >= limit) break;
       const messages = side ? sm.getSideChatOwnMessages(session.id) : session.messages;
+      // Only retain bounded first-term anchors. Other terms may occur in different
+      // messages of this same conversation, never in another family member's history.
+      const anchors = [];
+      const anchorLimit = syntax === 'terms' ? 1 : limit - results.length;
+      let pending = rest;
       for (const message of messages) {
         scannedBytes += Buffer.byteLength(message.content);
         scannedMessages++;
         if (scannedBytes > 64 * 1024 * 1024 || scannedMessages > 100_000) {
           truncated = true;
-          break outer;
+          break;
         }
-        const match = message.content.toLocaleLowerCase().indexOf(query);
-        if (match < 0) continue;
-        const start = Math.max(0, match - 80);
-        results.push({
+        if (pending.length) pending = pending.filter(term => !term.test(message.content));
+        if (anchors.length >= anchorLimit) {
+          if (!pending.length) break;
+          continue;
+        }
+        const match = first!.exec(message.content);
+        if (!match) continue;
+        const start = Math.max(0, match.index - 80);
+        anchors.push({
           sessionId: session.id,
           messageId: message.id,
           title: session.title,
           cwd: session.cwd,
           updatedAt: session.updatedAt.toISOString(),
-          excerpt: message.content.slice(start, match + query.length + 120),
-          matchStart: match - start,
-          matchLength: query.length,
+          excerpt: message.content.slice(start, match.index + match[0].length + 120),
+          matchStart: match.index - start,
+          matchLength: match[0].length,
           field: 'content', ...sideTarget,
         });
-        if (results.length >= limit) break;
+        if (!pending.length && anchors.length >= anchorLimit) break;
       }
-      if (results.length >= limit) break;
+      if (!pending.length) results.push(...anchors);
+      if (truncated || results.length >= limit) break;
     }
     res.json({ query: rawQuery, count: results.length, truncated, results });
   });
@@ -959,7 +1003,9 @@ export function createApp(config?: ServerConfig): express.Application {
     next();
   });
 
-  app.use('/api/sessions/:id/side-chats', createSideChatRouter(servicesPromise, sideMutations));
+  app.post('/api/sessions/:id/recover', requireCapability('sessions'), requireCapability('workspace:read'),
+    providerOperation(servicesPromise, async (req, res) => recoverCheckout(await servicesPromise, req, res)));
+  app.use('/api/sessions/:id/side-chats', createSideChatRouter(servicesPromise, sideMutations, readEpoch, sidebar.readReceipts));
 
   /** GET /api/sessions/:id/messages - Load a bounded history page by stable message cursor. */
   asyncGet('/api/sessions/:id/messages', async (req: Request, res: Response, next): Promise<void> => {
@@ -969,6 +1015,28 @@ export function createApp(config?: ServerConfig): express.Application {
       if (!session) {
         res.status(404).json({ error: 'Session not found' });
         return;
+      }
+      const expectedCwd = req.query.expectedCwd;
+      if (expectedCwd !== undefined) {
+        res.setHeader('Cache-Control', 'no-store');
+        if (typeof expectedCwd !== 'string' || !expectedCwd || Buffer.byteLength(expectedCwd) > 4_096 || UNSAFE_SESSION_TEXT.test(expectedCwd)) {
+          res.status(400).json({ error: 'Invalid expected checkout.' }); return;
+        }
+        if (session.cwd !== expectedCwd) { res.status(409).json({ error: 'Conversation checkout changed.', code: 'SESSION_CHECKOUT_CHANGED' }); return; }
+      }
+      if (req.query.expectedParentId !== undefined) {
+        const parent = optionalSessionString(req.query.expectedParentId, 256);
+        if (!expectedCwd || !parent) { res.status(400).json({ error: 'Invalid child journal scope.' }); return; }
+        if (session.parentId !== parent || session.metadata?.subagent !== true) {
+          res.status(409).json({ error: 'Not a child of this conversation.', code: 'SESSION_FAMILY_CHANGED' }); return;
+        }
+      }
+      if (req.query.expectedSideParentId !== undefined) {
+        const parent = optionalSessionString(req.query.expectedSideParentId, 256);
+        if (!expectedCwd || !parent) { res.status(400).json({ error: 'Invalid side journal scope.' }); return; }
+        if (!readSideChat(session) || session.parentId !== parent) {
+          res.status(409).json({ error: 'Not a side conversation of this parent.', code: 'SESSION_FAMILY_CHANGED' }); return;
+        }
       }
       await configurationStore.load();
       const before = optionalSessionString(req.query.before, 256);
@@ -988,9 +1056,10 @@ export function createApp(config?: ServerConfig): express.Application {
       });
       sendBoundedJson(res, {
         messages: serialized.messages,
+        ...(expectedCwd !== undefined ? { source: { id: session.id, cwd: session.cwd, title: session.title,
+          ...(readSideChat(session) === undefined && session.metadata?.subagent !== true && !session.parentAgentId ? { recoveryRoot: true } : {}) } } : {}),
         ...serialized.messagePage,
-        ...await sessionCacheNotices(sm, session.id, serialized.messages.map(message => message.id),
-          configurationStore.get('global').showCacheMissNotices !== false),
+        ...await sessionTranscriptNotices(sm, session, serialized.messages.map(message => message.id), configurationStore),
         // Retained for clients of the first paged-route revision.
         hasMore: serialized.messagePage.hasMoreBefore,
       });
@@ -1041,7 +1110,7 @@ export function createApp(config?: ServerConfig): express.Application {
       costUsd: addUsage(total.costUsd, message.usage?.costUsd),
     }), { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 0, costUsd: 0 });
     const hasMessageUsage = session.messages.some(message => message.usage !== undefined);
-    const usage = (session.usage || hasMessageUsage) ? {
+    const providerUsage = (session.usage || hasMessageUsage) ? {
       inputTokens: session.usage?.inputTokens ?? aggregateUsage.inputTokens,
       outputTokens: session.usage?.outputTokens ?? aggregateUsage.outputTokens,
       cacheReadTokens: session.usage?.cacheReadTokens ?? aggregateUsage.cacheReadTokens,
@@ -1049,9 +1118,18 @@ export function createApp(config?: ServerConfig): express.Application {
       totalTokens: session.usage?.totalTokens ?? aggregateUsage.totalTokens,
       costUsd: session.usage?.costUsd ?? aggregateUsage.costUsd,
     } : undefined;
-    const contextUsedTokens = usage?.totalTokens;
-    const inputTokens = usage?.inputTokens ?? 0;
-    const cacheReadTokens = usage?.cacheReadTokens ?? 0;
+    const externalUsage = sm.getRecordedExternalUsage(session.id);
+    const usage = externalUsage ? {
+      inputTokens: addUsage(providerUsage?.inputTokens ?? 0, externalUsage.inputTokens),
+      outputTokens: addUsage(providerUsage?.outputTokens ?? 0, externalUsage.outputTokens),
+      cacheReadTokens: addUsage(providerUsage?.cacheReadTokens ?? 0, externalUsage.cacheReadTokens),
+      cacheWriteTokens: addUsage(providerUsage?.cacheWriteTokens ?? 0, externalUsage.cacheWriteTokens),
+      totalTokens: addUsage(providerUsage?.totalTokens ?? 0, externalUsage.totalTokens),
+      costUsd: addUsage(providerUsage?.costUsd ?? 0, externalUsage.costUsd),
+    } : providerUsage;
+    const contextUsedTokens = providerUsage?.totalTokens;
+    const inputTokens = providerUsage?.inputTokens ?? 0;
+    const cacheReadTokens = providerUsage?.cacheReadTokens ?? 0;
     const cacheHitRate = inputTokens > 0 ? Math.min(1, cacheReadTokens / inputTokens) : undefined;
     res.json({
       id: session.id,
@@ -1183,8 +1261,7 @@ export function createApp(config?: ServerConfig): express.Application {
           })
         : serializeSession(session);
       sendBoundedJson(res, { ...serialized,
-        ...await sessionCacheNotices(sm, session.id, serialized.messages.map(message => message.id),
-          configurationStore.get('global').showCacheMissNotices !== false),
+        ...await sessionTranscriptNotices(sm, session, serialized.messages.map(message => message.id), configurationStore),
       });
     } catch {
       console.error('[Server] Failed to get a session.');

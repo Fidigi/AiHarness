@@ -1,0 +1,1 @@
+image=sha256:039fb80d60a209e3ba9a9238e3583af0b5bac836fc486b5d48224e5e3d1ee0ae network=aih-vis05-native-neighbors state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T18:04:51.477227522Z","FinishedAt":"2026-12-13T18:05:15.005659534Z"}

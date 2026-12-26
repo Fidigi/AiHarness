@@ -1,5 +1,6 @@
 import type { AiProvider, ChatResponse, ChatToolDefinition } from '../providers/index.js';
 import { settleSessionCacheWarmer } from '../providers/cache-warmer.js';
+import { copilotOpaquePublication, copilotOpaqueReply } from '../providers/copilot-opaque-replay.js';
 import type {
   ExtensionRegistry,
   ExtensionRuntimeContext,
@@ -91,6 +92,7 @@ function normalizeUsage(usage: ChatResponse['usage']): TokenUsage | undefined {
     outputTokens: usage.completionTokens,
     cacheReadTokens: usage.cacheReadTokens,
     cacheWriteTokens: usage.cacheWriteTokens,
+    ...(usage.reasoningTokens === undefined ? {} : { reasoningTokens: usage.reasoningTokens }),
     totalTokens: usage.totalTokens,
     costUsd: usage.costUsd,
   };
@@ -243,6 +245,11 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     if (response.usage) await options.onUsage?.(response, round);
     const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
     const originalContent = response.content;
+    const publishOpaque = copilotOpaqueReply.get(response);
+    const ownedReply = (message: Omit<Message, 'id' | 'timestamp'>) => {
+      if (publishOpaque && message.content === originalContent) copilotOpaquePublication.set(message, publishOpaque);
+      return message;
+    };
     try {
       const messageHook = await options.extensionRegistry.runBefore('before:message', {
         sessionId: options.sessionId, content: response.content, signal: hookSignal,
@@ -261,11 +268,20 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
     }
     await options.onAssistantResponse?.(response, round, durationMs);
     const toolCalls = response.toolCalls ?? [];
+    const drops = response.reasoningDrops;
+    const metadata = {
+      ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
+      ...(response.rawStopReason ? { rawStopReason: response.rawStopReason } : {}),
+      ...(response.providerThinkingLevel !== undefined ? { providerThinkingLevel: response.providerThinkingLevel } : {}),
+      ...(response.selection ? { selection: response.selection, thinkingLevel: response.thinkingLevel } : {}),
+      ...(typeof drops === 'number' && Number.isSafeInteger(drops) && drops > 0 && drops <= 4096 ? { reasoningDrops: drops } : {}),
+    };
+    const publicationMetadata = Object.keys(metadata).length ? { metadata } : {};
 
     if (toolCalls.length === 0) {
       let partialId:string|undefined;
-      if (response.content || originalContent || response.reasoning || response.blocks?.length || response.stopReason === 'length') {
-        partialId=await options.sessionManager.addMessageWithId(options.sessionId, {
+      if (response.content || originalContent || response.reasoning || response.blocks?.length || response.stopReason === 'length' || response.rawStopReason?.includes('.')) {
+        partialId=await options.sessionManager.addMessageWithId(options.sessionId, ownedReply({
           role: 'assistant',
           content: response.content,
           blocks: assistantBlocks(response),
@@ -273,13 +289,9 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
           model: response.model,
           ...(response.api ? { api: response.api } : {}),
           usage: normalizeUsage(response.usage),
-          ...((response.stopReason === 'length' || response.selection || response.providerThinkingLevel !== undefined) ? { metadata: {
-            ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
-            ...(response.providerThinkingLevel !== undefined ? { providerThinkingLevel: response.providerThinkingLevel } : {}),
-            ...(response.selection ? { selection: response.selection, thinkingLevel: response.thinkingLevel } : {}),
-          } } : {}),
+          ...publicationMetadata,
           durationMs,
-        }, { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
+        }), { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
       }
       await options.onTurnEnd?.(response, [], round);
       if (response.stopReason === 'length' && partialId && await recover('length')) {
@@ -303,7 +315,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       return response.content;
     }
 
-    await options.sessionManager.addMessage(options.sessionId, {
+    await options.sessionManager.addMessage(options.sessionId, ownedReply({
       role: 'assistant',
       content: response.content,
       blocks: assistantBlocks(response),
@@ -312,13 +324,9 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
       model: response.model,
       ...(response.api ? { api: response.api } : {}),
       usage: normalizeUsage(response.usage),
-      ...((response.stopReason === 'length' || response.selection || response.providerThinkingLevel !== undefined) ? { metadata: {
-        ...(response.stopReason === 'length' ? { stopReason: 'length' } : {}),
-        ...(response.providerThinkingLevel !== undefined ? { providerThinkingLevel: response.providerThinkingLevel } : {}),
-        ...(response.selection ? { selection: response.selection, thinkingLevel: response.thinkingLevel } : {}),
-      } } : {}),
+      ...publicationMetadata,
       durationMs,
-    }, { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
+    }), { signal: options.signal, ...(response.stopReason === 'length' ? { skipAutoCompaction: true } : {}) });
 
     const toolResults: ToolExecutionResult[] = [];
     const execute = (name: string, input: unknown, context: ExtensionRuntimeContext) => Promise.resolve(options.executeTool
@@ -367,7 +375,13 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<string> {
         const result = await execute(call.name, call.input, nested.context);
         // Execution capabilities still come from the original identity, not plugin details.
         resultMetadata = options.getToolResultMetadata?.(call.name, result);
-        resultUsage = result.usage ?? (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
+        resultUsage = result.usage;
+        const measured = (resultMetadata?.codemode as CodemodeDetails | undefined)?.usage;
+        if (!resultUsage && measured) {
+          // Output subsets stay in authenticated Codemode details, not the general tool usage contract.
+          const { reasoningTokens: _reasoning, imageOutputTokens: _images, ...totals } = measured;
+          resultUsage = totals;
+        }
         const resultHook = await options.extensionRegistry.runBefore('before:tool:result', {
           sessionId: options.sessionId, tool: call.name, result: copyExtensionResult({ ...result, ...(resultUsage ? { usage: resultUsage } : {}) }), signal: hookSignal,
         }, hookSignal, hookWorkspace);

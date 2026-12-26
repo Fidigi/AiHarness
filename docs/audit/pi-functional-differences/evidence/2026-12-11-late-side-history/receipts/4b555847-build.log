@@ -1,0 +1,480 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[1;33m[BUILD] Construction de l'image de test...[0m 
+docker build -f .docker/Dockerfile.test \
+	-t ai-harness:v013-4b555847 \
+	--target test-runner \
+	.
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:2853850a9c5c4b6ae4c439a6318d55d71fd555995826357fde59d44d69af5ea1
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE 0.5s
+
+#3 [internal] load .dockerignore
+#3 sha256:9eec4c4059164ca0137fe9749b8e6f24e13c9c2bc54ca1541e7e4fcdb5be80d3
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 sha256:cba0393d0e894dc89420c1ac95f7a56c9058c65b05cc3b204a3741e0fd91ea0b
+#6 transferring context: 194.80MB 0.4s done
+#6 DONE 0.4s
+
+#8 [base 12/19] COPY packages/cli/package.json packages/cli/
+#8 sha256:df6338389caedf0118e907552ae7d22cda7ed19ac644ae59bf5015baa08c0eaf
+#8 CACHED
+
+#18 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#18 sha256:de43390e03feec479b3f415073549d736029ef92399b2cfc418a664460547899
+#18 CACHED
+
+#16 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#16 sha256:cc501b9a86536845276d9418f7a397ddeb51fb0e1071257572005ed34607dac5
+#16 CACHED
+
+#15 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#15 sha256:d7eefe66eb35d1718e1f19977230951e23abbc002b523a1fca6495ff0110bd08
+#15 CACHED
+
+#4 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#4 sha256:53e48b61687f206caa204a498c1f33a00a40913bdfe8946d2ece156aadf62510
+#4 CACHED
+
+#12 [base  9/19] WORKDIR /app
+#12 sha256:ad05870a56fa9b0f8a6ac9901d73f3b3348e19fb1ac3ddbd2dfab75e4c95b205
+#12 CACHED
+
+#9 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#9 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#9 CACHED
+
+#21 [base 11/19] COPY packages/core/package.json packages/core/
+#21 sha256:a6f4a2010f49a1e57327b33604315ba1b3d8f589ebab86817c16443ce5f975cb
+#21 CACHED
+
+#17 [base 13/19] COPY packages/web/package.json packages/web/
+#17 sha256:628065260b698a2f95c549d84936fd647a30257ed9ee3bdd8fcde3cc91440033
+#17 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:9e342c3ed428b84437b94af7a6f7cec274a1cda8b0efb31ec4d209b76b788ba7
+#23 CACHED
+
+#11 [base  2/19] RUN npm install --global npm@12.1.0
+#11 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#11 CACHED
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#14 [base 14/19] COPY packages/server/package.json packages/server/
+#14 sha256:83ce4559fe57b05819c8422fbc731ded00fad7c2d7111d0de7b0df894b9de1e7
+#14 CACHED
+
+#13 [base 15/19] RUN npm ci
+#13 sha256:b81e53fae1b328d1c16d07a4bd5fac76bad9eb24c99f88e94e0d5387de722b12
+#13 CACHED
+
+#7 [base 16/19] COPY . .
+#7 sha256:6644e2a9181d239535651ee0f7130a36cc499013b1f7fa963327b50ad87efae9
+#7 DONE 0.4s
+
+#10 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#10 sha256:efe37ae93c8aa6a6e7e209afd49f3fd55319e55417c52ec414035c0d791d7f15
+#10 0.219 npm notice run @ai-harness/core@0.1.0 build
+#10 0.219 npm notice run node ../../scripts/run-typescript.mjs
+#10 16.79 npm notice run @ai-harness/cli@0.1.0 build
+#10 16.79 npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+#10 22.43 ✅ CLI assets copied successfully
+#10 22.51 npm notice run @ai-harness/server@0.1.0 build
+#10 22.51 npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+#10 28.22 ✅ ai-harness-web executable prepared
+#10 28.30 npm notice run @ai-harness/web@0.1.0 build
+#10 28.30 npm notice run node scripts/build.mjs
+#10 47.99 vite v8.3.1 building client environment for production...
+#10 48.00 transforming...
+#10 48.25 ✓ 541 modules transformed.
+#10 48.39 rendering chunks...
+#10 48.63 computing gzip size...
+#10 48.64 dist/index.html                                           1.07 kB │ gzip:   0.50 kB
+#10 48.64 dist/assets/KaTeX_Size3-Regular-CTq5MqoE.woff             4.42 kB
+#10 48.64 dist/assets/KaTeX_Size4-Regular-Dl5lxZxV.woff2            4.92 kB
+#10 48.64 dist/assets/KaTeX_Size2-Regular-Dy4dx90m.woff2            5.20 kB
+#10 48.64 dist/assets/KaTeX_Size1-Regular-mCD8mA8B.woff2            5.46 kB
+#10 48.64 dist/assets/KaTeX_Size4-Regular-BF-4gkZK.woff             5.98 kB
+#10 48.64 dist/assets/KaTeX_Size2-Regular-oD1tc_U0.woff             6.18 kB
+#10 48.64 dist/assets/KaTeX_Size1-Regular-C195tn64.woff             6.49 kB
+#10 48.64 dist/assets/KaTeX_Caligraphic-Regular-Di6jR-x-.woff2      6.90 kB
+#10 48.64 dist/assets/KaTeX_Caligraphic-Bold-Dq_IR9rO.woff2         6.91 kB
+#10 48.64 dist/assets/KaTeX_Size3-Regular-DgpXs0kz.ttf              7.58 kB
+#10 48.64 dist/assets/KaTeX_Caligraphic-Regular-CTRA-rTL.woff       7.65 kB
+#10 48.64 dist/assets/KaTeX_Caligraphic-Bold-BEiXGLvX.woff          7.71 kB
+#10 48.64 dist/assets/KaTeX_Script-Regular-D3wIWfF6.woff2           9.64 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Regular-DDBCnlJ7.woff2       10.34 kB
+#10 48.64 dist/assets/KaTeX_Size4-Regular-DWFBv043.ttf             10.36 kB
+#10 48.64 dist/assets/KaTeX_Script-Regular-D5yQViql.woff           10.58 kB
+#10 48.64 dist/assets/KaTeX_Fraktur-Regular-CTYiF6lA.woff2         11.31 kB
+#10 48.64 dist/assets/KaTeX_Fraktur-Bold-CL6g_b3V.woff2            11.34 kB
+#10 48.64 dist/assets/KaTeX_Size2-Regular-B7gKUWhC.ttf             11.50 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Italic-C3H0VqGB.woff2        12.02 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Bold-D1sUS0GD.woff2          12.21 kB
+#10 48.64 dist/assets/KaTeX_Size1-Regular-Dbsnue_I.ttf             12.22 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Regular-CS6fqUqJ.woff        12.31 kB
+#10 48.64 dist/assets/KaTeX_Caligraphic-Regular-wX97UBjC.ttf       12.34 kB
+#10 48.64 dist/assets/KaTeX_Caligraphic-Bold-ATXxdsX0.ttf          12.36 kB
+#10 48.64 dist/assets/KaTeX_Fraktur-Regular-Dxdc4cR9.woff          13.20 kB
+#10 48.64 dist/assets/KaTeX_Fraktur-Bold-BsDP51OF.woff             13.29 kB
+#10 48.64 dist/assets/KaTeX_Typewriter-Regular-CO6r4hn1.woff2      13.56 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Italic-DN2j7dab.woff         14.11 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Bold-DbIhKOiC.woff           14.40 kB
+#10 48.64 dist/assets/KaTeX_Typewriter-Regular-C0xS9mPB.woff       16.02 kB
+#10 48.64 dist/assets/KaTeX_Math-BoldItalic-CZnvNsCZ.woff2         16.40 kB
+#10 48.64 dist/assets/KaTeX_Math-Italic-t53AETM-.woff2             16.44 kB
+#10 48.64 dist/assets/KaTeX_Script-Regular-C5JkGWo-.ttf            16.64 kB
+#10 48.64 dist/assets/KaTeX_Main-BoldItalic-DxDJ3AOS.woff2         16.78 kB
+#10 48.64 dist/assets/KaTeX_Main-Italic-NWA7e6Wa.woff2             16.98 kB
+#10 48.64 dist/assets/KaTeX_Math-BoldItalic-iY-2wyZ7.woff          18.66 kB
+#10 48.64 dist/assets/KaTeX_Math-Italic-DA0__PXp.woff              18.74 kB
+#10 48.64 dist/assets/KaTeX_Main-BoldItalic-SpSLRI95.woff          19.41 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Regular-BNo7hRIc.ttf         19.43 kB
+#10 48.64 dist/assets/KaTeX_Fraktur-Regular-CB_wures.ttf           19.57 kB
+#10 48.64 dist/assets/KaTeX_Fraktur-Bold-BdnERNNW.ttf              19.58 kB
+#10 48.64 dist/assets/KaTeX_Main-Italic-BMLOBm91.woff              19.67 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Italic-YYjJ1zSn.ttf          22.36 kB
+#10 48.64 dist/assets/KaTeX_SansSerif-Bold-CFMepnvq.ttf            24.50 kB
+#10 48.64 dist/assets/KaTeX_Main-Bold-Cx986IdX.woff2               25.32 kB
+#10 48.64 dist/assets/KaTeX_Main-Regular-B22Nviop.woff2            26.27 kB
+#10 48.64 dist/assets/KaTeX_Typewriter-Regular-D3Ib7_Hf.ttf        27.55 kB
+#10 48.64 dist/assets/KaTeX_AMS-Regular-BQhdFMY1.woff2             28.07 kB
+#10 48.64 dist/assets/KaTeX_Main-Bold-Jm3AIy58.woff                29.91 kB
+#10 48.64 dist/assets/KaTeX_Main-Regular-Dr94JaBh.woff             30.77 kB
+#10 48.64 dist/assets/KaTeX_Math-BoldItalic-B3XSjfu4.ttf           31.19 kB
+#10 48.64 dist/assets/KaTeX_Math-Italic-flOr_0UB.ttf               31.30 kB
+#10 48.64 dist/assets/KaTeX_Main-BoldItalic-DzxPMmG6.ttf           32.96 kB
+#10 48.64 dist/assets/KaTeX_AMS-Regular-DMm9YOAa.woff              33.51 kB
+#10 48.64 dist/assets/KaTeX_Main-Italic-3WenGoN9.ttf               33.58 kB
+#10 48.64 dist/assets/KaTeX_Main-Bold-waoOVXN0.ttf                 51.33 kB
+#10 48.64 dist/assets/KaTeX_Main-Regular-ypZvNtVU.ttf              53.58 kB
+#10 48.64 dist/assets/KaTeX_AMS-Regular-DRggAlZN.ttf               63.63 kB
+#10 48.64 dist/assets/source-highlight.worker-ClqTkurO.js         645.69 kB
+#10 48.64 dist/assets/pdf.worker.min-CjEcRF4W.mjs               1,264.34 kB
+#10 48.64 dist/assets/PagedSource-BezqwLLE.css                      0.40 kB │ gzip:   0.22 kB
+#10 48.64 dist/assets/SelectionActions-O272Cz9k.css                 0.49 kB │ gzip:   0.28 kB
+#10 48.64 dist/assets/PromptInspection-D-hMA8F6.css                 0.68 kB │ gzip:   0.33 kB
+#10 48.64 dist/assets/LoginView-7EznFrgQ.css                        0.84 kB │ gzip:   0.39 kB
+#10 48.64 dist/assets/CodemodeCard-DCj5Nrrs.css                     0.85 kB │ gzip:   0.41 kB
+#10 48.64 dist/assets/ExtensionInteractionDialog-Bl1QOQ6u.css       0.94 kB │ gzip:   0.43 kB
+#10 48.64 dist/assets/command-run-card-CAJiVoOS.css                 0.94 kB │ gzip:   0.45 kB
+#10 48.64 dist/assets/SessionHistory-CfMVI-23.css                   0.95 kB │ gzip:   0.46 kB
+#10 48.64 dist/assets/CheckoutHistory-BGlMg19l.css                  1.14 kB │ gzip:   0.47 kB
+#10 48.64 dist/assets/SessionInfoPanel-Bhikzt4H.css                 1.18 kB │ gzip:   0.55 kB
+#10 48.64 dist/assets/ProcessBlock-B3pa1YSt.css                     1.33 kB │ gzip:   0.55 kB
+#10 48.64 dist/assets/ToolProgressCard-CdjJjr87.css                 1.43 kB │ gzip:   0.58 kB
+#10 48.64 dist/assets/mobile-keyboard-pWW4GOKn.css                  1.54 kB │ gzip:   0.50 kB
+#10 48.64 dist/assets/CommandPalette-BDi2Yrc3.css                   1.96 kB │ gzip:   0.73 kB
+#10 48.64 dist/assets/ConversationActions-CjlgwKHE.css              2.41 kB │ gzip:   0.73 kB
+#10 48.64 dist/assets/LinkedDirectoryModal-7Byje6zM.css             3.00 kB │ gzip:   0.92 kB
+#10 48.64 dist/assets/ConversationMinimap-WKmFM9XT.css              3.23 kB │ gzip:   1.02 kB
+#10 48.64 dist/assets/side-chat-D_ByWK7I.css                        7.60 kB │ gzip:   1.92 kB
+#10 48.64 dist/assets/SubagentPanel-vtMsUOt-.css                    7.99 kB │ gzip:   1.83 kB
+#10 48.64 dist/assets/TerminalPanel-D6ZXlVc0.css                   12.52 kB │ gzip:   2.74 kB
+#10 48.64 dist/assets/workspace-panel-BPfqdAaq.css                 14.43 kB │ gzip:   3.25 kB
+#10 48.64 dist/assets/Sidebar-2B7VRb5y.css                         15.53 kB │ gzip:   2.96 kB
+#10 48.64 dist/assets/MarkdownContentRenderer-D9whVc0K.css         31.94 kB │ gzip:   8.52 kB
+#10 48.64 dist/assets/index-DjnjSVN-.css                           38.73 kB │ gzip:   8.03 kB
+#10 48.64 dist/assets/SettingsView-Be_OuWxB.css                    39.25 kB │ gzip:   5.80 kB
+#10 48.64 dist/assets/history-edit-CEMrdrY-.js                      0.43 kB │ gzip:   0.34 kB
+#10 48.64 dist/assets/jsx-runtime-DREnUpxT.js                       0.43 kB │ gzip:   0.30 kB
+#10 48.64 dist/assets/side-chat-Bs-numBQ.js                         0.50 kB │ gzip:   0.32 kB
+#10 48.64 dist/assets/sidebar-state-lcS5J9j4.js                     0.61 kB │ gzip:   0.31 kB
+#10 48.64 dist/assets/workspace-refresh-B0IkBCpZ.js                 0.75 kB │ gzip:   0.40 kB
+#10 48.64 dist/assets/side-chat-DQQqXewL.js                         0.80 kB │ gzip:   0.44 kB
+#10 48.64 dist/assets/AnsiOutput-DlsUSxu6.js                        0.85 kB │ gzip:   0.48 kB
+#10 48.64 dist/assets/prepare-image-MdTymuU5.js                     0.87 kB │ gzip:   0.53 kB
+#10 48.64 dist/assets/cache-notice-messages-D9Yoiw2a.js             0.92 kB │ gzip:   0.51 kB
+#10 48.64 dist/assets/SessionRowStatus-CJ468EJY.js                  1.01 kB │ gzip:   0.61 kB
+#10 48.64 dist/assets/rolldown-runtime-Dd_uD5pT.js                  1.10 kB │ gzip:   0.62 kB
+#10 48.64 dist/assets/ToolProgressCard-lMkekMZl.js                  1.15 kB │ gzip:   0.51 kB
+#10 48.64 dist/assets/LoginView-B1ru1ym6.js                         1.15 kB │ gzip:   0.63 kB
+#10 48.64 dist/assets/markdown-snapshot-6LidyHuH.js                 1.27 kB │ gzip:   0.53 kB
+#10 48.64 dist/assets/CacheNotices-BOa-9Yw6.js                      1.50 kB │ gzip:   0.69 kB
+#10 48.64 dist/assets/ConversationMinimap-ZqnI_3CV.js               1.74 kB │ gzip:   0.85 kB
+#10 48.64 dist/assets/CodemodeCard-Bz1DOjPE.js                      1.91 kB │ gzip:   0.76 kB
+#10 48.64 dist/assets/terminal-replay-C_H7zpab.js                   2.01 kB │ gzip:   0.91 kB
+#10 48.64 dist/assets/SessionRead-Didarn0D.js                       2.12 kB │ gzip:   1.13 kB
+#10 48.64 dist/assets/ConversationActions-yxNYfIq2.js               2.19 kB │ gzip:   0.93 kB
+#10 48.64 dist/assets/SelectionActions--PbezZzO.js                  2.53 kB │ gzip:   1.23 kB
+#10 48.64 dist/assets/useFocusTrap-DcudquMK.js                      2.58 kB │ gzip:   1.12 kB
+#10 48.64 dist/assets/SessionHistory-CQ6ZPKaX.js                    2.70 kB │ gzip:   1.30 kB
+#10 48.64 dist/assets/SessionInfoPanel-DKgaWUV6.js                  3.12 kB │ gzip:   1.08 kB
+#10 48.64 dist/assets/PromptInspection-CQaGqJqA.js                  3.17 kB │ gzip:   1.20 kB
+#10 48.64 dist/assets/ProcessBlock-aUT6BDGn.js                      3.34 kB │ gzip:   1.51 kB
+#10 48.64 dist/assets/PagedSource-caee3t2w.js                       3.94 kB │ gzip:   1.79 kB
+#10 48.64 dist/assets/CommandPalette-BJGx82Mw.js                    4.47 kB │ gzip:   1.70 kB
+#10 48.64 dist/assets/LlamaRouterSettings-CiqwfDu2.js               6.19 kB │ gzip:   2.50 kB
+#10 48.64 dist/assets/CheckoutHistory-CsoR3wFy.js                   6.24 kB │ gzip:   2.48 kB
+#10 48.64 dist/assets/ProviderUsageSettings-DNJLzU_T.js             7.17 kB │ gzip:   2.94 kB
+#10 48.64 dist/assets/LinkedDirectoryBoundary-BTil9Lz-.js           8.98 kB │ gzip:   3.68 kB
+#10 48.64 dist/assets/LinkedDirectoryModal-BQnQ80iI.js              9.28 kB │ gzip:   3.23 kB
+#10 48.64 dist/assets/SubagentPanel-BdtWr383.js                    10.37 kB │ gzip:   3.59 kB
+#10 48.64 dist/assets/ExtensionInteractionDialog-D5BE-MH9.js       10.58 kB │ gzip:   3.63 kB
+#10 48.64 dist/assets/SideChatPanel-CGJryv09.js                    15.06 kB │ gzip:   5.62 kB
+#10 48.64 dist/assets/PluginSettings-CVPeOY6A.js                   19.73 kB │ gzip:   5.99 kB
+#10 48.64 dist/assets/settings-locale-DEJQkygC.js                  31.29 kB │ gzip:   8.46 kB
+#10 48.64 dist/assets/WorkspacePanel-DPBTCBfv.js                   36.42 kB │ gzip:  12.40 kB
+#10 48.64 dist/assets/Sidebar-5VYphMjD.js                          42.69 kB │ gzip:  13.30 kB
+#10 48.64 dist/assets/router-Dzs2IV7Q.js                          105.20 kB │ gzip:  34.63 kB
+#10 48.64 dist/assets/SettingsView-DEUV2k9N.js                    212.71 kB │ gzip:  55.38 kB
+#10 48.64 dist/assets/TerminalPanel-DHwm0d33.js                   347.30 kB │ gzip:  89.04 kB
+#10 48.64 dist/assets/PdfPreview-BztA6ACV.js                      432.38 kB │ gzip: 130.05 kB
+#10 48.64 dist/assets/index-llRnoFAM.js                           479.34 kB │ gzip: 142.15 kB
+#10 48.64 dist/assets/MarkdownContentRenderer-Cfz8c0ej.js         504.09 kB │ gzip: 159.04 kB
+#10 48.64 dist/assets/dist-C0JcN9vC.js                          1,522.92 kB │ gzip: 469.39 kB
+#10 48.64 
+#10 48.64 ✓ built in 652ms
+#10 48.79 Bundle budgets OK: entry 138 KiB gzip; eager 180 KiB gzip; 49 JS chunks.
+#10 DONE 48.8s
+
+#19 [base 18/19] RUN node --test .docker/test-build.test.mjs
+#19 sha256:b39907b24491c9c3e0b7ac6616c6b3d9010491996f83af9116e4e31d4bef94bd
+#19 0.357 ✔ coverage scope admits TSX tests and uncovered sources without weakening thresholds (87.670671ms)
+#19 0.357 ✔ Docker context excludes checkout Git metadata, whether a directory or pointer file (2.436473ms)
+#19 0.581 ✔ test image contains emitted entries and declarations for every process-test dependency (8.487742ms)
+#19 0.581 ✔ emitted Core export and Server configuration module load in Node without TypeScript aliases (215.317331ms)
+#19 0.583 ✔ all workspace and parity typechecks retain arguments without optimizing compiler JIT (2.377473ms)
+#19 0.583 ✔ TypeScript launcher preserves compiler failure evidence and never retries (0.166977ms)
+#19 0.756 ✔ Web build disables optimizing compiler JIT without changing bundler or budget-check flags (1.086859ms)
+#19 0.756 ✔ Vite dev owning host keeps its cwd and options while disabling Maglev (167.491041ms)
+#19 0.756 ✔ Web build stops at the first failed phase without retries or lost termination evidence (1.045859ms)
+#19 1.019 ✔ emitted CLI provides inert help from outside the checkout (265.275029ms)
+#19 1.033 ℹ tests 10
+#19 1.033 ℹ suites 0
+#19 1.033 ℹ pass 10
+#19 1.033 ℹ fail 0
+#19 1.033 ℹ cancelled 0
+#19 1.033 ℹ skipped 0
+#19 1.033 ℹ todo 0
+#19 1.033 ℹ duration_ms 795.860752
+#19 DONE 1.1s
+
+#22 [base 19/19] RUN node --test .docker/api-budget.test.mjs .docker/test-accounting.test.mjs .docker/test-lanes.test.mjs .docker/e2e-suites.test.mjs .docker/e2e-artifacts.test.mjs .docker/run-unit.test.mjs .docker/run-repro.test.mjs .docker/timing-comparison.test.mjs .docker/unit-inventory.test.mjs .docker/install-plantuml.test.mjs .docker/coverage-ci.test.mjs
+#22 sha256:911f66eb8e6f40d26a4e8be8566428e8fdf3b812e4044074c2d0f72b4a8db33e
+#22 0.459 ✔ ordinary CI step budgets leave positive job/export margins without extending case clocks (1.563667ms)
+#22 0.459 ✔ does not delay when quota covers the case, including the exact boundary (0.178822ms)
+#22 0.459 ✔ waits through the genuine reset with a small rounding margin, even after 429 (0.098608ms)
+#22 0.459 ✔ waits once for the latest independent GET/auth window, rather than summing waits (0.083844ms)
+#22 0.459 ✔ does not delay for expired windows or hosts with no limiter headers (0.068243ms)
+#22 0.460 ✔ fails on malformed applicable headers instead of silently disabling scheduling (0.414808ms)
+#22 1.458 ✔ bounds and disposes quota requests while rechecking genuine headers, not retrying bodies (1001.599168ms)
+#22 1.517 ✔ cancels a quota wait without its private reason and refuses a reset outside the budget (51.512283ms)
+#22 1.517 ✔ preserves deadline exhaustion after response disposal before starting a quota wait (0.547093ms)
+#22 1.623 ✔ native quota request timeout retires a real loopback read before its outer owner (112.394394ms)
+#22 1.630 ✔ coverage mode is default-off, mutually exclusive and required only when selected (5.429462ms)
+#22 1.630 ✔ only the partial config defers thresholds, preserving all source/test/runtime scope (5.345368ms)
+#22 1.630 ✔ four native receipts and disjoint file plans corroborate terminal cases (28.456216ms)
+#22 1.630 ✔ complete terminal failures are diagnostic inputs, not successful tests (28.255531ms)
+#22 1.630 ✔ diagnostic publication never overrides producer or native merge failure (0.231333ms)
+#22 1.630 ✔ negative producer counters remain diagnostic even when final counts are positive (26.327976ms)
+#22 1.630 ✔ raw counter integrity checks all metrics and bounds diagnostics without changing values (0.350923ms)
+#22 1.630 ✔ missing, duplicate, stale and native-loss partitions never become diagnostic coverage (253.415779ms)
+#22 1.630 ✔ package summaries sum counters rather than averaging percentages and reject missing sources (0.869732ms)
+#22 1.630 ✔ reporter separates unsharded discovery from native terminal module ownership (383.549547ms)
+#22 1.630 ✔ source fingerprint includes unimported TSX and test bytes, excluding declarations (15.287382ms)
+#22 2.087 ✔ opt-in export clocks separate inspection,tree transfer/validation,accounting and retirement without changing native authority (1090.206271ms)
+#22 2.087 ✔ nominal success fails when copy transport fails (274.613517ms)
+#22 2.087 ✔ Make retains actual tar HTML/JSON and native container receipt before removal (508.582073ms)
+#22 2.685 ✔ native nonzero outranks successful or failed artifact collection (598.302966ms)
+#22 3.994 ✔ missing required native JSON or HTML cannot produce a green export (1308.532222ms)
+#22 4.653 ✔ partial and truncated streams remain failed without inventing reports (659.122152ms)
+#22 5.325 ✔ archive symlinks and hardlinks are rejected before extraction (671.358493ms)
+#22 5.714 ✔ archive traversal is refused while the other safe tree remains available (333.807567ms)
+#22 5.714 ✔ file,total,entry and depth limits accept exact boundaries and reject excess (55.056638ms)
+#22 6.398 ✔ wire ceiling aborts an oversized Docker stream, not just its published files (684.438647ms)
+#22 6.591 ✔ failed creation never inspects or removes a pre-existing container (192.665377ms)
+#22 6.945 ✔ only complete changed baseline bytes are restored, never unrelated images (353.738254ms)
+#22 7.295 ✔ linked host baseline destinations are refused without modifying their target (350.695105ms)
+#22 7.299 ✔ source-side validation refuses original links and oversized files before Docker serialization (3.745949ms)
+#22 7.336 ✔ wrapper preserves child37 when later snapshot collection fails (36.868594ms)
+#22 7.661 ✔ a rejected source tree is not copied even if a transport could flatten its links (325.276499ms)
+#22 8.369 ✔ every owning suite in a partition needs its own native JSON and HTML (707.307123ms)
+#22 8.480 ✔ missing host GNU tar fails before build, container creation or output removal (111.479533ms)
+#22 9.533 ✔ missing referenced first-failure trace or screenshot is explicit, never complete evidence (1052.532276ms)
+#22 9.540 ✔ container E2E entry point and preparation inputs survive the Docker build context (18.236999ms)
+#22 9.540 E2E suite: standard
+#22 9.540 E2E suite: interactions
+#22 9.540 E2E suite: locale
+#22 9.540 E2E suite: workspace
+#22 9.540 E2E suite: pane
+#22 9.540 E2E suite: linked
+#22 9.540 E2E suite: title
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 ✔ every excluded development file belongs to a mandatory whole-file suite (6.507347ms)
+#22 9.540 ✔ default executes every owning configuration with zero retries, one worker and separate artifacts (2.450588ms)
+#22 9.540 E2E suite: standard
+#22 9.540 E2E suite: interactions
+#22 9.540 E2E suite: locale
+#22 9.540 E2E suite: workspace
+#22 9.540 E2E suite: pane
+#22 9.540 E2E suite: linked
+#22 9.540 E2E suite: title
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 E2E suite: standard
+#22 9.540 E2E suite: interactions
+#22 9.540 E2E suite: locale
+#22 9.540 E2E suite: workspace
+#22 9.540 E2E suite: pane
+#22 9.540 E2E suite: linked
+#22 9.540 E2E suite: title
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 E2E suite: focused
+#22 9.540 E2E suite: standard
+#22 9.540 E2E suite: interactions
+#22 9.540 E2E suite: locale
+#22 9.540 E2E suite: workspace
+#22 9.540 E2E suite: pane
+#22 9.540 E2E suite: linked
+#22 9.540 E2E suite: title
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 E2E suite: standard (shard 1/4)
+#22 9.540 E2E suite: interactions
+#22 9.540 E2E suite: standard (shard 2/4)
+#22 9.540 E2E suite: pane
+#22 9.540 E2E suite: linked
+#22 9.540 E2E suite: standard (shard 3/4)
+#22 9.540 E2E suite: locale
+#22 9.540 E2E suite: workspace
+#22 9.540 E2E suite: title
+#22 9.540 E2E suite: standard (shard 4/4)
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 E2E suite: standard (shard 4/4)
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 E2E suite: standard (shard 4/4)
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 E2E suite: standard (shard 4/4)
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: standard (shard 4/4)
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 ✔ all owning configs retain active JSON and retry-zero failure traces (265.186441ms)
+#22 9.540 ✔ failed suite remains a failure and does not erase sibling lifetimes (0.627302ms)
+#22 9.540 ✔ demo policy tests precede rebuilding the selected artifact base (0.346499ms)
+#22 9.540 ✔ explicit focused configuration is not replaced by an unrelated suite (0.261645ms)
+#22 9.540 ✔ named whole-suite lanes retain their owner, preparation and exact files without filters (1.221473ms)
+#22 9.540 ✔ all-suite flags cannot replace each owning configuration with one filtered suite (0.167406ms)
+#22 9.540 ✔ CI partitions shard standard once each and conserve every dedicated owning suite exactly once (0.891843ms)
+#22 9.540 ✔ CI failures keep remaining owning suites running, including preparation and shard failures (0.465956ms)
+#22 9.540 ✔ CI selectors fail closed before building on malformed, duplicate or filtering arguments (0.378003ms)
+#22 9.540 ✔ CI discovery and reporter flags retain all ownership and demo preparation ordering (0.23724ms)
+#22 9.540 ✔ GitHub matrix matches the dispatcher and retains every result and artifact (1.502241ms)
+#22 9.540 ✔ real dispatcher preserves child termination without leaking command data (signal) (50.064921ms)
+#22 9.540 ✔ real dispatcher preserves child termination without leaking command data (interrupt) (51.437372ms)
+#22 9.540 ✔ real dispatcher preserves child termination without leaking command data (nonzero) (45.010963ms)
+#22 9.540 ✔ real dispatcher preserves child termination without leaking command data (success) (50.062806ms)
+#22 9.540 E2E suite: standard (shard 4/4)
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: demo
+#22 9.540 E2E suite: standard (shard 4/4)
+#22 9.540 E2E suite: progress
+#22 9.540 E2E suite: standard
+#22 9.540 ✔ real dispatcher preserves child termination without leaking command data (spawn-error) (30.370336ms)
+#22 9.540 ✔ process receipts survive build, CI shard and preparation failures without dropping siblings (0.982708ms)
+#22 9.540 ✔ failed build prevents starting tests and is not reported as green (0.147257ms)
+#22 9.540 ✔ durable E2E plan distinguishes interrupted preparation or invocation from completed case evidence (0.267587ms)
+#22 9.540 ✔ installer HTTP rejection retains numeric status without body reads or retries (13.210658ms)
+#22 9.540 ✔ installer retains fixed source,redirect refusal and60s signal with pinned valid JAR bytes (42.851559ms)
+#22 9.540 ✔ installer digest mismatch remains fatal without another fetch (0.477808ms)
+#22 9.540 ✔ installer propagates original transport error and cause without retry (0.306007ms)
+#22 9.540 ✔ staged PlantUML accepts exact pinned bytes without any fetch (61.234244ms)
+#22 9.540 ✔ missing,corrupt or linked staged PlantUML refuses without network fallback (19.826906ms)
+#22 9.540 ✔ unit first failure survives two later greens on the exact frozen image (34.789065ms)
+#22 9.540 ✔ simulated native139 keeps unavailable evidence and cannot become a green campaign (19.581926ms)
+#22 9.540 ✔ unit discovery failure stops before bodies and partial nominal success remains failed (109.95587ms)
+#22 9.540 ✔ all four E2E partitions use complete canonical ownership in three fresh containers (94.259713ms)
+#22 9.540 ✔ E2E missing report or wrong container identity fails even nominal runner success (41.739345ms)
+#22 9.540 ✔ immutable identity loss stops safely and records remaining passes as not-run (5.773505ms)
+#22 9.540 ✔ invalid selectors and stale plan/ledger never overwrite earlier evidence (15.882677ms)
+#22 9.540 ✔ manual workflow freezes one archive, publishes plans first and preserves failed matrices (1.17512ms)
+#22 9.911 ✔ opt-in monotonic transport spans keep native authority while default profiles remain uninstrumented (895.287287ms)
+#22 9.911 ✔ opt-in partial coverage keeps its blob/context and native exits without pretending HTML exists (1142.815317ms)
+#22 9.911 ✔ Make coverage merge exports before deletion and keeps simulated nonzero dispositions (1108.34223ms)
+#22 9.911 ✔ success retains JSON, selected container identity and exact unchanged test arguments (152.692908ms)
+#22 9.911 ✔ Make parity retains its full scope and exports simulated success/failure before removal (509.699865ms)
+#22 9.911 ✔ ordinary failure still exports its report and preserves the failing exit (149.681483ms)
+#22 9.911 ✔ missing report after a simulated137 disposition never invents results or erases that exit (144.779691ms)
+#22 9.911 ✔ missing, linked, oversized, pending or inconsistent reports fail an otherwise successful export (1696.483633ms)
+#22 9.911 ✔ failed creation preserves setup status and never removes a pre-existing container (49.993124ms)
+#22 9.911 ✔ existing output is refused without deleting prior evidence or invoking Docker (8.654238ms)
+#22 9.911 ✔ CI retains available per-attempt artifacts after failed unit jobs with read-only permissions (0.951271ms)
+#22 9.911 ✔ Make coverage retains full scope and generated reports after success or failure (573.408792ms)
+#22 9.911 ✔ missing or incomplete coverage fails nominal success while retaining safe partial bytes (861.028944ms)
+#22 9.911 ✔ coverage rejects unsafe roots,links,oversized,deep,large or excessive trees without retaining them (2407.451423ms)
+#22 10.46 ✔ coverage absence never replaces the original simulated native failure (551.334479ms)
+#22 10.57 ✔ verified PlantUML cache builds without an acquisition container (110.999699ms)
+#22 10.63 ✔ missing offline,corrupt or linked PlantUML inputs fail closed without Docker or fallback (59.670504ms)
+#22 10.90 ✔ one PlantUML acquisition exports verified bytes before removal and the next preparation reuses them (272.322954ms)
+#22 11.14 ✔ failed PlantUML acquisition or corrupt export publishes no input and never retries (234.201868ms)
+#22 11.14 ✔ CI acquires one pinned PlantUML input and every image consumer is offline (1.330798ms)
+#22 11.15 ✔ attempt identity accepts only the existing public context and separates local invocations (1.015166ms)
+#22 11.15 ✔ unit accounting pairs terminal states without turning pending or native failure into success (0.953052ms)
+#22 11.15 ✔ unavailable collection, truncated plans, missing timings and inconsistent reports remain explicit (0.539613ms)
+#22 11.15 ✔ browser accounting preserves repeats, expected failures, skips, not-run and missing catalogs separately (0.501811ms)
+#22 11.15 ✔ lane manifest partitions configured files and names distinct browser host repetitions (148.612714ms)
+#22 11.15 ✔ lane drift, duplicate ownership, stale paths and unsafe manifest paths fail closed (1.589542ms)
+#22 11.15 ✔ lane entrypoints keep aggregate, collector, coverage and physical authority distinct (1.49947ms)
+#22 11.15 ✔ control-lane listing is metadata only and unknown control selectors are errors (77.717779ms)
+#22 11.15 ✔ fixed native catalog refuses changed owners,counts,modes,incomplete and duplicate identities (1.86647ms)
+#22 11.15 ✔ monotonic centisecond spans require exact pairs and never clamp signed regressions (0.291442ms)
+#22 11.15 ✔ comparison executes exactly three disjoint canonical invocations after its same-image baseline and refuses stale evidence (44.663828ms)
+#22 11.15 ✔ first native,timeout,pending,collection,image,resource,UUID or retry failure retains failure and admits no later body (139.5858ms)
+#22 11.15 ✔ baseline,checkout,image and catalog rejection preserve unknown counts and native collection failures without admitting bodies (41.568068ms)
+#22 11.15 ✔ one cumulative eight-minute clock stops before the next body instead of restarting a fresh budget (19.446336ms)
+#22 11.15 ✔ actual controller command timeout kills and joins its SIGTERM-refusing synthetic direct child (2006.342116ms)
+#22 11.15 ✔ actual outer watchdog interrupts a stubborn synthetic CLI preflight and admits no case (2012.261097ms)
+#22 11.15 ✔ workflow is default-off,exclusive,one existing partition after baseline and inside unchanged 70/90 minute ceilings (0.601329ms)
+#22 11.15 ✔ native collection and final states preserve duplicates,skip,todo,runtime-skip and failure (692.596714ms)
+#22 11.15 ✔ native collection and final states preserve worker-loss uncertainty (591.963401ms)
+#22 11.15 ✔ native setup and cleanup failures retain distinct module and case evidence without inventing body entry (659.323921ms)
+#22 11.15 ✔ discovery error detail is bounded,own-data only and cannot mask hostile fields (0.40872ms)
+#22 11.15 ✔ native collection failures retain associated error/cause without executing hooks or bodies (567.945666ms)
+#22 11.15 ✔ native identities retain duplicate names and confirmed skipped/todo dispositions (0.30982ms)
+#22 11.15 ✔ JSON pending placeholders never become terminal results or invented skips (0.130223ms)
+#22 11.15 ✔ unavailable or malformed reports/final states preserve planned cases as unreported (0.197822ms)
+#22 11.15 ✔ partial,extra,duplicated or contradictory native states cannot change scope (0.197786ms)
+#22 11.15 ✔ incomplete,empty or malformed discovery is not accepted as an executable case manifest (0.191155ms)
+#22 11.15 ℹ tests 123
+#22 11.15 ℹ suites 0
+#22 11.15 ℹ pass 123
+#22 11.15 ℹ fail 0
+#22 11.15 ℹ cancelled 0
+#22 11.15 ℹ skipped 0
+#22 11.15 ℹ todo 0
+#22 11.15 ℹ duration_ms 10981.971007
+#22 DONE 11.2s
+
+#24 exporting to image
+#24 sha256:3471b50722e6efc1ed6338170710088f1d723ecaa813713a0580734c10a7cfd8
+#24 exporting layers
+#24 exporting layers 1.8s done
+#24 exporting manifest sha256:877e7507111f26168ad710a7cbee81526031ef09e445f27400670728cf6cc618 done
+#24 exporting config sha256:5d661f32917fdebd3b21a156ff3eef83c6879d09ae58d666126b2d81134c606b done
+#24 naming to docker.io/library/ai-harness:v013-4b555847 0.1s done
+#24 unpacking to docker.io/library/ai-harness:v013-4b555847
+#24 unpacking to docker.io/library/ai-harness:v013-4b555847 0.7s done
+#24 DONE 2.6s

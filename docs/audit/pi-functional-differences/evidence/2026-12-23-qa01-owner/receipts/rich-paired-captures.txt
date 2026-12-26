@@ -1,0 +1,84 @@
+==> paired-ledger.txt <==
+native-mobile-light capture 0
+native-mobile-dark capture 0
+native-desktop-light capture 0
+native-desktop-dark capture 0
+pi-web-mobile-light capture 0
+pi-web-mobile-dark capture 0
+pi-web-desktop-light capture 0
+pi-web-desktop-dark capture 0
+
+==> pair-native.image <==
+sha256:bbd35734b39f12cfce1839ff4a8a669ecb8e31a6d52939a610b23e312c8dc2a0
+
+==> pair-pi-web.image <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91
+f352fc28fd97767776f4130d9eabca8de066cdc44210a6e77474fe65ab073486  data/native-desktop-dark-empty-composer.png
+21c073ee4ba8ca4cdad977956647253b58561d56adf512d082741b2cca4496b0  data/native-desktop-dark-files.png
+08c01f2191186d90f991442d8ea747d6cbce47fe54005c5f0e395c92f9d7521b  data/native-desktop-dark-history.png
+4d1e97fab76f14556e7e9d11afb5ea638249d542deca3936a0ad480862e446ce  data/native-desktop-dark-settings.png
+0359f3acbba2d896cc902f3e09cb9f48536726b6d5f06be6bdc0b2e1382eac0c  data/native-desktop-light-empty-composer.png
+67fc8a7060bf6242869bfd89704cfee4d074dfa452292b9facb1def49d998f8d  data/native-desktop-light-files.png
+a6051121924687f933be98ced8bf4c03e0ce0aaf4496b297ec1c942ec06de161  data/native-desktop-light-history.png
+6e4566381b87172ec1363f7c2215a9a30bc3c4b23328d719172af7820af11f42  data/native-desktop-light-settings.png
+2f6f8700b5840a49d93b10c31b014899d75cf6d6c1c0349120950ba885d26d97  data/native-mobile-dark-empty-composer.png
+414715ba9e97ad678da0dd95f5823a3945c44ffb3b10e3937d3ebec00ac6bff4  data/native-mobile-dark-files.png
+8b194e133d6a49d47c788a1f3d7523d4e985d08979ef273de828c0e2135723e6  data/native-mobile-dark-history.png
+9a22f4b49ba88de0f59daa5199fca13a17491abd69bd9e7a658f1b6f3e1a8787  data/native-mobile-dark-settings.png
+b8378d6737b442e740c67ae73cd9af90d05ab94c1b4d1155c9b6ec0c65289139  data/native-mobile-light-empty-composer.png
+83379eb4391e63c612213f25c76261fb949299c75804e0025da7a346791a0862  data/native-mobile-light-files.png
+3c9cbd9e384be6aa188b072f75d289dd38c532b75fd8eb57f6f80213787a38d0  data/native-mobile-light-history.png
+05fc8123974368b9940dbe385be96e85e2e89cc0f5ae6517c93ce38da8b1d15c  data/native-mobile-light-settings.png
+ee7e152c0ae7cbf0c70f550bf341cb1cb501dda12a17c75d3a38a3bbb5cfa970  data/pi-web-desktop-dark-empty-composer.png
+d6163ab6e05d90cf969d604d5a6a991ad840dddc58bfc5df75273ec5638fcef5  data/pi-web-desktop-dark-files.png
+f0fdc76806ec532b2ad8748a4569b1b251fb2cf09e7838c39013eeb08af0c89b  data/pi-web-desktop-dark-history.png
+8d9dd36be028af8e5f1670b86d1c8461f2922e316ca340d78ef8139bdaef4d9c  data/pi-web-desktop-dark-settings.png
+5435ccd10bb000af224a8a35922f52e0bbd2cdc28a8f3a41ca9d56c8505eb41d  data/pi-web-desktop-light-empty-composer.png
+fe1507871aa69d49f525209a187d2775d01ff9578c11b785794297ee7dbdeff4  data/pi-web-desktop-light-files.png
+d71eff88a0fb3bae608339b0d1485a16ec815f29589e916ae408defb00a0516b  data/pi-web-desktop-light-history.png
+60d40eefc555ccc99f99af933b1c6eef62e5b2019eda76f51f9d6f65a8b995c6  data/pi-web-desktop-light-settings.png
+b8cbfa1674621afc3104c319b59e3d912c86425584e764fbfc4fdaecdc39c83b  data/pi-web-mobile-dark-empty-composer.png
+8be1f76c31234e91f7c44192a234e8791200fbd8e17ba735bc2da0792bb2f30c  data/pi-web-mobile-dark-files.png
+f5c8a7e88f01828f17990cd51438cf447684cc471140d4e2d11ded0d45190357  data/pi-web-mobile-dark-history.png
+44ce3593a9c1f25056ab7a923e54264d917bb51675f2f545f8b7fb8d0923baba  data/pi-web-mobile-dark-settings.png
+7bd1318944b03c763206b71d42c2d3facc9e665dfcbf39ed099da207c4df937d  data/pi-web-mobile-light-empty-composer.png
+c0ab73eaebfc357b012dc473049f6b26148d3dbab750539f5fdbd8cafd1eeea5  data/pi-web-mobile-light-files.png
+e5e839d0b9e577b34c8d35caa493f10eb6c44af89cffdbe5a83725f423424a4e  data/pi-web-mobile-light-history.png
+5f0d2734ce04345861466ad3da180fe3b1612e2358d8484514e94fd67cd79e1b  data/pi-web-mobile-light-settings.png
+78042211a2933cba3492b83eb715daaa16107e0dce58e9f297eb745095a7f234  native-desktop-dark-results/captures-native-desktop-dark/desktop-dark-empty-composer.zip
+389f903765af81e8444c7174320c89c63cee9d78717d5b0258d151c8120cb9fc  native-desktop-dark-results/captures-native-desktop-dark/desktop-dark-files.zip
+a5fb3974d00a10ca3a603c4507444e24787752d3d6bee1daea04d92e1e165015  native-desktop-dark-results/captures-native-desktop-dark/desktop-dark-history.zip
+2b4ed77a963046a381b82cb418904be6c7ee1da0c968b55971795920502b35c4  native-desktop-dark-results/captures-native-desktop-dark/desktop-dark-settings.zip
+c287cfcc541e5d6d9aaf5cd68374b58632cfd0d87c515b7a58e89e29a423c3cc  native-desktop-light-results/captures-native-desktop-light/desktop-light-empty-composer.zip
+6d4a67ba178dadced05041a29254ca5d778353bd04c3bc9e403a0f2d0d9cd56e  native-desktop-light-results/captures-native-desktop-light/desktop-light-files.zip
+210c2ec7ac2351abf5f7dfd1be27daf5202d579cd0133da06f19e17c14e8eb37  native-desktop-light-results/captures-native-desktop-light/desktop-light-history.zip
+e1cee0d205ddaee911f24fc855231cdbd93e4c44eda5f6defa73f28cfdba00ee  native-desktop-light-results/captures-native-desktop-light/desktop-light-settings.zip
+6735c7ee1435dae2235ac8bbf404e6eec66e85d785683efa63931ab2e480d4e5  native-mobile-dark-results/captures-native-mobile-dark/mobile-dark-empty-composer.zip
+b031346f4aae30bb5c8999eb33d7c78d0269d3236b1b68ba90c8e92c29e57550  native-mobile-dark-results/captures-native-mobile-dark/mobile-dark-files.zip
+2be2a32e6c296892f4e63d8d2658935bac8686f1df5112e69f2da17c242fc4dc  native-mobile-dark-results/captures-native-mobile-dark/mobile-dark-history.zip
+021b0721c22c5c48af528cfafc2ef0684ba4cfc58767807cb96b75f13437a8d4  native-mobile-dark-results/captures-native-mobile-dark/mobile-dark-settings.zip
+f69de645e6b3bd8bf002d50f0be443d7023710a37ffe0c68312d386224a4d455  native-mobile-light-results/captures-native-mobile-light/mobile-light-empty-composer.zip
+cdd6d68f5103d9cd0b42f34e40d23986f551f616d6bfcf6d7007aa1f1f6be018  native-mobile-light-results/captures-native-mobile-light/mobile-light-files.zip
+32281f8541b011d07c9d28c886e812763efb9ea360e5ec50f782287b750831b8  native-mobile-light-results/captures-native-mobile-light/mobile-light-history.zip
+41a7edc435ddc87b3117a7a1a7541c034b6e5dcea7b507140e4d34bb805f99d3  native-mobile-light-results/captures-native-mobile-light/mobile-light-settings.zip
+c4f5f856bade7aaf91e7fe6bdd581a49fe7ac14a24d4f4e4799a290f4a20a32a  pi-web-desktop-dark-results/captures-pi-web-desktop-dark/desktop-dark-empty-composer.zip
+79b5dc1e62742b5c9dd43be2f8a7c5fc3b07be142b2580f13a8f75ccf099a364  pi-web-desktop-dark-results/captures-pi-web-desktop-dark/desktop-dark-files.zip
+907d169b7c0c1de6615027e36e4fa646eeacc6a6c6d5fee394d5cc092a9a0d27  pi-web-desktop-dark-results/captures-pi-web-desktop-dark/desktop-dark-history.zip
+eb17e9da291822c08d8a941968499198f0bd5fcdc5d79c242861a6279d6bb148  pi-web-desktop-dark-results/captures-pi-web-desktop-dark/desktop-dark-settings.zip
+ae9adcf38118b0d83ce6b974abcd151e59cedfe67397c2ae7e3ffc2f9e5b3bd6  pi-web-desktop-light-results/captures-pi-web-desktop-light/desktop-light-empty-composer.zip
+4d9ef8dc7cd0bbb36562b8fae31abb6171b797ee7a762d7f5ad4504b78084906  pi-web-desktop-light-results/captures-pi-web-desktop-light/desktop-light-files.zip
+8177b41351f7b77e47694b4fc786cfcc83e7b69e9117173704b2257135806b88  pi-web-desktop-light-results/captures-pi-web-desktop-light/desktop-light-history.zip
+c2bb1a6c8dea3d7ed7a243b6c0bc194b8cc7987c43667ae2417c70364977d6f3  pi-web-desktop-light-results/captures-pi-web-desktop-light/desktop-light-settings.zip
+c04439d38fc80c1e69cf6d3feb55e67021998eb44a71c49cb3017184a9d30b05  pi-web-mobile-dark-results/captures-pi-web-mobile-dark/mobile-dark-empty-composer.zip
+070e59422423b095271303131185315f69ce80a36a8b329f4ef3b9ad439ba700  pi-web-mobile-dark-results/captures-pi-web-mobile-dark/mobile-dark-files.zip
+8b13685d806ed2eeae71934e372bbe882b79eb79bab44f42dc0a2a1572e5cb9a  pi-web-mobile-dark-results/captures-pi-web-mobile-dark/mobile-dark-history.zip
+ad1ca6a90b6e90daa520adc92a4bec98c86d7fae429ca013984c3579df626739  pi-web-mobile-dark-results/captures-pi-web-mobile-dark/mobile-dark-settings.zip
+98172f9a316233a88f28220e6eb8bb64566cf722529edfbfe7049ff8bad50e54  pi-web-mobile-light-results/captures-pi-web-mobile-light/mobile-light-empty-composer.zip
+10e8b9fe9ffa9090e14cf7bfd762e38fa42e589cf1c7c61c8bc6f1e3ed25faad  pi-web-mobile-light-results/captures-pi-web-mobile-light/mobile-light-files.zip
+c76346752abcec841f9770da103ff55ba7da75e8d2edf27f0dbd7434c9195fb1  pi-web-mobile-light-results/captures-pi-web-mobile-light/mobile-light-history.zip
+08c6e30fd5eaa01354a2dfc6095cf76fae1ef75f1a5f1c8f15705e07ea59a934  pi-web-mobile-light-results/captures-pi-web-mobile-light/mobile-light-settings.zip
+c86184ed7d97a60236e5175675c6b2e9ba478519c32aaa8498b6d54c7cfb274f  upstream-globals.css
+009b2a58b94ffe7ff365960cd426959f64efc8ae4eb4036c854aacc16adeed33  input/scripts/fixture.mjs
+995760eaeb69f8e3b08ae8f1932df72184e227038ea6082980417d8faa971c41  input/scripts/capture-v2.mjs
+0c236277c3772fe09f0e8bbeca3ab1b12244b4d1da16a146f60ab135b0bf8782  input/scripts/plan.json
+c065a27414c76c24802f920d26767d43cbc58439528a37b301dc3f563a290505  compare.cjs

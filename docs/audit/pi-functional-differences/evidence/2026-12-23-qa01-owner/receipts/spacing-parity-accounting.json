@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "b7f89d35-0a40-4718-8d97-82bff25b88ad",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 1,
+  "complete": true,
+  "hasFailures": true,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/tests/functional-parity/functional-parity.test.ts",
+    "/app/tests/functional-parity/installed-executable.test.ts",
+    "/app/tests/functional-parity/installed-process.test.ts",
+    "/app/tests/functional-parity/provider-coverage.test.mjs"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 532,
+  "knownCases": 532,
+  "pairedTerminalCases": 532,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 530,
+    "failed": 2
+  },
+  "unhandledErrors": 0,
+  "failedModules": 1,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}

@@ -1,0 +1,1 @@
+image=sha256:a4467163476058091f33727c42910794ffe7aef71a1a996360c64f5b70db28dc network=aih-vis05-family-ses03-golden-final state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-14T16:39:32.711823418Z","FinishedAt":"2026-12-14T16:40:00.64498001Z"}

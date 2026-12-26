@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
-it('uses actual emitted public Core and all five built editor schemas from a disposable cwd', async () => {
+it('uses actual emitted public Core and all seven built editor schemas from a disposable cwd', async () => {
   const cwd = await mkdtemp(path.join(os.tmpdir(), 'aih-editor-emitted-'));
   try {
     const result = spawnSync(process.execPath, [fileURLToPath(new URL('./fixtures/editor-schema-probe.mjs', import.meta.url))], {

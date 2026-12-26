@@ -1,0 +1,32 @@
+✖ missing referenced first-failure trace or screenshot is explicit, never complete evidence (601.033646ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 636.059263
+
+✖ failing tests:
+
+test at .docker/e2e-artifacts.test.mjs:268:1
+✖ missing referenced first-failure trace or screenshot is explicit, never complete evidence (601.033646ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'standard',
+  +   'linked'
+    ]
+  
+      at TestContext.<anonymous> (file:///app/.docker/e2e-artifacts.test.mjs:276:10)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'standard', 'linked' ],
+    expected: [ 'standard' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

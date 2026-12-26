@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › desktop-dark garde modèle, usage et fichiers écrits lisibles (1.0s)
+  ✓  2 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › desktop-light garde modèle, usage et fichiers écrits lisibles (1.2s)
+  ✓  3 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › tablet-dark garde modèle, usage et fichiers écrits lisibles (956ms)
+  ✓  4 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › tablet-light garde modèle, usage et fichiers écrits lisibles (1.0s)
+  ✓  5 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › mobile-dark garde modèle, usage et fichiers écrits lisibles (1.0s)
+  ✓  6 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › mobile-light garde modèle, usage et fichiers écrits lisibles (931ms)
+  ✓  7 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › fr-desktop-dark garde modèle, usage et fichiers écrits lisibles (980ms)
+  ✓  8 [chromium] › e2e/visual.spec.ts:910:5 › Régression visuelle des métadonnées de message › fr-mobile-light garde modèle, usage et fichiers écrits lisibles (900ms)
+
+  8 passed (10.4s)

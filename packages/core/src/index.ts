@@ -64,11 +64,11 @@ export { getOpenAICodexOAuthConfig, beginOpenAICodexDeviceLogin, beginOpenAICode
 export type { OpenAICodexOAuthCredential, OpenAICodexOAuthOptions, OpenAICodexDeviceLogin, OpenAICodexBrowserLogin } from './providers/openai-codex-oauth.js';
 export { OPENAI_CODEX_MODELS } from './providers/openai-codex.js';
 export type { OpenAICodexModel, OpenAICodexChatOptions } from './providers/openai-codex.js';
-export { GITHUB_COPILOT_MODELS } from './providers/github-copilot.js';
+export { GITHUB_COPILOT_MODELS, githubCopilotAccountSelection } from './providers/github-copilot.js';
 export type { GitHubCopilotApi, GitHubCopilotModel, GitHubCopilotChatOptions } from './providers/github-copilot.js';
 export type { MetaProfile } from './providers/meta.js';
 export type { XaiProfile } from './providers/xai.js';
-export type { AntLingProfile } from './providers/ant-ling.js';
+export type { AntLingProfile, AntLingChatProfile } from './providers/ant-ling.js';
 export type { HuggingFaceProfile } from './providers/huggingface.js';
 export type { XiaomiProfile } from './providers/xiaomi.js';
 export type { TokenPlanId, TokenPlanProfile } from './providers/token-plans.js';
@@ -120,6 +120,7 @@ export {
   BASETEN_MODELS,
   AntLingProvider,
   ANT_LING_MODELS,
+  ANT_LING_CHAT_MODELS,
   CerebrasProvider,
   CEREBRAS_MODELS,
   DeepSeekProvider,
@@ -231,8 +232,8 @@ export { VirtualModelRegistry, VirtualModelRoutingError, resolveVirtualModelFall
 export type { VirtualModelDefinition, VirtualModelRequest, VirtualModelContext, VirtualModelReason, PhysicalModelSelection } from './providers/virtual-models.js';
 export { CacheWarmer, DEFAULT_CACHE_WARMING_MODE, getCacheWarmingDelayMs, evaluateCacheWarming, getSessionCacheWarmer, getSessionCacheWarmingStatus, disposeSessionCacheWarmers } from './providers/cache-warmer.js';
 export type { CacheWarmingMode, CacheWarmingDecision, CacheWarmingStatus, CacheWarmRequest } from './providers/cache-warmer.js';
-export { getCacheWarmUsage, getCacheTranscriptNotices } from './providers/cache-notices.js';
-export type { CacheWarmUsage, CacheTranscriptNotice } from './providers/cache-notices.js';
+export { getCacheWarmUsage, getCacheTranscriptNotices, getTranscriptNotices, TRANSCRIPT_NOTICE_SETTING } from './providers/cache-notices.js';
+export type { CacheWarmUsage, CacheTranscriptNotice, TranscriptNotice, TranscriptNoticeSettings } from './providers/cache-notices.js';
 export {
   PUBLISHED_MODEL_METADATA_VERSION,
   PUBLISHED_THINKING_LEVELS,
@@ -245,7 +246,7 @@ export {
   inferModelCapabilities,
 } from './providers/model-metadata.js';
 export { getCustomModelEditorSchema } from './providers/model-editor-schema.js';
-export { getProviderPublishedModel, getProviderPublishedModels, getProviderPublication, readPublishedProviderApi } from './providers/provider-model-metadata.js';
+export { getProviderPublishedModel, getProviderPublishedModels, getProviderPublication, getWithdrawnChatModel, readPublishedProviderApi } from './providers/provider-model-metadata.js';
 export type {
   PublishedModelMetadata,
   PublishedThinkingLevel,
@@ -411,6 +412,7 @@ export type {
   TerminalComponentSnapshot,
   TerminalComponentInput,
   AgentStateSnapshot,
+  ManualCompactionQueue,
   AgentMarkdownSnapshot,
   AgentEventReplay,
   QueuedAgentMessage,
@@ -477,7 +479,7 @@ export type {
   WorkspacePathKind,
 } from './security/index.js';
 
-export type { SidebarState, SidebarChange, SidebarMutationResult, SidebarReadReceipt } from './types/sidebar-state.js';
+export type { SidebarState, SidebarChange, SidebarMutationResult, SidebarReadReceipt, SessionLibraryCheckout, SessionLibraryPage } from './types/sidebar-state.js';
 export type { DocxPreview, DocxPreviewBlock } from './types/document-preview.js';
 export type { HtmlPreview, HtmlPreviewNode, HtmlPreviewTag } from './types/html-preview.js';
 
@@ -490,6 +492,7 @@ export type {
   StableFilePublicationReceipt,
   StableFilePublicationResult,
 } from './security/stable-file.js';
+export { withWorkspaceFileMutation, withWorkspacePathMutation } from './security/file-mutation.js';
 
 // Explicit source/link-bound read consent; never expands workspace roots or trust.
 export { LinkedDirectoryConsent } from './security/linked-directory-consent.js';

@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/child-pane-copy.spec.ts:9:3 › en-1440-light › copies only the selected journal message with truthful status (831ms)
+  ✓  2 [chromium] › e2e/child-pane-copy.spec.ts:9:3 › fr-1440-dark › copies only the selected journal message with truthful status (728ms)
+  ✓  3 [chromium] › e2e/child-pane-copy.spec.ts:9:3 › fr-320-light › copies only the selected journal message with truthful status (781ms)
+  ✓  4 [chromium] › e2e/child-pane-copy.spec.ts:9:3 › en-390-dark › copies only the selected journal message with truthful status (756ms)
+
+  4 passed (4.9s)

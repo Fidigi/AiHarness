@@ -1964,16 +1964,70 @@ describe('combined Web server', () => {
     const listed = await fetch(`${baseUrl}/api/workspaces/worktrees?cwd=${encodeURIComponent(repository)}`)
       .then(response => response.json()) as Array<{ path: string; branch?: string }>;
     expect(listed).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: checkout, branch: 'integration-worktree' }),
+      expect.objectContaining({ path: checkout, branch: 'integration-worktree', main: false }),
+      expect.objectContaining({ path: repository, main: true }),
     ]));
 
-    await writeFile(path.join(checkout, 'local-change.txt'), 'uncommitted');
-    const refused = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
+    const makeChat = async (cwd: string, title: string) => {
+      const created = await fetch(`${baseUrl}/api/sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cwd, title }) });
+      expect(created.status).toBe(201); return (await created.json()).id as string;
+    };
+    expect((await fetch(`${baseUrl}/api/workspaces/trust`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd: checkout, confirm: true }) })).status).toBe(200);
+    const mainChat = await makeChat(repository, 'Main review'), linkedChat = await makeChat(checkout, 'Linked review');
+    const catalogue = async () => {
+      const response = await fetch(`${baseUrl}/api/workspaces/session-library`);
+      expect(response.status).toBe(200); expect(response.headers.get('cache-control')).toBe('no-store');
+      return (await response.json()).checkouts as Array<{ cwd: string; projectId: string; missing: boolean; sessions: Array<{ id: string }> }>;
+    };
+    const groups = await catalogue();
+    const main = groups.find(group => group.cwd === repository), linked = groups.find(group => group.cwd === checkout);
+    expect(main?.sessions).toContainEqual(expect.objectContaining({ id: mainChat, title: 'Main review' }));
+    expect(linked).toMatchObject({ projectId: main!.projectId, branch: 'integration-worktree', missing: false });
+    expect(linked?.sessions).toContainEqual(expect.objectContaining({ id: linkedChat, title: 'Linked review' }));
+    expect(linked?.sessions[0]).not.toHaveProperty('messages');
+    const otherChat = await makeChat(webRoot, 'Separate review');
+    const search = (scope: string, cwd: string) => fetch(`${baseUrl}/api/sessions/search?${new URLSearchParams({ q: 'review', scope, cwd })}`);
+    const project = await search('project', repository);
+    expect((await project.json()).results.map((row: { sessionId: string }) => row.sessionId).sort()).toEqual([mainChat, linkedChat].sort());
+    expect(project.headers.get('cache-control')).toBe('no-store');
+    expect((await (await search('all', repository)).json()).results).toEqual(expect.arrayContaining([expect.objectContaining({ sessionId: otherChat, cwd: webRoot })]));
+    expect((await search('project', path.dirname(webRoot))).status).toBe(400);
+    const mainRemoval = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cwd: repository, path: checkout, confirm: true }),
+      body: JSON.stringify({ cwd: repository, path: repository, confirm: true, force: true }),
     });
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toMatchObject({ code: 'force-required' });
+    expect(mainRemoval.status).toBe(409);
+    expect(await mainRemoval.json()).toMatchObject({ code: 'main-worktree' });
+    await execFileAsync('git', ['-C', repository, 'worktree', 'lock', checkout]); // A lock need not have a reason.
+    const locked = await fetch(`${baseUrl}/api/workspaces/worktrees`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd: repository, path: checkout, confirm: true, force: true }) });
+    expect(locked.status).toBe(409); expect(await locked.json()).toMatchObject({ code: 'locked-worktree' });
+    expect((await stat(checkout)).isDirectory()).toBe(true);
+    await execFileAsync('git', ['-C', repository, 'worktree', 'unlock', checkout]);
+    await writeFile(path.join(checkout, 'local-change.txt'), 'uncommitted');
+    const post = (route: string, body: unknown) => fetch(`${baseUrl}${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const remove = (force?: boolean) => fetch(`${baseUrl}/api/workspaces/worktrees`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cwd: repository, path: checkout, confirm: true, force }) });
+    const pty = await post('/api/terminals', { cwd: checkout }); expect(pty.status).toBe(201);
+    const terminalId = (await pty.json()).id;
+    try {
+      const occupied = await remove(true); expect(occupied.status).toBe(409); expect(await occupied.json()).toMatchObject({ code: 'worktree-occupied' });
+      expect(await (await fetch(`${baseUrl}/api/terminals/${terminalId}`)).json()).toMatchObject({ status: 'running' });
+    } finally { await fetch(`${baseUrl}/api/terminals/${terminalId}`, { method: 'DELETE' }); }
+    await expect.poll(async () => (await (await remove(false)).json()).code).toBe('force-required');
+    const shell = await post('/api/agent/commands', { cwd: checkout, sessionId: linkedChat, command: 'while [ ! -f release-shell ]; do sleep 0.1; done' });
+    expect(shell.status).toBe(202); const commandId = (await shell.json()).id;
+    try {
+      for (const force of [false, true]) { const occupied = await remove(force); expect(occupied.status).toBe(409); expect(await occupied.json()).toMatchObject({ code: 'worktree-occupied' }); }
+      expect(await (await fetch(`${baseUrl}/api/agent/commands/${commandId}`)).json()).toMatchObject({ status: 'running' });
+    } finally { await writeFile(path.join(checkout, 'release-shell'), 'done'); }
+    await expect.poll(async () => (await (await fetch(`${baseUrl}/api/agent/commands/${commandId}`)).json()).status).toBe('completed');
+    // A terminal command status can precede durable journal and checkout-lease settlement.
+    await expect.poll(async () => {
+      const refused = await remove();
+      return { status: refused.status, code: (await refused.json()).code };
+    }).toEqual({ status: 409, code: 'force-required' });
     const smuggledForce = await fetch(`${baseUrl}/api/workspaces/worktrees`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cwd: repository, path: checkout, confirm: true, force: 'true' }),
@@ -1987,6 +2041,8 @@ describe('combined Web server', () => {
     });
     expect(removed.status).toBe(200);
     expect(await removed.json()).toEqual({ success: true });
+    expect((await catalogue()).find(group => group.cwd === checkout)).toMatchObject({ missing: true, sessions: [{ id: linkedChat }] });
+    await expect(stat(checkout)).rejects.toMatchObject({ code: 'ENOENT' });
     expect(await fetch(`${baseUrl}/api/workspaces/worktrees?cwd=${encodeURIComponent(repository)}`)
       .then(response => response.json())).not.toEqual(expect.arrayContaining([expect.objectContaining({ path: checkout })]));
   });
@@ -2009,6 +2065,14 @@ describe('combined Web server', () => {
       count: number; results: Array<{ sessionId: string; messageId: string }>;
     };
     expect(search).toMatchObject({ count: 1, results: [expect.objectContaining({ sessionId: created.id, messageId: expect.any(String) })] });
+    const terms = async (q: string) => (await fetch(`${baseUrl}/api/sessions/search?${new URLSearchParams({ q, cwd: webRoot, syntax: 'terms' })}`)).json();
+    expect(await terms('"needle in" OMEGA')).toMatchObject({ count: 1, results: [{ sessionId: created.id,
+      messageId: search.results[0]!.messageId, matchStart: 0, matchLength: 9 }] });
+    expect(await terms('"needle transcript" omega')).toMatchObject({ count: 0 });
+    expect(await terms('"needle.*"')).toMatchObject({ count: 0 }); // Punctuation is literal, not a pattern.
+    expect((await fetch(`${baseUrl}/api/sessions/search?syntax=terms&q=${encodeURIComponent('a b c d e f g h i j k l m')}`)).status).toBe(400);
+    expect(await terms('Needle Search')).toMatchObject({ count: 0 }); // Do not mix body terms with title terms.
+    expect(await terms('target Search')).toMatchObject({ count: 1, results: [{ sessionId: created.id, field: 'title', matchStart: 7, matchLength: 6 }] });
     const page = await fetch(`${baseUrl}/api/sessions/${created.id}/messages?limit=2`).then(response => response.json()) as {
       messages: Array<{ id: string; content: string }>; hasMore: boolean; nextBefore: string; total: number;
     };
@@ -2020,6 +2084,8 @@ describe('combined Web server', () => {
     const target = await fetch(`${baseUrl}/api/sessions/${created.id}/messages?limit=1&around=${encodeURIComponent(search.results[0]!.messageId)}`)
       .then(response => response.json()) as { messages: Array<{ content: string }>; targetIndex: number };
     expect(target).toMatchObject({ targetIndex: 1, messages: [{ content: 'needle in the transcript' }] });
+    const mismatched = await fetch(`${baseUrl}/api/sessions/${created.id}/messages?${new URLSearchParams({ expectedCwd: path.join(webRoot, 'other'), limit: '1' })}`);
+    expect(mismatched.status).toBe(409); expect(await mismatched.json()).toMatchObject({ code: 'SESSION_CHECKOUT_CHANGED' });
     const summaries = await fetch(`${baseUrl}/api/sessions?cwd=${encodeURIComponent(webRoot)}&messageLimit=0&includeCommands=false`)
       .then(response => response.json()) as Array<{ id: string; messages: unknown[]; messagePage: { total: number } }>;
     expect(summaries.find(session => session.id === created.id)).toMatchObject({

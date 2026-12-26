@@ -1,0 +1,1708 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/app/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config=e2e/tool-progress.config.ts",
+      "--workers=1",
+      "--retries=0",
+      "--output=test-results/progress"
+    ],
+    "configFile": "/app/e2e/tool-progress.config.ts",
+    "rootDir": "/app/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "liveDataDir": "/tmp/aiharness-playwright-353",
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/app/test-results/progress",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "liveDataDir": "/tmp/aiharness-playwright-353",
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/app/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "tool-progress.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "github",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        null
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "tool-progress.spec.ts",
+      "file": "tool-progress.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "desktop-light: genuine live phase, snapshot and durable terminal reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4348,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:36:56.842Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo3LjkyMzk5ODk5OTk5OTk4MSwiY2xlYW51cE1zIjowLjEyODQ0ODAwMDAwMDM4OTU4LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-adbe384965904357d472",
+          "file": "tool-progress.spec.ts",
+          "line": 268,
+          "column": 3
+        },
+        {
+          "title": "desktop-dark: genuine live phase, snapshot and durable terminal reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4211,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:37:01.532Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1NjY3MC41NDg0NDcsImNsZWFudXBNcyI6MC4wNjMzNzQ5OTk5OTc5MDQ1MiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-82dda6a708fad4625980",
+          "file": "tool-progress.spec.ts",
+          "line": 268,
+          "column": 3
+        },
+        {
+          "title": "mobile-light: genuine live phase, snapshot and durable terminal reload",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1806,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\n  242 pixels (ratio 0.01 of all image pixels) are different.\n\n  Snapshot: generic-progress-preparing-mobile-light.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(generic-progress-preparing-mobile-light.png)\" getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"running\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 242 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"running\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 242 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\n  242 pixels (ratio 0.01 of all image pixels) are different.\n\n  Snapshot: generic-progress-preparing-mobile-light.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(generic-progress-preparing-mobile-light.png)\" getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"running\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 242 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"running\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 242 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\n    at capture (/app/e2e/tool-progress.spec.ts:261:22)\n    at /app/e2e/tool-progress.spec.ts:278:5",
+                    "location": {
+                      "file": "/app/e2e/tool-progress.spec.ts",
+                      "column": 22,
+                      "line": 261
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 259 |\u001b[39m   \u001b[36mawait\u001b[39m expect(card\u001b[33m.\u001b[39mlocator(\u001b[32m'small'\u001b[39m))\u001b[33m.\u001b[39mtoContainText(\u001b[35m/Host duration: \\d+\\.\\d{2}s/\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 260 |\u001b[39m   \u001b[36mawait\u001b[39m positionCapture(card)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 261 |\u001b[39m   \u001b[36mawait\u001b[39m expect(card)\u001b[33m.\u001b[39mtoHaveScreenshot(name\u001b[33m,\u001b[39m { animations\u001b[33m:\u001b[39m \u001b[32m'disabled'\u001b[39m\u001b[33m,\u001b[39m caret\u001b[33m:\u001b[39m \u001b[32m'hide'\u001b[39m\u001b[33m,\u001b[39m mask\u001b[33m:\u001b[39m [card\u001b[33m.\u001b[39mlocator(\u001b[32m'small'\u001b[39m)] })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 262 |\u001b[39m }\n \u001b[90m 263 |\u001b[39m\n \u001b[90m 264 |\u001b[39m \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m scenario \u001b[36mof\u001b[39m [\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/app/e2e/tool-progress.spec.ts",
+                        "column": 22,
+                        "line": 261
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\n  242 pixels (ratio 0.01 of all image pixels) are different.\n\n  Snapshot: generic-progress-preparing-mobile-light.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(generic-progress-preparing-mobile-light.png)\" getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"running\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 242 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"running\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 242 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\n\n  259 |   await expect(card.locator('small')).toContainText(/Host duration: \\d+\\.\\d{2}s/);\n  260 |   await positionCapture(card);\n> 261 |   await expect(card).toHaveScreenshot(name, { animations: 'disabled', caret: 'hide', mask: [card.locator('small')] });\n      |                      ^\n  262 | }\n  263 |\n  264 | for (const scenario of [\n    at capture (/app/e2e/tool-progress.spec.ts:261:22)\n    at /app/e2e/tool-progress.spec.ts:278:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:38:04.442Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "generic-progress-preparing-mobile-light-expected.png",
+                      "contentType": "image/png",
+                      "path": "/app/e2e/tool-progress.spec.ts-snapshots/generic-progress-preparing-mobile-light-chromium-linux.png"
+                    },
+                    {
+                      "name": "generic-progress-preparing-mobile-light-actual.png",
+                      "contentType": "image/png",
+                      "path": "/app/test-results/progress/tool-progress-mobile-light-6ea8c-and-durable-terminal-reload-chromium/generic-progress-preparing-mobile-light-actual.png"
+                    },
+                    {
+                      "name": "generic-progress-preparing-mobile-light-diff.png",
+                      "contentType": "image/png",
+                      "path": "/app/test-results/progress/tool-progress-mobile-light-6ea8c-and-durable-terminal-reload-chromium/generic-progress-preparing-mobile-light-diff.png"
+                    },
+                    {
+                      "name": "actual-public-agent-state",
+                      "contentType": "application/json",
+                      "body": "ewogICJzZXNzaW9uSWQiOiAiOTUwMmM0MzUtYTMyMy00NWY4LTk5ZDYtYThlMjBlZDBhYWU4IiwKICAibGFzdFNlcXVlbmNlIjogMTEsCiAgIm1hcmtkb3duIjogewogICAgImN3ZCI6ICIvYXBwLy5nZW5lcmljLXByb2dyZXNzLWUyZS1nRk1TYkciLAogICAgInJldmlzaW9uIjogImJlYzU5Y2M1LWU3M2YtNDIzMy05NGY1LTFhZTgzZTU4YWY4MTpzaGFyZWQ6MDowIiwKICAgICJpdGVtcyI6IFtdCiAgfSwKICAiY29tcG9uZW50cyI6IFtdLAogICJydW4iOiB7CiAgICAiaWQiOiAiYWU4YjMyNGMtZmQ1Mi00OWVhLWE2ZmEtYTBlNWJmMzVkZjdjIiwKICAgICJzZXNzaW9uSWQiOiAiOTUwMmM0MzUtYTMyMy00NWY4LTk5ZDYtYThlMjBlZDBhYWU4IiwKICAgICJ3b3Jrc3BhY2VJZCI6ICJiYWU5MDY0MjQxMTQ0NWVhMTJlZGRmZWYiLAogICAgImN3ZCI6ICIvYXBwLy5nZW5lcmljLXByb2dyZXNzLWUyZS1nRk1TYkciLAogICAgInByb3ZpZGVyIjogImdlbmVyaWMtcHJvZ3Jlc3MtcHJvYmUtNTE5IiwKICAgICJtb2RlbCI6ICJwcm9ncmVzcy1tb2RlbCIsCiAgICAicGhhc2UiOiAidG9vbCIsCiAgICAiZXh0ZW5zaW9uUmVxdWVzdHMiOiBbXSwKICAgICJzdGVlclF1ZXVlIjogW10sCiAgICAiZm9sbG93VXBRdWV1ZSI6IFtdLAogICAgImxhc3RTZXF1ZW5jZSI6IDExLAogICAgInN0YXJ0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjM5OjAzLjU2OFoiLAogICAgImFjdGl2ZVRvb2wiOiB7CiAgICAgICJpZCI6ICJob3N0LW91dGVyIiwKICAgICAgIm5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICJpbnB1dCI6IHsKICAgICAgICAibW9kZSI6ICJzdWNjZXNzIiwKICAgICAgICAidG9rZW4iOiAicHJvYmUtMTc5NzExMTU0MzMzNC1zdWNjZXNzIgogICAgICB9LAogICAgICAic3RhcnRlZEF0IjogIjIwMjYtMTItMTJUMjE6Mzk6MDMuNTk2WiIsCiAgICAgICJwcm9ncmVzcyI6IHsKICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgInRvb2xDYWxsSWQiOiAiaG9zdC1vdXRlciIsCiAgICAgICAgInRvb2xOYW1lIjogImFyYml0cmFyeV9jdXN0b20iLAogICAgICAgICJzZXF1ZW5jZSI6IDEsCiAgICAgICAgInN0YXR1cyI6ICJydW5uaW5nIiwKICAgICAgICAiZHVyYXRpb25NcyI6IDEsCiAgICAgICAgInRydW5jYXRlZCI6IGZhbHNlLAogICAgICAgICJvbWl0dGVkVXBkYXRlcyI6IDEsCiAgICAgICAgImNvbnRlbnQiOiAiUHJlcGFyaW5nIGN1c3RvbSB3b3JrIiwKICAgICAgICAiZGV0YWlscyI6IHsKICAgICAgICAgICJwaGFzZSI6ICJwcmVwYXJlIgogICAgICAgIH0KICAgICAgfQogICAgfSwKICAgICJyZWFkRXBvY2giOiAiZmE4YmZkYzYtYTQxZi00MTgxLTkxMmMtMjhmZDE3NDJmNjNjIgogIH0sCiAgInNlc3Npb24iOiB7CiAgICAiaWQiOiAiOTUwMmM0MzUtYTMyMy00NWY4LTk5ZDYtYThlMjBlZDBhYWU4IiwKICAgICJzY2hlbWFWZXJzaW9uIjogMiwKICAgICJ0aXRsZSI6ICJHZW5lcmljIHRvb2wgcHJvZ3Jlc3MiLAogICAgImFjdGl2ZUxlYWZJZCI6ICJhNTdjMDA3NS03OTMxLTRlNmMtODE3MC02MWIyNWVkNmU5YTgiLAogICAgImFnZW50SWQiOiAiYWU4YjMyNGMtZmQ1Mi00OWVhLWE2ZmEtYTBlNWJmMzVkZjdjIiwKICAgICJjd2QiOiAiL2FwcC8uZ2VuZXJpYy1wcm9ncmVzcy1lMmUtZ0ZNU2JHIiwKICAgICJ3b3Jrc3BhY2VJZCI6ICJiYWU5MDY0MjQxMTQ0NWVhMTJlZGRmZWYiLAogICAgIm1vZGVsIjogInByb2dyZXNzLW1vZGVsIiwKICAgICJ0b29sUHJlc2V0IjogImZ1bGwiLAogICAgImF1dG9Db21wYWN0aW9uIjogZmFsc2UsCiAgICAibWVzc2FnZXMiOiBbCiAgICAgIHsKICAgICAgICAiaWQiOiAiMTlkNDVkNjAtZmNlZC00Yzc4LTlhZmUtYWI1NDlhNmU4YmY1IiwKICAgICAgICAicm9sZSI6ICJ1c2VyIiwKICAgICAgICAiY29udGVudCI6ICJzdWNjZXNzOnByb2JlLTE3OTcxMTE1NDMzMzQtc3VjY2VzcyIsCiAgICAgICAgImJsb2NrcyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgInR5cGUiOiAidGV4dCIsCiAgICAgICAgICAgICJ0ZXh0IjogInN1Y2Nlc3M6cHJvYmUtMTc5NzExMTU0MzMzNC1zdWNjZXNzIgogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgImFnZW50SWQiOiAiYWU4YjMyNGMtZmQ1Mi00OWVhLWE2ZmEtYTBlNWJmMzVkZjdjIiwKICAgICAgICAibWV0YWRhdGEiOiB7CiAgICAgICAgICAicXVldWVLaW5kIjogImluaXRpYWwiCiAgICAgICAgfSwKICAgICAgICAidGltZXN0YW1wIjogIjIwMjYtMTItMTJUMjE6Mzk6MDMuNTcxWiIKICAgICAgfSwKICAgICAgewogICAgICAgICJpZCI6ICJhNTdjMDA3NS03OTMxLTRlNmMtODE3MC02MWIyNWVkNmU5YTgiLAogICAgICAgICJyb2xlIjogImFzc2lzdGFudCIsCiAgICAgICAgImNvbnRlbnQiOiAiIiwKICAgICAgICAiYmxvY2tzIjogWwogICAgICAgICAgewogICAgICAgICAgICAidHlwZSI6ICJ0b29sX2NhbGwiLAogICAgICAgICAgICAiaWQiOiAiaG9zdC1vdXRlciIsCiAgICAgICAgICAgICJuYW1lIjogImFyYml0cmFyeV9jdXN0b20iLAogICAgICAgICAgICAiaW5wdXQiOiB7CiAgICAgICAgICAgICAgIm1vZGUiOiAic3VjY2VzcyIsCiAgICAgICAgICAgICAgInRva2VuIjogInByb2JlLTE3OTcxMTE1NDMzMzQtc3VjY2VzcyIKICAgICAgICAgICAgfQogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgInRvb2xDYWxscyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgImlkIjogImhvc3Qtb3V0ZXIiLAogICAgICAgICAgICAibmFtZSI6ICJhcmJpdHJhcnlfY3VzdG9tIiwKICAgICAgICAgICAgImlucHV0IjogewogICAgICAgICAgICAgICJtb2RlIjogInN1Y2Nlc3MiLAogICAgICAgICAgICAgICJ0b2tlbiI6ICJwcm9iZS0xNzk3MTExNTQzMzM0LXN1Y2Nlc3MiCiAgICAgICAgICAgIH0KICAgICAgICAgIH0KICAgICAgICBdLAogICAgICAgICJwcm92aWRlciI6ICJnZW5lcmljLXByb2dyZXNzLXByb2JlLTUxOSIsCiAgICAgICAgIm1vZGVsIjogInByb2dyZXNzLW1vZGVsIiwKICAgICAgICAiZHVyYXRpb25NcyI6IDEyLAogICAgICAgICJwYXJlbnRNZXNzYWdlSWQiOiAibG9hZG91dC1iMzExODhmNS00YTU1LTQ3NGEtOWVmZi01ZGU5OTM4ZTM2OTYiLAogICAgICAgICJ0aW1lc3RhbXAiOiAiMjAyNi0xMi0xMlQyMTozOTowMy41OTBaIgogICAgICB9CiAgICBdLAogICAgImNyZWF0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjM5OjAzLjM0NVoiLAogICAgInVwZGF0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjM5OjAzLjU5MFoiLAogICAgIm1lc3NhZ2VQYWdlIjogewogICAgICAic3RhcnQiOiAwLAogICAgICAiZW5kIjogMiwKICAgICAgInRvdGFsIjogMiwKICAgICAgImhhc01vcmVCZWZvcmUiOiBmYWxzZSwKICAgICAgImhhc01vcmVBZnRlciI6IGZhbHNlLAogICAgICAicmV2aXNpb24iOiAxNzk3MTExNTQzNTkwLAogICAgICAidGFpbE1lc3NhZ2VJZCI6ICJhNTdjMDA3NS03OTMxLTRlNmMtODE3MC02MWIyNWVkNmU5YTgiLAogICAgICAicmVhZEVwb2NoIjogImZhOGJmZGM2LWE0MWYtNDE4MS05MTJjLTI4ZmQxNzQyZjYzYyIKICAgIH0sCiAgICAic2hvd0NhY2hlTWlzc05vdGljZXMiOiB0cnVlLAogICAgImNhY2hlTm90aWNlcyI6IFtdCiAgfQp9"
+                    },
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Njc2Mi43NDkyMDQwMDAwMSwiY2xlYW51cE1zIjowLjA1NTQ2ODk5OTk5ODk5MzI0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/app/test-results/progress/tool-progress-mobile-light-6ea8c-and-durable-terminal-reload-chromium/error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/app/test-results/progress/tool-progress-mobile-light-6ea8c-and-durable-terminal-reload-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/app/test-results/progress/tool-progress-mobile-light-6ea8c-and-durable-terminal-reload-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/app/e2e/tool-progress.spec.ts",
+                    "column": 22,
+                    "line": 261
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-9f4b954412e8b98f5092",
+          "file": "tool-progress.spec.ts",
+          "line": 268,
+          "column": 3
+        },
+        {
+          "title": "mobile-dark: genuine live phase, snapshot and durable terminal reload",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 3396,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\n  4936 pixels (ratio 0.04 of all image pixels) are different.\n\n  Snapshot: generic-progress-terminal-mobile-dark.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(generic-progress-terminal-mobile-dark.png)\" getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"completed\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 4936 pixels (ratio 0.04 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"completed\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 4936 pixels (ratio 0.04 of all image pixels) are different.\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\n  4936 pixels (ratio 0.04 of all image pixels) are different.\n\n  Snapshot: generic-progress-terminal-mobile-dark.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(generic-progress-terminal-mobile-dark.png)\" getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"completed\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 4936 pixels (ratio 0.04 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"completed\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 4936 pixels (ratio 0.04 of all image pixels) are different.\u001b[22m\n\n    at capture (/app/e2e/tool-progress.spec.ts:261:22)\n    at /app/e2e/tool-progress.spec.ts:306:5",
+                    "location": {
+                      "file": "/app/e2e/tool-progress.spec.ts",
+                      "column": 22,
+                      "line": 261
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 259 |\u001b[39m   \u001b[36mawait\u001b[39m expect(card\u001b[33m.\u001b[39mlocator(\u001b[32m'small'\u001b[39m))\u001b[33m.\u001b[39mtoContainText(\u001b[35m/Host duration: \\d+\\.\\d{2}s/\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 260 |\u001b[39m   \u001b[36mawait\u001b[39m positionCapture(card)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 261 |\u001b[39m   \u001b[36mawait\u001b[39m expect(card)\u001b[33m.\u001b[39mtoHaveScreenshot(name\u001b[33m,\u001b[39m { animations\u001b[33m:\u001b[39m \u001b[32m'disabled'\u001b[39m\u001b[33m,\u001b[39m caret\u001b[33m:\u001b[39m \u001b[32m'hide'\u001b[39m\u001b[33m,\u001b[39m mask\u001b[33m:\u001b[39m [card\u001b[33m.\u001b[39mlocator(\u001b[32m'small'\u001b[39m)] })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 262 |\u001b[39m }\n \u001b[90m 263 |\u001b[39m\n \u001b[90m 264 |\u001b[39m \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m scenario \u001b[36mof\u001b[39m [\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/app/e2e/tool-progress.spec.ts",
+                        "column": 22,
+                        "line": 261
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\n  4936 pixels (ratio 0.04 of all image pixels) are different.\n\n  Snapshot: generic-progress-terminal-mobile-dark.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(generic-progress-terminal-mobile-dark.png)\" getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"completed\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 4936 pixels (ratio 0.04 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <section data-status=\"completed\" class=\"generic-tool-progress\" aria-label=\"Tool progress: arbitrary_custom\">…</section>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 4936 pixels (ratio 0.04 of all image pixels) are different.\u001b[22m\n\n\n  259 |   await expect(card.locator('small')).toContainText(/Host duration: \\d+\\.\\d{2}s/);\n  260 |   await positionCapture(card);\n> 261 |   await expect(card).toHaveScreenshot(name, { animations: 'disabled', caret: 'hide', mask: [card.locator('small')] });\n      |                      ^\n  262 | }\n  263 |\n  264 | for (const scenario of [\n    at capture (/app/e2e/tool-progress.spec.ts:261:22)\n    at /app/e2e/tool-progress.spec.ts:306:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:39:05.888Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "generic-progress-terminal-mobile-dark-expected.png",
+                      "contentType": "image/png",
+                      "path": "/app/e2e/tool-progress.spec.ts-snapshots/generic-progress-terminal-mobile-dark-chromium-linux.png"
+                    },
+                    {
+                      "name": "generic-progress-terminal-mobile-dark-actual.png",
+                      "contentType": "image/png",
+                      "path": "/app/test-results/progress/tool-progress-mobile-dark--02610-and-durable-terminal-reload-chromium/generic-progress-terminal-mobile-dark-actual.png"
+                    },
+                    {
+                      "name": "generic-progress-terminal-mobile-dark-diff.png",
+                      "contentType": "image/png",
+                      "path": "/app/test-results/progress/tool-progress-mobile-dark--02610-and-durable-terminal-reload-chromium/generic-progress-terminal-mobile-dark-diff.png"
+                    },
+                    {
+                      "name": "actual-public-agent-state",
+                      "contentType": "application/json",
+                      "body": "ewogICJzZXNzaW9uSWQiOiAiYjliODQ1MjctZWFiMS00ODdjLWE3ODAtMDEwZjQyZTEyNDFjIiwKICAibGFzdFNlcXVlbmNlIjogMjEsCiAgIm1hcmtkb3duIjogewogICAgImN3ZCI6ICIvYXBwLy5nZW5lcmljLXByb2dyZXNzLWUyZS1OaGsxMXAiLAogICAgInJldmlzaW9uIjogImJlYzU5Y2M1LWU3M2YtNDIzMy05NGY1LTFhZTgzZTU4YWY4MTpzaGFyZWQ6MDowIiwKICAgICJpdGVtcyI6IFtdCiAgfSwKICAiY29tcG9uZW50cyI6IFtdLAogICJydW4iOiB7CiAgICAiaWQiOiAiMmU0ZGRhMzEtMTAxNy00NDMxLTg1YzItMWVhZmU5MTkwZWVhIiwKICAgICJzZXNzaW9uSWQiOiAiYjliODQ1MjctZWFiMS00ODdjLWE3ODAtMDEwZjQyZTEyNDFjIiwKICAgICJ3b3Jrc3BhY2VJZCI6ICI2MjUwMWMwZTE1MTY3NzAwYTk5MmQwY2QiLAogICAgImN3ZCI6ICIvYXBwLy5nZW5lcmljLXByb2dyZXNzLWUyZS1OaGsxMXAiLAogICAgInByb3ZpZGVyIjogImdlbmVyaWMtcHJvZ3Jlc3MtcHJvYmUtMTExNSIsCiAgICAibW9kZWwiOiAicHJvZ3Jlc3MtbW9kZWwiLAogICAgInBoYXNlIjogImNvbXBsZXRlZCIsCiAgICAiZXh0ZW5zaW9uUmVxdWVzdHMiOiBbXSwKICAgICJzdGVlclF1ZXVlIjogW10sCiAgICAiZm9sbG93VXBRdWV1ZSI6IFtdLAogICAgImxhc3RTZXF1ZW5jZSI6IDIxLAogICAgInN0YXJ0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjM5OjA2LjQ5MVoiLAogICAgImNvbXBsZXRlZEF0IjogIjIwMjYtMTItMTJUMjE6Mzk6MDcuOTM4WiIsCiAgICAicmVhZEVwb2NoIjogImZhOGJmZGM2LWE0MWYtNDE4MS05MTJjLTI4ZmQxNzQyZjYzYyIKICB9LAogICJzZXNzaW9uIjogewogICAgImlkIjogImI5Yjg0NTI3LWVhYjEtNDg3Yy1hNzgwLTAxMGY0MmUxMjQxYyIsCiAgICAic2NoZW1hVmVyc2lvbiI6IDIsCiAgICAidGl0bGUiOiAiR2VuZXJpYyB0b29sIHByb2dyZXNzIiwKICAgICJhY3RpdmVMZWFmSWQiOiAiOTlmMWZmMmItYmY4Zi00MDI4LTlhNmQtNTk1ZTU0NDllODlhIiwKICAgICJhZ2VudElkIjogIjJlNGRkYTMxLTEwMTctNDQzMS04NWMyLTFlYWZlOTE5MGVlYSIsCiAgICAiY3dkIjogIi9hcHAvLmdlbmVyaWMtcHJvZ3Jlc3MtZTJlLU5oazExcCIsCiAgICAid29ya3NwYWNlSWQiOiAiNjI1MDFjMGUxNTE2NzcwMGE5OTJkMGNkIiwKICAgICJtb2RlbCI6ICJwcm9ncmVzcy1tb2RlbCIsCiAgICAidG9vbFByZXNldCI6ICJmdWxsIiwKICAgICJhdXRvQ29tcGFjdGlvbiI6IGZhbHNlLAogICAgIm1lc3NhZ2VzIjogWwogICAgICB7CiAgICAgICAgImlkIjogIjNhYjE3ZDg4LTVlZWMtNDc4MS1iMGFmLTU1MDdhZmRkZDk3OCIsCiAgICAgICAgInJvbGUiOiAidXNlciIsCiAgICAgICAgImNvbnRlbnQiOiAic3VjY2Vzczpwcm9iZS0xNzk3MTExNTQ2Mjc1LXN1Y2Nlc3MiLAogICAgICAgICJibG9ja3MiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJ0eXBlIjogInRleHQiLAogICAgICAgICAgICAidGV4dCI6ICJzdWNjZXNzOnByb2JlLTE3OTcxMTE1NDYyNzUtc3VjY2VzcyIKICAgICAgICAgIH0KICAgICAgICBdLAogICAgICAgICJhZ2VudElkIjogIjJlNGRkYTMxLTEwMTctNDQzMS04NWMyLTFlYWZlOTE5MGVlYSIsCiAgICAgICAgIm1ldGFkYXRhIjogewogICAgICAgICAgInF1ZXVlS2luZCI6ICJpbml0aWFsIgogICAgICAgIH0sCiAgICAgICAgInRpbWVzdGFtcCI6ICIyMDI2LTEyLTEyVDIxOjM5OjA2LjQ5NFoiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiaWQiOiAiNzY2Zjc4ZjktNzI1ZS00MTAzLWI4NWUtYzhmNTI3YjBlNDE4IiwKICAgICAgICAicm9sZSI6ICJhc3Npc3RhbnQiLAogICAgICAgICJjb250ZW50IjogIiIsCiAgICAgICAgImJsb2NrcyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgInR5cGUiOiAidG9vbF9jYWxsIiwKICAgICAgICAgICAgImlkIjogImhvc3Qtb3V0ZXIiLAogICAgICAgICAgICAibmFtZSI6ICJhcmJpdHJhcnlfY3VzdG9tIiwKICAgICAgICAgICAgImlucHV0IjogewogICAgICAgICAgICAgICJtb2RlIjogInN1Y2Nlc3MiLAogICAgICAgICAgICAgICJ0b2tlbiI6ICJwcm9iZS0xNzk3MTExNTQ2Mjc1LXN1Y2Nlc3MiCiAgICAgICAgICAgIH0KICAgICAgICAgIH0KICAgICAgICBdLAogICAgICAgICJ0b29sQ2FsbHMiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJpZCI6ICJob3N0LW91dGVyIiwKICAgICAgICAgICAgIm5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgICAgICJpbnB1dCI6IHsKICAgICAgICAgICAgICAibW9kZSI6ICJzdWNjZXNzIiwKICAgICAgICAgICAgICAidG9rZW4iOiAicHJvYmUtMTc5NzExMTU0NjI3NS1zdWNjZXNzIgogICAgICAgICAgICB9CiAgICAgICAgICB9CiAgICAgICAgXSwKICAgICAgICAicHJvdmlkZXIiOiAiZ2VuZXJpYy1wcm9ncmVzcy1wcm9iZS0xMTE1IiwKICAgICAgICAibW9kZWwiOiAicHJvZ3Jlc3MtbW9kZWwiLAogICAgICAgICJkdXJhdGlvbk1zIjogMTEsCiAgICAgICAgInBhcmVudE1lc3NhZ2VJZCI6ICJsb2Fkb3V0LWNjNjNkYWRmLTRjOTUtNDcwZi1iM2E4LTgzOTRmZWZlNzJjZSIsCiAgICAgICAgInRpbWVzdGFtcCI6ICIyMDI2LTEyLTEyVDIxOjM5OjA2LjUxMloiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiaWQiOiAiOTkxODc3ODktZmVjMS00MjU5LWIxN2MtMzNlYmFkMTQwZDM2IiwKICAgICAgICAicm9sZSI6ICJ0b29sIiwKICAgICAgICAiY29udGVudCI6ICJDdXN0b20gdG9vbCBmaW5pc2hlZCIsCiAgICAgICAgInRvb2xDYWxsSWQiOiAiaG9zdC1vdXRlciIsCiAgICAgICAgIm5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgImlzRXJyb3IiOiBmYWxzZSwKICAgICAgICAiZHVyYXRpb25NcyI6IDEzODksCiAgICAgICAgImJsb2NrcyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgInR5cGUiOiAidG9vbF9yZXN1bHQiLAogICAgICAgICAgICAidG9vbENhbGxJZCI6ICJob3N0LW91dGVyIiwKICAgICAgICAgICAgIm5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgICAgICJjb250ZW50IjogIkN1c3RvbSB0b29sIGZpbmlzaGVkIiwKICAgICAgICAgICAgImlzRXJyb3IiOiBmYWxzZSwKICAgICAgICAgICAgInRydW5jYXRlZCI6IGZhbHNlCiAgICAgICAgICB9CiAgICAgICAgXSwKICAgICAgICAibWV0YWRhdGEiOiB7CiAgICAgICAgICAidG9vbFByb2dyZXNzIjogewogICAgICAgICAgICAidmVyc2lvbiI6IDEsCiAgICAgICAgICAgICJ0b29sQ2FsbElkIjogImhvc3Qtb3V0ZXIiLAogICAgICAgICAgICAidG9vbE5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgICAgICJzZXF1ZW5jZSI6IDQsCiAgICAgICAgICAgICJzdGF0dXMiOiAiY29tcGxldGVkIiwKICAgICAgICAgICAgImR1cmF0aW9uTXMiOiAxMzg5LAogICAgICAgICAgICAidHJ1bmNhdGVkIjogdHJ1ZSwKICAgICAgICAgICAgIm9taXR0ZWRVcGRhdGVzIjogMSwKICAgICAgICAgICAgImNvbnRlbnQiOiAiPGltZyBzcmM9eCBvbmVycm9yPVwid2luZG93Ll9fcHJvZ3Jlc3NFeGVjdXRlZD0xXCI+ICoqcGxhaW4gdG9vbCB0ZXh0KioiLAogICAgICAgICAgICAiZGV0YWlscyI6IHsKICAgICAgICAgICAgICAicGhhc2UiOiAic2NhbiIsCiAgICAgICAgICAgICAgInN0ZXAiOiAyLAogICAgICAgICAgICAgICJ1c2FnZSI6IHsKICAgICAgICAgICAgICAgICJjb3N0VXNkIjogOTk5CiAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAiYWN0aXZhdGVkVG9vbHMiOiBbCiAgICAgICAgICAgICAgICAiaGlkZGVuIgogICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgInN0b3JlIjogewogICAgICAgICAgICAgICAgImluamVjdGVkIjogdHJ1ZQogICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgInRvb2xDYWxsSWQiOiAiZm9yZ2VkLW5lc3RlZCIsCiAgICAgICAgICAgICAgIm5lc3RlZENhbGxzIjogWwogICAgICAgICAgICAgICAgewogICAgICAgICAgICAgICAgICAiaWQiOiAiaG9zdC1vdXRlcjoxIiwKICAgICAgICAgICAgICAgICAgInBhcmVudElkIjogImhvc3Qtb3V0ZXIiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgXQogICAgICAgICAgICB9CiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICAicGFyZW50TWVzc2FnZUlkIjogIjc2NmY3OGY5LTcyNWUtNDEwMy1iODVlLWM4ZjUyN2IwZTQxOCIsCiAgICAgICAgInRpbWVzdGFtcCI6ICIyMDI2LTEyLTEyVDIxOjM5OjA3LjkwN1oiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiaWQiOiAiOTlmMWZmMmItYmY4Zi00MDI4LTlhNmQtNTk1ZTU0NDllODlhIiwKICAgICAgICAicm9sZSI6ICJhc3Npc3RhbnQiLAogICAgICAgICJjb250ZW50IjogIlJlYWwgcHJvZ3Jlc3MgcHJvYmUgY29tcGxldGUiLAogICAgICAgICJibG9ja3MiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJ0eXBlIjogInRleHQiLAogICAgICAgICAgICAidGV4dCI6ICJSZWFsIHByb2dyZXNzIHByb2JlIGNvbXBsZXRlIgogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgInByb3ZpZGVyIjogImdlbmVyaWMtcHJvZ3Jlc3MtcHJvYmUtMTExNSIsCiAgICAgICAgIm1vZGVsIjogInByb2dyZXNzLW1vZGVsIiwKICAgICAgICAiZHVyYXRpb25NcyI6IDYsCiAgICAgICAgInBhcmVudE1lc3NhZ2VJZCI6ICI5OTE4Nzc4OS1mZWMxLTQyNTktYjE3Yy0zM2ViYWQxNDBkMzYiLAogICAgICAgICJ0aW1lc3RhbXAiOiAiMjAyNi0xMi0xMlQyMTozOTowNy45MjlaIgogICAgICB9CiAgICBdLAogICAgImNyZWF0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjM5OjA2LjI4NloiLAogICAgInVwZGF0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjM5OjA3LjkyOVoiLAogICAgIm1lc3NhZ2VQYWdlIjogewogICAgICAic3RhcnQiOiAwLAogICAgICAiZW5kIjogNCwKICAgICAgInRvdGFsIjogNCwKICAgICAgImhhc01vcmVCZWZvcmUiOiBmYWxzZSwKICAgICAgImhhc01vcmVBZnRlciI6IGZhbHNlLAogICAgICAicmV2aXNpb24iOiAxNzk3MTExNTQ3OTI5LAogICAgICAidGFpbE1lc3NhZ2VJZCI6ICI5OWYxZmYyYi1iZjhmLTQwMjgtOWE2ZC01OTVlNTQ0OWU4OWEiLAogICAgICAicmVhZEVwb2NoIjogImZhOGJmZGM2LWE0MWYtNDE4MS05MTJjLTI4ZmQxNzQyZjYzYyIKICAgIH0sCiAgICAic2hvd0NhY2hlTWlzc05vdGljZXMiOiB0cnVlLAogICAgImNhY2hlTm90aWNlcyI6IFtdCiAgfQp9"
+                    },
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo3LjQzMzI5NDk5OTk5OTkzLCJjbGVhbnVwTXMiOjAuMTI1NzI3MDAwMDAwNTUxOTMsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/app/test-results/progress/tool-progress-mobile-dark--02610-and-durable-terminal-reload-chromium/error-context.md"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/app/test-results/progress/tool-progress-mobile-dark--02610-and-durable-terminal-reload-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/app/test-results/progress/tool-progress-mobile-dark--02610-and-durable-terminal-reload-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/app/e2e/tool-progress.spec.ts",
+                    "column": 22,
+                    "line": 261
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-3f3843fb0f0390e4923c",
+          "file": "tool-progress.spec.ts",
+          "line": 268,
+          "column": 3
+        },
+        {
+          "title": "stop durably cancels, ignores real late extension updates/results and reload never resurrects running activity",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 742,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:39:10.620Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo3LjE2NjEyNDk5OTk5OTk2NSwiY2xlYW51cE1zIjowLjI0NDQxNTAwMDAwMDExNzMsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-2c37af74ae5a1c554498",
+          "file": "tool-progress.spec.ts",
+          "line": 331,
+          "column": 1
+        },
+        {
+          "title": "Stop stays nonterminal through slow cleanup and does not send recalled or abandoned queue entries",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13068,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:39:11.667Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1MjUzNC44MDE3NDYsImNsZWFudXBNcyI6MC4wNjA3MjU5OTk5OTYwNjYwOSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-98417d2c2af63d5a36d7",
+          "file": "tool-progress.spec.ts",
+          "line": 349,
+          "column": 1
+        },
+        {
+          "title": "siblings keep host IDs independent, clear content/details are authoritative, and legacy tools load no progress card",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 999,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:40:19.186Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjIwMTc4NTk5OTk5MDUzNCwiY2xlYW51cE1zIjowLjAzNjk1Njk5OTk4OTM0Mjg3NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-28c212851ea093880251",
+          "file": "tool-progress.spec.ts",
+          "line": 396,
+          "column": 1
+        },
+        {
+          "title": "desktop-light: French leaf copy and genuine failed terminal persist after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1611,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:40:20.199Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo0NzAwNS4zNDE4NjcwMDAwMSwiY2xlYW51cE1zIjowLjA2NTk3Mjk5OTk4OTc1MzU5LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-5ab31cf1ee0fe370fa4a",
+          "file": "tool-progress.spec.ts",
+          "line": 419,
+          "column": 3
+        },
+        {
+          "title": "desktop-dark: French leaf copy and genuine failed terminal persist after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1638,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:41:10.801Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQwNDM4OTk5OTk5NjA1NiwiY2xlYW51cE1zIjowLjA0NTk1NDAwMDAwMTA3NDc0NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-86bd5becb62d585e06e5",
+          "file": "tool-progress.spec.ts",
+          "line": 419,
+          "column": 3
+        },
+        {
+          "title": "mobile-light: French leaf copy and genuine failed terminal persist after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1942,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:41:12.452Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Nzc1OC4zMDY4MTMsImNsZWFudXBNcyI6MC4wNzA1NDM5OTk5ODc0MjE1NiwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-46ecf8a89c99c6c38fcd",
+          "file": "tool-progress.spec.ts",
+          "line": 419,
+          "column": 3
+        },
+        {
+          "title": "mobile-dark: French leaf copy and genuine failed terminal persist after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1912,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:42:14.139Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE3NjEzOTAwMDAxNzQyOSwiY2xlYW51cE1zIjowLjAzOTg2MjAwMDAwNTA4Njg4NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-3c2305af8b028c854366",
+          "file": "tool-progress.spec.ts",
+          "line": 419,
+          "column": 3
+        },
+        {
+          "title": "legacy tools leave progress JS/CSS unloaded; a genuine delayed leaf has nonblank loading and never steals focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1219,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:42:16.063Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1NzE0NC41ODYxNjMsImNsZWFudXBNcyI6MC4wNTg1MjE5OTk5Nzc1MjkwNSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-43327ed4bdc00c89cfd3",
+          "file": "tool-progress.spec.ts",
+          "line": 478,
+          "column": 1
+        },
+        {
+          "title": "failed genuine leaf import shows progress/error text while product Stop remains usable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1326,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:43:15.426Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjQ4OTIyNjk5OTk4MzY1NywiY2xlYW51cE1zIjowLjA2MDk0NjAwMDAxMjMzNjMsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-db27fb09c317c9e83490",
+          "file": "tool-progress.spec.ts",
+          "line": 503,
+          "column": 1
+        },
+        {
+          "title": "real code-mode nested progress retains specialized live and durable cards without generic promotion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 850,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:43:16.765Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjA4NTY3NTAwMDAwOTM2LCJjbGVhbnVwTXMiOjAuMDg5MjM4MDAwMDE1MDI5NjgsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-399359b1483b86d46775",
+          "file": "tool-progress.spec.ts",
+          "line": 516,
+          "column": 1
+        },
+        {
+          "title": "ready watermark gap: actual running GET then completed readiness restores canonical transcript",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1368,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:43:18.619Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "actual-ready-ordering",
+                      "contentType": "application/json",
+                      "body": "ewogICJiYXNlbGluZSI6IHsKICAgICJzZXNzaW9uSWQiOiAiMDMzZmJlOTEtMjIwYy00OTE0LWJkYzEtN2UzYWY5OGM3NGFlIiwKICAgICJsYXN0U2VxdWVuY2UiOiAxMywKICAgICJtYXJrZG93biI6IHsKICAgICAgImN3ZCI6ICIvYXBwLy5nZW5lcmljLXByb2dyZXNzLWUyZS10bkRIR2MiLAogICAgICAicmV2aXNpb24iOiAiYmVjNTljYzUtZTczZi00MjMzLTk0ZjUtMWFlODNlNThhZjgxOnNoYXJlZDowOjAiLAogICAgICAiaXRlbXMiOiBbXQogICAgfSwKICAgICJjb21wb25lbnRzIjogW10sCiAgICAicnVuIjogewogICAgICAiaWQiOiAiY2NjN2ExMTctYjVhYy00OTA1LTk2NjYtN2M4OWRmNTliNjI4IiwKICAgICAgInNlc3Npb25JZCI6ICIwMzNmYmU5MS0yMjBjLTQ5MTQtYmRjMS03ZTNhZjk4Yzc0YWUiLAogICAgICAid29ya3NwYWNlSWQiOiAiNjg0N2JkZDQzMmI1NjhiZDRiYjlhYzhlIiwKICAgICAgImN3ZCI6ICIvYXBwLy5nZW5lcmljLXByb2dyZXNzLWUyZS10bkRIR2MiLAogICAgICAicHJvdmlkZXIiOiAiZ2VuZXJpYy1wcm9ncmVzcy1wcm9iZS0xMzg2IiwKICAgICAgIm1vZGVsIjogInByb2dyZXNzLW1vZGVsIiwKICAgICAgInBoYXNlIjogInRvb2wiLAogICAgICAiZXh0ZW5zaW9uUmVxdWVzdHMiOiBbXSwKICAgICAgInN0ZWVyUXVldWUiOiBbXSwKICAgICAgImZvbGxvd1VwUXVldWUiOiBbXSwKICAgICAgImxhc3RTZXF1ZW5jZSI6IDEzLAogICAgICAic3RhcnRlZEF0IjogIjIwMjYtMTItMTJUMjE6NDQ6MTYuNTMzWiIsCiAgICAgICJhY3RpdmVUb29sIjogewogICAgICAgICJpZCI6ICJob3N0LW91dGVyIiwKICAgICAgICAibmFtZSI6ICJhcmJpdHJhcnlfY3VzdG9tIiwKICAgICAgICAiaW5wdXQiOiB7CiAgICAgICAgICAibW9kZSI6ICJzdWNjZXNzIiwKICAgICAgICAgICJ0b2tlbiI6ICJwcm9iZS0xNzk3MTExODU2MjUxLXN1Y2Nlc3MiCiAgICAgICAgfSwKICAgICAgICAic3RhcnRlZEF0IjogIjIwMjYtMTItMTJUMjE6NDQ6MTYuNTYyWiIsCiAgICAgICAgInByb2dyZXNzIjogewogICAgICAgICAgInZlcnNpb24iOiAxLAogICAgICAgICAgInRvb2xDYWxsSWQiOiAiaG9zdC1vdXRlciIsCiAgICAgICAgICAidG9vbE5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgICAic2VxdWVuY2UiOiAzLAogICAgICAgICAgInN0YXR1cyI6ICJydW5uaW5nIiwKICAgICAgICAgICJkdXJhdGlvbk1zIjogNzcsCiAgICAgICAgICAidHJ1bmNhdGVkIjogdHJ1ZSwKICAgICAgICAgICJvbWl0dGVkVXBkYXRlcyI6IDEsCiAgICAgICAgICAiY29udGVudCI6ICI8aW1nIHNyYz14IG9uZXJyb3I9XCJ3aW5kb3cuX19wcm9ncmVzc0V4ZWN1dGVkPTFcIj4gKipwbGFpbiB0b29sIHRleHQqKiIsCiAgICAgICAgICAiZGV0YWlscyI6IHsKICAgICAgICAgICAgInBoYXNlIjogInNjYW4iLAogICAgICAgICAgICAic3RlcCI6IDIsCiAgICAgICAgICAgICJ1c2FnZSI6IHsKICAgICAgICAgICAgICAiY29zdFVzZCI6IDk5OQogICAgICAgICAgICB9LAogICAgICAgICAgICAiYWN0aXZhdGVkVG9vbHMiOiBbCiAgICAgICAgICAgICAgImhpZGRlbiIKICAgICAgICAgICAgXSwKICAgICAgICAgICAgInN0b3JlIjogewogICAgICAgICAgICAgICJpbmplY3RlZCI6IHRydWUKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInRvb2xDYWxsSWQiOiAiZm9yZ2VkLW5lc3RlZCIsCiAgICAgICAgICAgICJuZXN0ZWRDYWxscyI6IFsKICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAiaWQiOiAiaG9zdC1vdXRlcjoxIiwKICAgICAgICAgICAgICAgICJwYXJlbnRJZCI6ICJob3N0LW91dGVyIgogICAgICAgICAgICAgIH0KICAgICAgICAgICAgXQogICAgICAgICAgfQogICAgICAgIH0KICAgICAgfSwKICAgICAgInJlYWRFcG9jaCI6ICJmYThiZmRjNi1hNDFmLTQxODEtOTEyYy0yOGZkMTc0MmY2M2MiCiAgICB9LAogICAgInNlc3Npb24iOiB7CiAgICAgICJpZCI6ICIwMzNmYmU5MS0yMjBjLTQ5MTQtYmRjMS03ZTNhZjk4Yzc0YWUiLAogICAgICAic2NoZW1hVmVyc2lvbiI6IDIsCiAgICAgICJ0aXRsZSI6ICJHZW5lcmljIHRvb2wgcHJvZ3Jlc3MiLAogICAgICAiYWN0aXZlTGVhZklkIjogIjdhZmM4OGU2LTdiZWQtNGY4ZS05NzMzLWMwOGU3MDk5NDlhYiIsCiAgICAgICJhZ2VudElkIjogImNjYzdhMTE3LWI1YWMtNDkwNS05NjY2LTdjODlkZjU5YjYyOCIsCiAgICAgICJjd2QiOiAiL2FwcC8uZ2VuZXJpYy1wcm9ncmVzcy1lMmUtdG5ESEdjIiwKICAgICAgIndvcmtzcGFjZUlkIjogIjY4NDdiZGQ0MzJiNTY4YmQ0YmI5YWM4ZSIsCiAgICAgICJtb2RlbCI6ICJwcm9ncmVzcy1tb2RlbCIsCiAgICAgICJ0b29sUHJlc2V0IjogImZ1bGwiLAogICAgICAiYXV0b0NvbXBhY3Rpb24iOiBmYWxzZSwKICAgICAgIm1lc3NhZ2VzIjogWwogICAgICAgIHsKICAgICAgICAgICJpZCI6ICI2NjgyZjEwYS0yZTFlLTQ0MjAtOGEyYy0yMDk3NmU4NjY4NDMiLAogICAgICAgICAgInJvbGUiOiAidXNlciIsCiAgICAgICAgICAiY29udGVudCI6ICJzdWNjZXNzOnByb2JlLTE3OTcxMTE4NTYyNTEtc3VjY2VzcyIsCiAgICAgICAgICAiYmxvY2tzIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInR5cGUiOiAidGV4dCIsCiAgICAgICAgICAgICAgInRleHQiOiAic3VjY2Vzczpwcm9iZS0xNzk3MTExODU2MjUxLXN1Y2Nlc3MiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAiYWdlbnRJZCI6ICJjY2M3YTExNy1iNWFjLTQ5MDUtOTY2Ni03Yzg5ZGY1OWI2MjgiLAogICAgICAgICAgIm1ldGFkYXRhIjogewogICAgICAgICAgICAicXVldWVLaW5kIjogImluaXRpYWwiCiAgICAgICAgICB9LAogICAgICAgICAgInRpbWVzdGFtcCI6ICIyMDI2LTEyLTEyVDIxOjQ0OjE2LjUzN1oiCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAiaWQiOiAiN2FmYzg4ZTYtN2JlZC00ZjhlLTk3MzMtYzA4ZTcwOTk0OWFiIiwKICAgICAgICAgICJyb2xlIjogImFzc2lzdGFudCIsCiAgICAgICAgICAiY29udGVudCI6ICIiLAogICAgICAgICAgImJsb2NrcyI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ0eXBlIjogInRvb2xfY2FsbCIsCiAgICAgICAgICAgICAgImlkIjogImhvc3Qtb3V0ZXIiLAogICAgICAgICAgICAgICJuYW1lIjogImFyYml0cmFyeV9jdXN0b20iLAogICAgICAgICAgICAgICJpbnB1dCI6IHsKICAgICAgICAgICAgICAgICJtb2RlIjogInN1Y2Nlc3MiLAogICAgICAgICAgICAgICAgInRva2VuIjogInByb2JlLTE3OTcxMTE4NTYyNTEtc3VjY2VzcyIKICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAidG9vbENhbGxzIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgImlkIjogImhvc3Qtb3V0ZXIiLAogICAgICAgICAgICAgICJuYW1lIjogImFyYml0cmFyeV9jdXN0b20iLAogICAgICAgICAgICAgICJpbnB1dCI6IHsKICAgICAgICAgICAgICAgICJtb2RlIjogInN1Y2Nlc3MiLAogICAgICAgICAgICAgICAgInRva2VuIjogInByb2JlLTE3OTcxMTE4NTYyNTEtc3VjY2VzcyIKICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAicHJvdmlkZXIiOiAiZ2VuZXJpYy1wcm9ncmVzcy1wcm9iZS0xMzg2IiwKICAgICAgICAgICJtb2RlbCI6ICJwcm9ncmVzcy1tb2RlbCIsCiAgICAgICAgICAiZHVyYXRpb25NcyI6IDEwLAogICAgICAgICAgInBhcmVudE1lc3NhZ2VJZCI6ICJsb2Fkb3V0LTkzMjI1YWIxLTViYjMtNGIzMy05Y2M3LThiMmJiMzA3OTkxNyIsCiAgICAgICAgICAidGltZXN0YW1wIjogIjIwMjYtMTItMTJUMjE6NDQ6MTYuNTU0WiIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJjcmVhdGVkQXQiOiAiMjAyNi0xMi0xMlQyMTo0NDoxNi4yNjRaIiwKICAgICAgInVwZGF0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjQ0OjE2LjU1NFoiLAogICAgICAibWVzc2FnZVBhZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogMCwKICAgICAgICAiZW5kIjogMiwKICAgICAgICAidG90YWwiOiAyLAogICAgICAgICJoYXNNb3JlQmVmb3JlIjogZmFsc2UsCiAgICAgICAgImhhc01vcmVBZnRlciI6IGZhbHNlLAogICAgICAgICJyZXZpc2lvbiI6IDE3OTcxMTE4NTY1NTQsCiAgICAgICAgInRhaWxNZXNzYWdlSWQiOiAiN2FmYzg4ZTYtN2JlZC00ZjhlLTk3MzMtYzA4ZTcwOTk0OWFiIiwKICAgICAgICAicmVhZEVwb2NoIjogImZhOGJmZGM2LWE0MWYtNDE4MS05MTJjLTI4ZmQxNzQyZjYzYyIKICAgICAgfSwKICAgICAgInNob3dDYWNoZU1pc3NOb3RpY2VzIjogdHJ1ZSwKICAgICAgImNhY2hlTm90aWNlcyI6IFtdCiAgICB9LAogICAgIndpZGdldHMiOiBbXSwKICAgICJ2aXNpYmxlQ3VzdG9tIjogewogICAgICAiY3dkIjogIi9hcHAvLmdlbmVyaWMtcHJvZ3Jlc3MtZTJlLXRuREhHYyIsCiAgICAgICJpdGVtcyI6IFtdCiAgICB9CiAgfSwKICAiaGVsZEFmdGVyIjogWwogICAgMTMKICBdLAogICJmcmFtZXMiOiBbCiAgICAiZXZlbnQ6IGNvbm5lY3Rpb24ucmVhZHlcbmRhdGE6IHtcInByb3RvY29sVmVyc2lvblwiOjEsXCJyZXNldFwiOmZhbHNlLFwic25hcHNob3RcIjp7XCJzZXNzaW9uSWRcIjpcIjAzM2ZiZTkxLTIyMGMtNDkxNC1iZGMxLTdlM2FmOThjNzRhZVwiLFwibGFzdFNlcXVlbmNlXCI6MjEsXCJtYXJrZG93blwiOntcImN3ZFwiOlwiL2FwcC8uZ2VuZXJpYy1wcm9ncmVzcy1lMmUtdG5ESEdjXCIsXCJyZXZpc2lvblwiOlwiYmVjNTljYzUtZTczZi00MjMzLTk0ZjUtMWFlODNlNThhZjgxOnNoYXJlZDowOjBcIixcIml0ZW1zXCI6W119LFwiY29tcG9uZW50c1wiOltdLFwicnVuXCI6e1wiaWRcIjpcImNjYzdhMTE3LWI1YWMtNDkwNS05NjY2LTdjODlkZjU5YjYyOFwiLFwic2Vzc2lvbklkXCI6XCIwMzNmYmU5MS0yMjBjLTQ5MTQtYmRjMS03ZTNhZjk4Yzc0YWVcIixcIndvcmtzcGFjZUlkXCI6XCI2ODQ3YmRkNDMyYjU2OGJkNGJiOWFjOGVcIixcImN3ZFwiOlwiL2FwcC8uZ2VuZXJpYy1wcm9ncmVzcy1lMmUtdG5ESEdjXCIsXCJwcm92aWRlclwiOlwiZ2VuZXJpYy1wcm9ncmVzcy1wcm9iZS0xMzg2XCIsXCJtb2RlbFwiOlwicHJvZ3Jlc3MtbW9kZWxcIixcInBoYXNlXCI6XCJjb21wbGV0ZWRcIixcImV4dGVuc2lvblJlcXVlc3RzXCI6W10sXCJzdGVlclF1ZXVlXCI6W10sXCJmb2xsb3dVcFF1ZXVlXCI6W10sXCJsYXN0U2VxdWVuY2VcIjoyMSxcInN0YXJ0ZWRBdFwiOlwiMjAyNi0xMi0xMlQyMTo0NDoxNi41MzNaXCIsXCJjb21wbGV0ZWRBdFwiOlwiMjAyNi0xMi0xMlQyMTo0NDoxNy4wNzhaXCJ9fX0iCiAgXSwKICAidGVybWluYWwiOiB7CiAgICAic2Vzc2lvbklkIjogIjAzM2ZiZTkxLTIyMGMtNDkxNC1iZGMxLTdlM2FmOThjNzRhZSIsCiAgICAibGFzdFNlcXVlbmNlIjogMjEsCiAgICAibWFya2Rvd24iOiB7CiAgICAgICJjd2QiOiAiL2FwcC8uZ2VuZXJpYy1wcm9ncmVzcy1lMmUtdG5ESEdjIiwKICAgICAgInJldmlzaW9uIjogImJlYzU5Y2M1LWU3M2YtNDIzMy05NGY1LTFhZTgzZTU4YWY4MTpzaGFyZWQ6MDowIiwKICAgICAgIml0ZW1zIjogW10KICAgIH0sCiAgICAiY29tcG9uZW50cyI6IFtdLAogICAgInJ1biI6IHsKICAgICAgImlkIjogImNjYzdhMTE3LWI1YWMtNDkwNS05NjY2LTdjODlkZjU5YjYyOCIsCiAgICAgICJzZXNzaW9uSWQiOiAiMDMzZmJlOTEtMjIwYy00OTE0LWJkYzEtN2UzYWY5OGM3NGFlIiwKICAgICAgIndvcmtzcGFjZUlkIjogIjY4NDdiZGQ0MzJiNTY4YmQ0YmI5YWM4ZSIsCiAgICAgICJjd2QiOiAiL2FwcC8uZ2VuZXJpYy1wcm9ncmVzcy1lMmUtdG5ESEdjIiwKICAgICAgInByb3ZpZGVyIjogImdlbmVyaWMtcHJvZ3Jlc3MtcHJvYmUtMTM4NiIsCiAgICAgICJtb2RlbCI6ICJwcm9ncmVzcy1tb2RlbCIsCiAgICAgICJwaGFzZSI6ICJjb21wbGV0ZWQiLAogICAgICAiZXh0ZW5zaW9uUmVxdWVzdHMiOiBbXSwKICAgICAgInN0ZWVyUXVldWUiOiBbXSwKICAgICAgImZvbGxvd1VwUXVldWUiOiBbXSwKICAgICAgImxhc3RTZXF1ZW5jZSI6IDIxLAogICAgICAic3RhcnRlZEF0IjogIjIwMjYtMTItMTJUMjE6NDQ6MTYuNTMzWiIsCiAgICAgICJjb21wbGV0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjQ0OjE3LjA3OFoiLAogICAgICAicmVhZEVwb2NoIjogImZhOGJmZGM2LWE0MWYtNDE4MS05MTJjLTI4ZmQxNzQyZjYzYyIKICAgIH0sCiAgICAic2Vzc2lvbiI6IHsKICAgICAgImlkIjogIjAzM2ZiZTkxLTIyMGMtNDkxNC1iZGMxLTdlM2FmOThjNzRhZSIsCiAgICAgICJzY2hlbWFWZXJzaW9uIjogMiwKICAgICAgInRpdGxlIjogIkdlbmVyaWMgdG9vbCBwcm9ncmVzcyIsCiAgICAgICJhY3RpdmVMZWFmSWQiOiAiYjM3Yzc4NDUtNmEwNi00YmQ3LWI3NzctOTYyZDA0YzVkMDlmIiwKICAgICAgImFnZW50SWQiOiAiY2NjN2ExMTctYjVhYy00OTA1LTk2NjYtN2M4OWRmNTliNjI4IiwKICAgICAgImN3ZCI6ICIvYXBwLy5nZW5lcmljLXByb2dyZXNzLWUyZS10bkRIR2MiLAogICAgICAid29ya3NwYWNlSWQiOiAiNjg0N2JkZDQzMmI1NjhiZDRiYjlhYzhlIiwKICAgICAgIm1vZGVsIjogInByb2dyZXNzLW1vZGVsIiwKICAgICAgInRvb2xQcmVzZXQiOiAiZnVsbCIsCiAgICAgICJhdXRvQ29tcGFjdGlvbiI6IGZhbHNlLAogICAgICAibWVzc2FnZXMiOiBbCiAgICAgICAgewogICAgICAgICAgImlkIjogIjY2ODJmMTBhLTJlMWUtNDQyMC04YTJjLTIwOTc2ZTg2Njg0MyIsCiAgICAgICAgICAicm9sZSI6ICJ1c2VyIiwKICAgICAgICAgICJjb250ZW50IjogInN1Y2Nlc3M6cHJvYmUtMTc5NzExMTg1NjI1MS1zdWNjZXNzIiwKICAgICAgICAgICJibG9ja3MiOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAidHlwZSI6ICJ0ZXh0IiwKICAgICAgICAgICAgICAidGV4dCI6ICJzdWNjZXNzOnByb2JlLTE3OTcxMTE4NTYyNTEtc3VjY2VzcyIKICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJhZ2VudElkIjogImNjYzdhMTE3LWI1YWMtNDkwNS05NjY2LTdjODlkZjU5YjYyOCIsCiAgICAgICAgICAibWV0YWRhdGEiOiB7CiAgICAgICAgICAgICJxdWV1ZUtpbmQiOiAiaW5pdGlhbCIKICAgICAgICAgIH0sCiAgICAgICAgICAidGltZXN0YW1wIjogIjIwMjYtMTItMTJUMjE6NDQ6MTYuNTM3WiIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJpZCI6ICI3YWZjODhlNi03YmVkLTRmOGUtOTczMy1jMDhlNzA5OTQ5YWIiLAogICAgICAgICAgInJvbGUiOiAiYXNzaXN0YW50IiwKICAgICAgICAgICJjb250ZW50IjogIiIsCiAgICAgICAgICAiYmxvY2tzIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInR5cGUiOiAidG9vbF9jYWxsIiwKICAgICAgICAgICAgICAiaWQiOiAiaG9zdC1vdXRlciIsCiAgICAgICAgICAgICAgIm5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgICAgICAgImlucHV0IjogewogICAgICAgICAgICAgICAgIm1vZGUiOiAic3VjY2VzcyIsCiAgICAgICAgICAgICAgICAidG9rZW4iOiAicHJvYmUtMTc5NzExMTg1NjI1MS1zdWNjZXNzIgogICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJ0b29sQ2FsbHMiOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAiaWQiOiAiaG9zdC1vdXRlciIsCiAgICAgICAgICAgICAgIm5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgICAgICAgImlucHV0IjogewogICAgICAgICAgICAgICAgIm1vZGUiOiAic3VjY2VzcyIsCiAgICAgICAgICAgICAgICAidG9rZW4iOiAicHJvYmUtMTc5NzExMTg1NjI1MS1zdWNjZXNzIgogICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgXSwKICAgICAgICAgICJwcm92aWRlciI6ICJnZW5lcmljLXByb2dyZXNzLXByb2JlLTEzODYiLAogICAgICAgICAgIm1vZGVsIjogInByb2dyZXNzLW1vZGVsIiwKICAgICAgICAgICJkdXJhdGlvbk1zIjogMTAsCiAgICAgICAgICAicGFyZW50TWVzc2FnZUlkIjogImxvYWRvdXQtOTMyMjVhYjEtNWJiMy00YjMzLTljYzctOGIyYmIzMDc5OTE3IiwKICAgICAgICAgICJ0aW1lc3RhbXAiOiAiMjAyNi0xMi0xMlQyMTo0NDoxNi41NTRaIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImlkIjogImM5NWRkZjZjLWY5ZmUtNDgyMC1iN2VhLWU0MWU4OGIwYzk0MyIsCiAgICAgICAgICAicm9sZSI6ICJ0b29sIiwKICAgICAgICAgICJjb250ZW50IjogIkN1c3RvbSB0b29sIGZpbmlzaGVkIiwKICAgICAgICAgICJ0b29sQ2FsbElkIjogImhvc3Qtb3V0ZXIiLAogICAgICAgICAgIm5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgICAiaXNFcnJvciI6IGZhbHNlLAogICAgICAgICAgImR1cmF0aW9uTXMiOiA0ODcsCiAgICAgICAgICAiYmxvY2tzIjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgInR5cGUiOiAidG9vbF9yZXN1bHQiLAogICAgICAgICAgICAgICJ0b29sQ2FsbElkIjogImhvc3Qtb3V0ZXIiLAogICAgICAgICAgICAgICJuYW1lIjogImFyYml0cmFyeV9jdXN0b20iLAogICAgICAgICAgICAgICJjb250ZW50IjogIkN1c3RvbSB0b29sIGZpbmlzaGVkIiwKICAgICAgICAgICAgICAiaXNFcnJvciI6IGZhbHNlLAogICAgICAgICAgICAgICJ0cnVuY2F0ZWQiOiBmYWxzZQogICAgICAgICAgICB9CiAgICAgICAgICBdLAogICAgICAgICAgIm1ldGFkYXRhIjogewogICAgICAgICAgICAidG9vbFByb2dyZXNzIjogewogICAgICAgICAgICAgICJ2ZXJzaW9uIjogMSwKICAgICAgICAgICAgICAidG9vbENhbGxJZCI6ICJob3N0LW91dGVyIiwKICAgICAgICAgICAgICAidG9vbE5hbWUiOiAiYXJiaXRyYXJ5X2N1c3RvbSIsCiAgICAgICAgICAgICAgInNlcXVlbmNlIjogNCwKICAgICAgICAgICAgICAic3RhdHVzIjogImNvbXBsZXRlZCIsCiAgICAgICAgICAgICAgImR1cmF0aW9uTXMiOiA0ODcsCiAgICAgICAgICAgICAgInRydW5jYXRlZCI6IHRydWUsCiAgICAgICAgICAgICAgIm9taXR0ZWRVcGRhdGVzIjogMSwKICAgICAgICAgICAgICAiY29udGVudCI6ICI8aW1nIHNyYz14IG9uZXJyb3I9XCJ3aW5kb3cuX19wcm9ncmVzc0V4ZWN1dGVkPTFcIj4gKipwbGFpbiB0b29sIHRleHQqKiIsCiAgICAgICAgICAgICAgImRldGFpbHMiOiB7CiAgICAgICAgICAgICAgICAicGhhc2UiOiAic2NhbiIsCiAgICAgICAgICAgICAgICAic3RlcCI6IDIsCiAgICAgICAgICAgICAgICAidXNhZ2UiOiB7CiAgICAgICAgICAgICAgICAgICJjb3N0VXNkIjogOTk5CiAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgImFjdGl2YXRlZFRvb2xzIjogWwogICAgICAgICAgICAgICAgICAiaGlkZGVuIgogICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICJzdG9yZSI6IHsKICAgICAgICAgICAgICAgICAgImluamVjdGVkIjogdHJ1ZQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICJ0b29sQ2FsbElkIjogImZvcmdlZC1uZXN0ZWQiLAogICAgICAgICAgICAgICAgIm5lc3RlZENhbGxzIjogWwogICAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICAgImlkIjogImhvc3Qtb3V0ZXI6MSIsCiAgICAgICAgICAgICAgICAgICAgInBhcmVudElkIjogImhvc3Qtb3V0ZXIiCiAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIF0KICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIH0sCiAgICAgICAgICAicGFyZW50TWVzc2FnZUlkIjogIjdhZmM4OGU2LTdiZWQtNGY4ZS05NzMzLWMwOGU3MDk5NDlhYiIsCiAgICAgICAgICAidGltZXN0YW1wIjogIjIwMjYtMTItMTJUMjE6NDQ6MTcuMDQ5WiIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJpZCI6ICJiMzdjNzg0NS02YTA2LTRiZDctYjc3Ny05NjJkMDRjNWQwOWYiLAogICAgICAgICAgInJvbGUiOiAiYXNzaXN0YW50IiwKICAgICAgICAgICJjb250ZW50IjogIlJlYWwgcHJvZ3Jlc3MgcHJvYmUgY29tcGxldGUiLAogICAgICAgICAgImJsb2NrcyI6IFsKICAgICAgICAgICAgewogICAgICAgICAgICAgICJ0eXBlIjogInRleHQiLAogICAgICAgICAgICAgICJ0ZXh0IjogIlJlYWwgcHJvZ3Jlc3MgcHJvYmUgY29tcGxldGUiCiAgICAgICAgICAgIH0KICAgICAgICAgIF0sCiAgICAgICAgICAicHJvdmlkZXIiOiAiZ2VuZXJpYy1wcm9ncmVzcy1wcm9iZS0xMzg2IiwKICAgICAgICAgICJtb2RlbCI6ICJwcm9ncmVzcy1tb2RlbCIsCiAgICAgICAgICAiZHVyYXRpb25NcyI6IDQsCiAgICAgICAgICAicGFyZW50TWVzc2FnZUlkIjogImM5NWRkZjZjLWY5ZmUtNDgyMC1iN2VhLWU0MWU4OGIwYzk0MyIsCiAgICAgICAgICAidGltZXN0YW1wIjogIjIwMjYtMTItMTJUMjE6NDQ6MTcuMDY5WiIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJjcmVhdGVkQXQiOiAiMjAyNi0xMi0xMlQyMTo0NDoxNi4yNjRaIiwKICAgICAgInVwZGF0ZWRBdCI6ICIyMDI2LTEyLTEyVDIxOjQ0OjE3LjA2OVoiLAogICAgICAibWVzc2FnZVBhZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogMCwKICAgICAgICAiZW5kIjogNCwKICAgICAgICAidG90YWwiOiA0LAogICAgICAgICJoYXNNb3JlQmVmb3JlIjogZmFsc2UsCiAgICAgICAgImhhc01vcmVBZnRlciI6IGZhbHNlLAogICAgICAgICJyZXZpc2lvbiI6IDE3OTcxMTE4NTcwNjksCiAgICAgICAgInRhaWxNZXNzYWdlSWQiOiAiYjM3Yzc4NDUtNmEwNi00YmQ3LWI3NzctOTYyZDA0YzVkMDlmIiwKICAgICAgICAicmVhZEVwb2NoIjogImZhOGJmZGM2LWE0MWYtNDE4MS05MTJjLTI4ZmQxNzQyZjYzYyIKICAgICAgfSwKICAgICAgInNob3dDYWNoZU1pc3NOb3RpY2VzIjogdHJ1ZSwKICAgICAgImNhY2hlTm90aWNlcyI6IFtdCiAgICB9CiAgfQp9"
+                    },
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1NjU5Mi4wNTUzNTQ5OTk5OSwiY2xlYW51cE1zIjowLjA3NjE3ODAwMDAxNzUzNDk0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-9d1dba415e5b5c4d6817",
+          "file": "tool-progress.spec.ts",
+          "line": 549,
+          "column": 1
+        },
+        {
+          "title": "real concurrent approvals at 1440px: ordered replacement, individual close, sound and cold replay",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1487,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:44:17.575Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Ljk3NjU1MTAwMDAyODg0OSwiY2xlYW51cE1zIjowLjA3MzgxNDAwMDAwMzAzOTg0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-4b1f74db8405eaea6af2",
+          "file": "tool-progress.spec.ts",
+          "line": 650,
+          "column": 34
+        },
+        {
+          "title": "real concurrent approvals at 390px: ordered replacement, individual close, sound and cold replay",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1584,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:44:19.076Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1ODEyNi40MDg3NzQwMDAwMSwiY2xlYW51cE1zIjowLjA2NzgwOTk5OTk3ODYzNTQ2LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-8caf5ae586afa18ee7fa",
+          "file": "tool-progress.spec.ts",
+          "line": 650,
+          "column": 34
+        },
+        {
+          "title": "real Stop and executable rebuild revoke every pending approval and old handles cannot republish",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1258,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:45:20.822Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjczMzA5NjAwMDAzOTk1LCJjbGVhbnVwTXMiOjAuMDM3ODE4MDAwMDExNjExNzMsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-0d2acc67c698e9ec23c4",
+          "file": "tool-progress.spec.ts",
+          "line": 707,
+          "column": 1
+        },
+        {
+          "title": "real length: durable follow-up notice and reachable explicit compaction action",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1305,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:45:22.094Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1ODExNS4xODMyMjIwMDAwMiwiY2xlYW51cE1zIjowLjA3MTcyNTk5OTk5NDY2OTExLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-ec147bfcaf46d53434cc",
+          "file": "tool-progress.spec.ts",
+          "line": 733,
+          "column": 47
+        },
+        {
+          "title": "real emptylength: durable follow-up notice and reachable explicit compaction action",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1334,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:46:23.383Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjE3OTk5NDAwMDAwNTUzNiwiY2xlYW51cE1zIjowLjAzODEzMzAwMDAyMzY2MzA0NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-b17c37c6a0289241d9f5",
+          "file": "tool-progress.spec.ts",
+          "line": 733,
+          "column": 47
+        },
+        {
+          "title": "real provider failure retains scrubbed partial output and its adjacent error through terminal resync/reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 698,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:46:24.730Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1ODQ3NC40MTU1ODUwMDAwMSwiY2xlYW51cE1zIjowLjA5MDg1MzAwMDAwMTUxNjIsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-7856526a3c86af716b96",
+          "file": "tool-progress.spec.ts",
+          "line": 760,
+          "column": 1
+        },
+        {
+          "title": "real loaded turns share process ownership and one live/terminal tool presentation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 827,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:47:26.250Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo2LjI3NzMxNjAwMDAyMTUyODUsImNsZWFudXBNcyI6MC4wMzk4NTIwMDAwMTYyNTM0NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-c6613b8bbea1c56e96ec",
+          "file": "tool-progress.spec.ts",
+          "line": 776,
+          "column": 1
+        },
+        {
+          "title": "optional process controls are unloaded for plain replies; delayed genuine controls retain native text and focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1508,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:47:27.091Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjM2NjM5MDk5OTk4ODY1MywiY2xlYW51cE1zIjowLjAzMzY3OTk5OTk5MzE4MjcyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-b1540e1114cd45020681",
+          "file": "tool-progress.spec.ts",
+          "line": 795,
+          "column": 1
+        },
+        {
+          "title": "cached-failed genuine process controls retain native output and never disable product Stop",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1587,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:47:28.612Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1NjU5NC43OTUxNjIwMDAwNSwiY2xlYW51cE1zIjowLjA1ODgxNDk5OTk5NjY4NDQ5LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-d7d59add7b73531cd401",
+          "file": "tool-progress.spec.ts",
+          "line": 823,
+          "column": 1
+        },
+        {
+          "title": "real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1164,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:48:28.176Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1LjA4NzI3OTk5OTk3NzkwOSwiY2xlYW51cE1zIjowLjA2Mjg1OTk5OTk0NzI0OTg5LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-d9d50960d0ddd0e8600a",
+          "file": "tool-progress.spec.ts",
+          "line": 837,
+          "column": 52
+        },
+        {
+          "title": "owned automatic compaction veto keeps the real Web turn running",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 957,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:48:29.354Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Nzg0OS42MzM1NTc5OTk5NywiY2xlYW51cE1zIjowLjA2NzQzOTAwMDAwNTgzMzgsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-e1793b3b6c89a3862f10",
+          "file": "tool-progress.spec.ts",
+          "line": 837,
+          "column": 52
+        },
+        {
+          "title": "owned automatic compaction supplied keeps the real Web turn running",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 938,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:49:30.032Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Ljc3OTY1MTk5OTkzOTIzMywiY2xlYW51cE1zIjowLjA1ODgxOTk5OTkxODM0MTY0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-0d4c8fde92c45f97edcc",
+          "file": "tool-progress.spec.ts",
+          "line": 837,
+          "column": 52
+        },
+        {
+          "title": "real active source continues independently after row copy, without a second provider request or interrupted output",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1243,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-12T21:49:30.984Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "quota-admission-timing",
+                      "contentType": "application/json",
+                      "body": "eyJxdW90YU1zIjo1Ljg3NDEyNDk5OTk3Mjk5MiwiY2xlYW51cE1zIjowLjAzMDMzNDAwMDAxMDA0MzM4MywiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f69882ab1758b1d1363d-0f74e07e39ac64d5a06a",
+          "file": "tool-progress.spec.ts",
+          "line": 906,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "native RUN behavior",
+          "file": "tool-progress.spec.ts",
+          "line": 951,
+          "column": 6,
+          "specs": [
+            {
+              "title": "native parallel batch reconnects both tools, joins before the nested parent and renders its real image",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1611,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:49:32.242Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1Nzk1Ny41NzU5Nzk5OTk5NjUsImNsZWFudXBNcyI6MC4wNjg0ODIwMDAwMzE1MDg1LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-f05926c91d7d8485592b",
+              "file": "tool-progress.spec.ts",
+              "line": 965,
+              "column": 1
+            },
+            {
+              "title": "live queue all/all: recall, clear, draft/reconnect and exactly-once provider delivery",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1905,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:50:33.697Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjUwOTU2MDAwMDAzNDk4MDUsImNsZWFudXBNcyI6MC4wNTU4NjgwMDAwMjQ5Mjk2NCwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-1567acc3e02223cb31e0",
+              "file": "tool-progress.spec.ts",
+              "line": 986,
+              "column": 3
+            },
+            {
+              "title": "live queue all/one-at-a-time: recall, clear, draft/reconnect and exactly-once provider delivery",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2222,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:50:35.616Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1NzU4NS45MzU5OTc5OTk5NywiY2xlYW51cE1zIjowLjA2OTEyNTAwMDAzODE4NDIzLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-554191aedbd1e760bba5",
+              "file": "tool-progress.spec.ts",
+              "line": 986,
+              "column": 3
+            },
+            {
+              "title": "live queue one-at-a-time/all: recall, clear, draft/reconnect and exactly-once provider delivery",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2237,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:51:37.356Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjE4MTc2ODAwMDAwOTQ3LCJjbGVhbnVwTXMiOjAuMDMxODY5MDAwMDU2NzU4NTIsImFkbWlzc2lvbkJ1ZGdldE1zIjo2MzAwMCwiaW5kZXBlbmRlbnRGaXh0dXJlQnVkZ2V0TXMiOjcwMDAwLCJyZXF1ZXN0Q2FwTXMiOjUwMDAsImF1dGhvcml0eSI6IlF1b3RhIHNldHVwIGFuZCBvd25lZCBhZG1pc3Npb24gY2xlYW51cCxub3QgYm9keS9ob29rIHRpbWluZy4gTnVsbCBxdW90YSBtZWFucyBzZXR1cCBkaWQgbm90IGNvbXBsZXRlLiJ9"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-b82b8a8939077c21f760",
+              "file": "tool-progress.spec.ts",
+              "line": 986,
+              "column": 3
+            },
+            {
+              "title": "live queue one-at-a-time/one-at-a-time: recall, clear, draft/reconnect and exactly-once provider delivery",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2330,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:51:39.607Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjEwMDU1NTk5OTkwMzAwOCwiY2xlYW51cE1zIjowLjAzMDAzMDAwMDAyMzU0MzgzNSwiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-fb983d770d7d6d02c626",
+              "file": "tool-progress.spec.ts",
+              "line": 986,
+              "column": 3
+            },
+            {
+              "title": "real background failure marks attention without stealing another session draft",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3427,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:51:41.950Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1NDI1NS41NzkzMzk5OTk5NCwiY2xlYW51cE1zIjowLjA3MDA5NTAwMDA5MDA3NzUyLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-ad2c90054d2b5b2155ec",
+              "file": "tool-progress.spec.ts",
+              "line": 1028,
+              "column": 1
+            },
+            {
+              "title": "actual HTTP length-truncated tool calls have no effects and recover through durable browser reload",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 885,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:52:41.565Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo5LjA2NTM3ODAwMDAyODQzMSwiY2xlYW51cE1zIjowLjA2NjQzMDAwMDAwNjIyMTIzLCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-b32d696dd03b7c97e2f4",
+              "file": "tool-progress.spec.ts",
+              "line": 1047,
+              "column": 1
+            },
+            {
+              "title": "actual HTTP overflow recovers once with smaller input, immutable raw history and authentic usage",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 632,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:52:42.472Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1NTczOC4wNjc3ODU5OTk5NywiY2xlYW51cE1zIjowLjA1MzkwNjk5OTk5NDA2OTM0LCJhZG1pc3Npb25CdWRnZXRNcyI6NjMwMDAsImluZGVwZW5kZW50Rml4dHVyZUJ1ZGdldE1zIjo3MDAwMCwicmVxdWVzdENhcE1zIjo1MDAwLCJhdXRob3JpdHkiOiJRdW90YSBzZXR1cCBhbmQgb3duZWQgYWRtaXNzaW9uIGNsZWFudXAsbm90IGJvZHkvaG9vayB0aW1pbmcuIE51bGwgcXVvdGEgbWVhbnMgc2V0dXAgZGlkIG5vdCBjb21wbGV0ZS4ifQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-4b5c1b14ad6f48f862bb",
+              "file": "tool-progress.spec.ts",
+              "line": 1076,
+              "column": 46
+            },
+            {
+              "title": "actual HTTP length recovers once with smaller input, immutable raw history and authentic usage",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 634,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-12T21:53:39.805Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "quota-admission-timing",
+                          "contentType": "application/json",
+                          "body": "eyJxdW90YU1zIjo1LjYxMjA1Nzk5OTk0MDU4OSwiY2xlYW51cE1zIjowLjAyNjQxOTAwMDAwMTYyNDIyNywiYWRtaXNzaW9uQnVkZ2V0TXMiOjYzMDAwLCJpbmRlcGVuZGVudEZpeHR1cmVCdWRnZXRNcyI6NzAwMDAsInJlcXVlc3RDYXBNcyI6NTAwMCwiYXV0aG9yaXR5IjoiUXVvdGEgc2V0dXAgYW5kIG93bmVkIGFkbWlzc2lvbiBjbGVhbnVwLG5vdCBib2R5L2hvb2sgdGltaW5nLiBOdWxsIHF1b3RhIG1lYW5zIHNldHVwIGRpZCBub3QgY29tcGxldGUuIn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "f69882ab1758b1d1363d-b62c5537668f2d886f27",
+              "file": "tool-progress.spec.ts",
+              "line": 1076,
+              "column": 46
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-12T21:36:44.911Z",
+    "duration": 986739.968,
+    "expected": 35,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  }
+}

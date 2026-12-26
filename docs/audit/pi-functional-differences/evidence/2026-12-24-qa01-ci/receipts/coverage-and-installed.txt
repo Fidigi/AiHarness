@@ -1,0 +1,26 @@
+17757525536	unit-results-partition-2-attempt-1	7424025	sha256:6f130c3e6e84abf59c0b0e144c4a7e59a8894beb7bb378708ea6e028e2dee80a
+17755644221	unit-coverage-attempt-1	11448150	sha256:9cba7b70029cf3ca0f45b2ebf4e036727f7562a123665c8436e7704b5a296d49
+unit 2 context {'source': '300af39a5b922492d74177f2b18de6647e711d3b', 'runId': '51551661944', 'runAttempt': '1'} {'passed': 3533} True
+case 989839312_0_47 CLI-RUN-01 genuine locally packed installed executable > owns native run delivery/recovery/results outside the checkout (fullscreen/queues) passed retry 0 repeat 0
+case 989839312_13 dispatches mixed OpenRouter A/C/I/T through one installed SDK without overlapping cache or authentication passed retry 0 repeat 0
+coverage context 300af39a5b922492d74177f2b18de6647e711d3b:51551661944:1 exit 1 native 1 None diagnostic False valid True invalid 0
+coverage summary {'lines': {'total': 60409, 'covered': 44959, 'skipped': 0, 'pct': 74.42}, 'statements': {'total': 82670, 'covered': 58169, 'skipped': 0, 'pct': 70.36}, 'functions': {'total': 15400, 'covered': 10597, 'skipped': 0, 'pct': 68.81}, 'branches': {'total': 82372, 'covered': 54792, 'skipped': 0, 'pct': 66.51}, 'branchesTrue': {'total': 0, 'covered': 0, 'skipped': 0, 'pct': 100}}
+additional functions at unchanged denominator 183
+function totals/uncovered by package {'cli': 2093, 'core': 7631, 'server': 2044, 'web': 3632} {'cli': 971, 'core': 698, 'server': 242, 'web': 2892}
+largest owner gaps (uncovered / functions):
+550 550 /app/packages/cli/src/index.ts
+381 381 /app/packages/web/src/components/ChatView.tsx
+249 249 /app/packages/web/src/components/EcosystemSettings.tsx
+210 210 /app/packages/web/src/components/SettingsView.tsx
+188 188 /app/packages/web/src/components/WorkspacePanel.tsx
+142 142 /app/packages/web/src/components/McpSettings.tsx
+114 141 /app/packages/web/src/components/Sidebar.tsx
+91 91 /app/packages/web/src/components/SideChatPanel.tsx
+87 202 /app/packages/web/src/services/api.ts
+86 86 /app/packages/web/src/components/PluginSettings.tsx
+81 81 /app/packages/web/src/components/TerminalPanel.tsx
+76 76 /app/packages/web/src/App.tsx
+69 1611 /app/packages/core/src/providers/index.ts
+69 69 /app/packages/web/src/components/McpImportPreview.tsx
+68 92 /app/packages/cli/src/rpc/rpc-server.ts
+63 63 /app/packages/web/src/components/SubagentSettings.tsx

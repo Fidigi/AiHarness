@@ -71,6 +71,17 @@ it('opens a durable side chat during a parent run and executes only its inherite
     expect((await post('/api/agent/commands', { sessionId: side.id, command: 'echo not-authorized' })).status).toBe(409);
     expect((await (await get('/api/sessions?messageLimit=0')).json()).map((row: { id: string }) => row.id)).not.toContain(side.id);
     expect(await (await get(sides(parent.id))).json()).toEqual([expect.objectContaining({ id: side.id })]);
+    const journal = (id: string, dir?: string, owner = parent.id) => get(`/api/sessions/${id}/messages?${new URLSearchParams({
+      expectedSideParentId: owner, ...(dir ? { expectedCwd: dir } : {}),
+    })}`);
+    const read = await journal(side.id, root);
+    expect(read.status).toBe(200); expect(read.headers.get('cache-control')).toBe('no-store');
+    expect(await read.json()).toMatchObject({ source: { id: side.id, cwd: root }, messages: expect.arrayContaining([expect.objectContaining({ content: 'Parent history' })]) });
+    for (const response of [await journal(side.id, root, 'other-parent'), await journal(parent.id, root)]) {
+      expect(response.status).toBe(409); expect(await response.json()).toEqual({ code: 'SESSION_FAMILY_CHANGED', error: 'Not a side conversation of this parent.' });
+    }
+    expect(await (await journal(side.id, path.join(root, 'other'))).json()).toMatchObject({ code: 'SESSION_CHECKOUT_CHANGED' });
+    expect((await journal(side.id)).status).toBe(400);
     const sideStart = await post('/api/agent/runs', { sessionId: side.id, input: 'Side-only proof' });
     expect(sideStart.status).toBe(202); const sideRun = (await sideStart.json()).run.id;
     await services.agentRuntime.wait(sideRun);
@@ -110,9 +121,13 @@ it('restarts with the saved read-only ceiling and refuses malformed authority in
   await stop(); await boot();
   expect(readSideChat(services.sessionManager.get(side.id)!)).toMatchObject({ tools: expect.arrayContaining(['read']) });
   expect(await (await get(sides(parent.id))).json()).toEqual([expect.objectContaining({ id: side.id })]);
-  const stream = vi.spyOn(MockProvider.prototype, 'streamChat').mockImplementation(async (_messages, _chunk, done, _error, options) => {
+  const stream = vi.spyOn(MockProvider.prototype, 'streamChat').mockImplementation(async (messages, chunk, done, _error, options) => {
     const names = options?.tools?.map(tool => tool.name) ?? [];
     expect(names).toContain('read'); expect(names).not.toContain('bash');
+    if (messages.at(-1)?.content === 'Unread failure') {
+      await chunk('Partial side reply.');
+      throw new Error('Synthetic side failure');
+    }
     done?.({ content: 'Read-only answer' });
   });
   try {
@@ -122,11 +137,28 @@ it('restarts with the saved read-only ceiling and refuses malformed authority in
     const id = (await response.json()).run.id;
     await services.agentRuntime.wait(id);
     expect(services.agentRuntime.getRun(id)?.phase).toBe('completed'); expect(stream).toHaveBeenCalledOnce();
+    const activity = async () => (await (await get(`${sides(parent.id)}?activity=true`)).json())[0].activity;
+    expect(await activity()).toBe('unread');
+    const acknowledgeTail = async () => {
+      const { session } = await (await get(`/api/agent/sessions/${side.id}/state`)).json();
+      const { readEpoch: epoch, tailMessageId: messageId } = session.messagePage;
+      expect((await post('/api/sessions/ui-state/read', { cwd: root, sessionId: side.id, epoch, messageId })).status).toBe(200);
+    };
+    await acknowledgeTail();
+    expect(await activity()).toBeUndefined();
+    const failed = await post('/api/agent/runs', { sessionId: side.id, input: 'Unread failure' });
+    expect(failed.status).toBe(202);
+    const failedId = (await failed.json()).run.id;
+    await services.agentRuntime.wait(failedId);
+    expect(services.agentRuntime.getRun(failedId)?.phase).toBe('failed');
+    expect(await activity()).toBe('attention');
+    await acknowledgeTail();
+    expect(await activity()).toBeUndefined();
     const owned = services.sessionManager.get(side.id)!;
     owned.metadata!.aiHarnessSideChat = { version: 1 };
     const malformed = await post('/api/agent/runs', { sessionId: side.id, input: 'Must not call provider' });
     expect(malformed.status).toBe(409); expect(await malformed.json()).toMatchObject({ code: 'SIDE_CHAT_UNAVAILABLE' });
-    expect(stream).toHaveBeenCalledOnce();
+    expect(stream).toHaveBeenCalledTimes(2);
     expect((await remove(`/api/sessions/${parent.id}?cascade=true`)).status).toBe(200);
     expect((await get(`/api/sessions/${side.id}`)).status).toBe(404);
   } finally { stream.mockRestore(); }

@@ -1,0 +1,33 @@
+9132b9cd7d210f6d01d47ee0de675b51692ed68e2c9961a0639f74bbf0f11c1c  incident.py
+4755e4bf460dd148b382c41729c9f62aea07b83ed70664cbc4dc7adeeb84eded  incident-details.py
+72391e192bba83d96a1c8926cf8088bdb06deafe1152224d4c1f3001655fe476  incident.txt
+unit /app/packages/server/src/web-server.test.ts creates, lists, and removes a disposable Git worktree through the real API 416.72
+AssertionError: expected { …(2) } to match object { code: 'force-required' }
+at /app/packages/server/src/web-server.test.ts:2031:34
+browser 83a872871e75b357f392-b8f31a120f47a9ad078b 1133 loads one earlier window without disturbing the draft 7477
+Error: expect(locator).toBeInViewport() failed
+Locator:  getByRole('log').getByRole('button', { name: 'Load earlier messages', exact: true })
+Expected: in viewport
+Received: viewport ratio 0
+Timeout:  5000ms
+at /app/e2e/keyboard-responsive.spec.ts:1157:27
+trace test-results/partition-2/standard/keyboard-responsive-histor-d5da6-ithout-disturbing-the-draft-chromium/trace.zip 4eec797d75a81ad8c6fd2953e3162b368d23a5f49b736c7ea68ba0821b8eea97
+ FAIL  packages/server/src/web-server.test.ts > combined Web server > creates, lists, and removes a disposable Git worktree through the real API
+AssertionError: expected { …(2) } to match object { code: 'force-required' }
+- Expected
++ Received
+-   "code": "force-required",
++   "code": "worktree-occupied",
+worktree assertion codes ['force-required']
+call call@43930 hover 1901548.242 deltaY None
+after call@43930 1901768.687 error False
+call call@43946 waitForSelector 1901775.886 deltaY None
+after call@43946 1901801.657 error False
+call call@43950 mouseWheel 1901847.773 deltaY -9622
+after call@43950 1901881.211 error False
+call call@43956 expect 1902049.889 deltaY None
+after call@43956 1907063.411 error True
+log coordinate samples [('call@43892', None, 1901413.65, [('8323', 'false')]), ('call@43892', None, 1901545.284, [('8323', 'false')]), ('call@43930', None, 1901745.059, [('8323', 'false')]), ('call@43946', None, 1901792.403, [('8323', 'false')]), ('call@43946', None, 1901816.532, [('8325', 'false')]), ('call@43950', None, 1901856.155, [('8352', 'false')]), ('call@43950', None, 1902048.445, [('8644', 'false')]), ('call@43956', None, 1902063.452, [('8885', 'false')]), ('call@43956', None, 1907075.263, [('8929', 'false')])]
+API count 68
+first session request phases [(1900434.041, 'GET', '/api/agent/sessions/page-touch/state', 200), (1900893.601, 'GET', '/api/agent/sessions/page-touch/events', 200), (1901481.209, 'GET', '/api/agent/sessions/page-touch/state', 200), (1901593.772, 'POST', '/api/agent/sessions/page-touch/lease', -1), (1901589.519, 'GET', '/api/agent/sessions/page-touch/events', 200), (1901594.124, 'POST', '/api/agent/sessions/page-touch/lease', 200), (1901746.439, 'GET', '/api/agent/sessions/page-touch/state', 200), (1901766.265, 'GET', '/api/agent/sessions/page-touch/events', 200), (1901876.882, 'GET', '/api/agent/sessions/page-touch/state', 200), (1902040.369, 'GET', '/api/agent/sessions/page-touch/events', 200), (1902383.867, 'GET', '/api/agent/sessions/page-touch/state', 200), (1902462.31, 'GET', '/api/agent/sessions/page-touch/events', 200), (1902573.305, 'GET', '/api/agent/sessions/page-touch/state', 200), (1902601.393, 'GET', '/api/agent/sessions/page-touch/events', 200), (1902706.364, 'GET', '/api/agent/sessions/page-touch/state', 200), (1902730.1, 'GET', '/api/agent/sessions/page-touch/events', 200)]
+earlier-history requests 0

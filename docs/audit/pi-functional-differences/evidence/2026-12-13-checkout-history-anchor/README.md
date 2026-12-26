@@ -1,0 +1,19 @@
+# Read-only checkout history anchor marker — 2026-12-13
+
+**VIS-10 remains PARTIAL.** Candidate `45535212f435c7c274985b1b45a3373285c9c6f3`. The missing-checkout reader already scrolled to the guarded `around` entry and exposed `aria-current="location"`. It had no visible marker for that entry. The lazy `checkout-recovery.css` gives only that article a 3 px inline-start edge in its text color and spacing between the edge and the content. Keyboard focus remains separately visible on Latest messages. No trust, recovery, history window, route or focus behavior changed.
+
+| Chromium width and profile (844 px high) | Predecessor forced colors | Candidate forced colors | Candidate ordinary |
+| --- | --- | --- | --- |
+| EN light 1440 | [Before](./before/en-1440-forced.png) | [After](./after/en-1440-forced.png) | [Ordinary](./after/en-1440-ordinary.png) |
+| FR dark 1440 | [Before](./before/fr-1440-forced.png) | [After](./after/fr-1440-forced.png) | [Ordinary](./after/fr-1440-ordinary.png) |
+| FR light 320 | [Before](./before/fr-320-forced.png) | [After](./after/fr-320-forced.png) | [Ordinary](./after/fr-320-ordinary.png) |
+| EN dark 390 | [Before](./before/en-390-forced.png) | [After](./after/en-390-forced.png) | [Ordinary](./after/en-390-ordinary.png) |
+
+Reviewed eight candidate captures and four predecessor captures: the marker is adjacent to the exact assistant entry, absent on the neighboring user entry, distinct from the header focus ring, and does not hide the localized missing-checkout text. The plain header buttons remain small. These are keyboard-driven viewports and Chromium's emulated light/dark forced system palettes, not physical touch, headed AT or long-window scrolling proof.
+
+- **Predecessor** `efd24e16` with test-only overlay: four selected failures at 0 px rather than 3 px. Exact `aria-current`, anchor text, guarded request and keyboard focus had already resolved. Logs/exits remain in `receipts/`.
+- **First candidate** `485a8cbf`: the four display cases reached the final read-count assertion and failed because the development host issued two identical `around` reads and two identical tail reads. Six neighboring conversation-map cases passed. The retained test checks every distinct query scope before and after Latest, not a single-fetch guarantee for development mounts. This change is test-only: all 140 Web dist entries and all eight candidate anchor captures match between the two builds. No product fetch suppression was added.
+- **Retained browser result:** four intercepted cases and six existing conversation-map neighbors pass (10/10). The selected message is fully in viewport in both media modes; the page has no horizontal overflow. Latest removes the hash and marker, reading the same checkout without the anchor. Reads retain `expectedCwd`, limit 80 and no `before`; no composer, recover POST or model POST. Single worker, zero retries.
+- **Independent emitted Server/built Web result:** 1/1 existing removed-checkout journey, strengthened to check the same marker. It retains authorized bounded paging, exact anchor/missing-anchor refusal, disabled execution, original journal equality and explicit copy into a disposable destination. Native HTTP and Core owner commands separately pass 28 and 45 cases. Synthetic fixtures, including a loopback model, no external services.
+
+Frozen from `git archive` + `tar --touch`; stage offline `build-inputs/plantuml.jar` SHA-256 `71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e`. `make typecheck IMAGE_TYPECHECK=ai-harness:v013-45535212 PLANTUML_OFFLINE=1` passes image build and types. [Budget](./receipts/budget.txt): **184,320 / 184,320 eager gzip bytes**, 49 JS chunks. [Image ID](./receipts/45535212-image.txt), [runner](./run.sh), and separate logs/exits retained. No baseline changes, whole-product or fresh Pi Web qualification; existing worktree recovery criteria are not reclassified.

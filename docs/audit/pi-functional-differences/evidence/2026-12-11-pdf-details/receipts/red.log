@@ -1,0 +1,162 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 (11.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 (11.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 (11.6s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  4 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 (11.5s)
+
+
+  1) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 ────────
+
+    Error: expect(locator).toHaveJSProperty(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview details')
+    Expected: true
+    Received: false
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveJSProperty" getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview details') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview details')
+        13 × locator resolved to <details>…</details>
+           - unexpected value "false"
+
+
+      130 |     await page.screenshot({ path: testInfo.outputPath('pdf-page-navigation.png'), animations: 'disabled', caret: 'hide' });
+      131 |     const pageDetails = panel.locator('.pdf-preview details');
+    > 132 |     await expect(pageDetails).toHaveJSProperty('open', true);
+          |                               ^
+      133 |     await expect(pageDetails.locator('pre')).toBeVisible();
+      134 |     await expect(nextPage).toBeFocused();
+      135 |     await expect(nextPage).toBeDisabled();
+        at /app/e2e/file-previews-live.spec.ts:132:31
+
+    Error Context: test-results/file-previews-live-native-file-previews-en-light-1280-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-en-light-1280-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-en-light-1280-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ──────────
+
+    Error: expect(locator).toHaveJSProperty(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview details')
+    Expected: true
+    Received: false
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveJSProperty" getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview details') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview details')
+        14 × locator resolved to <details>…</details>
+           - unexpected value "false"
+
+
+      130 |     await page.screenshot({ path: testInfo.outputPath('pdf-page-navigation.png'), animations: 'disabled', caret: 'hide' });
+      131 |     const pageDetails = panel.locator('.pdf-preview details');
+    > 132 |     await expect(pageDetails).toHaveJSProperty('open', true);
+          |                               ^
+      133 |     await expect(pageDetails.locator('pre')).toBeVisible();
+      134 |     await expect(nextPage).toBeFocused();
+      135 |     await expect(nextPage).toBeDisabled();
+        at /app/e2e/file-previews-live.spec.ts:132:31
+
+    Error Context: test-results/file-previews-live-native-file-previews-en-dark-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ─────────
+
+    Error: expect(locator).toHaveJSProperty(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview details')
+    Expected: true
+    Received: false
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveJSProperty" getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview details') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview details')
+        14 × locator resolved to <details>…</details>
+           - unexpected value "false"
+
+
+      130 |     await page.screenshot({ path: testInfo.outputPath('pdf-page-navigation.png'), animations: 'disabled', caret: 'hide' });
+      131 |     const pageDetails = panel.locator('.pdf-preview details');
+    > 132 |     await expect(pageDetails).toHaveJSProperty('open', true);
+          |                               ^
+      133 |     await expect(pageDetails.locator('pre')).toBeVisible();
+      134 |     await expect(nextPage).toBeFocused();
+      135 |     await expect(nextPage).toBeDisabled();
+        at /app/e2e/file-previews-live.spec.ts:132:31
+
+    Error Context: test-results/file-previews-live-native-file-previews-fr-light-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 ─────────
+
+    Error: expect(locator).toHaveJSProperty(expected) failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview details')
+    Expected: true
+    Received: false
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveJSProperty" getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview details') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview details')
+        14 × locator resolved to <details>…</details>
+           - unexpected value "false"
+
+
+      130 |     await page.screenshot({ path: testInfo.outputPath('pdf-page-navigation.png'), animations: 'disabled', caret: 'hide' });
+      131 |     const pageDetails = panel.locator('.pdf-preview details');
+    > 132 |     await expect(pageDetails).toHaveJSProperty('open', true);
+          |                               ^
+      133 |     await expect(pageDetails.locator('pre')).toBeVisible();
+      134 |     await expect(nextPage).toBeFocused();
+      135 |     await expect(nextPage).toBeDisabled();
+        at /app/e2e/file-previews-live.spec.ts:132:31
+
+    Error Context: test-results/file-previews-live-native-file-previews-fr-dark-1280-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-fr-dark-1280-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-fr-dark-1280-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 ─────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ───────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ──────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 ──────────

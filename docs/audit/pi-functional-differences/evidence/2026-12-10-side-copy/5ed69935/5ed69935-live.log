@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:599:3 › Conversation detached agent › regroupe raisonnement et outils avec métriques, ANSI et sortie complète (659ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:651:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent (2.4s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:720:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (3.1s)
+
+  3 passed (17.7s)

@@ -1,0 +1,18 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent (0ms)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-family-o-5f3db-tion-or-stopping-the-parent-chromium/attachments/canonical-failure-state-a13f7d82deb4034e300f27dae5c5fc13343dd174.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:700:1 › family opens the empty native side pane without creating a conversation or stopping the parent 

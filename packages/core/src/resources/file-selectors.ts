@@ -1,5 +1,6 @@
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
+import { compileFileGlob } from '../security/file-glob.js';
 import { readStableDirectoryEntries } from '../security/stable-directory.js';
 
 const MAGIC = /[*?[\]{}()]/u;
@@ -22,11 +23,6 @@ export function relativeResourceSelector(baseDir: string, value: string): string
   if (!path.isAbsolute(value) || !isResourcePathWithin(value, baseDir)) return value;
   const relative = path.relative(baseDir, value) || '.';
   return path.normalize(value).endsWith(path.sep) ? relative + path.sep : relative;
-}
-
-function matches(file: string, root: string, pattern: string): boolean {
-  if (!isResourcePathWithin(file, root)) return false;
-  try { return path.matchesGlob(path.relative(root, file), pattern); } catch { return false; }
 }
 
 /** Shared metadata-only selection; body admission remains the consumer's job.
@@ -69,7 +65,7 @@ export async function selectResourceFiles<T extends ScopedFileSelector>(
   add([]);
   let directories = 0;
   let entries = 0;
-  const walk = async (directory: string, root: string, pattern: string, depth: number, patternDepth: number, selector: T): Promise<void> => {
+  const walk = async (directory: string, matches: (file: string) => boolean, depth: number, patternDepth: number, selector: T): Promise<void> => {
     if (!options.allowed(directory)) return;
     if (++directories > 256) throw new Error('Extension glob exceeds its directory limit.');
     const listing = await readStableDirectoryEntries(directory, 1_000);
@@ -81,8 +77,8 @@ export async function selectResourceFiles<T extends ScopedFileSelector>(
       if (entry.isDirectory()) {
         if (depth >= patternDepth) continue;
         if (depth >= 8) throw new Error('Extension glob exceeds its depth limit.');
-        await walk(candidate, root, pattern, depth + 1, patternDepth, selector);
-      } else if (entry.isFile() && matches(candidate, root, pattern)) {
+        await walk(candidate, matches, depth + 1, patternDepth, selector);
+      } else if (entry.isFile() && matches(candidate)) {
         add(await options.discover(candidate), selector);
       }
     }
@@ -106,8 +102,10 @@ export async function selectResourceFiles<T extends ScopedFileSelector>(
     const separator = prefix.lastIndexOf(path.sep);
     const root = path.resolve(base, separator < 0 ? '.' : prefix.slice(0, separator) || path.parse(value).root);
     const pattern = path.relative(root, absolute);
+    const match = compileFileGlob(pattern);
+    const matches = (file: string) => isResourcePathWithin(file, root) && match(path.relative(root, file));
     if (marker === '!') {
-      for (const file of selected) if (matches(file, root, pattern)) selected.delete(file);
+      for (const file of selected) if (matches(file)) selected.delete(file);
       continue;
     }
     if (!options.allowed(root)) continue;
@@ -117,7 +115,7 @@ export async function selectResourceFiles<T extends ScopedFileSelector>(
     });
     if (!info || info.isSymbolicLink() || !info.isDirectory()) continue;
     const patternDepth = pattern.includes('**') ? Infinity : pattern.split(path.sep).length - 1;
-    await walk(root, root, pattern, 0, patternDepth, selector);
+    await walk(root, matches, 0, patternDepth, selector);
   }
   return [...selected].sort();
 }

@@ -1,0 +1,27 @@
+[Thu Dec 10 21:28:25 2026 : 80384] speechd:     Command sent to output module: |<speak><mark name="0:9"/>Workspace <mark name="10:18"/>explorer <mark name="19:28"/>collapsed <mark name="29:33"/>push <mark name="34:41"/>button.<mark name="__spd_0"/></speak>| (0)
+[Thu Dec 10 21:28:25 2026 : 80387] speechd:     Command sent to output module: |
+.
+| (1)
+[Thu Dec 10 21:28:25 2026 : 80392] speechd:     Got 16 bytes from output module over socket
+[Thu Dec 10 21:28:25 2026 : 80394] speechd:     Reply from output module: |200 OK SPEAKING
+|
+[Thu Dec 10 21:28:25 2026 : 80444] speechd:    Message sent to output module
+[Thu Dec 10 21:28:25 2026 : 80448] speechd:     Poll in speak() returned socket activity, main_pfd revents=1, poll_pfd revents=0
+[Thu Dec 10 21:28:25 2026 : 80453] speechd:     wait_for_poll: activity in Speech Dispatcher
+[Thu Dec 10 21:28:25 2026 : 80457] speechd:     Continuing because already speaking in speak()
+[Thu Dec 10 21:28:25 2026 : 80481] speechd:     output_module_is_speaking()
+[Thu Dec 10 21:28:25 2026 : 80746] speechd:     Got 10 bytes from output module over socket
+--
+[Thu Dec 10 21:28:25 2026 : 383030] speechd:     Command sent to output module: |<speak><mark name="0:4"/>Stop <mark name="5:10"/>model <mark name="11:15"/>push <mark name="16:23"/>button.<mark name="__spd_0"/></speak>| (0)
+[Thu Dec 10 21:28:25 2026 : 383067] speechd:     Command sent to output module: |
+.
+| (1)
+[Thu Dec 10 21:28:25 2026 : 383086] speechd:     Got 16 bytes from output module over socket
+[Thu Dec 10 21:28:25 2026 : 383092] speechd:     Reply from output module: |200 OK SPEAKING
+|
+[Thu Dec 10 21:28:25 2026 : 383188] speechd:    Message sent to output module
+[Thu Dec 10 21:28:25 2026 : 383210] speechd:     output_module_is_speaking()
+[Thu Dec 10 21:28:25 2026 : 383559] speechd:     Got 10 bytes from output module over socket
+[Thu Dec 10 21:28:25 2026 : 383570] speechd:     Event from output module while speaking: |701 BEGIN
+|
+[Thu Dec 10 21:28:25 2026 : 383575] speechd:     Received event:

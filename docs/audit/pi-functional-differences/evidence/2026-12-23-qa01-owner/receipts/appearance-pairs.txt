@@ -1,0 +1,147 @@
+==> paired.exit <==
+0
+
+==> pair-native.image <==
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698
+
+==> pair-pi-web.image <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91
+
+==> paired-ledger.txt <==
+native-mobile-light capture 0
+native-mobile-dark capture 0
+native-desktop-light capture 0
+native-desktop-dark capture 0
+pi-web-mobile-light capture 0
+pi-web-mobile-dark capture 0
+pi-web-desktop-light capture 0
+pi-web-desktop-dark capture 0
+
+==> comparison.state <==
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 0 false
+c065a27414c76c24802f920d26767d43cbc58439528a37b301dc3f563a290505  compare.cjs
+f133444b03d955898735e781ec432ac63a5f5a0a33978fdc31d51b6bf9525810  input/scripts/plan.json
+009b2a58b94ffe7ff365960cd426959f64efc8ae4eb4036c854aacc16adeed33  input/scripts/fixture.mjs
+995760eaeb69f8e3b08ae8f1932df72184e227038ea6082980417d8faa971c41  input/scripts/capture-v2.mjs
+0a9577e78c5f814be2a8f91e56a6ba94a9cdf8b907254fb1222db5146fa8e43a  data/native-desktop-dark-empty-composer.png
+f3034289f32f141a98dca6561e1cb29f8abe1b8592373331cc9adfbad10095d5  data/native-desktop-dark-files.png
+a4d9a9aa3f7a7006096e63af94d90ce3e894a63f03c07cf44631e21b61bcd5ad  data/native-desktop-dark-history.png
+cb5d792d755d4e05fdad76b58a8651f4e76aa0a1a0f878f78c70a667def9c74f  data/native-desktop-dark-settings.png
+1f792c2decb69554a0fa7e9e3458f69c9be364c1a5279bda8a962401ecafcf47  data/native-desktop-light-empty-composer.png
+8307316afd60604ab17918ce76251b818a5fca458130d87dc7118e5c4514fa72  data/native-desktop-light-files.png
+44d03e568f5934b5bd944a0068dbbee3afe14eaa002eca9ba53ad36b427e6333  data/native-desktop-light-history.png
+af561d8201160415d8be4548ed26a89e7d9b906e679883752994966d0664612f  data/native-desktop-light-settings.png
+2f6f8700b5840a49d93b10c31b014899d75cf6d6c1c0349120950ba885d26d97  data/native-mobile-dark-empty-composer.png
+414715ba9e97ad678da0dd95f5823a3945c44ffb3b10e3937d3ebec00ac6bff4  data/native-mobile-dark-files.png
+44e6c1090e4adb98c4003ac13af9e6c0f503277b996a654f49a4c2126edcc9ca  data/native-mobile-dark-history.png
+3d36099b7b4f1585c8c3835c502a2c1449c5b93b7175b349ad69c52c8808c5c5  data/native-mobile-dark-settings.png
+b8378d6737b442e740c67ae73cd9af90d05ab94c1b4d1155c9b6ec0c65289139  data/native-mobile-light-empty-composer.png
+83379eb4391e63c612213f25c76261fb949299c75804e0025da7a346791a0862  data/native-mobile-light-files.png
+ca6a7d2eec38c175481e5fd4a354bfd6d4dbfe87f837df155942a8bc424df139  data/native-mobile-light-history.png
+825f21ed8afbd974c04431ad68369f3bc0ed9b955787386775f029ade98b0936  data/native-mobile-light-settings.png
+5c0d647e18a69a3acaf217568c2607962746bb7b73c6968a04304d13b948c02f  data/pi-web-desktop-dark-empty-composer.png
+5633d4f0e3f0f6b3a738d1d5d2c4506b8a21d596e125ca56c564ab2af9cd289b  data/pi-web-desktop-dark-files.png
+f0fdc76806ec532b2ad8748a4569b1b251fb2cf09e7838c39013eeb08af0c89b  data/pi-web-desktop-dark-history.png
+8d9dd36be028af8e5f1670b86d1c8461f2922e316ca340d78ef8139bdaef4d9c  data/pi-web-desktop-dark-settings.png
+c8d83497f80e0792515ae7c22f2bfaec6193ecb7b495255d264f97884d6ddb46  data/pi-web-desktop-light-empty-composer.png
+2fda5b12296a2de4cbb11746a788aecfbbd87b3421337533ae864dc26210c304  data/pi-web-desktop-light-files.png
+56efdc08020396bc22faba52566edb4910e0998713c024dc4ba6b3884b688d96  data/pi-web-desktop-light-history.png
+60d40eefc555ccc99f99af933b1c6eef62e5b2019eda76f51f9d6f65a8b995c6  data/pi-web-desktop-light-settings.png
+b8cbfa1674621afc3104c319b59e3d912c86425584e764fbfc4fdaecdc39c83b  data/pi-web-mobile-dark-empty-composer.png
+8be1f76c31234e91f7c44192a234e8791200fbd8e17ba735bc2da0792bb2f30c  data/pi-web-mobile-dark-files.png
+f5c8a7e88f01828f17990cd51438cf447684cc471140d4e2d11ded0d45190357  data/pi-web-mobile-dark-history.png
+44ce3593a9c1f25056ab7a923e54264d917bb51675f2f545f8b7fb8d0923baba  data/pi-web-mobile-dark-settings.png
+7bd1318944b03c763206b71d42c2d3facc9e665dfcbf39ed099da207c4df937d  data/pi-web-mobile-light-empty-composer.png
+c0ab73eaebfc357b012dc473049f6b26148d3dbab750539f5fdbd8cafd1eeea5  data/pi-web-mobile-light-files.png
+e5e839d0b9e577b34c8d35caa493f10eb6c44af89cffdbe5a83725f423424a4e  data/pi-web-mobile-light-history.png
+5f0d2734ce04345861466ad3da180fe3b1612e2358d8484514e94fd67cd79e1b  data/pi-web-mobile-light-settings.png
+3b93634a66fe6226310a433774d6f2108aba74d663381255bf8278373d43a789  data/capture-native-desktop-dark-results.json
+d14425a7d401fe6ac74bf9bcd69727f2cc4f5d5828650ce8904f317a44198162  data/capture-native-desktop-light-results.json
+591172c0eb4bb10af099d0fe2f890a2c0612c6f49f1cb182c5deea0adc0d63d0  data/capture-native-mobile-dark-results.json
+715a862d55cc2969920a5f2fdee4fbdcdda6c1bc0b8c29f9eff826096eac9361  data/capture-native-mobile-light-results.json
+b8bf4362986b8f1fa67a2d501c287a541e80fc8381231f727addff53713d988b  data/capture-pi-web-desktop-dark-results.json
+e289bd2d3e0841ac24886585c181a4af9877a0fb5468ac28c3563b8b3d2c23f6  data/capture-pi-web-desktop-light-results.json
+d62c4eff3fec5b7654382dcd9893769107f24f97302a4407d1a8297a1867b1ac  data/capture-pi-web-mobile-dark-results.json
+61fa6c5da2aa99279ae0f005194e2fd2fef11f714eaefae648c74f0502ec7e23  data/capture-pi-web-mobile-light-results.json
+==> effects.exit <==
+0
+
+==> pair-native.image <==
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698
+
+==> pair-pi-web.image <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91
+
+==> paired-ledger.txt <==
+native-plugin-combined capture 0
+pi-web-plugin-combined capture 0
+dfdeeaa6a1bf4567ff6672e8f2b674848781d2a3168af59a73469f2ced4912f9  effects/scripts/capture-v2.mjs
+7778762ed24c426b048728e6150bd3d74cba9a1fcda906dbdece05fe4d538fa9  effects/scripts/card.mjs
+0ff6fe80a98abb032409db5c46b5e8003572b02e4d4693599520fc69ccecf2d0  effects/scripts/fixture.mjs
+64b8d44ff278baf2ee42b84a2c98cdb83ce19aa6f2e3692033bfe4b03546502b  effects/scripts/native-card.mjs
+f81b60f4a86031fbda211fdaada232f45a5f93e72564ad8b36c3d6f3599f18bb  effects/scripts/native-extension-final.mjs
+6dac25a9d2fa73c0d366ac75130e28d1e62ff9d81e18f6b2a9f95e90e11e36a3  effects/scripts/phone-workflows.mjs
+0b23b7ced95fc83e6b307d09e451ec8045b07d29d05759e5d5d9b2c370439aa9  effects/scripts/pi-extension-final.js
+f133444b03d955898735e781ec432ac63a5f5a0a33978fdc31d51b6bf9525810  effects/scripts/plan.json
+20e28e64662f7893f1c640d1ca7c2ac32b1a14ed9b07dfaa9d683c7df355170f  native-plugin-combined-results/workflows-native-plugin-combined/plugin-combined-after-stop.png
+50972474a201c7bd5fa579ae8b283801a338238331885f02dcbaf184feb4b13b  native-plugin-combined-results/workflows-native-plugin-combined/plugin-combined-counter.png
+f8a845ad560ec4b931a4ca883010f98b703dedbb102ecae118770219f04abff8  native-plugin-combined-results/workflows-native-plugin-combined/plugin-combined-tool.png
+3167f06a66398de4af67ea0b55830638e8fe1fc1933e522f5fe137f29171f1dd  pi-web-plugin-combined-results/workflows-pi-web-plugin-combined/plugin-combined-after-stop.png
+a488777f5ee416ece92a84b29671023769fc24e211a7ff216c19a32df4b382da  pi-web-plugin-combined-results/workflows-pi-web-plugin-combined/plugin-combined-counter.png
+32de306fd6fd5e071f7920c9e8c5dfff5cd26a0e0a728d17cde4b2bac1e69b87  pi-web-plugin-combined-results/workflows-pi-web-plugin-combined/plugin-combined-tool.png
+==> native-plugin-combined-results/workflow-native-plugin-combined-results.json <==
+{
+  "platform": "native",
+  "browser": "156.0.8078.129",
+  "steps": [
+    {
+      "name": "plugin-combined",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "toolSandbox": "allow-scripts",
+      "panelSandbox": "allow-scripts",
+      "panelSurvivesRunStop": true,
+      "calls": [
+        {
+          "toolResult": false
+        },
+        {
+          "toolResult": true
+        },
+        {
+          "marker": "AUDIT_WAIT_PANEL",
+          "toolResult": false
+        }
+      ]
+    }
+  ]
+}
+==> pi-web-plugin-combined-results/workflow-pi-web-plugin-combined-results.json <==
+{
+  "platform": "pi-web",
+  "browser": "156.0.8078.129",
+  "steps": [
+    {
+      "name": "plugin-combined",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "toolSandbox": "allow-scripts",
+      "panelSandbox": "allow-scripts",
+      "panelSurvivesRunStop": true,
+      "calls": [
+        {
+          "toolResult": false
+        },
+        {
+          "toolResult": true
+        },
+        {
+          "marker": "AUDIT_WAIT_PANEL",
+          "toolResult": false
+        }
+      ]
+    }
+  ]
+}

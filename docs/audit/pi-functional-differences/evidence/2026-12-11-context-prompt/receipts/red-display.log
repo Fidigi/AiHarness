@@ -1,0 +1,118 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request (819ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request (824ms)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request (699ms)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request (699ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1575
+
+      281 |     const promptOverflow = await promptText.evaluate(element => element.scrollWidth - element.clientWidth);
+      282 |     await page.screenshot({ path: testInfo.outputPath('context-prompt.png'), animations: 'disabled', caret: 'hide' });
+    > 283 |     expect(promptOverflow).toBe(0);
+          |                            ^
+      284 |     await panel.locator(':scope > details:first-child > summary').click();
+      285 |     const definition = panel.locator('.tool-definition');
+      286 |     const summary = definition.locator('summary');
+        at /app/e2e/keyboard-responsive.spec.ts:283:28
+
+    Error Context: test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 1505
+
+      281 |     const promptOverflow = await promptText.evaluate(element => element.scrollWidth - element.clientWidth);
+      282 |     await page.screenshot({ path: testInfo.outputPath('context-prompt.png'), animations: 'disabled', caret: 'hide' });
+    > 283 |     expect(promptOverflow).toBe(0);
+          |                            ^
+      284 |     await panel.locator(':scope > details:first-child > summary').click();
+      285 |     const definition = panel.locator('.tool-definition');
+      286 |     const summary = definition.locator('summary');
+        at /app/e2e/keyboard-responsive.spec.ts:283:28
+
+    Error Context: test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 895
+
+      281 |     const promptOverflow = await promptText.evaluate(element => element.scrollWidth - element.clientWidth);
+      282 |     await page.screenshot({ path: testInfo.outputPath('context-prompt.png'), animations: 'disabled', caret: 'hide' });
+    > 283 |     expect(promptOverflow).toBe(0);
+          |                            ^
+      284 |     await panel.locator(':scope > details:first-child > summary').click();
+      285 |     const definition = panel.locator('.tool-definition');
+      286 |     const summary = definition.locator('summary');
+        at /app/e2e/keyboard-responsive.spec.ts:283:28
+
+    Error Context: test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-23b1a-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 895
+
+      281 |     const promptOverflow = await promptText.evaluate(element => element.scrollWidth - element.clientWidth);
+      282 |     await page.screenshot({ path: testInfo.outputPath('context-prompt.png'), animations: 'disabled', caret: 'hide' });
+    > 283 |     expect(promptOverflow).toBe(0);
+          |                            ^
+      284 |     await panel.locator(':scope > details:first-child > summary').click();
+      285 |     const definition = panel.locator('.tool-definition');
+      286 |     const summary = definition.locator('summary');
+        at /app/e2e/keyboard-responsive.spec.ts:283:28
+
+    Error Context: test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-ad235-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request 

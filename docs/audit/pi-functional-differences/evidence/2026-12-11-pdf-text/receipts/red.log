@@ -1,0 +1,91 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/light/1280 (16.2s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 (11.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  3 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 (11.4s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/dark/1280 (9.2s)
+
+
+  1) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ──────────
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview summary').filter({ hasText: 'Page text' })
+    Expected: in viewport
+    Received: viewport ratio 0.9939236044883728
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview summary').filter({ hasText: 'Page text' }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'File reader' }).locator('.pdf-preview summary').filter({ hasText: 'Page text' })
+        14 × locator resolved to <summary>Page text</summary>
+           - unexpected value "viewport ratio 0.9939236044883728"
+
+
+      108 |     try {
+      109 |       await pageText.scrollIntoViewIfNeeded();
+    > 110 |       await expect(pageText).toBeInViewport({ ratio: 1 });
+          |                              ^
+      111 |       await page.mouse.move(0, 0);
+      112 |       await page.screenshot({ path: testInfo.outputPath('pdf-page-text.png'), animations: 'disabled', caret: 'hide' });
+      113 |       if (touch) {
+        at /app/e2e/file-previews-live.spec.ts:110:30
+
+    Error Context: test-results/file-previews-live-native-file-previews-en-dark-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-en-dark-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ─────────
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview summary').filter({ hasText: 'Texte de la page' })
+    Expected: in viewport
+    Received: viewport ratio 0.9939236044883728
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview summary').filter({ hasText: 'Texte de la page' }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Lecteur de fichiers' }).locator('.pdf-preview summary').filter({ hasText: 'Texte de la page' })
+        14 × locator resolved to <summary>Texte de la page</summary>
+           - unexpected value "viewport ratio 0.9939236044883728"
+
+
+      108 |     try {
+      109 |       await pageText.scrollIntoViewIfNeeded();
+    > 110 |       await expect(pageText).toBeInViewport({ ratio: 1 });
+          |                              ^
+      111 |       await page.mouse.move(0, 0);
+      112 |       await page.screenshot({ path: testInfo.outputPath('pdf-page-text.png'), animations: 'disabled', caret: 'hide' });
+      113 |       if (touch) {
+        at /app/e2e/file-previews-live.spec.ts:110:30
+
+    Error Context: test-results/file-previews-live-native-file-previews-fr-light-390-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/file-previews-live-native-file-previews-fr-light-390-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews en/dark/390 ───────────
+    [chromium] › e2e/file-previews-live.spec.ts:15:13 › native file previews fr/light/390 ──────────
+  2 passed (59.8s)

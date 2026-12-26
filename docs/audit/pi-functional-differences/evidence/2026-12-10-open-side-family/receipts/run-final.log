@@ -1,0 +1,47 @@
+ef3418229105a1c08ca85e38dbff55f76184c620bd45681000dce26adcc370a8
+0106e008a497da9df8b541be60f579262a3d9be441307a1a3ff34d332454e51c
+fb6e4144e6403b35c90660822f8ae71372282dfc8aa5d78faaa9610a2d362936
+7893e87c848f4f5ac626850a2a3c1dce5fbfde4945938abfc0b49b3c14ef7ca3
+e195bdd9c29b5a84451bbf14a8d65f9a12ced54a819c1ad33da02b74c6c24d58
+3851f6c475dd3187da9bdc79612124a2a02ccdd827b3d692935860c0afa03fc3
+display-final: 0
+
+  ✓  1 [chromium] › e2e/open-side-family.spec.ts:9:3 › en-1440-light › keeps the existing switcher usable beside the selected side draft and Stop (888ms)
+  ✓  2 [chromium] › e2e/open-side-family.spec.ts:9:3 › fr-1440-dark › keeps the existing switcher usable beside the selected side draft and Stop (697ms)
+  ✓  3 [chromium] › e2e/open-side-family.spec.ts:9:3 › fr-320-light › keeps the existing switcher usable beside the selected side draft and Stop (923ms)
+  ✓  4 [chromium] › e2e/open-side-family.spec.ts:9:3 › en-390-dark › keeps the existing switcher usable beside the selected side draft and Stop (888ms)
+
+  4 passed (5.3s)
+empty-final: 1
+  1) [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-1440-light › reopens the exact closed side member through the single Family control 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-1440-light › reopens the exact closed side member through the single Family control 
+  3 passed (9.3s)
+keyboard-final: 139
+native-final: 1
+
+  4 failed
+    [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop light ─────────
+    [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop dark ──────────
+    [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile light ──────────
+    [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile dark ───────────
+  3 passed (2.6m)
+owners-final: 0
+[2m   Duration [22m 6.58s[2m (transform 73%, tests 19%, import 8%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 4.66s[39m[2m · 73% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+
+typecheck: 0
+npm notice run @ai-harness/cli@0.1.0 typecheck
+npm notice run node ../../scripts/run-typescript.mjs --noEmit
+npm notice run @ai-harness/core@0.1.0 typecheck
+npm notice run @ai-harness/server@0.1.0 typecheck
+npm notice run @ai-harness/web@0.1.0 typecheck
+npm notice run ai-harness@0.1.0 typecheck:parity
+npm notice run node scripts/run-typescript.mjs --noEmit -p tests/functional-parity/tsconfig.json

@@ -3,6 +3,8 @@ import { expect, test, type Page, type Request } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { mcpStateInventory } from './fixtures/mcp';
 import { expectContrast } from './fixtures/contrast';
+import { installTerminalControls } from './fixtures/terminal-controls';
+import { installViewportSignals, signals } from './fixtures/viewport-signals';
 
 // Match both Vite's dev filename and its exact fingerprinted production asset.
 // Keep JS URL-module requests separate by resource type at each interception.
@@ -13,47 +15,6 @@ test('mobile stylesheet matching covers dev and production without unrelated ass
   for (const url of ['http://localhost:3080/assets/index.css', 'http://localhost:3080/assets/mobile-keyboard.js', 'http://localhost:3080/assets/mobile-keyboard.css.map', 'http://localhost:3080/assets/not-mobile-keyboard.css']) expect(MOBILE_STYLESHEET_URL.test(url)).toBe(false);
 });
 
-// This controls browser signals, NOT a native Android/iOS keyboard or Safari UI.
-// Every assertion below exercises actual ChatView/Settings, never a test component.
-interface ViewportSignals { height: number; width: number; scale: number; offsetTop: number }
-interface KeyboardDriver {
-  set(values: Partial<ViewportSignals>, event?: string): void;
-  listeners: number;
-}
-
-declare global {
-  interface Window { __mobileKeyboard: KeyboardDriver }
-}
-
-async function installViewportSignals(page: Page): Promise<void> {
-  const size = page.viewportSize();
-  if (!size) throw new Error('These mobile keyboard tests require a bounded viewport.');
-  await page.addInitScript(size => {
-    class ControlledViewport extends EventTarget {
-      height = size.height;
-      width = size.width;
-      scale = 1;
-      offsetTop = 0;
-      offsetLeft = 0;
-      pageTop = 0;
-      pageLeft = 0;
-      listeners = 0;
-      override addEventListener(...args: Parameters<EventTarget['addEventListener']>) {
-        super.addEventListener(...args); this.listeners++;
-      }
-      override removeEventListener(...args: Parameters<EventTarget['removeEventListener']>) {
-        super.removeEventListener(...args); this.listeners--;
-      }
-    }
-    const viewport = new ControlledViewport();
-    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
-    window.__mobileKeyboard = {
-      set(values, event = 'resize') { Object.assign(viewport, values); viewport.dispatchEvent(new Event(event)); },
-      get listeners() { return viewport.listeners; },
-    };
-  }, size);
-}
-
 async function openNewChatFromRoot(page: Page): Promise<void> {
   const listing = page.waitForResponse(response => {
     const url = new URL(response.url());
@@ -63,7 +24,8 @@ async function openNewChatFromRoot(page: Page): Promise<void> {
   const sessions: unknown = await (await listing).json();
   expect(Array.isArray(sessions)).toBe(true);
   if (Array.isArray(sessions) && sessions.length) await expect(page).toHaveURL(/\/chat\/[^/?]+/);
-  await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
+  const navigation = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+  await navigation.click();
   await expect(page.locator('.workspace-button small')).not.toBeEmpty();
   const warning = page.getByRole('button', { name: /Project not trusted/i });
   if (await warning.isVisible()) {
@@ -71,14 +33,10 @@ async function openNewChatFromRoot(page: Page): Promise<void> {
     const dialog = page.getByRole('alertdialog', { name: 'Trust this project?' });
     await dialog.getByRole('button', { name: 'Trust project', exact: true }).click();
     await expect(dialog).toHaveCount(0);
+    // Confirmation can return to chat; New remains an action of the open drawer.
+    if (await navigation.getAttribute('aria-expanded') === 'false') await navigation.click();
   }
   await page.getByRole('button', { name: 'New chat', exact: true }).click();
-}
-
-async function signals(page: Page, values: Partial<ViewportSignals>, event = 'resize'): Promise<void> {
-  await page.evaluate(({ values, event }) => window.__mobileKeyboard.set(values, event), { values, event });
-  // Flush the coalesced measurement and React commit, not a guessed keyboard delay.
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 async function settle(page: Page): Promise<void> {
@@ -137,6 +95,9 @@ for (const scenario of [
       await composer.fill('Keyboard layout check');
       await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
       await expect(page.getByRole('combobox', { name: 'Select the model', exact: true })).toBeVisible();
+      await expect(chat.getByText('Keep the mobile composer usable.', { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(chat.getByText('Send, attachments and MCP navigation remain available.', { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(composer).toBeFocused();
       await capture(page, `keyboard-expanded-${scenario.name}.png`);
 
       // Toolbar movement and scroll-only panning are not keyboard detection.
@@ -156,7 +117,7 @@ for (const scenario of [
         await expect(composer).toBeFocused();
         await expect(page.getByRole('combobox', { name: 'Select the model', exact: true })).toBeHidden();
         await expect(chat.locator('.composer-setting-scopes')).toBeHidden();
-        await expect(chat.locator('.mobile-chat-actions')).toBeHidden();
+        await expect(chat.getByRole('button', { name: 'More conversation actions' })).toBeHidden();
         const send = page.getByRole('button', { name: 'Send', exact: true });
         await expect(send).toBeVisible();
         const actionRoles = await send.evaluate(button => {
@@ -181,7 +142,7 @@ for (const scenario of [
         expect(utility!.x).toBeGreaterThanOrEqual(form!.x); expect(utility!.y).toBeGreaterThanOrEqual(form!.y);
         expect(utility!.x + utility!.width).toBeLessThanOrEqual(form!.x + form!.width);
         expect(utility!.y + utility!.height).toBeLessThanOrEqual(form!.y + form!.height);
-        expect(await composer.evaluate(element => Number.parseFloat(getComputedStyle(element.parentElement!).paddingBottom))).toBeGreaterThanOrEqual(12);
+        expect(await composer.evaluate(element => Number.parseFloat(getComputedStyle(element.closest('form')!).paddingBottom))).toBeGreaterThanOrEqual(12);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
         await capture(page, `keyboard-collapsed-${scenario.name}.png`);
         const accessibility = await new AxeBuilder({ page }).include('.input-container')
@@ -195,7 +156,9 @@ for (const scenario of [
         await expect(model).toBeVisible(); await expect(model).toBeFocused();
         await composer.focus();
       }
-      // Active Queue/Stop controls are retained, and /mcp is local navigation.
+      // Reflow preserves the exact draft; only the explicit Enter starts a run.
+      await expect(composer).toHaveValue('Keyboard layout check');
+      expect(api.requests.some(request => request.path === '/api/agent/runs' && request.method === 'POST')).toBe(false);
       await composer.press('Enter');
       await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
       await composer.fill('Queued keyboard check');
@@ -301,6 +264,197 @@ test.describe('lazy stylesheet lifecycle in real ChatView', () => {
   }
 });
 
+for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]] as const) test.describe(`side keyboard ${locale}-${theme}`, () => {
+  test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+  test('keeps the active side draft and Stop inside the reduced visual viewport', async ({ page }) => {
+    await installViewportSignals(page);
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+    }, { locale, theme });
+    const fr = locale === 'fr', parent = mockSession('keyboard-parent', 'Keyboard parent');
+    const side = mockSession('keyboard-side', fr ? 'Lecture latérale' : 'Side reading', [
+      { role: 'assistant', content: fr ? 'Réponse enregistrée.' : 'Saved answer.' },
+    ]);
+    const api = await installMockApi(page, { sessions: [parent] });
+    const member = { id: side.id, title: side.title, updatedAt: side.updatedAt };
+    await page.route('**/api/sessions/keyboard-parent/side-chats', route => route.fulfill({ json: [
+      ...Array.from({ length: 5 }, (_, i) => ({ ...member, id: `other-${i}`, title: `Another long review title ${i + 1}` })), member,
+    ] }));
+    await page.route('**/api/agent/sessions/keyboard-side/state?*', route => route.fulfill({ json: {
+      sessionId: side.id, lastSequence: 0, session: { ...side, sideChat: { parentSessionId: parent.id, boundaryEntryId: 'side-boundary' } },
+      run: { id: 'held-side-run', sessionId: side.id, cwd: parent.cwd, provider: 'mock', phase: 'streaming', steerQueue: [], followUpQueue: [], lastSequence: 0 },
+    } }));
+    await page.route('**/api/agent/sessions/keyboard-side/events?*', route => route.fulfill({ contentType: 'text/event-stream',
+      body: `event: connection.ready\ndata: {"snapshot":{"sessionId":"${side.id}","lastSequence":0},"reset":false}\n\n`,
+    }));
+    await page.goto('/chat/keyboard-parent?cwd=%2Fworkspace&side=keyboard-side');
+    const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
+    const draft = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message' });
+    const stop = pane.getByRole('button', { name: fr ? 'Arrêter le chat latéral' : 'Stop side chat', exact: true });
+    const value = (fr ? 'Brouillon latéral non envoyé.\n' : 'Unsent side draft.\n').repeat(5);
+    await draft.fill(value); await expect(stop).toBeVisible();
+    const selected = pane.getByRole('button', { name: side.title, pressed: true, exact: true });
+    const closeTab = pane.getByRole('button', { name: fr ? 'Fermer cet onglet latéral' : 'Close this side tab', exact: true });
+    const newTab = pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true });
+    for (const action of [selected, closeTab, newTab]) await expect(action).toBeInViewport({ ratio: 1 });
+    expect((await selected.boundingBox())!.y).toBe((await newTab.boundingBox())!.y);
+    await signals(page, { height: 370, offsetTop: 16 });
+    await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
+    const inside = (control: typeof draft) => control.evaluate(element => {
+      const box = element.getBoundingClientRect(), viewport = window.visualViewport!;
+      return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+        && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+    await expect.poll(() => inside(draft)).toBe(true); await expect.poll(() => inside(stop)).toBe(true);
+    for (const action of [selected, closeTab, newTab]) await expect.poll(() => inside(action)).toBe(true);
+    await expect(draft).toBeFocused(); await expect(draft).toHaveValue(value);
+    const log = pane.getByRole('log');
+    const [reading, reply] = await Promise.all([log.boundingBox(), log.getByText(side.messages[0]!.content, { exact: true }).boundingBox()]);
+    expect(reading!.height).toBeGreaterThanOrEqual(24);
+    expect(reply!.y + reply!.height).toBeLessThanOrEqual(reading!.y + reading!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath(`side-keyboard-${locale}-${theme}.png`), animations: 'disabled', caret: 'hide' });
+    await signals(page, { height: 844, offsetTop: 0 });
+    await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'false');
+    await expect.poll(async () => (await pane.boundingBox())!.height).toBeGreaterThan(700);
+    await expect(draft).toHaveValue(value);
+    expect(api.requests.some(request => /\/api\/agent\/runs(?:\/.*)?$/.test(request.path) && request.method === 'POST')).toBe(false);
+  });
+});
+
+for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]] as const) test.describe(`retry keyboard ${locale}`, () => {
+  test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+  test('keeps the transcript, draft and targeted Stop inside the reduced viewport during retry', async ({ context, page }, testInfo) => {
+    await installViewportSignals(page);
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false, theme }));
+    }, { locale, theme });
+    const fr = locale === 'fr';
+    const session = mockSession('keyboard-retry', fr ? 'Revue' : 'Review');
+    const api = await installMockApi(page, { sessions: [session], holdAgentRun: true });
+    await page.goto('/chat/keyboard-retry?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+    await draft.fill(fr ? 'Vérifier le projet' : 'Review the project');
+    await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).tap();
+    await expect(stop).toBeVisible();
+    const value = (fr ? 'Brouillon non envoyé.\n' : 'Unsent draft.\n').repeat(8);
+    await draft.fill(value);
+    const marker = fr ? 'Fin du diagnostic.' : 'End of diagnostic.';
+    const diagnostic = `${'temporary-provider-overload '.repeat(60)}${marker}`;
+    api.setRunPhase(session.id, 'streaming', { retry: { attempt: 2, max: 3, delayMs: 1_000,
+      message: diagnostic, scheduledAt: '2026-10-01T12:00:00.000Z' } });
+    const detail = page.locator('.retry-status span');
+    await expect(detail).toHaveText(diagnostic);
+    const expanded = (await detail.boundingBox())!.height;
+    await signals(page, { height: 370, offsetTop: 16 });
+    const chat = page.locator('.chat-view');
+    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'true');
+    await expect(chat).toHaveCSS('height', '370px');
+    await page.screenshot({ path: testInfo.outputPath('retry-keyboard.png'), animations: 'disabled', caret: 'hide' });
+    const log = page.getByRole('log');
+    expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+    for (const control of [draft, stop]) expect(await control.evaluate(element => {
+      const box = element.getBoundingClientRect(), viewport = visualViewport!;
+      return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+        && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue(value);
+    const notice = page.locator('.pwa-status');
+    const address = page.url();
+    await context.setOffline(true);
+    try {
+      await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
+      await expect(draft).toHaveValue(value);
+      await expect(draft).toBeFocused();
+      await expect(detail).toHaveText(diagnostic);
+      await signals(page, { height: 844, offsetTop: 0 });
+      await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+      await expect(notice).toBeInViewport({ ratio: 1 });
+      const input = (await page.locator('.input-container').boundingBox())!;
+      expect(input.y + input.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
+      await expect(draft).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath('retry-restored-offline.png'), animations: 'disabled', caret: 'hide' });
+    } finally { await context.setOffline(false); }
+    await expect(notice).toHaveCount(0);
+    await expect(page).toHaveURL(address);
+    await expect(draft).toBeFocused();
+    expect((await detail.boundingBox())!.height).toBe(expanded);
+    await stop.focus();
+    await page.keyboard.press('Tab');
+    await expect(detail).toBeFocused();
+    await page.keyboard.press('End');
+    await expect.poll(() => detail.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
+    await expect(detail).toHaveText(diagnostic);
+    await expect(draft).toHaveValue(value);
+    expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+    expect(api.requests.some(request => request.method === 'POST' && request.path.endsWith('/stop'))).toBe(false);
+  });
+});
+
+for (const [locale, theme, width, height, reduced] of [
+  ['fr', 'light', 320, 640, 400], ['en', 'dark', 390, 844, 505],
+] as const) test.describe(`dock keyboard ${locale}`, () => {
+  test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
+  test('keeps the editor above the terminal when the visual viewport shrinks', async ({ page }, testInfo) => {
+    await installViewportSignals(page);
+    const terminal = await installTerminalControls(page);
+    const executions: string[] = [];
+    page.on('request', request => {
+      const pathname = new URL(request.url()).pathname;
+      if (request.method() === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(pathname)) executions.push(pathname);
+    });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
+    }, { locale, theme });
+    const fr = locale === 'fr';
+    await page.goto('/');
+    await page.locator('.mobile-menu').tap();
+    await page.getByRole('button', { name: fr ? 'Nouvelle conversation' : 'New chat', exact: true }).tap();
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    const send = page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true });
+    const value = fr ? 'Brouillon — été' : 'Unsent draft — summer';
+    await draft.fill(value);
+    const address = page.url();
+    await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+    const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+    await expect(dock.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+    const xterm = await dock.locator('.xterm').elementHandle();
+    const dockTop = (await dock.boundingBox())!.y;
+    await draft.tap();
+    await signals(page, { height: reduced, offsetTop: 16 });
+    const chat = page.locator('.chat-view');
+    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'true');
+    await expect(chat).toHaveCSS('height', `${reduced}px`);
+    await page.screenshot({ path: testInfo.outputPath('dock-keyboard.png'), animations: 'disabled', caret: 'hide' });
+    const attach = page.locator('.attach-button');
+    for (const control of [draft, send, attach]) expect(await control.evaluate(element => {
+      const box = element.getBoundingClientRect(), viewport = visualViewport!;
+      return box.top >= viewport.offsetTop && box.bottom <= viewport.offsetTop + viewport.height
+        && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue(value);
+    await signals(page, { height, offsetTop: 0 });
+    await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false');
+    expect((await dock.boundingBox())!.y).toBe(dockTop);
+    expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+    await expect(dock.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
+    await expect(draft).toHaveValue(value);
+    await expect(page).toHaveURL(address);
+    expect(terminal.counts()).toMatchObject({ created: 1, deleted: 0 });
+    expect(terminal.input).toEqual([]);
+    expect(executions).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath('dock-keyboard-restored.png'), animations: 'disabled', caret: 'hide' });
+  });
+});
+
 test.describe('real product and disposable server', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test('rotation, focus and closing signals use an orientation-specific baseline', async ({ page }) => {
@@ -338,14 +492,23 @@ test.describe('real product and disposable server', () => {
       version: 4, theme: 'light',
     })));
     await installViewportSignals(page);
+    const messagesPosted: string[] = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() === 'POST' && (path === '/api/sessions' || path === '/api/agent/runs')) messagesPosted.push(path);
+    });
     await openNewChatFromRoot(page);
+    const draftAddress = new URL(page.url());
+    expect(decodeURIComponent(draftAddress.pathname)).toMatch(/^\/chat\/draft:/);
+    expect(draftAddress.searchParams.get('cwd')).toBe(workspace.cwd);
     const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
     await composer.fill('Native keyboard signals are simulated, not an OS keyboard.');
     await signals(page, { height: 470 });
     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'true');
     await expect(composer).toBeFocused();
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+    const send = page.getByRole('button', { name: 'Send', exact: true });
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await send.click({ trial: true });
     await expect(page.locator('button').and(page.getByRole('button', { name: 'Add images', exact: true }))).toBeVisible();
     const form = await page.locator('.input-container').boundingBox();
     expect(form).not.toBeNull();
@@ -353,6 +516,7 @@ test.describe('real product and disposable server', () => {
     await capture(page, 'keyboard-live-root-mobile-light.png');
     await signals(page, { height: 844 });
     await expect(page.locator('.chat-view')).toHaveAttribute('data-mobile-keyboard', 'false');
+    await expect(composer).toHaveValue('Native keyboard signals are simulated, not an OS keyboard.');
     await composer.fill('/mcp'); await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page).toHaveURL(/\/settings#mcp$/);
     await expect.poll(() => page.evaluate(() => window.__mobileKeyboard.listeners)).toBe(0);
@@ -364,6 +528,7 @@ test.describe('real product and disposable server', () => {
     await expect(paste).toBeFocused();
     await captureMcp(page, 'keyboard-live-mcp-mobile-light.png');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(messagesPosted).toEqual([]);
   });
 });
 

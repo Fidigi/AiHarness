@@ -158,9 +158,9 @@ describe('provider WebSocket policy', () => {
 });
 
 describe('provider network policy', () => {
-  it('retries only to the configured bound and caps server retry delays', async () => {
+  it.each([429, 520, 524, 525])('retries HTTP %i only to the configured bound and caps server retry delays', async status => {
     const fetcher = vi.fn()
-      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '999999' } }))
+      .mockResolvedValueOnce(new Response('', { status, headers: { 'retry-after': '999999' } }))
       .mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
     const delays: number[] = [];
 

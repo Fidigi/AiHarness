@@ -1,0 +1,27 @@
+--- files-pair.mjs
++++ preview.mjs
+@@ -76,11 +75,0 @@
+-  if (platform === 'native') {
+-    // Use the fixture administrator once, before browser profiles, for this disposable checkout only.
+-    const setup = await browser.newContext();
+-    try {
+-      const login = await setup.request.post(`${base}/api/auth/login`, { data: { token: 'audit-synthetic-admin' } });
+-      assert.equal(login.status(), 200);
+-      const trust = await setup.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } });
+-      result.fixtureTrust = { cwd, status: trust.status(), body: await trust.json() };
+-      assert.equal(trust.status(), 200, JSON.stringify(result.fixtureTrust));
+-    } finally { await setup.close(); }
+-  }
+@@ -106 +95,9 @@
+-      if (platform === 'native') assert.equal((await context.request.post(`${base}/api/auth/login`, { data: { token: 'audit-synthetic-auth' } })).status(), 200);
++      if (platform === 'native') {
++        assert.equal((await context.request.post(`${base}/api/auth/login`, { data: { token: 'audit-synthetic-auth' } })).status(), 200);
++        if (result.profiles.length === 1) {
++          // Setup only: explicitly admit this one synthetic checkout in the disposable store.
++          const trust = await context.request.post(`${base}/api/workspaces/trust`, { data: { cwd, confirm: true } });
++          result.fixtureTrust = { cwd, status: trust.status() };
++          assert.equal(trust.status(), 200);
++        }
++      }
+@@ -179 +175,0 @@
+-  await writeFile(`${output}/result.json`, `${JSON.stringify(result, null, 2)}\n`);

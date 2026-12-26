@@ -1,0 +1,12 @@
+--- a/e2e/conversation-live.spec.ts
++++ b/e2e/conversation-live.spec.ts
+@@ -876,6 +876,9 @@
+               await expect(draft).toHaveValue(unsent);
+               await expect(draft).toBeFocused();
+               await capture('offline');
++              const draftBounds = (await draft.boundingBox())!;
++              const dockBounds = (await dock.boundingBox())!;
++              expect(draftBounds.y + draftBounds.height, 'Offline draft bottom must stay above the original dock').toBeLessThanOrEqual(dockBounds.y);
+               await gate(`${key}-finish-1`);
+               await expect.poll(() => calls.get(key)).toBe(2);
+               expect(wireUsers()).toEqual([initial, followUps[0]]);

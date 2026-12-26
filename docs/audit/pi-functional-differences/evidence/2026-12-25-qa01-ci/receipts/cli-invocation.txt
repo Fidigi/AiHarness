@@ -1,0 +1,46 @@
+2026-12-25T02:14:13Z original attach=1
+2026-12-25T02:14:21Z candidate attach=0
+==> original.state <==
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 1 false 2026-12-25T02:14:07.605472271Z 2026-12-25T02:14:13.139038119Z
+
+==> candidate.state <==
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 0 false 2026-12-25T02:14:14.163181139Z 2026-12-25T02:14:21.239156513Z
+09bcf3738ec72ea349520c618d7715425201aae9f02bdd54dc575b155685e5a3  original.json
+e096ad490e4854fcee7bbe657b80055843683b46e49de831b4fdc7f28739f7ca  candidate.json
+3ae65a0c379311d1d77d736078f5f51cc44bff240c2a078237f4a42731f56c3d  controls.sha256
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+Error: Test timed out in 5000ms.
+      Tests  1 failed | 20 skipped (21)
+2026-12-25T02:14:43Z start typecheck
+2026-12-25T02:16:29Z typecheck Make=0
+2026-12-25T02:16:29Z start focused
+2026-12-25T02:16:47Z focused Make=2
+2026-12-25T02:16:48Z start owner
+2026-12-25T02:17:30Z owner Make=0
+55fb59df4651a658b81a93ef5fc66aca4a4abff497d07e22ee72a62b4624fc64  inputs.sha256
+addae24656d88b68a825620bb4a35d1d7bdfe9febe71aa2c68a217a3f78cd71b  types.log
+==> work/unit-test-results/qa01-commit-focus-cli-trust-focused/container.json <==
+{"imageId":"sha256:b6714c86765f453299089301e0c264095dcaa0589865c5a2e1b61300e1156c3a","status":"exited","exitCode":139,"oomKilled":false,"startedAt":"2026-12-25T02:16:30.657552124Z","finishedAt":"2026-12-25T02:16:47.06428323Z"}
+
+==> work/unit-test-results/qa01-commit-focus-cli-trust-focused/export.json <==
+{"runnerExitCode":139,"finalExitCode":139,"report":"unavailable","outcomes":"unavailable","progress":"copied","accounting":"copied","accountingFailed":true,"exportFailed":true,"coverage":"incomplete"}
+da53f55ebe3879d9adc7864a0c4d4d30fa10d256bb4ea0382ebc75da27ec54ea  work/unit-test-results/qa01-commit-focus-cli-trust-focused/accounting.json
+==> work/unit-test-results/qa01-commit-focus-cli-trust-owner/container.json <==
+{"imageId":"sha256:b6714c86765f453299089301e0c264095dcaa0589865c5a2e1b61300e1156c3a","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-25T02:16:48.88982191Z","finishedAt":"2026-12-25T02:17:29.730307192Z"}
+
+==> work/unit-test-results/qa01-commit-focus-cli-trust-owner/export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+b451b94acab6b8c16eb031329348adb3be82a102f3453d47b08410c5ff0e9c1a  work/unit-test-results/qa01-commit-focus-cli-trust-owner/accounting.json
+     ✓ applies a one-process trust override over default denial without persisting it 1722ms
+     ✓ applies a one-process trust override over global permission without persisting it 1402ms
+Segmentation fault (core dumped)
+UNIT_REPORT_UNAVAILABLE: retain the runner/container disposition; do not infer passing or executed cases.
+COVERAGE_REPORT_UNAVAILABLE: retain native failure/partial evidence, never infer a complete coverage result.
+0 1 20
+failed 5014 applies one-process trust overrides and the global headless trust policy without persisting overrides
+2 0 20
+passed 3447 applies a one-process trust override over default denial without persisting it
+passed 3274 applies a one-process trust override over global permission without persisting it
+22 0 0
+passed 1467 applies a one-process trust override over default denial without persisting it
+passed 1501 applies a one-process trust override over global permission without persisting it

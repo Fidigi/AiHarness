@@ -1,0 +1,14 @@
+{'type': 'before', 'callId': 'call@349', 'startTime': 15946.404, 'class': 'Frame', 'method': 'tap', 'params': {'selector': 'internal:role=button[name="Revenir en bas"s]', 'strict': True}, 'stepId': 'pw:api@153'}
+{'type': 'log', 'callId': 'call@349', 'time': 15949.855, 'message': "waiting for getByRole('button', { name: 'Revenir en bas', exact: true })"}
+{'type': 'log', 'callId': 'call@349', 'time': 15952.98, 'message': '  locator resolved to <button type="button" title="Revenir en bas" aria-label="Revenir en bas" class="scroll-bottom-inline">…</button>'}
+{'type': 'log', 'callId': 'call@349', 'time': 15954.179, 'message': 'attempting tap action'}
+{'type': 'log', 'callId': 'call@349', 'time': 15954.217, 'message': '  waiting for element to be visible, enabled and stable'}
+{'type': 'log', 'callId': 'call@349', 'time': 15980.447, 'message': '  element is visible, enabled and stable'}
+{'type': 'log', 'callId': 'call@349', 'time': 15980.462, 'message': '  scrolling into view if needed'}
+{'type': 'log', 'callId': 'call@349', 'time': 15981.799, 'message': '  done scrolling'}
+{'type': 'input', 'callId': 'call@349', 'point': {'x': 28.39, 'y': 348.62}, 'box': {'x': 6.390625, 'y': 326.625, 'width': 44, 'height': 44}}
+{'type': 'log', 'callId': 'call@349', 'time': 15986.339, 'message': '  performing tap action'}
+{'type': 'log', 'callId': 'call@349', 'time': 16000.18, 'message': '  tap action done'}
+{'type': 'log', 'callId': 'call@349', 'time': 16000.194, 'message': '  waiting for scheduled navigations to finish'}
+{'type': 'log', 'callId': 'call@349', 'time': 16000.271, 'message': '  navigations have finished'}
+{'type': 'after', 'callId': 'call@349', 'endTime': 16000.389}

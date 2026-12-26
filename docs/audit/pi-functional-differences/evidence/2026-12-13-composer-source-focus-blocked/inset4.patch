@@ -1,0 +1,5 @@
+--- a/packages/web/src/agent.css
++++ b/packages/web/src/agent.css
+@@ -232 +232 @@
+-  .composer-setting-scopes summary { min-height: 44px; padding-block: .5rem; }
++  .composer-setting-scopes summary { min-height: 44px; padding-block: .5rem; outline-offset: -4px; }

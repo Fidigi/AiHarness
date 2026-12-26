@@ -1,0 +1,28 @@
+==> appearance-adopted.state <==
+sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 0 false 2026-12-23T10:03:01.043108263Z 2026-12-23T10:03:31.300583257Z
+
+==> appearance-adopted.log <==
+
+Running 13 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: light (2.6s)
+  ✓   2 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: dark (2.4s)
+  ✓   3 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: mist (3.1s)
+  ✓   4 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: rose (3.1s)
+  ✓   5 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: pine (2.6s)
+  ✓   6 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-light (2.5s)
+  ✓   7 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-dark (3.2s)
+  ✓   8 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › desktop-dark conserve les contrôles et contrastes (999ms)
+  ✓   9 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › desktop-light conserve les contrôles et contrastes (1.7s)
+  ✓  10 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › tablet-dark conserve les contrôles et contrastes (1.0s)
+  ✓  11 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › tablet-light conserve les contrôles et contrastes (845ms)
+  ✓  12 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › mobile-dark conserve les contrôles et contrastes (818ms)
+  ✓  13 [chromium] › e2e/visual.spec.ts:315:5 › Régression visuelle des préférences d’apparence › mobile-light conserve les contrôles et contrastes (838ms)
+
+  13 passed (28.9s)
+
+==> qa01-composer-emitted.config.ts <==
+import base from './session-title-production.config';
+export default { ...base, testMatch: ['settings.spec.ts','settings-drafts.spec.ts','visual.spec.ts','accessibility.spec.ts','workspace-asset-load.spec.ts'] };
+args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/qa01-composer-emitted.config.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"

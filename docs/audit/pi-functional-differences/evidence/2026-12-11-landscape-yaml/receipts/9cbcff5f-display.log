@@ -1,0 +1,44 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 320 › opens the current Markdown metadata without rereading the file (1.0s)
+  ✓   2 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 390 › opens the current Markdown metadata without rereading the file (942ms)
+  ✓   3 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 844 › opens the current Markdown metadata without rereading the file (1.7s)
+  ✘   4 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file (1.9s)
+  ✓   5 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 1440 › opens the current Markdown metadata without rereading the file (936ms)
+  ✓   6 [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target fr 1440 › opens the current Markdown metadata without rereading the file (750ms)
+  ✓   7 [chromium] › e2e/files.spec.ts:503:3 › short landscape reader fr 844 › keeps source readable with its explorer and preserves the exact file and draft (869ms)
+  ✓   8 [chromium] › e2e/files.spec.ts:503:3 › short landscape reader en 896 › keeps source readable with its explorer and preserves the exact file and draft (796ms)
+  ✓   9 [chromium] › e2e/files.spec.ts:503:3 › short landscape reader en 1440 › keeps source readable with its explorer and preserves the exact file and draft (578ms)
+  ✓  10 [chromium] › e2e/files.spec.ts:503:3 › short landscape reader fr 1440 › keeps source readable with its explorer and preserves the exact file and draft (728ms)
+
+
+  1) [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      478 |         await expect.poll(scrollTop).toBeGreaterThan(before);
+      479 |       }
+    > 480 |       expect(await markerFits()).toBe(true);
+          |                                  ^
+      481 |       await page.screenshot({ path: testInfo.outputPath('frontmatter-tail.png'), animations: 'disabled', caret: 'hide' });
+      482 |       await expect(summary).toBeFocused();
+      483 |       await page.setViewportSize({ width: 390, height: 844 });
+        at /app/e2e/files.spec.ts:480:34
+
+    Error Context: test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-reader-frontmatter-t-87d3e--without-rereading-the-file-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/files.spec.ts:413:3 › reader frontmatter target en 896 › opens the current Markdown metadata without rereading the file 
+  9 passed (13.2s)

@@ -1,0 +1,82 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft (1.5s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery en/390 › delivers two follow-ups in order on normal completion without sending the draft (1.4s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: Vider les files
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      796 |               return box.width >= 44 && box.height >= 44 && element.scrollWidth <= element.clientWidth
+      797 |                 && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    > 798 |             }), await control.textContent() ?? undefined).toBe(true);
+          |                                                           ^
+      799 |             await expect(control).toBeInViewport({ ratio: 1 });
+      800 |           }
+      801 |           expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+        at /app/e2e/conversation-live.spec.ts:798:59
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-b724fdedb75834d9accc712b2d41d9713bc2973f.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-a4342-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery en/390 › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: Clear queues
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      796 |               return box.width >= 44 && box.height >= 44 && element.scrollWidth <= element.clientWidth
+      797 |                 && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    > 798 |             }), await control.textContent() ?? undefined).toBe(true);
+          |                                                           ^
+      799 |             await expect(control).toBeInViewport({ ratio: 1 });
+      800 |           }
+      801 |           expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+        at /app/e2e/conversation-live.spec.ts:798:59
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-e5c0c-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-e91b4629c1aa7138c85c31c95bfa984d1cc6d5cc.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-e5c0c-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-e5c0c-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-e5c0c-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-e5c0c-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery fr/390 › delivers two follow-ups in order on normal completion without sending the draft 
+    [chromium] › e2e/conversation-live.spec.ts:746:5 › native dock queue delivery en/390 › delivers two follow-ups in order on normal completion without sending the draft 

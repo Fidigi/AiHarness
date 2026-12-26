@@ -1,0 +1,27 @@
+# SES-05 — select a branch, edit in place, or make an independent copy
+
+**Product `434dbb4f98317e16d9eedba5c25d1291024939db`, image `sha256:bce9a4f16f168bf22bd470197185fd65162e3088e68ba45dd86201fec815d338`. SES-05 DONE.** This is native behavior, not an import of Pi's internal tree contract.
+
+## Boundary
+
+- **Branches → Conversation history** uses the existing compact top control. Each result names the active ancestry, another branch, or the current position. Current message rows, including a user-message leaf, are marked and disabled; an opaque non-message current position has a neutral label. No private payload, label, extension key or historic runtime state is projected from such positions. Changing the selected branch does not copy a conversation. Successful selection closes the chooser and restores focus to its invoker, or the composer when cancelling a staged edit.
+- `GET /api/agent/sessions/:id/history?view=branches` adds current position and ancestry to the existing bounded redacted message search. Its original request shape still returns the same array of user/assistant excerpts. The new view is not a write ticket. Stale/busy checks, exact checkout admission and explicit selection remain on the existing POST and native branch owner.
+- **Edit from here** stages text and images before an opted-in send and retains the session ID. **New chat from here** is an independent copy with a separate ID and unmodified source. A busy source refuses a branch write; the rejection neither queues the edit nor stops a neighboring run.
+
+## Validation and failures
+
+| Check | Result |
+|---|---|
+| Reproduction on `e606096c` | [Both existing edit journeys strengthened](./commands/red.log.gz). The original view displayed neither an active-branch label nor the neutral marker for a non-message current leaf. |
+| `a3eb8b81` initial attempts | First [build](./commands/a3eb8b81-build.log.gz) and [typecheck](./commands/a3eb8b81-typecheck.log.gz) failed in the Web TypeScript child with `SIGSEGV`. Separate [build](./commands/a3eb8b81-rebuild.log.gz) and [typecheck](./commands/a3eb8b81-typecheck-replay.log.gz) completed, without an inferred cause. [First live command](./commands/a3eb8b81-live.log.gz) still failed three of five: the test expected to see a selected button after the owner closed the chooser, and a second run lacked explicit admission to the held loopback provider. Reopen the chooser before checking the persisted selected row, and configure that run explicitly. The initial result still failed. |
+| Settled product build | [First build](./commands/434dbb4f-build.log.gz) failed in Vite with `SIGSEGV`. The identical frozen inputs passed in a [separate build](./commands/434dbb4f-rebuild.log.gz). [Official typecheck](./commands/434dbb4f-typecheck.log.gz) and [144 cases in six Core/HTTP/Web files](./commands/434dbb4f-owners.log.gz) passed. No budget or flag relaxed. |
+| Real server, emitted browser | [Five journals/workflow cases passed](./commands/434dbb4f-live.log.gz). Exact old search anchor and related fork remained valid. At root and below a retained turn, staging/cancel retains the journal, explicit resend keeps its session ID and actual PNG, cold reload restores the adopted ancestor, usage remains intact, and independent copy keeps the original bytes. A private custom leaf is marked before editing; its fixture payload is absent from the response. A selected user leaf stays current, disabled, and durable. Busy/stale/vetoed branch changes retain staging; after an accepted change a refused resend does not pretend the navigation failed. A neighboring held request stays streaming and completes once, and a late mutation response cannot steal another view. |
+| Intercepted display | [Four profiles](./commands/434dbb4f-display.log.gz) passed: real keyboard opening and Escape, current-position status, active/other labels, empty search and coarse-pointer target checks. Reviewed [desktop light](./434dbb4f/history-desktop-light.png), [desktop dark](./434dbb4f/history-desktop-dark.png), [mobile light](./434dbb4f/history-mobile-light.png) and [mobile dark](./434dbb4f/history-mobile-dark.png). The chooser remains scroll-bounded; the native composer is reachable. These are review captures, not replacement snapshots or native AT evidence. |
+
+## Replay
+
+Freeze the named revision with `git archive`, supply the pinned offline PlantUML input and use `make build-test IMAGE_TEST=ai-harness:v013-434dbb4f PLANTUML_OFFLINE=1`. All Chromium runs used a disposable internal bridge, no published port, a single worker, no retries or snapshot updates, and deterministic loopback transports.
+
+- Emitted case: copy the [settled config](../2026-12-09/settled.config.ts) to `e2e/` within the image. `node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test -c e2e/settled.config.ts e2e/conversation-live.spec.ts -g 'native history (search|edit)' --workers=1 --retries=0 --reporter=list`.
+- Intercepted gallery: copy [the fixture](./history-display.spec.ts) and [its config](./history-display.config.ts) to `e2e/`; run the same CLI with `-c e2e/history-display.config.ts`.
+- Vitest `--maxWorkers=1`: `packages/core/src/sessions/{session-navigation,session-active-entries,session-row-copy}.test.ts`, `packages/server/src/api/{session-live-mutations,session-pagination}.test.ts` and `packages/web/src/components/history-reading.test.ts`. Full campaigns remain separate.

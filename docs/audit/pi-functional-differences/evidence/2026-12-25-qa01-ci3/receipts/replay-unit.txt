@@ -1,0 +1,20 @@
+2
+sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d unit 2/4 91bdec29582fa702cfed4b782fc60660fdd852f0:0:1798234473
+bdb929695eae4352d87742442f538cb574ae30f824b2f54d22e4c1b42f6d1287  /tmp/aih-ci-reliable.Uht54z/final/unit/aih-ci-replay.NpUAvSeM/unit/accounting.json
+050ed1d2a8c870895e580c0e4cc02d583e30c1cb7615d6b6e8451e1173aea746  /tmp/aih-ci-reliable.Uht54z/final/unit/aih-ci-replay.NpUAvSeM/unit/export.json
+7eba13610b640da98917fd0877de910f54197c6a4d206e470fdf5b2b4f26d27d  /tmp/aih-ci-reliable.Uht54z/final/unit/aih-ci-replay.NpUAvSeM/unit/container.json
+e47fe9f624f51b7e70a72a3f6c00fb648ad6cd9889d7d1923ae7acc07ee13334  /tmp/aih-ci-reliable.Uht54z/final/unit/aih-ci-replay.NpUAvSeM/unit/vitest.json
+fa4e3839362a0ab5780c334e280a7477493ba18c89d4b199d900cdd2014f4510  /tmp/aih-ci-reliable.Uht54z/final/unit/aih-ci-replay.NpUAvSeM/unit/outcomes.json
+ab86100abd05e512099f51289bf046f13bbfcb0fe488896cdd0af36445c721ee  /tmp/aih-ci-reliable.Uht54z/final/unit/aih-ci-replay.NpUAvSeM/unit/coverage/shard.json
+298f3f795bcc26eac2a5af854d37741156074b5730c9d1d2a4d523401981fcf4  /tmp/aih-ci-reliable.Uht54z/final/unit/aih-ci-replay.NpUAvSeM/unit/coverage/blob.json
+b3daaac0c9f84e38841e874125b9eacb8781acc9918d3d7409be4359d7268196  /tmp/aih-ci-reliable.Uht54z/final/unit/aih-ci-replay.NpUAvSeM/unit/transport.jsonl
+{"imageId":"sha256:88a89dff0ac645496224bd7c8d8db1e0e1f6b51c6a592cfa7f4a191ab1fe3c3d","containerExit":1,"oomKilled":false,"native":{"passed":3534,"failed":1},"unhandled":0,"complete":true,"export":{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false,"coverage":"partial"},"host":{"docker":"29.4.1","kernel":"6.18.33.2-microsoft-standard-WSL2","os":"Ubuntu 24.04.4 LTS","arch":"x86_64","cpus":28,"memoryBytes":33540460544},"phases":12,"coverageContext":"91bdec29582fa702cfed4b782fc60660fdd852f0:0:1798234473","shard":{"index":2,"count":4}}
+989839312_0_246 tests/functional-parity/installed-executable.test.ts CLI-RUN-01 genuine locally packed installed executable > preserves explicit SSE error/retry boundaries through installed public packages (print/exhausted)
+  signal: 'SIGSEGV',
+ Test Files  1 failed | 177 passed (178)
+      Tests  1 failed | 3534 passed (3535)
+Case and child outcome reconciliation:
+Same case prior hosted: passed 15051.67958300002
+Local: failed 3464.0531109999865
+Native indicators []
+Failed case fixture stack sites []

@@ -1,0 +1,12 @@
+
+Running 5 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock fr/320 › copies the exact older hit from a bounded virtual history window (2.6s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:987:5 › native virtual history above dock en/390 › copies the exact older hit from a bounded virtual history window (2.4s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:2430:1 › native history search, branch and cold anchor restoration preserve the source journal (3.2s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:2729:43 › native late before page is retired across an A/B/A view replacement (4.5s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:2729:43 › native late around page is retired across an A/B/A view replacement (3.0s)
+
+  5 passed (1.4m)

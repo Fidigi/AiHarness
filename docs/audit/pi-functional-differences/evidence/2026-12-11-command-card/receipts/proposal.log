@@ -1,0 +1,25 @@
+
+Running 8 tests using 1 worker
+
+/app/e2e/visual.spec.ts-snapshots/agent-controls-desktop-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/agent-controls-desktop-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-dark garde les files et la commande lisibles (1.6s)
+/app/e2e/visual.spec.ts-snapshots/agent-controls-desktop-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/agent-controls-desktop-light-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › desktop-light garde les files et la commande lisibles (1.5s)
+/app/e2e/visual.spec.ts-snapshots/agent-controls-tablet-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/agent-controls-tablet-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  3 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › tablet-dark garde les files et la commande lisibles (1.3s)
+/app/e2e/visual.spec.ts-snapshots/agent-controls-tablet-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/agent-controls-tablet-light-chromium-linux.png is re-generated, writing actual.
+  ✓  4 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › tablet-light garde les files et la commande lisibles (1.2s)
+/app/e2e/visual.spec.ts-snapshots/agent-controls-mobile-dark-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/agent-controls-mobile-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  5 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › mobile-dark garde les files et la commande lisibles (988ms)
+/app/e2e/visual.spec.ts-snapshots/agent-controls-mobile-light-chromium-linux.png is re-generated, writing actual.
+/app/e2e/visual.spec.ts-snapshots/agent-controls-mobile-light-chromium-linux.png is re-generated, writing actual.
+  ✓  6 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › mobile-light garde les files et la commande lisibles (969ms)
+  ✓  7 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-desktop-dark garde les files et la commande lisibles (762ms)
+  ✓  8 [chromium] › e2e/visual.spec.ts:1185:5 › Régression visuelle du pilotage et des commandes › fr-mobile-light garde les files et la commande lisibles (688ms)
+
+  8 passed (11.1s)

@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/app.spec.ts:55:3 › Application shell › expose le manifeste et le fallback hors ligne de la PWA (20ms)
+  ✓  2 [chromium] › e2e/app.spec.ts:67:3 › Application shell › conserve un shell utile hors ligne via le service worker (498ms)
+
+  2 passed (2.3s)

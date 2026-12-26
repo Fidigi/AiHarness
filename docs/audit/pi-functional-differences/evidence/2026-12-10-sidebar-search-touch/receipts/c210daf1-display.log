@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets en 1440 light › keeps search and refresh separate without leaving the conversation (546ms)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets fr 1440 dark › keeps search and refresh separate without leaving the conversation (429ms)
+  ✓  3 [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets fr 320 light › keeps search and refresh separate without leaving the conversation (491ms)
+  ✓  4 [chromium] › e2e/sessions.spec.ts:10:3 › Sidebar search targets en 390 dark › keeps search and refresh separate without leaving the conversation (458ms)
+  ✓  5 [chromium] › e2e/sessions.spec.ts:248:3 › Sessions › filtre, rafraîchit et fait défiler une longue liste de sessions du workspace (952ms)
+  ✓  6 [chromium] › e2e/sessions.spec.ts:367:3 › Sessions › recherche le contenu exact côté serveur et navigue vers le message (1.6s)
+
+  6 passed (6.4s)

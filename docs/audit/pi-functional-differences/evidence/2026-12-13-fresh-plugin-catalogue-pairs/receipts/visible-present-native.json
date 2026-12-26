@@ -1,0 +1,182 @@
+{
+  "platform": "native",
+  "state": "present",
+  "profiles": [
+    {
+      "profile": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject&projectId=56b454f9081dd7ca409e57cb"
+      ],
+      "initialBounds": {
+        "x": 165,
+        "y": 590.140625,
+        "width": 310.796875,
+        "height": 52.78125
+      },
+      "metrics": {
+        "state": {
+          "x": 165,
+          "y": 590.140625,
+          "width": 310.796875,
+          "height": 52.78125
+        },
+        "text": "audit-catalogue-kit/audit-fixture/audit-catalogue-kit · Active",
+        "font": "13.3333px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "profile": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject&projectId=56b454f9081dd7ca409e57cb"
+      ],
+      "initialBounds": {
+        "x": 165,
+        "y": 590.140625,
+        "width": 310.796875,
+        "height": 52.78125
+      },
+      "metrics": {
+        "state": {
+          "x": 165,
+          "y": 590.140625,
+          "width": 310.796875,
+          "height": 52.78125
+        },
+        "text": "audit-catalogue-kit/audit-fixture/audit-catalogue-kit · Active",
+        "font": "13.3333px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    },
+    {
+      "profile": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject&projectId=56b454f9081dd7ca409e57cb"
+      ],
+      "initialBounds": {
+        "x": 44,
+        "y": 908.078125,
+        "width": 302,
+        "height": 52.78125
+      },
+      "metrics": {
+        "state": {
+          "x": 44,
+          "y": 686.078125,
+          "width": 302,
+          "height": 52.78125
+        },
+        "text": "audit-catalogue-kit/audit-fixture/audit-catalogue-kit · Active",
+        "font": "13.3333px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "profile": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "catalogueReads": [
+        "?cwd=%2Faudit-fixture%2Fproject&projectId=56b454f9081dd7ca409e57cb"
+      ],
+      "initialBounds": {
+        "x": 44,
+        "y": 908.078125,
+        "width": 302,
+        "height": 52.78125
+      },
+      "metrics": {
+        "state": {
+          "x": 44,
+          "y": 686.078125,
+          "width": 302,
+          "height": 52.78125
+        },
+        "text": "audit-catalogue-kit/audit-fixture/audit-catalogue-kit · Active",
+        "font": "13.3333px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129",
+  "fixtureInstall": {
+    "status": 200,
+    "body": {
+      "updatedAt": "2026-12-13T06:28:26.282Z",
+      "generation": 0,
+      "cwd": "/audit-fixture/project",
+      "projectId": "56b454f9081dd7ca409e57cb",
+      "projectTrusted": false,
+      "projectResourcesLoaded": false,
+      "packages": [
+        {
+          "key": "global:global:cd20c3948839105fe238",
+          "source": "/audit-fixture/audit-catalogue-kit",
+          "sourceType": "path",
+          "scope": "global",
+          "enabled": true,
+          "trusted": true,
+          "canCheckForUpdates": false,
+          "installedPath": "/audit-fixture/audit-catalogue-kit",
+          "packageName": "audit-catalogue-kit",
+          "version": "1.0.0",
+          "description": "Synthetic catalogue entry",
+          "counts": {
+            "extensions": 0,
+            "skills": 0,
+            "prompts": 0,
+            "themes": 0
+          },
+          "resources": [],
+          "diagnostics": [],
+          "status": "active",
+          "restartRequired": false,
+          "installedAt": "2026-12-13T06:28:26.269Z",
+          "updatedAt": "2026-12-13T06:28:26.269Z"
+        }
+      ],
+      "standaloneExtensions": [],
+      "totals": {
+        "extensions": 0,
+        "skills": 0,
+        "prompts": 0,
+        "themes": 0
+      },
+      "diagnostics": []
+    }
+  }
+}

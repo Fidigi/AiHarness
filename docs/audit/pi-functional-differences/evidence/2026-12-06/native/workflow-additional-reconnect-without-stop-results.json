@@ -1,0 +1,20 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "reconnect-without-stop",
+      "passed": false,
+      "errors": [
+        "Failed to read the 'localStorage' property from 'Window': Access is denied for this document."
+      ],
+      "httpErrors": [],
+      "activeAfterReload": true,
+      "activeAfterLeaving": true,
+      "physicalRequests": 1,
+      "error": "locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Stop', exact: true })\n\n    at /audit/scripts/workflows-v4.mjs:137:59\n    at async step (/audit/scripts/workflows-v4.mjs:29:6)\n    at async file:///audit/scripts/workflows-v4.mjs:129:1",
+      "url": "http://127.0.0.1:3088/chat/7c1408f2-b255-405f-9ab3-f5d7469e5bc6?cwd=%2Faudit-fixture%2Fproject-worktrees%2Fb",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nb\nfeature/b\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\n●\nReview feature B\n4 · now\nFiles\nChanges\n src\n README.md\n@\n Settings\nReview feature B\n/audit-fixture/project-worktrees/b\nModel is responding\nChild agents\n0\nSide chats\nBranches\nContext\nInformation\nStop model\naudit-status\n You\n\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\n\n10:25:14 AM\nCopy\nNew chat from here\n Assistant\nWorktree review\n\nThe implementation is ready for an independent review.\n\nKeep each checkout isolated.\nOpen a side conversation for a focused question.\nts\nCopy\nexport const reviewed = true;\n\nSee README.md for the review checklist.\n\n10:25:14 AM\naudit-model\n60 tokens · $0.0000\nCopy\n You\n\nAUDIT_WAIT_B\n\n10:35:54 AM\nCopy\nNew chat from here\n You\n\nAUDIT_WAIT_RECONNECT\n\n10:48:32 AM\nCopy\nNew chat from here\n Assistant\n\nAudit running AUDIT_WAIT_RECONNECT. Audit independent run completed.\n\n10:48:33 AM\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSteer now\nFollow up\nQueue\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation"
+    }
+  ]
+}

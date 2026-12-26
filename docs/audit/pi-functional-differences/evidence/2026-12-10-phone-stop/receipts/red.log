@@ -1,0 +1,34 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:195:1 › keeps the complete Stop target clear of the explorer at 320px in French (559ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:195:1 › keeps the complete Stop target clear of the explorer at 320px in French 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 273.203125
+    Received:    304.96875
+
+      206 |   await expect(stop).toBeInViewport({ ratio: 1 });
+      207 |   const [stopBox, explorerBox] = await Promise.all([stop.boundingBox(), explorer.boundingBox()]);
+    > 208 |   expect(stopBox!.x + stopBox!.width).toBeLessThanOrEqual(explorerBox!.x);
+          |                                       ^
+      209 |   expect(stopBox!.width).toBeGreaterThanOrEqual(44); expect(stopBox!.height).toBeGreaterThanOrEqual(44);
+      210 |   await stop.click({ trial: true });
+      211 |   await explorer.click({ trial: true });
+        at /app/e2e/keyboard-responsive.spec.ts:208:39
+
+    Error Context: test-results/keyboard-responsive-keeps--71786-explorer-at-320px-in-French-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-keeps--71786-explorer-at-320px-in-French-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-keeps--71786-explorer-at-320px-in-French-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:195:1 › keeps the complete Stop target clear of the explorer at 320px in French 

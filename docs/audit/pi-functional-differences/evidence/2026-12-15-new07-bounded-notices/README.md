@@ -1,0 +1,13 @@
+# NEW-07 — Bounded browser cache notices (2026-12-15)
+
+**Closed subtask, not criterion closure.** The Web tab cache keeps a notice only when it keeps the exact message that anchors it. This applies when writing and reading the cache, including the 40-message fallback under storage pressure. Reopening an older page can recover the notice from that page's server projection; the browser does not reconstruct costs from the residue of an evicted page. No change to preference scope/defaults, storage schema, journal, billing or cache warming.
+
+## Evidence
+
+- Source: `cf586e729cd22d08cdc843b78714a6ff31cb3d1f` plus the test in [`session-store.remote.test.ts`](../../../../../packages/web/src/store/session-store.remote.test.ts) and the fix in [`session-store.ts`](../../../../../packages/web/src/store/session-store.ts). Both cache directions already used `cacheBoundedSession`; the only product change filters notices by the retained message IDs.
+- Test-only predecessor: `make test TEST_ARGS='packages/web/src/store/session-store.remote.test.ts -t "restores only notices"'`, Docker image `sha256:f9b5cbf75d4bf6f7a4f9d6cf6e76715efd877e07eb012f49cec3bb84d1db86c1`. The selected test failed: `reply-0` was evicted, but its warming notice remained beside the retained cache miss. One failed, 12 unselected, native exit 1.
+- Candidate: Docker image `sha256:d6ec2ea56740566d5a609adf5e4ea0359093c2fe3a86bf7db4ee4311ea9ea08b`. Focused `make test` over `session-store.remote`, `session-store.integration`, `server-client-normalization` and `cache-notices-http` passed all 27 cases. The new case confirms the retained notice survives a metadata-only catalogue refresh and that the discarded one returns exactly once with its older message page. Workspace builds and existing Web bundle budgets passed. Unit receipts are local under `unit-test-results/new07-cache-candidate/`.
+- Same image: `npm run typecheck` passed workspace and parity typechecks. Independently, the no-network loopback Chromium run of `e2e/model-cache-live.spec.ts --grep 'historical notices' --workers=1 --retries=0` passed both existing EN/light and FR/dark journeys against the emitted Server/Web. These are regressions for reload, branch switches, hiding and warming, not a second test of cache truncation. Local browser report and captures: `test-results/new07-cache-browser/`.
+- `make lint-docs` and `git diff --check` passed. The audit inventory still reconciles to 30 DONE, three PARTIAL and four TO BE DEFINED.
+
+At this checkpoint, the defaults, scope, migration and projection for the four independent controls were still open. This receipt does not change the audit count. See the [subsequent NEW-07 closure](../2026-12-15-new07-closure/README.md).

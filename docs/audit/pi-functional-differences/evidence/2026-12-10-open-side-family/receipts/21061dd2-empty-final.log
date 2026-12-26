@@ -1,0 +1,16 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-1440-light › reopens the exact closed side member through the single Family control (0ms)
+  ✓  2 [chromium] › e2e/empty-side-family.spec.ts:9:3 › fr-1440-dark › reopens the exact closed side member through the single Family control (855ms)
+  ✓  3 [chromium] › e2e/empty-side-family.spec.ts:9:3 › fr-320-light › reopens the exact closed side member through the single Family control (825ms)
+  ✓  4 [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-390-dark › reopens the exact closed side member through the single Family control (796ms)
+
+
+  1) [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-1440-light › reopens the exact closed side member through the single Family control 
+
+    Error: worker process exited unexpectedly (code=null, signal=SIGSEGV)
+
+  1 failed
+    [chromium] › e2e/empty-side-family.spec.ts:9:3 › en-1440-light › reopens the exact closed side member through the single Family control 
+  3 passed (9.3s)

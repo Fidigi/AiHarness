@@ -25,7 +25,11 @@ it('makes native Anthropic OAuth mode explicit rather than guessing a token pref
 });
 it('keeps native Anthropic live OAuth grant ownership across token rotation but not new login and never borrows a supplied API key', async () => {
   let current = credential(); const bodies: Record<string, any>[] = []; const fetcher = vi.fn<typeof fetch>(async (_url, init) => { expect(new Headers(init?.headers).get('authorization')).toBe('Bearer ' + current.accessToken); bodies.push(JSON.parse(String(init?.body))); return Response.json(payload()); }); vi.stubGlobal('fetch', fetcher);
-  const provider = new core.AnthropicOAuthProvider({ type: 'native-claude', apiKey: 'wrong-explicit-key', model, baseUrl: endpoint }, async () => current); const first = await provider.chat([message], { tools, cacheRetention: 'none' });
+  const provider = new core.AnthropicOAuthProvider({ type: 'native-claude', apiKey: 'wrong-explicit-key', model, baseUrl: endpoint }, async () => current);
+  expect(core.getProviderPublishedModels(provider)?.map(row => row.id)).not.toContain('claude-sonnet-4-5');
+  expect(await provider.getAvailableModels()).not.toContain('claude-sonnet-4-5');
+  expect(core.getWithdrawnChatModel(provider, 'claude-sonnet-4-5')?.api).toBe('anthropic-messages');
+  const first = await provider.chat([message], { tools, cacheRetention: 'none' });
   const history: core.Message[] = [message, { id: 'synthetic-assistant', role: 'assistant', timestamp: new Date(), ...first }, { id: 'synthetic-result', role: 'tool', toolCallId: 'synthetic-call', timestamp: new Date(), content: 'synthetic file' }]; current = { ...current, accessToken: 'synthetic-rotated' }; await provider.chat(history, { tools, cacheRetention: 'none' }); expect(JSON.stringify(bodies[1].messages)).toContain('private-native-signature'); current = { ...current, subscription: { ...identity, grantId: '22345678-1234-4234-8234-123456789abc' } }; await provider.chat(history, { tools, cacheRetention: 'none' }); expect(JSON.stringify(bodies[2].messages)).not.toContain('private-native-signature'); expect(fetcher).toHaveBeenCalledTimes(3);
 });
 it('keeps the API-key lane despite an OAuth-looking prefix and arbitrary label', async () => {

@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/visual.spec.ts:1006:5 › Régression visuelle du processus et des interactions d’extension › desktop-dark garde processus, ANSI et formulaire déclaratif lisibles (1.9s)
+  ✓  2 [chromium] › e2e/visual.spec.ts:1006:5 › Régression visuelle du processus et des interactions d’extension › desktop-light garde processus, ANSI et formulaire déclaratif lisibles (1.7s)
+  ✓  3 [chromium] › e2e/visual.spec.ts:1006:5 › Régression visuelle du processus et des interactions d’extension › tablet-dark garde processus, ANSI et formulaire déclaratif lisibles (1.3s)
+  ✓  4 [chromium] › e2e/visual.spec.ts:1006:5 › Régression visuelle du processus et des interactions d’extension › tablet-light garde processus, ANSI et formulaire déclaratif lisibles (1.3s)
+  ✓  5 [chromium] › e2e/visual.spec.ts:1006:5 › Régression visuelle du processus et des interactions d’extension › mobile-dark garde processus, ANSI et formulaire déclaratif lisibles (795ms)
+  ✓  6 [chromium] › e2e/visual.spec.ts:1006:5 › Régression visuelle du processus et des interactions d’extension › mobile-light garde processus, ANSI et formulaire déclaratif lisibles (797ms)
+
+  6 passed (10.1s)

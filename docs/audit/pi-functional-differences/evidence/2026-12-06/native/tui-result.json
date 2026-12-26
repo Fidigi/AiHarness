@@ -1,0 +1,44 @@
+{
+  "platform": "native",
+  "passed": true,
+  "transport": "real PTY, 100 columns x 32 rows",
+  "steps": [
+    {
+      "label": "interactive startup",
+      "observed": true
+    },
+    {
+      "label": "custom component",
+      "observed": true
+    },
+    {
+      "label": "custom input and redraw",
+      "observed": true
+    },
+    {
+      "label": "custom completion",
+      "observed": true
+    }
+  ],
+  "argv": [
+    "/app/packages/cli/dist/index.js",
+    "--approve",
+    "--no-context-files",
+    "--no-session",
+    "--no-extensions",
+    "--no-mcp",
+    "--no-skills",
+    "--no-prompt-templates",
+    "--provider",
+    "mock",
+    "--model",
+    "mock-model",
+    "--thinking",
+    "off",
+    "--tui-mode",
+    "fullscreen",
+    "-e",
+    "/audit-fixture/data/extensions/audit.mjs"
+  ],
+  "providerCalls": 0
+}

@@ -1,0 +1,5 @@
+--- a/packages/web/src/agent.css
++++ b/packages/web/src/agent.css
+@@ -182 +182 @@
+-.composer-setting-sources { display: flex; flex-wrap: wrap; gap: .25rem .75rem; overflow-wrap: anywhere; }
++.composer-setting-sources { display: flex; flex-wrap: wrap; gap: .25rem .75rem; overflow-wrap: anywhere; margin-block-start: 5px; }

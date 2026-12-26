@@ -10,11 +10,13 @@ import type {
   ExtensionToolResult,
 } from '../extensions/extension-registry.js';
 import type { ExtensionRegistry } from '../extensions/extension-registry.js';
+import { compileFileGlob } from '../security/file-glob.js';
 import { readStableDirectoryEntries } from '../security/stable-directory.js';
 import { atomicWriteStableFile } from '../security/stable-file.js';
+import { withWorkspaceFileMutation } from '../security/file-mutation.js';
 import type { WorkspaceManager } from '../security/workspace-manager.js';
 import { readBoundedResourceText } from '../resources/resource-manager.js';
-import { SIDE_CHAT_TOOLS } from '../sessions/side-chat.js';
+import { readSideChat, SIDE_CHAT_TOOLS } from '../sessions/side-chat.js';
 import {
   DEFAULT_GREP_LINE_LENGTH,
   DEFAULT_TOOL_MAX_BYTES,
@@ -27,7 +29,7 @@ import {
 import {
   executeProcess,
   boundedUtf8Tail,
-  executeShellCommand,
+  executeBashCommand,
   formatProcessOutput as processOutput,
   ProcessAbortedError,
   type ProcessExecutionResult as ProcessResult,
@@ -82,8 +84,6 @@ type ToolExecutor = (
   context: ExtensionRuntimeContext,
   signal?: AbortSignal,
 ) => Promise<ExtensionToolResult>;
-
-const mutationQueues = new Map<string, Promise<void>>();
 
 function objectInput(input: unknown): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -172,21 +172,6 @@ async function requireTrust(context: ExtensionRuntimeContext, workspaceManager: 
 
 function relativeDisplay(root: string, target: string): string {
   return nodePath.relative(root, target).split(nodePath.sep).join('/') || '.';
-}
-
-async function withMutationQueue<T>(filePath: string, operation: () => Promise<T>): Promise<T> {
-  const previous = mutationQueues.get(filePath) ?? Promise.resolve();
-  let release = (): void => undefined;
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  const current = previous.catch(() => undefined).then(() => gate);
-  mutationQueues.set(filePath, current);
-  await previous.catch(() => undefined);
-  try {
-    return await operation();
-  } finally {
-    release();
-    if (mutationQueues.get(filePath) === current) mutationQueues.delete(filePath);
-  }
 }
 
 function headOutput(content: string): { content: string; truncation?: ToolTruncation } {
@@ -381,13 +366,9 @@ async function searchFiles(
   return { root: target, isSingleFile: false, files };
 }
 
-function globMatches(relativePath: string, pattern: string): boolean {
-  try {
-    const candidate = pattern.includes('/') ? relativePath : nodePath.posix.basename(relativePath);
-    return nodePath.posix.matchesGlob(candidate, pattern);
-  } catch {
-    throw new Error(`Invalid glob pattern: ${pattern}`);
-  }
+function searchGlob(pattern: string): (relativePath: string) => boolean {
+  const match = compileFileGlob(pattern, 'posix');
+  return pattern.includes('/') ? match : file => match(nodePath.posix.basename(file));
 }
 
 function normalizeEditInput(raw: unknown): { path: string; edits: Array<{ oldText: string; newText: string }> } {
@@ -502,6 +483,10 @@ export async function registerWorkspaceTools(
       } else if (end < lines.length) {
         content += `\n\n[${lines.length - end} more lines in file. Use offset=${end + 1} to continue.]`;
       }
+      const session = context.onProgress && context.currentSessionId ? context.sessionManager.get(context.currentSessionId) : undefined;
+      if (session && readSideChat(session)) {
+        await context.onProgress?.({ version: 1, content: 'Requested lines prepared.', details: { lines: end - start } });
+      }
       return {
         content,
         details: {
@@ -537,14 +522,16 @@ export async function registerWorkspaceTools(
         throw new Error(`Content exceeds the ${formatToolBytes(MAX_WRITE_BYTES)} write limit.`);
       }
       const root = await workspaceRoot(workspaceManager, context);
-      await workspaceManager.ensureDirectory(nodePath.dirname(nodePath.resolve(root, requestedPath)), { base: root });
-      const filePath = await workspacePath(workspaceManager, context, requestedPath, {
-        mustExist: false,
-        kind: 'file',
-        publication: true,
-      });
-      return withMutationQueue(filePath, async () => {
+      const target = nodePath.resolve(root, requestedPath);
+      if (!inside(root, target)) throw new Error('Path is outside the active workspace.');
+      return withWorkspaceFileMutation(target, async () => {
         throwIfAborted(signal);
+        await requireTrust(context, workspaceManager, signal);
+        await workspaceManager.ensureDirectory(nodePath.dirname(target), { base: root });
+        const filePath = await workspacePath(workspaceManager, context, requestedPath, {
+          mustExist: false, kind: 'file', publication: true,
+        });
+        if (filePath !== target) throw new Error('The publication path changed.');
         await atomicWriteStableFile(filePath, content, { overwrite: true, maxBytes: MAX_WRITE_BYTES,
           beforeCommit: () => requireTrust(context, workspaceManager, signal) });
         throwIfAborted(signal);
@@ -584,7 +571,7 @@ export async function registerWorkspaceTools(
       const input = normalizeEditInput(raw);
       const filePath = await workspacePath(workspaceManager, context, input.path, { kind: 'file' });
       const root = await workspaceRoot(workspaceManager, context);
-      return withMutationQueue(filePath, async () => {
+      return withWorkspaceFileMutation(filePath, async () => {
         throwIfAborted(signal);
         const original = await readBoundedResourceText(filePath, MAX_FILE_BYTES);
         throwIfAborted(signal);
@@ -663,12 +650,12 @@ export async function registerWorkspaceTools(
       const pattern = stringInput(input, 'pattern', { max: 1_000 });
       const limit = boundedInteger(input.limit, 1_000, 1, 5_000, 'limit');
       // Validate before walking a potentially large tree.
-      globMatches('validation-path', pattern);
+      const match = searchGlob(pattern);
       const source = await searchFiles(workspaceManager, context, optionalString(input, 'path') ?? '.', signal);
       const matches: string[] = [];
       for (const file of source.files) {
         throwIfAborted(signal);
-        if (!globMatches(file.relativePath, pattern)) continue;
+        if (!match(file.relativePath)) continue;
         matches.push(file.relativePath);
         if (matches.length >= limit) break;
       }
@@ -710,7 +697,7 @@ export async function registerWorkspaceTools(
       const input = objectInput(raw);
       const pattern = stringInput(input, 'pattern', { max: 20_000, allowEmpty: true });
       const glob = optionalString(input, 'glob', 1_000);
-      if (glob) globMatches('validation-path', glob);
+      const matchFile = glob && searchGlob(glob);
       const ignoreCase = input.ignoreCase === true;
       const literal = input.literal === true;
       const contextLines = boundedInteger(input.context, 0, 0, 20, 'context');
@@ -731,7 +718,7 @@ export async function registerWorkspaceTools(
       let scannedBytes = 0;
       for (const file of source.files) {
         throwIfAborted(signal);
-        if (glob && !globMatches(file.relativePath, glob)) continue;
+        if (matchFile && !matchFile(file.relativePath)) continue;
         const safeFile = await workspacePath(workspaceManager, context, file.absolutePath, { kind: 'file' });
         let text: string;
         try {
@@ -823,11 +810,12 @@ export async function registerWorkspaceTools(
         ? options.shellPath() : options.shellPath;
       const commandPrefix = typeof options.shellCommandPrefix === 'function'
         ? options.shellCommandPrefix() : options.shellCommandPrefix;
-      const powershell = shell === 'powershell' || (process.platform === 'win32' && !configuredShellPath);
       await requireTrust(context, workspaceManager, signal);
       const startedAt = Date.now();
       let result: ProcessResult;
       const operator = registry.isOperatorShellContext(context);
+      const finishOutput = (truncated: boolean) => registry.finishOperatorOutput(context, truncated)
+        ?? { fullOutputPath: truncated ? context.processOutputPath : undefined, fullOutputError: undefined };
       let operationSignal = signal, remainingTimeout = requestedTimeout, capturedBytes = 0, captureTruncated = false;
       const captured: Buffer[] = [];
       const capturedOutput = () => Buffer.concat(captured,capturedBytes).toString('utf8');
@@ -872,7 +860,7 @@ export async function registerWorkspaceTools(
         else if (replacement) {
           if (replacement.output) await output(replacement.output);
           result = snapshot(replacement.exitCode);
-        } else result = powershell
+        } else result = shell === 'powershell'
           ? await executeProcess({
             executable: 'powershell.exe',
             args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
@@ -883,7 +871,7 @@ export async function registerWorkspaceTools(
             onOutput: operator ? output : context.onProcessOutput,
             agentEnvironment: true,
           })
-          : await executeShellCommand({
+          : await executeBashCommand({
             command,
             commandPrefix,
             shellPath: configuredShellPath,
@@ -897,9 +885,7 @@ export async function registerWorkspaceTools(
       } catch (error) {
         const abortedResult = error instanceof ProcessAbortedError ? error.result : undefined;
         const partial = abortedResult ? processOutput(abortedResult) : undefined;
-        const fullOutputPath = partial?.details.truncated && context.processOutputPath
-          ? context.processOutputPath
-          : undefined;
+        const { fullOutputPath, fullOutputError } = await finishOutput(Boolean(partial?.details.truncated));
         if (context.currentSessionId) {
           await context.sessionManager.addCommand(context.currentSessionId, {
             command,
@@ -911,14 +897,13 @@ export async function registerWorkspaceTools(
             excludedFromContext,
             ...(partial ? { truncated: Boolean(partial.details.truncated) } : {}),
             ...(fullOutputPath ? { downloadPath: fullOutputPath } : {}),
+            ...(fullOutputError ? { fullOutputError } : {}),
           });
         }
         throw error;
       }
       const formatted = processOutput(result);
-      const fullOutputPath = formatted.details.truncated && context.processOutputPath
-        ? context.processOutputPath
-        : undefined;
+      const { fullOutputPath, fullOutputError } = await finishOutput(formatted.details.truncated);
       if (context.currentSessionId) {
         await context.sessionManager.addCommand(context.currentSessionId, {
           command,
@@ -930,6 +915,7 @@ export async function registerWorkspaceTools(
           excludedFromContext,
           truncated: Boolean(formatted.details.truncated),
           ...(fullOutputPath ? { downloadPath: fullOutputPath } : {}),
+          ...(fullOutputError ? { fullOutputError } : {}),
         });
       }
       return {
@@ -938,6 +924,7 @@ export async function registerWorkspaceTools(
         details: {
           ...formatted.details,
           ...(fullOutputPath ? { fullOutputPath } : {}),
+          ...(fullOutputError ? { fullOutputError } : {}),
         },
       };
     };

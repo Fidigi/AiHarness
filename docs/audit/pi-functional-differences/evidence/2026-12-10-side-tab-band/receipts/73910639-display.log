@@ -1,0 +1,154 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/side-tab-band.spec.ts:9:3 › en-1440-light › keeps the active side title and lifecycle controls in one visible band (5.8s)
+  ✘  2 [chromium] › e2e/side-tab-band.spec.ts:9:3 › fr-1440-dark › keeps the active side title and lifecycle controls in one visible band (5.9s)
+  ✘  3 [chromium] › e2e/side-tab-band.spec.ts:9:3 › fr-320-light › keeps the active side title and lifecycle controls in one visible band (5.7s)
+  ✘  4 [chromium] › e2e/side-tab-band.spec.ts:9:3 › en-390-dark › keeps the active side title and lifecycle controls in one visible band (5.7s)
+
+
+  1) [chromium] › e2e/side-tab-band.spec.ts:9:3 › en-1440-light › keeps the active side title and lifecycle controls in one visible band 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Independent review of the checkout changes', exact: true, pressed: true })
+    Expected: in viewport
+    Received: viewport ratio 0.72607421875
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Independent review of the checkout changes', exact: true, pressed: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Independent review of the checkout changes', exact: true, pressed: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Independent review of the checkout changes</button>
+           - unexpected value "viewport ratio 0.72607421875"
+
+
+      40 |     const add = pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true });
+      41 |     for (const control of [active, close, add]) {
+    > 42 |       await expect(control).toBeInViewport({ ratio: 1 });
+         |                             ^
+      43 |       await control.click({ trial: true });
+      44 |       if (mobile) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      45 |     }
+        at /app/e2e/side-tab-band.spec.ts:42:29
+
+    Error Context: test-results/side-tab-band-en-1440-ligh-c55b6-ontrols-in-one-visible-band-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-band-en-1440-ligh-c55b6-ontrols-in-one-visible-band-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-band-en-1440-ligh-c55b6-ontrols-in-one-visible-band-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-tab-band.spec.ts:9:3 › fr-1440-dark › keeps the active side title and lifecycle controls in one visible band 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Vérification indépendante des modifications', exact: true, pressed: true })
+    Expected: in viewport
+    Received: viewport ratio 0.72607421875
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Vérification indépendante des modifications', exact: true, pressed: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Vérification indépendante des modifications', exact: true, pressed: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Vérification indépendante des modifications</button>
+           - unexpected value "viewport ratio 0.72607421875"
+
+
+      40 |     const add = pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true });
+      41 |     for (const control of [active, close, add]) {
+    > 42 |       await expect(control).toBeInViewport({ ratio: 1 });
+         |                             ^
+      43 |       await control.click({ trial: true });
+      44 |       if (mobile) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      45 |     }
+        at /app/e2e/side-tab-band.spec.ts:42:29
+
+    Error Context: test-results/side-tab-band-fr-1440-dark-dd0ff-ontrols-in-one-visible-band-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-band-fr-1440-dark-dd0ff-ontrols-in-one-visible-band-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-band-fr-1440-dark-dd0ff-ontrols-in-one-visible-band-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/side-tab-band.spec.ts:9:3 › fr-320-light › keeps the active side title and lifecycle controls in one visible band 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Vérification indépendante des modifications', exact: true, pressed: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Vérification indépendante des modifications', exact: true, pressed: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Vérification indépendante des modifications', exact: true, pressed: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Vérification indépendante des modifications</button>
+           - unexpected value "viewport ratio 0"
+
+
+      40 |     const add = pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true });
+      41 |     for (const control of [active, close, add]) {
+    > 42 |       await expect(control).toBeInViewport({ ratio: 1 });
+         |                             ^
+      43 |       await control.click({ trial: true });
+      44 |       if (mobile) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      45 |     }
+        at /app/e2e/side-tab-band.spec.ts:42:29
+
+    Error Context: test-results/side-tab-band-fr-320-light-dc74e-ontrols-in-one-visible-band-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-band-fr-320-light-dc74e-ontrols-in-one-visible-band-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-band-fr-320-light-dc74e-ontrols-in-one-visible-band-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/side-tab-band.spec.ts:9:3 › en-390-dark › keeps the active side title and lifecycle controls in one visible band 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Independent review of the checkout changes', exact: true, pressed: true })
+    Expected: in viewport
+    Received: viewport ratio 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Independent review of the checkout changes', exact: true, pressed: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('button', { name: 'Independent review of the checkout changes', exact: true, pressed: true })
+        14 × locator resolved to <button type="button" aria-pressed="true">Independent review of the checkout changes</button>
+           - unexpected value "viewport ratio 0"
+
+
+      40 |     const add = pane.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true });
+      41 |     for (const control of [active, close, add]) {
+    > 42 |       await expect(control).toBeInViewport({ ratio: 1 });
+         |                             ^
+      43 |       await control.click({ trial: true });
+      44 |       if (mobile) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      45 |     }
+        at /app/e2e/side-tab-band.spec.ts:42:29
+
+    Error Context: test-results/side-tab-band-en-390-dark--9650b-ontrols-in-one-visible-band-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-tab-band-en-390-dark--9650b-ontrols-in-one-visible-band-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-tab-band-en-390-dark--9650b-ontrols-in-one-visible-band-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/side-tab-band.spec.ts:9:3 › en-1440-light › keeps the active side title and lifecycle controls in one visible band 
+    [chromium] › e2e/side-tab-band.spec.ts:9:3 › fr-1440-dark › keeps the active side title and lifecycle controls in one visible band 
+    [chromium] › e2e/side-tab-band.spec.ts:9:3 › fr-320-light › keeps the active side title and lifecycle controls in one visible band 
+    [chromium] › e2e/side-tab-band.spec.ts:9:3 › en-390-dark › keeps the active side title and lifecycle controls in one visible band 

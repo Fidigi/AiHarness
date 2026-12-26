@@ -1,0 +1,42 @@
+import collections, json, sys, pathlib
+root = pathlib.Path('/tmp/reports')
+def load(name):
+    return json.loads((root/name).read_text())
+account = load('e2e-accounting.json')
+phases = load('e2e-suites.json')
+export = load('e2e-export.json')
+container = load('e2e-container.json')
+print('attempt', account['attempt']['invocationId'], 'complete',account['complete'],'unaccounted',account['unaccountedSuites'])
+print('export',export['exportFailed'],export['failureEvidence'],'container',container['imageId'], container['exitCode'],container['oomKilled'])
+assert account['attempt']==phases['attempt']
+assert phases['status']==export['browserExitCode']==container['exitCode']
+assert phases['plannedSuites']==account['plannedSuites']
+def tests(suites):
+    for suite in suites:
+        yield from tests(suite.get('suites',[]))
+        for spec in suite['specs']:
+            for i,test in enumerate(spec['tests']):
+                yield (spec['id'],test['projectName'],i),test
+aggregate = collections.Counter()
+missing = 0
+for suite in account['suites']:
+    owner=suite['name']
+    report=load(owner+'/report.json')
+    records=list(tests(report['suites']))
+    raw=dict(records)
+    assert len(records)==len(raw)==len(suite['cases'])
+    counts=collections.Counter(t['status'] for _,t in records)
+    assert all(report['stats'][key]==counts[key]==suite['nativeDispositions'][key] for key in ('expected','skipped','unexpected','flaky'))
+    for case in suite['cases']:
+        t=raw.pop((case['id'],case['project'],case['testIndex']))
+        assert len(t['results'])==1 and t['results'][0]['retry']==0
+        assert case['nativeDisposition']==t['status'] and case['attempts'][0]['status']==t['results'][0]['status']
+        if t['status']=='unexpected' and not any(a['name']=='trace' for a in t['results'][0].get('attachments',[])):
+            missing+=1
+    assert not raw
+    print(owner, 'complete',suite['complete'],dict(counts),'unreported',suite['unreportedCases'],'global errors',suite['globalErrors'])
+    aggregate.update(counts)
+if account['complete']:
+    assert account['plannedCases']==sum(aggregate.values())
+    print('native aggregate',account['plannedCases'],dict(aggregate),'unreported',account['unreportedCases'])
+print('unexpected without trace',missing)

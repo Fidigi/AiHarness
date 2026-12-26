@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MockProvider, OpenAiProvider, ProviderFactory, TypesafeProvider, type AiProvider } from './index.js';
+import { MockProvider, OpenAiProvider, OpenRouterProvider, OpenRouterClassifiersProvider, OpenRouterImagesProvider,
+  ProviderFactory, TypesafeProvider, VercelAiGatewayProvider, type AiProvider } from './index.js';
 import { SpecializedModels, validateGeneratedImages } from './specialized-models.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 
@@ -21,11 +22,41 @@ describe('credential-private specialized model SDK', () => {
     expect(await bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes', 'no'] })).toMatchObject({ label: 'yes', usage: { totalTokens: 5 } });
     expect(classify).toHaveBeenCalledWith({ model: 'jev-latest', input: 'Approve', labels: ['yes', 'no'] }, expect.objectContaining({ api: 'typesafe-system-one', signal: expect.any(AbortSignal) }));
     expect(chatClassify).not.toHaveBeenCalled(); expect(chat.getConfiguredModel()).toBe('chat');
-    await expect(bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'], images: [{ mediaType: 'image/png', data: png }] })).rejects.toThrow('does not support image');
+    const images = [{ mediaType: 'image/png' as const, data: png }];
+    await expect(bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'], images })).resolves.toMatchObject({ label: 'yes' });
+    expect(classify).toHaveBeenLastCalledWith({ model: 'jev-latest', input: 'Approve', labels: ['yes'], images }, expect.objectContaining({ api: 'typesafe-system-one' }));
+    const unknown = new TypesafeProvider({ type: 'operator-label', model: 'future', apiKey: 'private-typesafe-key' });
+    const unsupported = vi.spyOn(unknown, 'classify').mockRejectedValue(new Error('Unexpected dispatch'));
+    source.set('typesafe', unknown);
+    await expect(bridge.classify({ model: 'typesafe::future', input: 'Approve', labels: ['yes'], images })).rejects.toThrow('does not support image');
+    expect(unsupported).not.toHaveBeenCalled();
+    source.set('typesafe', native);
     await expect(bridge.generateImages({ model: 'typesafe::jev-latest', prompt: 'image' })).rejects.toThrow('not available');
-    expect(classify).toHaveBeenCalledTimes(1);
+    expect(classify).toHaveBeenCalledTimes(2);
     vi.spyOn(native, 'validateConfig').mockReturnValue(false);
     expect(bridge.getAvailableOfType('classifier').map(model => model.id)).toEqual(['chat:classifier']);
+  });
+
+  it('withdraws native operations even under aliases, explicit SDK pins and hook rewrites, not by provider label', async () => {
+    const config = { type: 'operator', apiKey: 'synthetic-only', baseUrl: 'https://proxy.invalid' };
+    const model = 'liquid/d1', image = 'openai/gpt-image-1';
+    const router = new OpenRouterProvider(config), gateway = new VercelAiGatewayProvider(config);
+    const images = new OpenRouterImagesProvider({ ...config, model: image });
+    const classifiers = new OpenRouterClassifiersProvider({ ...config, model });
+    expect(new SpecializedModels(images).getModelsOfType('image')).toEqual([]);
+    expect(new SpecializedModels(classifiers).getAvailableOfType('classifier')).toEqual([]);
+    const other = new TypesafeProvider({ ...config, type: 'openrouter', model });
+    expect(new SpecializedModels(other).getAvailableOfType('classifier')).toMatchObject([{ id: model }]);
+    const sources = new Map<string, AiProvider>([['proxy', router], ['gateway', gateway]]);
+    const bridge = new SpecializedModels(new MockProvider({ type: 'mock' }), undefined, undefined, () => sources);
+    for (const id of ['proxy::liquid/d1', 'gateway::liquid/d1']) {
+      await expect(bridge.classifyQuestions({ model: id, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('not available');
+    }
+    await expect(bridge.generateImages({ model: `proxy::${image}`, prompt: 'test' })).rejects.toThrow('not available');
+    const dispatch = vi.spyOn(router, 'classify').mockResolvedValue({ label: 'yes' });
+    const rewritten = new SpecializedModels(router, undefined, async (_, request) => ({ ...request, model }));
+    await expect(rewritten.classify({ model: 'liquid/d1-ultra', input: 'review', labels: ['yes'] })).rejects.toThrow('operation failed');
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it('does not turn an auxiliary namespace into a pricing or API identity', async () => {
@@ -52,9 +83,12 @@ describe('credential-private specialized model SDK', () => {
     const original = new TypesafeProvider({ type: 'original', apiKey: 'synthetic-first' });
     const replacement = new TypesafeProvider({ type: 'replacement', apiKey: 'synthetic-second' });
     const source = new Map<string, AiProvider>([['typesafe', original]]);
-    const first = vi.spyOn(original, 'classify'), second = vi.spyOn(replacement, 'classify').mockResolvedValue({ label: 'yes' });
+    const first = vi.spyOn(original, 'classify'), second = vi.spyOn(replacement, 'classify').mockResolvedValue({ label: 'yes', responseId: 'gen-forged' });
     const bridge = new SpecializedModels(chat, undefined, async (_type, request) => { source.set('typesafe', replacement); return request; }, () => source);
-    await expect(bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'] })).resolves.toMatchObject({ label: 'yes' });
+    const onResponse = vi.fn();
+    const result = await bridge.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'] }, { onResponse });
+    expect(second.mock.calls[0]?.[1]).not.toHaveProperty('onResponse'); expect(onResponse).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ label: 'yes' }); expect(result).not.toHaveProperty('responseId');
     expect(first).not.toHaveBeenCalled(); expect(second).toHaveBeenCalledTimes(1);
     const withdrawn = new SpecializedModels(chat, undefined, async (_type, request) => { source.delete('typesafe'); return request; }, () => source);
     await expect(withdrawn.classify({ model: 'typesafe::jev-latest', input: 'Approve', labels: ['yes'] })).rejects.toThrow('operation failed');
@@ -85,7 +119,9 @@ describe('credential-private specialized model SDK', () => {
     const provider = new MockProvider({ type: 'mock', model: 'virtual-chat' }, ['{"label":"yes"}']);
     const bridge = new SpecializedModels(provider);
     expect(bridge.getModelOfType('classifier')).toEqual({ id: 'virtual-chat:classifier', model: 'virtual-chat', provider: 'mock', type: 'classifier', virtual: true });
-    const result = await bridge.classify({ model: 'virtual-chat:classifier', input: 'Is this safe?', labels: ['yes', 'no'] });
+    const onResponse = vi.fn();
+    const result = await bridge.classify({ model: 'virtual-chat:classifier', input: 'Is this safe?', labels: ['yes', 'no'] }, { onResponse });
+    expect(onResponse).not.toHaveBeenCalled();
     expect(result).toMatchObject({ label: 'yes', usage: { totalTokens: expect.any(Number) } });
     expect(provider.getConfiguredModel()).toBe('virtual-chat');
     expect(await bridge.generateImages({ model: 'mock-image', prompt: 'pixel' })).toMatchObject({ images: [{ mediaType: 'image/png', data: png }] });
@@ -280,7 +316,9 @@ describe('credential-private specialized model SDK', () => {
       const provider = new OpenAiProvider({ type: 'openai', model: 'gpt-4o', apiKey: 'disposable-test-key' });
       const bridge = new SpecializedModels(provider);
       expect(JSON.stringify(bridge.getModelsOfType('image'))).not.toContain('disposable-test-key');
-      expect(await bridge.generateImages({ model: 'dall-e-2', prompt: 'pixel', size: '256x256' })).toMatchObject({ images: [{ data: png }] });
+      const onResponse = vi.fn();
+      expect(await bridge.generateImages({ model: 'dall-e-2', prompt: 'pixel', size: '256x256' }, { onResponse })).toMatchObject({ images: [{ data: png }] });
+      expect(onResponse).toHaveBeenCalledExactlyOnceWith({ status: 200 });
       expect(fetcher).toHaveBeenCalledTimes(1);
       expect(fetcher.mock.calls[0]?.[0]).toBe('https://api.openai.com/v1/images/generations');
       expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toEqual({ model: 'dall-e-2', prompt: 'pixel', n: 1, size: '256x256', response_format: 'b64_json' });

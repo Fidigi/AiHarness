@@ -1,0 +1,20 @@
+--- a/e2e/keyboard-responsive.spec.ts
++++ b/e2e/keyboard-responsive.spec.ts
+@@ -182,7 +182,16 @@
+         range.selectNodeContents(element.firstChild!);
+         return range.getClientRects().length;
+       })).toBe(1);
+-      await page.touchscreen.tap(target.x + target.width - 2, target.y + target.height - 2);
++      const point = [target.x + target.width - 2, target.y + target.height - 2] as const;
++      console.log('before', await page.evaluate(([x, y]) => document.elementsFromPoint(x, y).map(el => [el.tagName, el.className]), point));
++      await page.evaluate(() => {
++        const events: unknown[] = [];
++        Object.assign(window, { infoTrace: events });
++        for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'])
++          document.addEventListener(type, event => events.push([type, (event.target as Element).outerHTML.slice(0, 130)]), true);
++      });
++      await page.touchscreen.tap(...point);
++      console.log('after', await page.evaluate(() => (window as unknown as { infoTrace: unknown[] }).infoTrace));
+     } else await close.press('Enter');
+     await expect(info).toBeHidden();
+     await expect(touch ? more : action).toBeFocused();

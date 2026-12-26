@@ -148,11 +148,12 @@ describe('OAuthDeviceClient', () => {
         verification_uri: 'https://github.com/login/device', expires_in: 30, interval: 0.001 })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: 'github-private-grant', token_type: 'bearer' })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ token: 'copilot-private-access', expires_at: 2000 })))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ id: 'gpt-4o', model_picker_enabled: true }] })));
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ id: 'gpt-4o', model_picker_enabled: true },
+        { id: 'microsoft-decision-1', capabilities: { type: 'decisions' } }] })));
     const redactor = new CredentialRedactor(), client = new OAuthDeviceClient(getGitHubCopilotOAuthConfig(), redactor);
     const result = await client.pollCredential(await client.requestCode());
     expect(result).toEqual({ accessToken: 'copilot-private-access', refreshToken: 'github-private-grant', expiresAt: 1_700_000,
-      subscription: { provider: 'github-copilot', availableModelIds: ['gpt-4o'] } });
+      subscription: { provider: 'github-copilot', availableModelIds: ['gpt-4o'], availableClassifierModelIds: ['microsoft-decision-1'] } });
     expect(transport.mock.calls.map(([url]) => url)).toEqual(['https://github.com/login/device/code',
       'https://github.com/login/oauth/access_token', 'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models']);
     expect(Object.fromEntries(new URLSearchParams(String(transport.mock.calls[0]![1]?.body)))).toEqual({ client_id: 'Iv1.b507a08c87ecfe98', scope: 'read:user' });

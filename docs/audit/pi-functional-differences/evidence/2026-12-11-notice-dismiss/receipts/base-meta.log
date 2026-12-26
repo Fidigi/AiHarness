@@ -1,0 +1,318 @@
+
+Running 6 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › desktop-dark garde modèle, usage et fichiers écrits lisibles (5.9s)
+  ✘  2 [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › desktop-light garde modèle, usage et fichiers écrits lisibles (5.9s)
+  ✘  3 [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › tablet-dark garde modèle, usage et fichiers écrits lisibles (4.3s)
+  ✘  4 [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › tablet-light garde modèle, usage et fichiers écrits lisibles (4.4s)
+  ✘  5 [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › mobile-dark garde modèle, usage et fichiers écrits lisibles (2.2s)
+  ✘  6 [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › mobile-light garde modèle, usage et fichiers écrits lisibles (2.2s)
+
+
+  1) [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › desktop-dark garde modèle, usage et fichiers écrits lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      48064 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: message-metadata-desktop-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(message-metadata-desktop-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 48064 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 48064 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      966 |       const toolbarBox = (await selectionToolbar.boundingBox())!;
+      967 |       expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(selectedTop);
+    > 968 |       await expect(page).toHaveScreenshot(`message-metadata-${scenario.name}.png`, {
+          |                          ^
+      969 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      970 |       });
+      971 |     });
+        at /app/e2e/visual.spec.ts:968:26
+
+    attachment #1: message-metadata-desktop-dark (image/png) ───────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/message-metadata-desktop-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-3360f-et-fichiers-écrits-lisibles-chromium/message-metadata-desktop-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-3360f-et-fichiers-écrits-lisibles-chromium/message-metadata-desktop-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-3360f-et-fichiers-écrits-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-3360f-et-fichiers-écrits-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-3360f-et-fichiers-écrits-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › desktop-light garde modèle, usage et fichiers écrits lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      51235 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: message-metadata-desktop-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(message-metadata-desktop-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 51235 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 51235 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      966 |       const toolbarBox = (await selectionToolbar.boundingBox())!;
+      967 |       expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(selectedTop);
+    > 968 |       await expect(page).toHaveScreenshot(`message-metadata-${scenario.name}.png`, {
+          |                          ^
+      969 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      970 |       });
+      971 |     });
+        at /app/e2e/visual.spec.ts:968:26
+
+    attachment #1: message-metadata-desktop-light (image/png) ──────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/message-metadata-desktop-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-cd0e6-et-fichiers-écrits-lisibles-chromium/message-metadata-desktop-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-cd0e6-et-fichiers-écrits-lisibles-chromium/message-metadata-desktop-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-cd0e6-et-fichiers-écrits-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-cd0e6-et-fichiers-écrits-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-cd0e6-et-fichiers-écrits-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › tablet-dark garde modèle, usage et fichiers écrits lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      28355 pixels (ratio 0.03 of all image pixels) are different.
+
+      Snapshot: message-metadata-tablet-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(message-metadata-tablet-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 28355 pixels (ratio 0.03 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 28355 pixels (ratio 0.03 of all image pixels) are different.
+
+
+      966 |       const toolbarBox = (await selectionToolbar.boundingBox())!;
+      967 |       expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(selectedTop);
+    > 968 |       await expect(page).toHaveScreenshot(`message-metadata-${scenario.name}.png`, {
+          |                          ^
+      969 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      970 |       });
+      971 |     });
+        at /app/e2e/visual.spec.ts:968:26
+
+    attachment #1: message-metadata-tablet-dark (image/png) ────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/message-metadata-tablet-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-53ab0-et-fichiers-écrits-lisibles-chromium/message-metadata-tablet-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-53ab0-et-fichiers-écrits-lisibles-chromium/message-metadata-tablet-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-53ab0-et-fichiers-écrits-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-53ab0-et-fichiers-écrits-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-53ab0-et-fichiers-écrits-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › tablet-light garde modèle, usage et fichiers écrits lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      32958 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: message-metadata-tablet-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(message-metadata-tablet-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 32958 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 32958 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      966 |       const toolbarBox = (await selectionToolbar.boundingBox())!;
+      967 |       expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(selectedTop);
+    > 968 |       await expect(page).toHaveScreenshot(`message-metadata-${scenario.name}.png`, {
+          |                          ^
+      969 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      970 |       });
+      971 |     });
+        at /app/e2e/visual.spec.ts:968:26
+
+    attachment #1: message-metadata-tablet-light (image/png) ───────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/message-metadata-tablet-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-30d5c-et-fichiers-écrits-lisibles-chromium/message-metadata-tablet-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-30d5c-et-fichiers-écrits-lisibles-chromium/message-metadata-tablet-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-30d5c-et-fichiers-écrits-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-30d5c-et-fichiers-écrits-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-30d5c-et-fichiers-écrits-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › mobile-dark garde modèle, usage et fichiers écrits lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      32792 pixels (ratio 0.10 of all image pixels) are different.
+
+      Snapshot: message-metadata-mobile-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(message-metadata-mobile-dark.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 32792 pixels (ratio 0.10 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 32792 pixels (ratio 0.10 of all image pixels) are different.
+
+
+      966 |       const toolbarBox = (await selectionToolbar.boundingBox())!;
+      967 |       expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(selectedTop);
+    > 968 |       await expect(page).toHaveScreenshot(`message-metadata-${scenario.name}.png`, {
+          |                          ^
+      969 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      970 |       });
+      971 |     });
+        at /app/e2e/visual.spec.ts:968:26
+
+    attachment #1: message-metadata-mobile-dark (image/png) ────────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/message-metadata-mobile-dark-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-1af23-et-fichiers-écrits-lisibles-chromium/message-metadata-mobile-dark-actual.png
+    Diff:     test-results/visual-Régression-visuelle-1af23-et-fichiers-écrits-lisibles-chromium/message-metadata-mobile-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-1af23-et-fichiers-écrits-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-1af23-et-fichiers-écrits-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-1af23-et-fichiers-écrits-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › mobile-light garde modèle, usage et fichiers écrits lisibles 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      37843 pixels (ratio 0.12 of all image pixels) are different.
+
+      Snapshot: message-metadata-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(message-metadata-mobile-light.png)" with timeout 5000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 37843 pixels (ratio 0.12 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 37843 pixels (ratio 0.12 of all image pixels) are different.
+
+
+      966 |       const toolbarBox = (await selectionToolbar.boundingBox())!;
+      967 |       expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(selectedTop);
+    > 968 |       await expect(page).toHaveScreenshot(`message-metadata-${scenario.name}.png`, {
+          |                          ^
+      969 |         animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02,
+      970 |       });
+      971 |     });
+        at /app/e2e/visual.spec.ts:968:26
+
+    attachment #1: message-metadata-mobile-light (image/png) ───────────────────────────────────────
+    Expected: e2e/visual.spec.ts-snapshots/message-metadata-mobile-light-chromium-linux.png
+    Received: test-results/visual-Régression-visuelle-f3329-et-fichiers-écrits-lisibles-chromium/message-metadata-mobile-light-actual.png
+    Diff:     test-results/visual-Régression-visuelle-f3329-et-fichiers-écrits-lisibles-chromium/message-metadata-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/visual-Régression-visuelle-f3329-et-fichiers-écrits-lisibles-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/visual-Régression-visuelle-f3329-et-fichiers-écrits-lisibles-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/visual-Régression-visuelle-f3329-et-fichiers-écrits-lisibles-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › desktop-dark garde modèle, usage et fichiers écrits lisibles 
+    [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › desktop-light garde modèle, usage et fichiers écrits lisibles 
+    [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › tablet-dark garde modèle, usage et fichiers écrits lisibles 
+    [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › tablet-light garde modèle, usage et fichiers écrits lisibles 
+    [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › mobile-dark garde modèle, usage et fichiers écrits lisibles 
+    [chromium] › e2e/visual.spec.ts:907:5 › Régression visuelle des métadonnées de message › mobile-light garde modèle, usage et fichiers écrits lisibles 

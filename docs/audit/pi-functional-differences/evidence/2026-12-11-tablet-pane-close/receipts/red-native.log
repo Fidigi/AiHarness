@@ -1,0 +1,67 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit (1.0m)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('complementary', { name: 'Side chats' }).getByRole('button', { name: 'Close side chat panel', exact: true })
+        - locator resolved to <button type="button" class="side-chat-close" title="Close side chat panel" aria-label="Close side chat panel">…</button>
+      - attempting click action (trial run)
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <svg fill="none" class="ui-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">…</svg> from <button class="mobile-files" aria-expanded="false" aria-label="Workspace explorer">…</button> subtree intercepts pointer events
+        - retrying click action (trial run)
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <svg fill="none" class="ui-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">…</svg> from <button class="mobile-files" aria-expanded="false" aria-label="Workspace explorer">…</button> subtree intercepts pointer events
+        - retrying click action (trial run)
+          - waiting 100ms
+        111 × waiting for element to be visible, enabled and stable
+            - element is visible, enabled and stable
+            - scrolling into view if needed
+            - done scrolling
+            - <svg fill="none" class="ui-icon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">…</svg> from <button class="mobile-files" aria-expanded="false" aria-label="Workspace explorer">…</button> subtree intercepts pointer events
+          - retrying click action (trial run)
+            - waiting 500ms
+
+
+      895 |     expect(calls.get(stopKey)).toBe(1);
+      896 |     const closeTablet = panel.getByRole('button', { name: 'Close side chat panel', exact: true });
+    > 897 |     await closeTablet.click({ trial: true });
+          |                       ^
+      898 |     await closeTablet.press('Enter');
+      899 |     await expect(panel).toHaveCount(0); await expect(composer).toBeFocused();
+      900 |     await expect(page).toHaveURL(address);
+        at /app/e2e/conversation-live.spec.ts:897:23
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/attachments/canonical-failure-state-6ec904de30b509315de5b0bbbcc3443d195ffce2.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-c36d9-and-opens-a-side-search-hit-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:822:1 › native /side stays beside a live parent, resumes after reconnect and opens a side search hit 

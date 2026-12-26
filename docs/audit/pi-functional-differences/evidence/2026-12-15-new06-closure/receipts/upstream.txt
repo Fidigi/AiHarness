@@ -1,0 +1,7 @@
+Pi archive: 0cee95fcf33fa33e59f953e04e23d61ae31ce455
+9aa5e60dab7229ef306d0bd4fedb0b4d235cfc29df5de0897524c8348c669e85  source.tar.gz
+0fd10e0260b49e0c04b508d4b0eb4e9e0b8982311a0e5129927402d510614e3a  terminal-setup.md
+ebb28cedfa8a6f05c180fd4cc0074d4c18def2d4d51994df6c95ec1e53797d91  packages/tui/src/program-resume.ts
+35c6b058e5275aa43f900b4adcdee34a69eff9a5a277cdc2fabbd3b3963e19ee  packages/tui/src/program-status.ts
+d8dfe22c5eb872f6aa67774b69f4381eb5868208535decc6b2e98b07c23b9657  packages/coding-agent/src/modes/interactive/interactive-mode.ts
+d6856ec7944ceafdbf82f64df06b59389cec203b824672e3a7dc078188f33349  packages/coding-agent/src/modes/interactive/program-resume-reporter.ts

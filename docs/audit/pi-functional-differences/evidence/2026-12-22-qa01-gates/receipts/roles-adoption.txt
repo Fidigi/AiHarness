@@ -1,0 +1,22 @@
+f751ed88c0eb53184fcf01c55116dad6f58389536c668433a943bc24f969d413 sha256:3087f3f6c861cfa8e88502f6a5468c40763fdb12cc06cc7190f89775cf212125 [node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test e2e/visual.spec.ts e2e/workspace-defaults.spec.ts -g shared semantic surfaces|unavailable default is explicit --workers=1 --retries=0 --update-snapshots=none --reporter=list] map[Dead:false Error: ExitCode:0 FinishedAt:2026-12-22T19:45:25.598789121Z OOMKilled:false Paused:false Pid:0 Restarting:false Running:false StartedAt:2026-12-22T19:44:32.934762467Z Status:exited]
+
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+
+Running 11 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: light (4.4s)
+  ✓   2 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: dark (4.3s)
+  ✓   3 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: mist (4.3s)
+  ✓   4 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: rose (4.2s)
+  ✓   5 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: pine (4.3s)
+  ✓   6 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-light (4.3s)
+  ✓   7 [chromium] › e2e/visual.spec.ts:38:3 › shared semantic surfaces: system-dark (4.2s)
+  ✓   8 [chromium] › e2e/workspace-defaults.spec.ts:49:3 › desktop-light: unavailable default is explicit, accessible and recoverable without granting authority (1.2s)
+  ✓   9 [chromium] › e2e/workspace-defaults.spec.ts:49:3 › desktop-dark: unavailable default is explicit, accessible and recoverable without granting authority (1.2s)
+  ✓  10 [chromium] › e2e/workspace-defaults.spec.ts:49:3 › mobile-light: unavailable default is explicit, accessible and recoverable without granting authority (1.0s)
+  ✓  11 [chromium] › e2e/workspace-defaults.spec.ts:49:3 › mobile-dark: unavailable default is explicit, accessible and recoverable without granting authority (1.0s)
+
+  11 passed (49.6s)

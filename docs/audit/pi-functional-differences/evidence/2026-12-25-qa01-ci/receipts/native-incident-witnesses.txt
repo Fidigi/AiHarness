@@ -1,0 +1,7 @@
+owns installed terminal branch lifetimes and exact copies (fullscreen-durable/copies) 4810.89 deadline 1 recognized signals []
+executes native session forks through the actual installed PATH-bin (rpc) 4824.04 deadline 1 recognized signals []
+Manual compaction live callback only: 2026-12-25T01:43:24.1923956Z [e2e-case-progress] {"event":"begin","id":"6dac514d5d837ca37b9e-c7504a2cccbd501ed1b5","retry":0}
+Manual compaction live callback only: 2026-12-25T01:43:26.5679699Z [e2e-case-progress] {"event":"end","id":"6dac514d5d837ca37b9e-c7504a2cccbd501ed1b5","retry":0,"status":"passed","durationMs":2342}
+Job log detail 2026-12-25T02:41:53.1967964Z ##[error]The action 'Run isolated Playwright partition (Docker)' has timed out after 70 minutes.
+d1ca03091154ee6d2d2272083f50ff758a27958d0eacefc31e18aa91436268d9  /tmp/aih-qa01-0ec5fb55.2vtZSA/unit3-early.log
+e9bd8befe67834df12ca72d20e7d41080a58dfec21c06df49bce85e6981fd469  /tmp/aih-qa01-0ec5fb55.2vtZSA/coverage-early.log

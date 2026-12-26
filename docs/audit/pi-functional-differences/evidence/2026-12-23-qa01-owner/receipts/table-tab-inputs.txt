@@ -1,0 +1,29 @@
+3a66c8cfb8367cb9498220577474f19e6f977e25ee4e063910b9fcbe9761ebf6  inputs.sha256
+==> image.txt <==
+sha256:4919092fac0717deccc781af2deffa0b01c8703f61e3e6f095f2a16718f8a3bb
+
+==> types.exit <==
+0
+
+==> architecture.exit <==
+0
+
+==> budget.txt <==
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184285
+
+==> image-hashes.txt <==
+beca347e4803665ba3a8657946407f3a0fc3616c554afb7418477dc8e5c6047b  packages/web/src/components/MarkdownContent.css
+9646fe3bbcc6491821908fa7a78a20195f9abb78216a42400837503f1f18f855  packages/web/src/components/MarkdownContentRenderer.tsx
+b2f0f9b4de0efe4dde2ce5dcd4c68f245e946e58d4a873359e301d94abf812b1  e2e/conversation-live.spec.ts
+d0307191db39e57b7a0354fe48ca29ac636ebeedf60fd68242abf6997cc9e8d7  e2e/markdown.spec.ts
+28be71839407e6e744cc55830f0e7c145658dbc0be325eb732051d558f9404d2  e2e/mobile-keyboard.spec.ts
+36393034f5240847c3fd3feacbe88ff877454d17056978514a77796f7f543b4f  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+ff00b666166f3fb4af6d2891dd10dd056c44a7ec28b0548da3d7978953c71f45  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+57b19a09540a2cec3f7ec9762af713b532c7f8a574efcf91388b7de467b15a93  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+105a035ddfd4c87d989ba5059558de240ba9f39df0503d71893cf3d817649f02  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar
+#24 exporting manifest sha256:4919092fac0717deccc781af2deffa0b01c8703f61e3e6f095f2a16718f8a3bb done
+ℹ pass 8
+ℹ fail 0

@@ -61,6 +61,25 @@ describe('JsonlSessionStore', () => {
     await cleanup(tempDir);
   });
 
+  it('anchors an explicitly selected file without creating its parent or resurrecting it on write', async () => {
+    const archive = new JsonlSessionStore(path.join(tempDir, 'archive'));
+    const primary = path.join(tempDir, 'new-journals');
+    const original = await new SessionManager({ store: archive }).create({ id: 'outside', title: 'Original' });
+    const file = archive.getSessionFilePath(original.id)!;
+    const scoped = new JsonlSessionStore(primary, true, file);
+    expect(await scoped.listSessionIds()).toEqual([]);
+    expect(await scoped.loadSession(original.id)).toMatchObject({ title: 'Original' });
+    await expect(fs.lstat(primary)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.rm(file);
+    await expect(scoped.saveSession(original)).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(scoped.appendMessage(original.id, 'user', 'not persisted')).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(scoped.saveSession(original, [], { requireAbsent: true })).rejects.toThrow('Selected session ID is reserved.');
+    await expect(fs.lstat(file)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.rm(path.dirname(file), { recursive: true });
+    await expect(scoped.appendMessage(original.id, 'user', 'not persisted')).rejects.toThrow('Session directory is unavailable.');
+    await expect(fs.lstat(path.dirname(file))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   describe('ensureDir()', () => {
     it('should create the sessions directory if it does not exist', async () => {
       const nonExistentPath = path.join(tempDir, 'non-existent');
@@ -687,6 +706,35 @@ describe('SessionManager with JSONL Persistence', () => {
       expect(session.usage).toMatchObject({ totalTokens: 22 });
       expect(session.usage?.costUsd).toBeUndefined();
       expect((await store.loadSession(session.id))?.usage?.costUsd).toBeUndefined();
+    });
+
+    it('restores a screened finish code but discards a malformed code without rewriting the journal', async () => {
+      const session = await manager.create();
+      await manager.addMessage(session.id, { role: 'assistant', api: 'openai-completions', content: 'Answer', metadata: { rawStopReason: 'stop.VENDOR_CODE_9' } });
+      const file = store.getSessionFilePath(session.id)!;
+      expect((await store.loadSession(session.id))?.messages[0]?.metadata?.rawStopReason).toBe('stop.VENDOR_CODE_9');
+      const malformed = (await fs.readFile(file, 'utf8')).replace('stop.VENDOR_CODE_9', 'stop.private note');
+      await fs.writeFile(file, malformed);
+      const restored = (await store.loadSession(session.id))?.messages[0];
+      expect(restored?.content).toBe('Answer'); expect(restored?.metadata?.rawStopReason).toBeUndefined();
+      expect(await fs.readFile(file, 'utf8')).toBe(malformed);
+    });
+
+    it('keeps bounded reasoning usage per message and drops an invalid optional journal counter without dropping the reply', async () => {
+      const session = await manager.create();
+      const usage = { inputTokens: 10, outputTokens: 2, reasoningTokens: 1, totalTokens: 12 };
+      await manager.addMessage(session.id, { role: 'assistant', content: 'Answer', usage });
+      const file = store.getSessionFilePath(session.id)!;
+      const bytes = await fs.readFile(file, 'utf8');
+      expect((await store.loadSession(session.id))?.messages[0]?.usage).toEqual(usage);
+      expect(session.usage?.totalTokens).toBe(12);
+      const malformed = bytes.replace('"reasoningTokens":1', '"reasoningTokens":3');
+      expect(malformed).not.toBe(bytes);
+      await fs.writeFile(file, malformed);
+      const restored = (await store.loadSession(session.id))?.messages[0];
+      expect(restored).toMatchObject({ content: 'Answer', usage: { outputTokens: 2, totalTokens: 12 } });
+      expect(restored?.usage?.reasoningTokens).toBeUndefined();
+      expect(await fs.readFile(file, 'utf8')).toBe(malformed);
     });
 
     it('rejects malformed usage before appending and saturates valid counters', async () => {

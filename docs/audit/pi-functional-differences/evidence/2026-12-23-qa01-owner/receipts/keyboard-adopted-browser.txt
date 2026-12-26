@@ -1,0 +1,29 @@
+==> keyboard-adopted.state <==
+sha256:e7a8896a8fc20c1ce75de815c6df8340a5bdd6aaddcc8cdb16b07f703a3d2b74 0 false 2026-12-23T09:25:12.603549465Z 2026-12-23T09:25:26.548508006Z
+
+==> keyboard-adopted.log <==
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › desktop-light › keyboard signals preserve chat controls and MCP settings (3.0s)
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › desktop-dark › keyboard signals preserve chat controls and MCP settings (3.0s)
+  ✓  3 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › mobile-light › keyboard signals preserve chat controls and MCP settings (3.0s)
+  ✓  4 [chromium] › e2e/mobile-keyboard.spec.ts:79:5 › mobile-dark › keyboard signals preserve chat controls and MCP settings (2.6s)
+
+  4 passed (13.5s)
+
+==> qa01-composer-emitted.config.ts <==
+import base from './session-title-production.config';
+export default { ...base, testMatch: ['mobile-keyboard.spec.ts'] };
+args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/qa01-composer-emitted.config.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"
+9a200f54eb3b250850942bbfd14766b7df7d720d773b5c8464d37c6fb67f63f5  keyboard-adopted-results/mobile-keyboard-desktop-da-c5da3-t-controls-and-MCP-settings-chromium/keyboard-expanded-desktop-dark.png
+3e04e403c71f2a7f251b713927800c17368398389f7af23323c0c1e1e3669814  keyboard-adopted-results/mobile-keyboard-desktop-da-c5da3-t-controls-and-MCP-settings-chromium/keyboard-mcp-desktop-dark.png
+44491628595d92a5a236611617f1816acb438c37d294ea4bf486c20e08a2b416  keyboard-adopted-results/mobile-keyboard-desktop-li-be656-t-controls-and-MCP-settings-chromium/keyboard-expanded-desktop-light.png
+a4ae34f7c7e2f3b8afcd8fa2cad1f5beffa9a67efb018648cb699235307fb19b  keyboard-adopted-results/mobile-keyboard-desktop-li-be656-t-controls-and-MCP-settings-chromium/keyboard-mcp-desktop-light.png
+62f25f833c62030a11f742f2845683eeebe7682d82133d8e10b0d1fcf397ac26  keyboard-adopted-results/mobile-keyboard-mobile-dar-cc703-t-controls-and-MCP-settings-chromium/keyboard-collapsed-mobile-dark.png
+97eeeb3eb4b5c37c5fa238c3103e6f021990d7b384febd6f99f3b6abfba0b829  keyboard-adopted-results/mobile-keyboard-mobile-dar-cc703-t-controls-and-MCP-settings-chromium/keyboard-expanded-mobile-dark.png
+f4c1db6829dc1adf45bebe68869144703a4ebc1031536d07b0074caddae3474a  keyboard-adopted-results/mobile-keyboard-mobile-dar-cc703-t-controls-and-MCP-settings-chromium/keyboard-mcp-mobile-dark.png
+995f3399bd831c94e658b9bb7caaeb54966bc71e82a1006053000d40a4affe94  keyboard-adopted-results/mobile-keyboard-mobile-lig-4b9e4-t-controls-and-MCP-settings-chromium/keyboard-collapsed-mobile-light.png
+b2aaf722ceab8d883a959390bce90f1773455f6f21ca461a5afb99205e43a05e  keyboard-adopted-results/mobile-keyboard-mobile-lig-4b9e4-t-controls-and-MCP-settings-chromium/keyboard-expanded-mobile-light.png
+1db7cb09a372e82963ba657d9210802023b513a2aef1cae917fcdd4f41a3579e  keyboard-adopted-results/mobile-keyboard-mobile-lig-4b9e4-t-controls-and-MCP-settings-chromium/keyboard-mcp-mobile-light.png

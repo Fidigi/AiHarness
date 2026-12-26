@@ -20,10 +20,14 @@ import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
 const prefix = 'accounts/fireworks/', flash = prefix + 'models/deepseek-v4p1-flash', ember = prefix + 'models/ember-1', numeric = prefix + 'models/inkling', qwen = prefix + 'models/qwen3p8-max', glm = prefix + 'models/glm-5p3', kimi = prefix + 'models/kimi-k3';
-const ids = ['models/deepseek-v4p1-flash','models/ember-1','models/gpt-oss-120b','models/inkling','models/minimax-m3','models/nemotron-3-ultra-nvfp4','models/nemotron-lightning-3p5-30b-a3b','models/qwen3p8-2p4t-a95b','models/qwen3p8-max','routers/deepseek-flash-latest','routers/kimi-fast-latest','routers/kimi-latest','routers/minimax-latest','routers/qwen-max-latest','models/glm-5p3','models/glm-5p3-flash','models/kimi-k3','routers/glm-5p3-fast','routers/glm-fast-latest','routers/glm-flash-latest','routers/glm-latest','routers/kimi-k3-fast'].map(id => prefix + id);
+const ids = ['models/deepseek-v4p1-flash','models/ember-1','models/gpt-oss-120b','models/inkling','models/minimax-m3','models/nemotron-3-ultra-nvfp4','models/nemotron-lightning-3p5-30b-a3b','models/qwen3p8-2p4t-a95b','models/qwen3p8-max','routers/deepseek-flash-latest','routers/kimi-fast-latest','routers/kimi-latest','routers/minimax-latest','routers/qwen-max-latest','models/glm-5p3','models/glm-5p3-flash','models/kimi-k3','routers/glm-5p3-fast','routers/glm-fast-latest','routers/glm-flash-latest','routers/glm-latest','routers/kimi-k3-fast',
+  'models/deepseek-v4p1-flash-1017','models/hy4-flash','models/inkling-2-mini','models/inkling-2-small','models/minimax-m3p1-flash','models/qwen4-max','models/ultramarine-1-flash-us',
+  'routers/deepseek-v4p1-flash-1017-flex','routers/deepseek-v4p1-flash-1017-us','routers/deepseek-v4p1-flash-us','routers/glm-5p3-flash-flex','routers/glm-5p3-flex','routers/glm-5p3-us',
+  'routers/kimi-k3-us','routers/kimi-k3p1-pro-ultrafast','routers/kimi-k3p1-pro-us'].map(id => prefix + id);
 const levels = ['off','minimal','low','medium','high','xhigh','max'] as const;
 const continuation = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/fireworks-continuation-reference.json', import.meta.url), 'utf8'));
 const continuationModels: string[] = continuation.rows.map((row: { model: string }) => row.model);
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/fireworks-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const message: Message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
@@ -59,7 +63,7 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-fw-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const first = await invoke([user]); expect(first).toMatchObject({ provider: 'fireworks', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(first.blocks).toEqual(reference.expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const first = await invoke([user]); expect(first).toMatchObject({ provider: 'fireworks', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(first.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -73,7 +77,7 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned Fireworks C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-fireworks-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-fireworks-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Fireworks C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Fireworks C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok', ...(providers.FIREWORKS_MODELS.find(profile => profile.id === model)!.requiresReasoningContent ? { reasoning_content: '' } : {}) }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -81,7 +85,7 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'fireworks', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'fireworks', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-fireworks-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-fireworks-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-fw-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -108,10 +112,10 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
       const provider = new providers.FireworksProvider({ type: 'fireworks', apiKey: 'disposable-fireworks-c', model, baseUrl }); provider.getProviderType = () => 'forged-fireworks-c-provider'; provider.getModelApi = () => 'forged-fireworks-c-api'; let reads = 0, captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned Fireworks C reference system', sessionId: 'fw-c-bound' }, options = { ...base, get model() { return ++reads === 1 ? model : flash; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(flash); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'fireworks', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'fireworks', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.FIREWORKS_MODELS.find(profile => profile.id === model)!.pricing; expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === glm ? kimi : glm)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === glm ? kimi : glm)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -132,7 +136,7 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Fireworks chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }], ...(profile.requiresReasoningContent ? { reasoning_content: '' } : {}) }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(8); expect(refusals).toBe(8);
+    expect(calls).toHaveLength(16); expect(refusals).toBe(12);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -158,7 +162,31 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
     expect(signed.calls).toHaveLength(2); for (const call of signed.calls) expect(JSON.stringify(call.body.messages)).not.toContain('opaque-');
   });
 
-  it('publishes22 immutable profiles and defensive per-model APIs, windows, prices and thinking without a factory', async () => {
+  it.each(ids.slice(22))('admits %s for chat without granting virtual classification', async model => {
+    const { calls, baseUrl } = await fixture(), provider = new providers.FireworksProvider({ type: 'operator', apiKey: 'disposable', model, baseUrl });
+    const profile = providers.FIREWORKS_MODELS.find(row => row.id === model)!;
+    expect(provider.getSpecializedModels()).toEqual([]);
+    await expect(provider.classify({ model, input: 'x', labels: ['yes','no'] })).rejects.toThrow('classifier is not supported');
+    await expect(provider.classifyQuestions({ model, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('classifier is not supported');
+    await expect(provider.chat([message], { maxTokens: profile.maxOutputTokens + 1 })).rejects.toThrow('Invalid Fireworks output limit');
+    expect(calls).toHaveLength(0);
+    await provider.chat([message]);
+    await provider.chat([message], { thinking: 'off', maxTokens: 4096 });
+    const [implicit, off] = calls.map(call => call.body);
+    if (profile.api === 'anthropic-messages') {
+      expect(implicit.max_tokens).toBe(Math.min(profile.contextWindow - 4096 - 2, profile.maxOutputTokens));
+      expect(off.max_tokens).toBe(4096);
+      if (profile.thinkingLevelMap.off === null) {
+        expect(implicit).not.toHaveProperty('thinking'); expect(off.thinking.type).toBe('adaptive');
+        expect(off.output_config.effort).toBe(model.endsWith('inkling-2-mini') ? 'minimal' : 'low');
+      } else expect(off.thinking.type).toBe('disabled');
+    } else {
+      expect(implicit.max_completion_tokens).toBe(Math.min(profile.contextWindow - 4096 - 2, profile.maxOutputTokens));
+      expect(implicit).not.toHaveProperty('reasoning_effort'); expect(off).toMatchObject({ reasoning_effort: 'low', max_completion_tokens: 4096 });
+    }
+  });
+
+  it('publishes 38 immutable profiles and defensive per-model APIs, windows, prices and thinking without a factory', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.FireworksProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     expect(providers.FIREWORKS_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.FIREWORKS_MODELS)).toBe(true); expect(providers.FIREWORKS_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
     expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(flash); expect(providers.ProviderFactory.has('fireworks')).toBe(false); expect(provider.getModelApi(flash)).toBe('anthropic-messages'); expect(provider.getModelApi(glm)).toBe('openai-completions'); expect(provider.getModelApi('future')).toBeUndefined();
@@ -262,7 +290,8 @@ describe('explicit native mixed Fireworks A/C SDK', () => {
     for (const facade of ['chat', 'stream']) {
       const provider = new providers.FireworksProvider({ type: 'fireworks', apiKey: 'disposable-fireworks-private', model, baseUrl });
       const options = { maxTokens: 4096, thinking: 'low' as const, cacheRetention: 'none' as const, systemPrompt: 'owned Fireworks reference system', tools: continuation.tools };
-      const expectedBody = (body: Record<string, any>) => ({ ...structuredClone(body), stream: facade === 'stream' });
+      const expectedBody = (body: Record<string, any>) => ({ ...structuredClone(body), stream: facade === 'stream',
+        ...(model === prefix + 'models/nemotron-3-ultra-nvfp4' ? { thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort: 'medium' } } : {}) });
       const invoke = async (messages: Message[], requestOptions: providers.ChatOptions = options) => { if (facade === 'chat') return provider.chat(messages, requestOptions); let complete: providers.ChatResponse | undefined;
         await provider.streamChat(messages, (text, event) => { expect(text).not.toContain('PRIVATE_FIREWORKS_HEADER'); expect(JSON.stringify(event ?? {})).not.toContain('PRIVATE_FIREWORKS_HEADER'); }, response => { complete = response; }, error => { throw error; }, requestOptions); expect(complete).toBeDefined(); return complete!; };
       events.A = continuation.seedEvents.map((event: Record<string, any>) => event.type === 'message_start' ? { ...event, message: { ...event.message, content: [{ type: 'text', text: 'PRIVATE_FIREWORKS_HEADER' }] } } : event); replies.A = seedReply;

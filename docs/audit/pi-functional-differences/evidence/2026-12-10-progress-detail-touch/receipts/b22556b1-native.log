@@ -1,0 +1,95 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run @ai-harness/web@0.1.0 preview
+[WebServer] npm notice run vite preview --port 3080 --host 0.0.0.0
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/tool-progress.spec.ts:419:3 › desktop-light: French leaf copy and genuine failed terminal persist after reload (1.8s)
+  ✓  2 [chromium] › e2e/tool-progress.spec.ts:419:3 › desktop-dark: French leaf copy and genuine failed terminal persist after reload (1.7s)
+  ✘  3 [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-light: French leaf copy and genuine failed terminal persist after reload (6.9s)
+  ✘  4 [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-dark: French leaf copy and genuine failed terminal persist after reload (6.9s)
+  ✓  5 [chromium] › e2e/tool-progress.spec.ts:478:1 › legacy tools leave progress JS/CSS unloaded; a genuine delayed leaf has nonblank loading and never steals focus (1.2s)
+  ✓  6 [chromium] › e2e/tool-progress.spec.ts:776:1 › real loaded turns share process ownership and one live/terminal tool presentation (688ms)
+
+
+  1) [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-light: French leaf copy and genuine failed terminal persist after reload 
+
+    Error: expect(locator).toHaveJSProperty(expected) failed
+
+    Locator:  getByRole('region', { name: 'Progression de l’outil: arbitrary_custom', exact: true }).locator('details')
+    Expected: true
+    Received: false
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveJSProperty" getByRole('region', { name: 'Progression de l’outil: arbitrary_custom', exact: true }).locator('details') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Progression de l’outil: arbitrary_custom', exact: true }).locator('details')
+        13 × locator resolved to <details>…</details>
+           - unexpected value "false"
+
+
+      456 |         await summary.click({ trial: true });
+      457 |         await summary.press('Enter');
+    > 458 |         await expect(details).toHaveJSProperty('open', true);
+          |                               ^
+      459 |         await expect(details).toContainText('utilisation, coût et permissions non vérifiés');
+      460 |         await summary.press('Space');
+      461 |         await expect(details).toHaveJSProperty('open', false);
+        at /app/e2e/tool-progress.spec.ts:458:31
+
+    Error Context: test-results/tool-progress-mobile-light-2ad3d-rminal-persist-after-reload-chromium/error-context.md
+
+    Error Context: test-results/tool-progress-mobile-light-2ad3d-rminal-persist-after-reload-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/tool-progress-mobile-light-2ad3d-rminal-persist-after-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/tool-progress-mobile-light-2ad3d-rminal-persist-after-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-dark: French leaf copy and genuine failed terminal persist after reload 
+
+    Error: expect(locator).toHaveJSProperty(expected) failed
+
+    Locator:  getByRole('region', { name: 'Progression de l’outil: arbitrary_custom', exact: true }).locator('details')
+    Expected: true
+    Received: false
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveJSProperty" getByRole('region', { name: 'Progression de l’outil: arbitrary_custom', exact: true }).locator('details') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Progression de l’outil: arbitrary_custom', exact: true }).locator('details')
+        14 × locator resolved to <details>…</details>
+           - unexpected value "false"
+
+
+      456 |         await summary.click({ trial: true });
+      457 |         await summary.press('Enter');
+    > 458 |         await expect(details).toHaveJSProperty('open', true);
+          |                               ^
+      459 |         await expect(details).toContainText('utilisation, coût et permissions non vérifiés');
+      460 |         await summary.press('Space');
+      461 |         await expect(details).toHaveJSProperty('open', false);
+        at /app/e2e/tool-progress.spec.ts:458:31
+
+    Error Context: test-results/tool-progress-mobile-dark--4d4fc-rminal-persist-after-reload-chromium/error-context.md
+
+    Error Context: test-results/tool-progress-mobile-dark--4d4fc-rminal-persist-after-reload-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/tool-progress-mobile-dark--4d4fc-rminal-persist-after-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/tool-progress-mobile-dark--4d4fc-rminal-persist-after-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-light: French leaf copy and genuine failed terminal persist after reload 
+    [chromium] › e2e/tool-progress.spec.ts:419:3 › mobile-dark: French leaf copy and genuine failed terminal persist after reload 
+  4 passed (2.4m)

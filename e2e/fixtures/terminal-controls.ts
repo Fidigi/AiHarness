@@ -45,6 +45,6 @@ export async function installTerminalControls(page: Page, pending = false) {
     applicationCursor(value: boolean) { output += value ? '\x1b[?1h' : '\x1b[?1l'; output += value ? 'APP_CURSOR_ON\r\n' : 'APP_CURSOR_OFF\r\n'; },
     expire() { oldestOffset += Buffer.byteLength(output) + 1_000; output = 'REPLAY_RETAINED_é😀\r\n'; },
     disconnect(value: boolean) { failed = value; },
-    exit() { if (snapshot) snapshot.status = 'exited'; },
+    exit() { if (snapshot) { snapshot.status = 'exited'; snapshot.exitCode = 0; } },
   };
 }

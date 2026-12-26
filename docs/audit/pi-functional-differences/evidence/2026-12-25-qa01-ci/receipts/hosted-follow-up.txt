@@ -1,0 +1,76 @@
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 0 false
+4b3f5e5354e4fbb73d551428ae0d52fff4cc0af95e985837b5e359b844938c0f  follow-up.log
+d9d567972a614c843619fae694103e6e87d0ae3c67df4ebedbb841dddb8872c1  p1-compare.py
+eb151ec6da1e5baccd9c97a067bbf5dcc5c5ea977d244587e83921c84e212928  reconcile-candidate.py
+archive checked unit-results-partition-1 17816416294 sha256:d3dc277583349c76fe88241ea3c321687f7b405cb204dce2d8b1bfad750997e4
+unit totals 1 178 {'passed': 3171} 0
+reconciled locally failed -797698353_4_26 opencode-process.test.ts passed
+focused unit witness 1893320562_0 passed retires an old file read on checkout change and watches only the new source at the same path 84.65
+archive checked unit-results-partition-2 17818537011 sha256:6ca32b06cddbee305931905e42af1e2f7a2d4735dab6f8e309c516acfef2f78c
+unit totals 2 178 {'passed': 3533, 'failed': 2} 0
+reconciled locally failed 989839312_3 installed-executable.test.ts passed
+reconciled locally failed 989839312_11 installed-executable.test.ts passed
+reconciled locally unreported -1273135059_0 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_1 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_2 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_3 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_4 provider-usage-http.test.ts passed
+reconciled locally unreported -1273135059_5 provider-usage-http.test.ts passed
+focused unit witness -1026911904_0 passed keeps canonical history, streamed activity and exact Stop owned by the displayed conversation 277.24
+archive checked unit-results-partition-3 17816019064 sha256:7600a6d02f84ce7bc65f27530e0c555057a4faf17f703aa012c5e413ddce9ac7
+unit totals 3 177 {'passed': 3692, 'failed': 1} 0
+archive checked unit-results-partition-4 17817740161 sha256:f2d500e5e9947c3fc514e565d22bf1e015974796be421d90abe288f25662fd98
+unit totals 4 177 {'passed': 2548} 0
+focused unit witness 1319712975_10 passed authorizes native Copilot Messages historical schemas on claude-fable-5.2 only through the owned session 1087.98
+focused unit witness 1319712975_15 passed checks Copilot Messages historical schemas under request authority 4175.81
+focused unit witness 1319712975_16 passed checks Copilot Messages historical schemas under journal and branch scope 2163.95
+focused unit witness 1319712975_17 passed checks Copilot Messages historical schemas under bounded replay 2333.67
+reconciled locally failed 992669333_0_73 anthropic-thinking-process.test.ts passed
+reconciled locally failed 992669333_0_77 anthropic-thinking-process.test.ts passed
+reconciled locally failed -414090805_2 vertex-auth-process.test.ts passed
+all focused unit cases [('chat-view-ownership.test.tsx', 'passed', 1), ('github-copilot-transport.test.ts', 'passed', 187), ('workspace-panel-ownership.test.tsx', 'passed', 1)]
+browser partition artifact absent 1
+archive checked playwright-report-partition-2 17816004968 sha256:80601be9499e648bb7e624e3e499ee5d751b7ea6f464321ab95fbc4fc6559521
+standard 2 {'expected': 262, 'unexpected': 0, 'flaky': 0, 'skipped': 0, 'duration': 1418939.5180000002}
+browser case 2 83a872871e75b357f392-e832bfc78bd52e8bae4c keyboard-responsive.spec.ts 1007 expected [('passed', 0, 2026)]
+browser case 2 83a872871e75b357f392-35717c46ee9b47f015db keyboard-responsive.spec.ts 1007 expected [('passed', 0, 2028)]
+browser case 2 83a872871e75b357f392-4aea6bcf256b6a5b8539 keyboard-responsive.spec.ts 1007 expected [('passed', 0, 2008)]
+browser case 2 83a872871e75b357f392-be8508bedc25bb18a423 keyboard-responsive.spec.ts 1007 expected [('passed', 0, 2057)]
+archive checked playwright-report-partition-3 17818636010 sha256:b2adbc3015120e5c8ec691e7dbe6d1f919d8a0e29c5a291d00bfd6e37a483fd8
+standard 3 {'expected': 261, 'unexpected': 0, 'flaky': 0, 'skipped': 0, 'duration': 2847896.713}
+browser case 3 6d594d621e3d8c81541e-12b361217fb1a63138a3 settings-drafts.spec.ts 287 expected [('passed', 0, 10271)]
+archive checked playwright-report-partition-4 17818430168 sha256:c2b7fbbbdd4bc1c49291c8f7b33a32371ff9e971f76ece02672d200c5ac1d1dc
+standard 4 {'expected': 261, 'unexpected': 0, 'flaky': 0, 'skipped': 0, 'duration': 1245799.831}
+archive checked unit-coverage 17818307307 sha256:0bab8c77dbc3a38b2703ce832994f3e983b667b10602b99a347d74000862f58c
+coverage 609 sources {'functions': {'total': 15400, 'covered': 10803, 'skipped': 0, 'pct': 70.14}, 'lines': {'total': 60409, 'covered': 45975, 'skipped': 0, 'pct': 76.1}, 'branches': {'total': 82370, 'covered': 55778, 'skipped': 0, 'pct': 67.71}, 'statements': {'total': 82670, 'covered': 59348, 'skipped': 0, 'pct': 71.78}}
+coverage disposition {'context': '6718d8f495c34d8c524c40327f7fd954d7535ba8:51702164223:1', 'diagnostic': True, 'exitCode': 1, 'code': 1, 'signal': None} counter-integrity True
+component functions /app/packages/web/src/components/ChatView.tsx 113 381
+component functions /app/packages/web/src/components/WorkspacePanel.tsx 67 188
+prior-logs.zip callback span (seconds) 3622 begin 262 end 262 truncation 0 statuses {'passed': 261, 'failed': 1}
+first and last callback 2026-12-24T17:30:31.153797+00:00 2026-12-24T18:30:53.286123+00:00
+begin without end []
+not observed []
+logs.zip callback span (seconds) 3787 begin 255 end 254 truncation 0 statuses {'passed': 254}
+first and last callback 2026-12-25T01:38:45.255516+00:00 2026-12-25T02:41:52.648930+00:00
+begin without end [('24fd12ea794a289a8ef1-08a68bfba1399fee6156', 'extension-execution-live.spec.ts', '2026-12-25T02:41:52.648930+00:00')]
+not observed [('4627a18cce6836f2c257-2c4021665875aca4d009', 'file-tabs.spec.ts'), ('c98d4d5cd8657c419a36-4ca8994b2387407a0f4a', 'extension-oauth-live.spec.ts'), ('c98d4d5cd8657c419a36-f0546873a3b4e422c27d', 'extension-oauth-live.spec.ts'), ('e24c9febdcde9d3609f5-085f93b9fc5a4cfdc8d4', 'file-previews-live.spec.ts'), ('e24c9febdcde9d3609f5-bd25b6304c1072537d73', 'file-previews-live.spec.ts'), ('e24c9febdcde9d3609f5-c7c94265d9af9ad26de7', 'file-previews-live.spec.ts'), ('e24c9febdcde9d3609f5-c9d79fbad7078077fd0b', 'file-previews-live.spec.ts')]
+Comparable cases 254
+file cases previous callback seconds current callback seconds, previous reported seconds current reported seconds
+copilot-subscription-live.spec.ts 18 271.68 386.36 271.29 385.59
+accessibility.spec.ts 16 102.5 147.96 101.89 147.1
+codemode.spec.ts 14 69.08 91.92 68.76 91.46
+chat.spec.ts 34 73.67 94.91 72.64 93.78
+defaults.spec.ts 13 43.38 63.88 43.1 63.41
+app.spec.ts 26 40.07 57.15 39.51 56.3
+codemode-live.spec.ts 9 13.84 25.25 13.63 24.97
+codex-subscription-live.spec.ts 2 29.14 38.17 29.1 38.11
+bedrock-converse-stream-live.spec.ts 5 9.23 14.44 9.11 14.28
+deepseek-live.spec.ts 1 7.03 11.83 7.01 11.78
+conversation-live.spec.ts 101 2206.68 2210.41 311.06 448.13
+anthropic-oauth-live.spec.ts 1 6.37 9.26 6.32 9.23
+cerebras-live.spec.ts 1 4.7 7.12 4.68 7.08
+cloudflare-live.spec.ts 1 5.56 7.41 5.54 7.38
+basic-web-auth-live.spec.ts 1 1.68 2.01 1.66 1.99
+extension-execution-live.spec.ts 11 620.5 617.12 109.98 178.33
+total 3505.11 3785.18 1095.28 1578.9
+Callback span is not elapsed test-body entry or evidence about which fixture consumed unreported time.

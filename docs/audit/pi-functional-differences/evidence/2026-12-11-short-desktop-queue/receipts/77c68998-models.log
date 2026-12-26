@@ -1,0 +1,51 @@
+
+Running 5 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:717:1 › native phone pending queue recall and clear leave the held model running (820ms)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:836:5 › native phone model and dock fr/320 › keeps follow-up, Recall and targeted Stop above the active PTY (5.3s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:836:5 › native phone model and dock en/390 › keeps follow-up, Recall and targeted Stop above the active PTY (2.6s)
+  ✘  4 [chromium] › e2e/conversation-live.spec.ts:1076:3 › native model Stop with Files and live dock fr/1060 (2.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1076:3 › native model Stop with Files and live dock en/1440 (2.1s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1076:3 › native model Stop with Files and live dock fr/1060 
+
+    Error: Garder ce brouillon — été
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      1160 |           const box = element.getBoundingClientRect();
+      1161 |           return box.top >= 0 && box.bottom <= edge && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    > 1162 |         }, dockTop), await control.getAttribute('aria-label') ?? await control.textContent() ?? undefined).toBe(true);
+           |                                                                                                            ^
+      1163 |       }
+      1164 |       expect(await recall.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      1165 |       await expect(source).toBeInViewport({ ratio: 1 });
+        at /app/e2e/conversation-live.spec.ts:1162:108
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/attachments/canonical-failure-state-3c3a04db3cb0a10e3d48ff9780684192f1240bbc.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:1076:3 › native model Stop with Files and live dock fr/1060 
+  4 passed (29.8s)

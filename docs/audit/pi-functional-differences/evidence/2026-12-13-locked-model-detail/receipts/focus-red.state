@@ -1,0 +1,1 @@
+image=sha256:55117a5401325f2f22f460e7f8f96ec0b4ebfb6be63236b1b143b0bb036d2c5a network=aih-locked-model-focus-red state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T13:53:53.200292503Z","FinishedAt":"2026-12-13T13:53:59.293930928Z"}

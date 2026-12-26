@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-side › distinguishes a saved request from its plain response without changing source text (549ms)
+  ✓  2 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-1440-light-child › distinguishes a saved request from its plain response without changing source text (842ms)
+  ✓  3 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-side › distinguishes a saved request from its plain response without changing source text (550ms)
+  ✓  4 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-1440-dark-child › distinguishes a saved request from its plain response without changing source text (837ms)
+  ✓  5 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-side › distinguishes a saved request from its plain response without changing source text (533ms)
+  ✓  6 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › fr-320-light-child › distinguishes a saved request from its plain response without changing source text (837ms)
+  ✓  7 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-side › distinguishes a saved request from its plain response without changing source text (535ms)
+  ✓  8 [chromium] › e2e/pane-message-hierarchy.spec.ts:10:3 › en-390-dark-child › distinguishes a saved request from its plain response without changing source text (815ms)
+
+  8 passed (7.3s)

@@ -1,0 +1,248 @@
+{
+  "platform": "native",
+  "url": "http://127.0.0.1:3088/chat/08bed449-dbd7-4512-8847-762bc12dbcce?cwd=%2Faudit-fixture%2Fproject",
+  "errors": [],
+  "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n2 · 36 seconds ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nWorktree review\n/audit-fixture/project\nChild agents\n0\nSide chats\nBranches\nContext\nInformation\n You\nReview the implementation in this checkout. Summarize the changes and suggest an independent follow-up.\nCopy\nEdit from here\nNew chat from here\n Assistant\n## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```\n\nSee [README.md](README.md) for the review checklist.\nCopy\nModel\nAuto · off\noff\nminimal\nlow\nmedium\nhigh\nxhigh\nmax\nAuto · full\nconfigured\nchat-only\nread-only\ndefault\nfull\nAuto · Off\nOn\nOff\nSend\nModel: this conversation\nThinking level: this conversation\nTools: this conversation\nAuto-compaction: this conversation\n● Offline — server actions are temporarily unavailable.",
+  "buttons": [
+    {
+      "text": "",
+      "aria": "Toggle navigation",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Workspace explorer",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "New chat",
+      "title": "New chat"
+    },
+    {
+      "text": "projectmain",
+      "aria": null,
+      "title": "/audit-fixture/project"
+    },
+    {
+      "text": "",
+      "aria": "Open workspace in file manager",
+      "title": "Open workspace in file manager"
+    },
+    {
+      "text": "Linked directories",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Create a worktree",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Refresh files",
+      "title": ""
+    },
+    {
+      "text": "Pin",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Unpin",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Archive",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Unarchive",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Refresh organisation",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Move project up: project",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Move project down: project",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Project display name: project",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Rename conversation",
+      "title": ""
+    },
+    {
+      "text": "AI",
+      "aria": "Generate title",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Delete conversation",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Conversation actions",
+      "title": "Conversation actions"
+    },
+    {
+      "text": "Files",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Changes ",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Refresh files",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Upload files",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "File options",
+      "title": ""
+    },
+    {
+      "text": " src",
+      "aria": null,
+      "title": "src"
+    },
+    {
+      "text": " README.md",
+      "aria": null,
+      "title": "README.md"
+    },
+    {
+      "text": "@",
+      "aria": "Mention README.md",
+      "title": ""
+    },
+    {
+      "text": " Settings",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Copy through displayed entry",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Child agentsA0",
+      "aria": "Open child agents (0)",
+      "title": ""
+    },
+    {
+      "text": "Side chats",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Branches",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Context",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Information",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Side chats",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Branches",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Context",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Information",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Copy",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Edit from here",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "New chat from here",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Copy",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Open workspace terminal",
+      "title": ""
+    },
+    {
+      "text": "",
+      "aria": "Add images",
+      "title": ""
+    },
+    {
+      "text": "Send",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Save current model as global default",
+      "aria": null,
+      "title": ""
+    },
+    {
+      "text": "Save current reasoning as global default",
+      "aria": null,
+      "title": ""
+    }
+  ]
+}

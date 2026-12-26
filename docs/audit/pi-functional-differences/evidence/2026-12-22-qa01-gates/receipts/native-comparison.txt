@@ -1,0 +1,94 @@
+sha256:381479fd263c6120ec976eb176ff9c8ab8fc830b12d813ad7b03ec2c86275a94 [/tmp/native-comparison.sh] {exited false false false false false 0 0  2026-12-22T20:16:32.359421559Z 2026-12-22T20:16:46.30285072Z <nil>}
+
+v24.15.0
+1.3.3
+sample=1 arm=node exit=0
+sample=1 arm=gc exit=0
+sample=1 arm=bun exit=0
+sample=2 arm=gc exit=0
+sample=2 arm=bun exit=0
+sample=2 arm=node exit=0
+sample=3 arm=bun exit=0
+sample=3 arm=node exit=0
+sample=3 arm=gc exit=0
+sample=4 arm=node exit=0
+sample=4 arm=gc exit=0
+sample=4 arm=bun exit=0
+sample=5 arm=gc exit=0
+sample=5 arm=bun exit=0
+sample=5 arm=node exit=0
+sample=6 arm=bun exit=0
+sample=6 arm=node exit=0
+sample=6 arm=gc exit=0
+sample=7 arm=node exit=0
+sample=7 arm=gc exit=0
+sample=7 arm=bun exit=0
+sample=8 arm=gc exit=0
+sample=8 arm=bun exit=0
+sample=8 arm=node exit=0
+sample=9 arm=bun exit=0
+sample=9 arm=node exit=0
+sample=9 arm=gc exit=0
+sample=10 arm=node exit=0
+sample=10 arm=gc exit=0
+sample=10 arm=bun exit=0
+sample=11 arm=gc exit=0
+sample=11 arm=bun exit=0
+sample=11 arm=node exit=0
+sample=12 arm=bun exit=0
+sample=12 arm=node exit=0
+sample=12 arm=gc exit=0
+sample=13 arm=node exit=0
+sample=13 arm=gc exit=0
+sample=13 arm=bun exit=0
+sample=14 arm=gc exit=0
+sample=14 arm=bun exit=0
+sample=14 arm=node exit=0
+sample=15 arm=bun exit=0
+sample=15 arm=node exit=0
+sample=15 arm=gc exit=0
+sample=16 arm=node exit=0
+sample=16 arm=gc exit=0
+sample=16 arm=bun exit=0
+sample=17 arm=gc exit=0
+sample=17 arm=bun exit=0
+sample=17 arm=node exit=0
+sample=18 arm=bun exit=0
+sample=18 arm=node exit=0
+sample=18 arm=gc exit=0
+sample=19 arm=node exit=0
+sample=19 arm=gc exit=0
+sample=19 arm=bun exit=0
+sample=20 arm=gc exit=0
+sample=20 arm=bun exit=0
+sample=20 arm=node exit=0
+sample=21 arm=bun exit=0
+sample=21 arm=node exit=0
+sample=21 arm=gc exit=0
+sample=22 arm=node exit=0
+sample=22 arm=gc exit=0
+sample=22 arm=bun exit=0
+sample=23 arm=gc exit=0
+sample=23 arm=bun exit=0
+sample=23 arm=node exit=0
+sample=24 arm=bun exit=0
+sample=24 arm=node exit=0
+sample=24 arm=gc exit=0
+sample=25 arm=node exit=0
+sample=25 arm=gc exit=0
+sample=25 arm=bun exit=0
+sample=26 arm=gc exit=0
+sample=26 arm=bun exit=0
+sample=26 arm=node exit=0
+sample=27 arm=bun exit=0
+sample=27 arm=node exit=0
+sample=27 arm=gc exit=0
+sample=28 arm=node exit=0
+sample=28 arm=gc exit=0
+sample=28 arm=bun exit=0
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0

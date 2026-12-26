@@ -1,0 +1,1 @@
+image=sha256:7b82b27aefdd0611cf3d3c0da9b7e06cfcf4eebd75435efe6a1481baafd1f5a9 network=aih-changes-grid-red state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T14:35:18.365954045Z","FinishedAt":"2026-12-13T14:35:22.776304517Z"}

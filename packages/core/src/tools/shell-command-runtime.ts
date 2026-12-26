@@ -4,11 +4,11 @@ import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import type { SessionManager } from '../sessions/session-manager.js';
 import type { CredentialRedactionStream } from '../providers/credentials.js';
 import {
-  createTemporaryProcessOutput,
-  executeShellCommand,
+  createShellOutputCapture,
+  executeBashCommand,
   ProcessAbortedError,
   type ProcessOutputStream,
-  type TemporaryProcessOutput,
+  type ShellOutputRetention,
 } from './process-execution.js';
 
 export interface ShellCommandEvent {
@@ -17,7 +17,7 @@ export interface ShellCommandEvent {
   data: Record<string, unknown>;
 }
 
-export interface ShellCommandSnapshot {
+export interface ShellCommandSnapshot extends ShellOutputRetention {
   id: string;
   sessionId: string;
   command: string;
@@ -30,8 +30,6 @@ export interface ShellCommandSnapshot {
   durationMs?: number;
   output: string;
   truncated: boolean;
-  /** Local owner-only file retained for truncated output when the host opted in. */
-  fullOutputPath?: string;
   lastSequence: number;
 }
 
@@ -55,6 +53,7 @@ export interface ShellCommandOperation extends Readonly<StartShellCommandInput> 
 }
 
 export interface ShellCommandRuntimeOptions {
+  retainCheckoutUse?: (cwd: string) => () => void;
   /** Explicit native admission/replacement; undefined continues ordinary local execution. */
   intercept?(operation: ShellCommandOperation): Promise<ShellCommandReplacement | undefined>;
   maxOutputBytes?: number;
@@ -136,6 +135,7 @@ export class ShellCommandRuntime {
   private readonly redactJson: <T>(value: T) => T;
   private readonly createTextRedactor?: () => CredentialRedactionStream;
   private readonly intercept?: ShellCommandRuntimeOptions['intercept'];
+  private readonly retainCheckoutUse?: ShellCommandRuntimeOptions['retainCheckoutUse'];
 
   constructor(
     private readonly sessions: SessionManager,
@@ -154,6 +154,7 @@ export class ShellCommandRuntime {
     this.redactJson = options.redactJson ?? (value => value);
     this.createTextRedactor = options.createTextRedactor;
     this.intercept = options.intercept;
+    this.retainCheckoutUse = options.retainCheckoutUse;
   }
 
   start(
@@ -189,8 +190,9 @@ export class ShellCommandRuntime {
       done: Promise.resolve(),
       settled: false,
     };
+    const releaseCheckout = this.retainCheckoutUse?.(active.executionCwd);
     this.commands.set(id, active);
-    active.done = this.execute(active).finally(() => { active.settled = true; });
+    active.done = this.execute(active).finally(() => { active.settled = true; releaseCheckout?.(); });
     void active.done.catch(() => undefined);
     return this.clone(active.snapshot);
   }
@@ -244,7 +246,7 @@ export class ShellCommandRuntime {
   }
 
   private async execute(active: ActiveCommand): Promise<void> {
-    let completeOutput: TemporaryProcessOutput | undefined;
+    let completeOutput: Awaited<ReturnType<typeof createShellOutputCapture>> | undefined;
     let terminalEvent: ShellCommandEvent['type'] = 'exit';
     let terminalData: Record<string, unknown> = {};
     const outputRedactors: Partial<Record<ProcessOutputStream, CredentialRedactionStream>> = {
@@ -266,7 +268,7 @@ export class ShellCommandRuntime {
       outputRedactors[channel]?.push(chunk) ?? this.redactText(chunk), channel);
     try {
       if (this.retainFullOutput) {
-        completeOutput = await createTemporaryProcessOutput({
+        completeOutput = await createShellOutputCapture({
           prefix: SHELL_OUTPUT_PREFIX,
           retentionMs: this.fullOutputRetentionMs,
         });
@@ -301,7 +303,7 @@ export class ShellCommandRuntime {
           || replacement.output !== undefined && typeof replacement.output !== 'string') throw new Error('Invalid shell replacement.');
         if (replacement.output) await stream(replacement.output, 'stdout');
         return {exitCode: replacement.exitCode, durationMs: Date.now() - new Date(active.snapshot.startedAt).getTime(), captureTruncated: false, timedOut: false};
-      })() : await executeShellCommand({
+      })() : await executeBashCommand({
         command: active.executionCommand,
         cwd: active.executionCwd,
         signal: active.controller.signal,
@@ -347,9 +349,11 @@ export class ShellCommandRuntime {
 
     try {
       await flushOutput();
-      const retainedPath = await completeOutput?.finalize(active.snapshot.truncated);
-      if (retainedPath) active.snapshot.fullOutputPath = retainedPath;
+      const retention = await completeOutput?.finalize(active.snapshot.truncated && terminalEvent !== 'error');
+      Object.assign(active.snapshot, retention);
+      if (retention?.fullOutputError) terminalData.fullOutputError = retention.fullOutputError;
     } catch (error) {
+      await completeOutput?.finalize(false).catch(() => undefined);
       const message = this.redactText(error instanceof Error ? error.message : String(error));
       active.snapshot.status = 'failed';
       active.snapshot.exitCode ??= 1;
@@ -371,6 +375,7 @@ export class ShellCommandRuntime {
         excludedFromContext: active.snapshot.excludedFromContext,
         truncated: active.snapshot.truncated,
         ...(active.snapshot.fullOutputPath ? { downloadPath: active.snapshot.fullOutputPath } : {}),
+        ...(active.snapshot.fullOutputError ? { fullOutputError: active.snapshot.fullOutputError } : {}),
       });
     } catch (error) {
       active.snapshot.status = 'failed';

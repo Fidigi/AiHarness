@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "a00f7873-3fbb-4437-a08a-495b5da700ba",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/core/src/sessions/side-chat.test.ts",
+    "/app/packages/core/src/tools/codemode-intrinsics.test.ts",
+    "/app/packages/server/src/api/native-dialects-http.test.ts",
+    "/app/packages/server/src/api/side-chat-http.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 71,
+  "knownCases": 71,
+  "pairedTerminalCases": 71,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 71
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}

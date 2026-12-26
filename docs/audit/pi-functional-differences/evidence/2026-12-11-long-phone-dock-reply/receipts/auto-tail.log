@@ -1,0 +1,49 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+Long dock before completion {"distance":157,"logHeight":169}
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input (1.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+Long dock before completion {"distance":0,"logHeight":220}
+Long dock after completion {"distance":801,"logHeight":168}
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock en/390 › reads both ends of a saved reply and copies it exactly without terminal input (2.3s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1
+    Received:    157
+
+      875 |         const before = await log.evaluate(element => ({ distance: element.scrollHeight - element.clientHeight - element.scrollTop, logHeight: element.clientHeight }));
+      876 |         console.log('Long dock before completion', JSON.stringify(before));
+    > 877 |         expect(before.distance).toBeLessThanOrEqual(1);
+          |                                 ^
+      878 |         await gate(key + '-finish');
+      879 |         await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+      880 |         const reply = log.locator('.message.assistant');
+        at /app/e2e/conversation-live.spec.ts:877:33
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/attachments/canonical-failure-state-4691ffc316fc7e2c1443d463a7f3cb2757925168.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-l-ac11f-ctly-without-terminal-input-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:842:5 › native long reply above dock fr/320 › reads both ends of a saved reply and copies it exactly without terminal input 
+  1 passed (17.9s)

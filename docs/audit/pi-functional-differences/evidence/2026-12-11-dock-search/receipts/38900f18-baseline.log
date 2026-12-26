@@ -1,0 +1,67 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either (1.6s)
+  ✓  2 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✓  3 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either (1.4s)
+  ✓  4 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✘  5 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-844-light › keeps the normal reader and terminal usable without dismissing either (1.3s)
+  ✘  6 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either (1.4s)
+
+
+  1) [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-844-light › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    29.78125
+
+      46 |       await expect(search).toBeInViewport({ ratio: 1 });
+      47 |       const target = (await search.boundingBox())!;
+    > 48 |       expect(target.height).toBeGreaterThanOrEqual(44);
+         |                             ^
+      49 |       await page.touchscreen.tap(target.x + 8, target.y + target.height - 2);
+      50 |       await expect(search).toBeFocused();
+      51 |       await expect(search).toHaveValue('');
+        at /app/e2e/landscape-dock.spec.ts:48:29
+
+    Error Context: test-results/landscape-dock-fr-844-ligh-d0d8b-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/landscape-dock-fr-844-ligh-d0d8b-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/landscape-dock-fr-844-ligh-d0d8b-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    29.78125
+
+      46 |       await expect(search).toBeInViewport({ ratio: 1 });
+      47 |       const target = (await search.boundingBox())!;
+    > 48 |       expect(target.height).toBeGreaterThanOrEqual(44);
+         |                             ^
+      49 |       await page.touchscreen.tap(target.x + 8, target.y + target.height - 2);
+      50 |       await expect(search).toBeFocused();
+      51 |       await expect(search).toHaveValue('');
+        at /app/e2e/landscape-dock.spec.ts:48:29
+
+    Error Context: test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-844-light › keeps the normal reader and terminal usable without dismissing either 
+    [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either 
+  4 passed (10.9s)

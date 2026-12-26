@@ -1,0 +1,18 @@
+--- e2e/library-family-review.spec.ts
++++ e2e/library-family-review.spec.ts
+@@ -25,7 +25,14 @@
+     await page.goto('/chat/review?cwd=%2Fworkspace');
+     if (mobile) await page.locator('.mobile-menu').click();
+     const group = page.locator('.library-project').filter({ hasText: 'Review project' });
+-    await expect(group.getByRole('link', { name: /Independent review/ })).toHaveAttribute('href', '/chat/other?cwd=%2Flinked');
++    const link = group.getByRole('link', { name: /Independent review/ });
++    const badge = link.getByRole('img', { name: locale === 'fr' ? 'Agent en cours' : 'Agent running', exact: true });
++    await expect(link).toHaveAttribute('href', '/chat/other?cwd=%2Flinked');
++    await expect(badge).toBeVisible();
++    const bounds = await link.boundingBox(), icon = await badge.boundingBox(), title = await link.locator('.session-title-text').boundingBox();
++    expect(icon!.x).toBeGreaterThanOrEqual(title!.x + title!.width);
++    expect(icon!.x + icon!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width);
++    await expect(page.getByRole('button', { name: locale === 'fr' ? 'Actualiser les conversations' : 'Refresh conversations', exact: true })).toBeVisible();
+     await expect(group.locator('.library-checkout > header small')).toHaveText(['main', 'feature/review']);
+     await page.screenshot({ path: `/tmp/library-${profile}.png`, animations: 'disabled' });
+     if (mobile) await page.keyboard.press('Escape');

@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: en (892ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:158:3 › composer options leave the queue button clickable: fr (764ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:197:3 › pending queue touch fr › recalls exact text and clears only the pending queue (854ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:197:3 › pending queue touch en › recalls exact text and clears only the pending queue (843ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:238:1 › keeps the complete Stop target clear of the explorer at 320px in French (1.0s)
+
+  5 passed (6.4s)

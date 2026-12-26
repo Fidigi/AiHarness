@@ -1,0 +1,49 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:945:1 › native side tool status follows the exact active call through reload and settlement (6.0s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:945:1 › native side tool status follows the exact active call through reload and settlement 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true })
+    Expected substring: "Steering: 1"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true }) with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats', exact: true }).getByRole('status', { name: 'Pending agent messages', exact: true })
+
+
+      965 |       expect((await page.request.post(endpoint, { data: { kind, content: 'Private queue fixture' } })).status()).toBe(202);
+      966 |     }
+    > 967 |     await expect(queue).toContainText('Steering: 1'); await expect(queue).toContainText('Follow-ups: 1');
+          |                         ^
+      968 |     await expect(pane).not.toContainText('Private queue fixture');
+      969 |     await expect(page.locator('.agent-queues')).toHaveCount(0);
+      970 |     await draft.fill('Parked during the read'); await page.reload();
+        at /app/e2e/conversation-live.spec.ts:967:25
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-s-0169e-rough-reload-and-settlement-chromium/attachments/canonical-failure-state-96651d6a15f70de153910cf105ff87ebbff409df.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-s-0169e-rough-reload-and-settlement-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-s-0169e-rough-reload-and-settlement-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-s-0169e-rough-reload-and-settlement-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-s-0169e-rough-reload-and-settlement-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:945:1 › native side tool status follows the exact active call through reload and settlement 

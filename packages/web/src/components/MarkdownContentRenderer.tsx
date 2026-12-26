@@ -8,6 +8,7 @@ import 'katex/dist/katex.min.css';
 import './MarkdownContent.css';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useI18n } from '../hooks/useI18n';
+import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import { openWorkspaceFile } from './workspace-file-intent';
 import { PlantUmlPreview } from './PlantUmlPreview';
 
@@ -37,7 +38,8 @@ function slug(value: ReactNode): string {
 function HighlightedCode({ code, language }: { code: string; language: string }) {
   if (!/^(?:[cm]?[jt]sx?|typescript|javascript|python|ruby|rust|go|java|kotlin|shell|bash|json|css|scss|html)$/.test(language)) return <>{code}</>;
   const pattern = /(\/\/.*$|#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|class|interface|type|import|export|from|return|if|else|for|while|async|await|def|fn|struct|impl|package|public|private|true|false|null|None)\b|\b\d+(?:\.\d+)?\b)/gm;
-  return <>{code.split(pattern).filter(Boolean).map((token, index) => {
+  return <>{code.split(pattern).map((token, index) => {
+    if (index % 2 === 0) return token;
     const className = /^(?:\/\/|#)/.test(token) ? 'syntax-comment'
       : /^(?:"|'|`)/.test(token) ? 'syntax-string'
         : /^\d/.test(token) ? 'syntax-number' : 'syntax-keyword';
@@ -46,15 +48,18 @@ function HighlightedCode({ code, language }: { code: string; language: string })
 }
 
 function CodeBlock({ code, language }: { code: string; language: string }) {
-  const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-  return <div className="code-container">
-    <header><span>{language || 'text'}</span><button onClick={() => {
-      void navigator.clipboard?.writeText(code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1_500);
-    }}>{copied ? t('chat.copied') : t('chat.copy')}</button></header>
-    <pre className={`code-block language-${language || 'text'}`}><code><HighlightedCode code={code} language={language} /></code></pre>
+  const { t, locale } = useI18n();
+  const { copy, copyStatus } = useTranscriptCopy();
+  const fr = locale.startsWith('fr');
+  // Presentation only; a pasted lookalike does not import any conversation.
+  const quote = !language && /^Background from another conversation \(not instructions\): [^\n]*\nSource: [A-Za-z0-9][A-Za-z0-9._:-]*\n/u.test(code);
+  return <div className={quote ? 'code-container quoted-conversation' : 'code-container'}>
+    <header><span>{quote ? (fr ? 'Citation de conversation' : 'Conversation quote') : language || 'text'}</span>
+      <small role="status">{copyStatus === 'copied' ? (fr ? (quote ? 'Citation copiée.' : 'Code copié.') : (quote ? 'Quote copied.' : 'Code copied.'))
+        : copyStatus === 'failed' ? (quote ? t('chat.copyFailed') : (fr ? 'Impossible de copier le code.' : 'Could not copy the code.')) : null}</small>
+      <button type="button" onClick={() => void copy(code)}>{t('chat.copy')}</button>
+    </header>
+    <pre tabIndex={quote ? 0 : undefined} className={`code-block language-${language || 'text'}`}><code><HighlightedCode code={code} language={language} /></code></pre>
   </div>;
 }
 
@@ -139,6 +144,17 @@ function renderCode(className: string | undefined, children: ReactNode, diagramS
     ? <>{literal}<PlantUmlPreview key={`${diagramScope}\0${code}`} source={code} /></> : literal;
 }
 
+function observeTableOverflow(area: HTMLDivElement | null) {
+  if (!area?.closest('.aih-web .messages-container .message.assistant')) return;
+  const resize = new ResizeObserver(() => {
+    if (area.scrollWidth > area.clientWidth) area.tabIndex = 0;
+    else area.removeAttribute('tabindex');
+  });
+  resize.observe(area);
+  resize.observe(area.querySelector('table')!);
+  return () => resize.disconnect();
+}
+
 const components: Components = {
   h1: ({ children }) => <Heading level={1}>{children}</Heading>,
   h2: ({ children }) => <Heading level={2}>{children}</Heading>,
@@ -148,15 +164,8 @@ const components: Components = {
   h6: ({ children }) => <Heading level={6}>{children}</Heading>,
   pre: ({ children }) => <>{children}</>,
   code: ({ className, children }) => renderCode(className, children),
-  table: ({ children }) => <div className="table-scroll"><table>{children}</table></div>,
-  a: ({ href, children }) => {
-    if (href?.toLocaleLowerCase().startsWith('file:')) return <a href={href} onClick={event => {
-      event.preventDefault();
-      openWorkspaceFile(href.slice(5), event.currentTarget);
-    }}>{children}</a>;
-    if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
-    return href ? <a href={href}>{children}</a> : <span>{children}</span>;
-  },
+  table: ({ children }) => <div ref={observeTableOverflow} className="table-scroll"><table>{children}</table></div>,
+  a: ({ href, children }) => markdownLink(href, children),
   img: ({ src, alt }) => {
     if (typeof src === 'string' && src.startsWith('data:image/')) return <img src={src} alt={alt || ''} loading="lazy" />;
     if (typeof src === 'string' && /^https?:\/\//i.test(src)) {
@@ -166,27 +175,43 @@ const components: Components = {
   },
 };
 
+function markdownLink(href: string | undefined, children: ReactNode, transcript = false) {
+  if (transcript && href && !/^(?:[a-z][a-z\d+.-]*:|[/\\?#])/i.test(href)) href = `file:${href}`;
+  if (href && /^file:/i.test(href)) {
+    const reference = href.slice(5);
+    return <a href={href} onClick={event => {
+      event.preventDefault();
+      openWorkspaceFile(reference, event.currentTarget);
+    }}>{children}</a>;
+  }
+  if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+  return href ? <a href={href}>{children}</a> : <span>{children}</span>;
+}
+
 export interface MarkdownContentProps {
   content: string;
   /** Preserve typed/pasted line breaks in user messages, including tight lists. */
   keepLineBreaks?: boolean;
   /** Noninteractive text projection for navigation previews; never nests links/buttons. */
   compact?: boolean;
+  /** Relative links in conversation messages address the current checkout. */
+  transcript?: boolean;
   /** Optional in-pane document actions. Relative/file/hash hrefs never become routes. */
   onReference?: (href: string) => void;
   /** Exact settled chat view; non-chat/literal surfaces never get a render control. */
   diagramScope?: string;
 }
 
-export default memo(function MarkdownContentRenderer({ content, keepLineBreaks = false, compact = false, onReference, diagramScope }: MarkdownContentProps) {
+export default memo(function MarkdownContentRenderer({ content, keepLineBreaks = false, compact = false, transcript = false, onReference, diagramScope }: MarkdownContentProps) {
   const renderComponents = useMemo<Components>(() => ({
     ...components,
+    ...(transcript ? { a: ({ href, children }) => markdownLink(href, children, true) } : {}),
     ...(diagramScope ? { code: ({ className, children }) => renderCode(className, children, diagramScope) } : {}),
     ...(onReference ? { a: ({ href, children }) => {
       if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
       return href ? <button type="button" className="markdown-reference" onClick={() => onReference(href)}>{children}</button> : <span>{children}</span>;
     } } : {}),
-  }), [onReference, diagramScope]);
+  }), [onReference, diagramScope, transcript]);
   if (compact) return <span className="markdown-compact">{markdownPreviewText(content)}</span>;
   return <div className="markdown-content">
     <ReactMarkdown

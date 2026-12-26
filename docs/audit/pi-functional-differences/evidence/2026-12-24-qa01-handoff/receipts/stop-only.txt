@@ -1,0 +1,14 @@
+009b2a58b94ffe7ff365960cd426959f64efc8ae4eb4036c854aacc16adeed33  pair/input/scripts/fixture.mjs
+ next.on('exit',(code,signal)=>{console.error('Next exit',code,signal);process.exitCode=code||1;provider.close();});
+let ending=false;async function close(){if(ending)return;ending=true;await fs.writeFile(out+'/provider-records.json',JSON.stringify(records,null,2));next?.kill('SIGTERM');if(nativeHost){const{stop}=await import('/app/packages/server/dist/index.js');await stop(nativeHost);}provider.closeAllConnections();provider.close();setTimeout(()=>process.exit(0),1000).unref();}
+process.on('SIGTERM',close);process.on('SIGINT',close);
+0ff6fe80a98abb032409db5c46b5e8003572b02e4d4693599520fc69ccecf2d0  plugins/effects/scripts/fixture.mjs
+ next.on('exit',(code,signal)=>{console.error('Next exit',code,signal);process.exitCode=code||1;provider.close();});
+let ending=false;async function close(){if(ending)return;ending=true;await fs.writeFile(out+'/provider-records.json',JSON.stringify(records,null,2));next?.kill('SIGTERM');if(nativeHost){const{stop}=await import('/app/packages/server/dist/index.js');await stop(nativeHost);}provider.closeAllConnections();provider.close();setTimeout(()=>process.exit(0),1000).unref();}
+process.on('SIGTERM',close);process.on('SIGINT',close);
+200
+readiness exit=0
+2026-12-24T07:57:16Z
+AUDIT_FIXTURE_READY pi-web
+Next exit 0 null
+/qa01-bounded-stop-only sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 exited 1 false 2026-12-24T07:57:10.713849803Z 2026-12-24T07:57:16.509187928Z

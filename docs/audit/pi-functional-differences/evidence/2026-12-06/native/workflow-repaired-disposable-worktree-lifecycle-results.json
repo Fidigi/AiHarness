@@ -1,0 +1,52 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "disposable-worktree-lifecycle",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 409,
+          "path": "/api/workspaces/worktrees",
+          "expected": true
+        }
+      ],
+      "created": {
+        "cwd": "/audit-fixture/project-worktrees/audit-remove"
+      },
+      "dirtyRefusal": {
+        "error": "Worktree removal requires force confirmation.",
+        "code": "force-required"
+      },
+      "removed": {
+        "success": true
+      },
+      "branchPreserved": true,
+      "worktrees": [
+        {
+          "path": "/audit-fixture/project",
+          "head": "2e8021c6d9bb38e3d3be7c7897e4ccf8b985f95b",
+          "branch": "main",
+          "bare": false,
+          "detached": false
+        },
+        {
+          "path": "/audit-fixture/project-worktrees/a",
+          "head": "2e8021c6d9bb38e3d3be7c7897e4ccf8b985f95b",
+          "branch": "feature/a",
+          "bare": false,
+          "detached": false
+        },
+        {
+          "path": "/audit-fixture/project-worktrees/b",
+          "head": "2e8021c6d9bb38e3d3be7c7897e4ccf8b985f95b",
+          "branch": "feature/b",
+          "bare": false,
+          "detached": false
+        }
+      ]
+    }
+  ]
+}

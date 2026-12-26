@@ -1,0 +1,26 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstdout[2m | packages/server/src/api/side-chat-http.test.ts
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+[90mstdout[2m | packages/server/src/api/side-chat-http.test.ts[2m > [22m[2mrestarts with the saved read-only ceiling and refuses malformed authority instead of falling back
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+ [32m✓[39m packages/server/src/api/side-chat-http.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1090[2mms[22m[39m
+   [33m[2m✓[22m[39m opens a durable side chat during a parent run and executes only its inherited native shell[33m 641[2mms[22m[39m
+   [33m[2m✓[22m[39m restarts with the saved read-only ceiling and refuses malformed authority instead of falling back[33m 306[2mms[22m[39m
+ [32m✓[39m packages/core/src/sessions/side-chat.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 130[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 20:58:14
+[2m   Duration [22m 6.62s[2m (transform 72%, tests 19%, import 9%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 4.70s[39m[2m · 72% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+

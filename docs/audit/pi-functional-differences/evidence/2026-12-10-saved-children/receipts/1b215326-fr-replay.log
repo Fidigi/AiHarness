@@ -1,0 +1,69 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/subagent-lifecycle-live.spec.ts:48:5 › native child lifecycle fr/light/390 › delegates sync/background, stops, notifies, acknowledges and opens durable linked history (12.8s)
+
+
+  1) [chromium] › e2e/subagent-lifecycle-live.spec.ts:48:5 › native child lifecycle fr/light/390 › delegates sync/background, stops, notifies, acknowledges and opens durable linked history 
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.subagent-panel')
+      4 pixels (ratio 0.01 of all image pixels) are different.
+
+      Snapshot: children-fr-light-390.png
+
+    Call log:
+      - Expect "toHaveScreenshot(children-fr-light-390.png)" locator('.subagent-panel') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.subagent-panel')
+        - locator resolved to <aside class="subagent-panel" aria-label="Famille de conversations">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 4 pixels (ratio 0.01 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.subagent-panel')
+        - locator resolved to <aside class="subagent-panel" aria-label="Famille de conversations">…</aside>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 4 pixels (ratio 0.01 of all image pixels) are different.
+
+
+      129 |           element.style.translate = `${Math.ceil(rect.x) - rect.x}px ${Math.ceil(rect.y) - rect.y}px`;
+      130 |         });
+    > 131 |         await expect(panel).toHaveScreenshot(`children-${scene.locale}-${scene.theme}-${scene.width}.png`);
+          |                             ^
+      132 |         if (scene.locale === 'en' && scene.width === 1280) {
+      133 |           await page.goto(`${f.base()}/settings?cwd=${encodeURIComponent(f.cwd)}#subagents`);
+      134 |           const settings = page.locator('#subagents');
+        at /app/e2e/subagent-lifecycle-live.spec.ts:131:29
+
+    attachment #1: children-fr-light-390 (image/png) ───────────────────────────────────────────────
+    Expected: e2e/subagent-lifecycle-live.spec.ts-snapshots/children-fr-light-390-chromium-linux.png
+    Received: test-results/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/children-fr-light-390-actual.png
+    Diff:     test-results/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/children-fr-light-390-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/error-context.md
+
+    attachment #4: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/subagent-lifecycle-live-na-25dad-pens-durable-linked-history-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/subagent-lifecycle-live.spec.ts:48:5 › native child lifecycle fr/light/390 › delegates sync/background, stops, notifies, acknowledges and opens durable linked history 

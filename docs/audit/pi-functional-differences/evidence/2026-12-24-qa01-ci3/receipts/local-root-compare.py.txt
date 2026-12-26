@@ -1,0 +1,53 @@
+# Read-only final/diagnostic evidence comparison. Never merges counters or promotes a failed invocation.
+from collections import Counter
+from pathlib import Path
+import hashlib, json, zipfile
+
+def load(p): return json.loads(Path(p).read_bytes())
+def key(r): return r['file'],r['id'],r['name'],r['mode']
+root=load('root-outcomes.json'); focus=load('focus-outcomes.json'); plan=load('root-accounting.json')
+prod=load('root-v1.json'); o=load('focus-export.json')
+assert root['attempt']==plan['attempt'] and root['attempt']['invocationId']!=focus['attempt']['invocationId']
+assert prod['numPassedTests']==12935 and prod['numFailedTests']==6 and len(root['modules'])==710 and root['unhandledErrors']==1
+assert len(focus['cases'])==6 and all(r['state']=='passed' for r in focus['cases']) and focus['unhandledErrors']==0 and not o['exportFailed']
+assert all(r['nativeDiagnostic']['retryCount']==r['nativeDiagnostic']['repeatCount']==0 for r in focus['cases'])
+print('Root and focused invocation IDs',root['attempt']['invocationId'],focus['attempt']['invocationId'])
+prior={}
+for zname in sorted(Path('.').glob('hosted-unit-*.zip')):
+    with zipfile.ZipFile(zname) as z:
+        name,=[n for n in z.namelist() if n.endswith('/outcomes.json')]
+        for r in json.loads(z.read(name))['cases']:
+            identity=key(r);assert identity not in prior
+            prior[identity]=r['state']
+for r in root['cases']:
+    if r['state']=='failed':
+        identity=key(r)
+        print('Root failure, earlier hosted state',identity[1],identity[0],prior.get(identity,'different-or-unreported'))
+for name in ['chat-view-ownership.test.tsx','workspace-panel-ownership.test.tsx','github-copilot-transport.test.ts']:
+    hits=[r for r in root['cases'] if r['file'].endswith('/'+name)]
+    assert hits and all(r['state']=='passed' for r in hits)
+    print('Root candidate witness',name,len(hits))
+for r in focus['cases']:
+    identity=key(r)
+    assert not any(key(x)==identity for x in root['cases'])
+    print('Provider usage: Root unreported, focused passed, earlier hosted',identity[1],prior.get(identity,'different-or-unreported'))
+
+def functions(v):
+    out={json.dumps([fn['decl'],fn['loc']],sort_keys=True):v['f'][k] for k,fn in v['fnMap'].items()}
+    assert len(out)==len(v['f'])
+    return out
+
+a,b=map(load,('root-coverage.json','focus-coverage.json'))
+seen=Counter(); incompatible=[]
+for path,row in b.items():
+    if not any(row['f'].values()):continue
+    base=a.get(path)
+    if not base:incompatible.append(path);continue
+    old,new=map(functions,(base,row))
+    if set(old)!=set(new):incompatible.append(path);continue
+    n=sum(not value and new[k]>0 for k,value in old.items())
+    if n:seen[path]=n
+print('Distinct focused positive counters at Root zero on compatible function maps',sum(seen.values()),'incompatible',len(incompatible))
+for path,n in seen.most_common(12):print('focus-only',n,path)
+for path in incompatible[:8]:print('identity mismatch',path)
+print('No union, neither global gate nor hosted correction inferred.')

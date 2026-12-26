@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar fr 1024 › keeps direct actions reachable without a second header row (615ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar en 1180 › keeps direct actions reachable without a second header row (599ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar en 1440 › keeps direct actions reachable without a second header row (660ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar fr 1440 › keeps direct actions reachable without a second header row (529ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar fr 1024 › keeps direct actions reachable without a second header row 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      123 |     expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(54);
+      124 |     if (touch) {
+    > 125 |       expect(targets.every(target => target.width >= 44 && target.height >= 44)).toBe(true);
+          |                                                                                  ^
+      126 |       const { x, y, width, height } = (await button.boundingBox())!;
+      127 |       await page.touchscreen.tap(x + width - 2, y + height - 2);
+      128 |     } else await button.press('Enter');
+        at /app/e2e/keyboard-responsive.spec.ts:125:82
+
+    Error Context: test-results/keyboard-responsive-wide-c-09103-without-a-second-header-row-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-wide-c-09103-without-a-second-header-row-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-wide-c-09103-without-a-second-header-row-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar en 1180 › keeps direct actions reachable without a second header row 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      123 |     expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(54);
+      124 |     if (touch) {
+    > 125 |       expect(targets.every(target => target.width >= 44 && target.height >= 44)).toBe(true);
+          |                                                                                  ^
+      126 |       const { x, y, width, height } = (await button.boundingBox())!;
+      127 |       await page.touchscreen.tap(x + width - 2, y + height - 2);
+      128 |     } else await button.press('Enter');
+        at /app/e2e/keyboard-responsive.spec.ts:125:82
+
+    Error Context: test-results/keyboard-responsive-wide-c-96179-without-a-second-header-row-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-wide-c-96179-without-a-second-header-row-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-wide-c-96179-without-a-second-header-row-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar fr 1024 › keeps direct actions reachable without a second header row 
+    [chromium] › e2e/keyboard-responsive.spec.ts:94:3 › wide conversation toolbar en 1180 › keeps direct actions reachable without a second header row 
+  2 passed (5.4s)

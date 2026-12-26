@@ -1,0 +1,6 @@
+02:02:47.882608 - SPEECH OUTPUT: 'notification Zoom: 200%'{'established': False}
+02:02:49.607277 - SPEECH OUTPUT: 'Close push button.'{'established': False}
+02:02:49.654849 - SPEECH OUTPUT: 'Close push button.'{'established': False}
+02:02:51.774630 - SPEECH OUTPUT: 'notification Zoom: 200%'{'established': False}
+02:02:53.518882 - SPEECH OUTPUT: 'Fermer push button.'{'established': False}
+02:02:53.577847 - SPEECH OUTPUT: 'Fermer push button.'{'established': False}

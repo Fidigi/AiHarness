@@ -30,7 +30,7 @@ import {
 } from '../services/api.js';
 import type {
   ApiSession,
-  CacheNoticeProjection,
+  TranscriptNoticeProjection,
   SessionMessagePage,
   SessionMessagePageInfo,
 } from '../services/api.js';
@@ -52,7 +52,7 @@ export interface StoredMessagePage extends SessionMessagePageInfo {
   loadedRanges: LoadedMessageRange[];
 }
 
-export interface StoredSession extends Session, CacheNoticeProjection {
+export interface StoredSession extends Session, TranscriptNoticeProjection {
   activeNavigationLabel?: string;
   sideChat?: ApiSession['sideChat'];
   draft?: boolean;
@@ -208,6 +208,7 @@ export interface SessionState {
   activeSessionId: string | null;
   workspace: WorkspaceDescriptor | null;
   workspaceUnavailable: boolean;
+  missingCheckout?: string;
   recentWorkspaces: WorkspaceDescriptor[];
   runs: Record<string, AgentRunSnapshot>;
   runAuthorities: Record<string, RunAuthority>;
@@ -216,10 +217,10 @@ export interface SessionState {
   attachments: Record<string, DraftAttachment[]>;
   createSession: (title?: string) => string;
   createRemoteSession: (title?: string) => Promise<string | undefined>;
-  hydrateWorkspace: (requestedCwd?: string) => Promise<void>;
+  hydrateWorkspace: (requestedCwd?: string, requireRequested?: boolean) => Promise<void>;
   /** Revalidate the selected workspace without optimistic trust changes or fallback selection. */
   refreshWorkspace: () => Promise<void>;
-  setWorkspace: (workspace: WorkspaceDescriptor) => Promise<void>;
+  setWorkspace: (workspace: WorkspaceDescriptor, moveDraftId?: string) => Promise<void>;
   hydrateSessions: () => Promise<void>;
   replaceSession: (localId: string, session: ApiSession) => void;
   syncSession: (session: ApiSession) => void;
@@ -377,10 +378,20 @@ function sameMessageWindow(previous: SessionMessagePageInfo | undefined, next: S
   return !!previous && previous.revision === next.revision && previous.total === next.total && previous.tailMessageId === next.tailMessageId;
 }
 
+function messageRanges(entries: [number, Message][]): LoadedMessageRange[] {
+  const ranges: LoadedMessageRange[] = [];
+  for (const [index] of entries) {
+    const previous = ranges.at(-1);
+    if (previous?.end === index) previous.end = index + 1;
+    else ranges.push({ start: index, end: index + 1 });
+  }
+  return ranges;
+}
+
 function mergeMessageWindow(
   session: StoredSession,
   rawMessages: SessionMessagePage['messages'],
-  page: SessionMessagePageInfo & CacheNoticeProjection,
+  page: SessionMessagePageInfo & TranscriptNoticeProjection,
 ): StoredSession {
   const hydrated = cloneDto(rawMessages).map(message => ({ ...message, timestamp: asDate(message.timestamp) }));
   const previous = session.messagePage;
@@ -399,12 +410,6 @@ function mergeMessageWindow(
     if (index < 0 || index >= page.total) indexed.delete(index);
   }
   const entries = [...indexed.entries()].sort(([left], [right]) => left - right);
-  const ranges: LoadedMessageRange[] = [];
-  for (const [index] of entries) {
-    const previous = ranges.at(-1);
-    if (previous && previous.end === index) previous.end = index + 1;
-    else ranges.push({ start: index, end: index + 1 });
-  }
   const first = entries[0];
   const last = entries.at(-1);
   const firstIndex = first?.[0] ?? page.end;
@@ -412,10 +417,11 @@ function mergeMessageWindow(
   return {
     ...session,
     messages: entries.map(([, message]) => message),
-    cacheNotices: page.showCacheMissNotices === false ? [] : [
-      ...(reset ? [] : (session.cacheNotices ?? []).filter(notice => !hydrated.some(message => message.id === notice.afterEntryId))),
-      ...(page.cacheNotices ?? []),
-    ].filter(notice => entries.some(([, message]) => message.id === notice.afterEntryId)),
+    transcriptNotices: [
+      ...(reset ? [] : (session.transcriptNotices ?? []).filter(notice => !hydrated.some(message => message.id === notice.afterEntryId))),
+      ...(page.transcriptNotices ?? []),
+    ].filter(notice => (!page.noticeKinds || page.noticeKinds.includes(notice.kind))
+      && entries.some(([, message]) => message.id === notice.afterEntryId)),
     messagePage: storedPage({
       ...page,
       start: firstIndex,
@@ -424,7 +430,7 @@ function mergeMessageWindow(
       hasMoreAfter: lastIndex + 1 < page.total,
       nextBefore: firstIndex > 0 ? first?.[1].id : undefined,
       nextAfter: lastIndex + 1 < page.total ? last?.[1].id : undefined,
-    }, ranges),
+    }, messageRanges(entries)),
   };
 }
 
@@ -451,9 +457,9 @@ function mergeStoredSession(previous: StoredSession | undefined, remote: ApiSess
     ...base,
     messages: previous.messages,
     messagePage: previous.messagePage,
-    cacheNotices: previous.cacheNotices,
+    transcriptNotices: previous.transcriptNotices,
   }, remote.messages, { ...incoming.messagePage,
-    cacheNotices: incoming.cacheNotices, showCacheMissNotices: incoming.showCacheMissNotices,
+    transcriptNotices: incoming.transcriptNotices, noticeKinds: incoming.noticeKinds,
   });
 }
 
@@ -482,12 +488,7 @@ function sessionViewCacheKey(workspaceId: string, version = SESSION_VIEW_CACHE_V
 
 function cacheBoundedSession(session: StoredSession, messageLimit = 160): StoredSession {
   const entries = messageLimit > 0 ? [...indexedMessages(session).entries()].slice(-messageLimit) : [];
-  const ranges: LoadedMessageRange[] = [];
-  for (const [index] of entries) {
-    const previous = ranges.at(-1);
-    if (previous?.end === index) previous.end = index + 1;
-    else ranges.push({ start: index, end: index + 1 });
-  }
+  const messageIds = new Set(entries.map(([, message]) => message.id));
   const first = entries[0]?.[0] ?? session.messagePage?.total ?? 0;
   const last = entries.at(-1)?.[0] ?? first - 1;
   const providerConfig = session.providerConfig
@@ -497,6 +498,8 @@ function cacheBoundedSession(session: StoredSession, messageLimit = 160): Stored
     ...session,
     ...(providerConfig ? { providerConfig } : {}),
     messages: entries.map(([, message]) => message),
+    transcriptNotices: Array.isArray(session.transcriptNotices)
+      ? session.transcriptNotices.filter(notice => messageIds.has(notice?.afterEntryId)) : undefined,
     commands: session.commands?.slice(-20).map(command => ({
       ...command,
       output: (command.output ?? '').slice(-50_000),
@@ -512,7 +515,7 @@ function cacheBoundedSession(session: StoredSession, messageLimit = 160): Stored
         hasMoreAfter: last + 1 < session.messagePage.total,
         nextBefore: first > 0 ? entries[0]?.[1].id : undefined,
         nextAfter: last + 1 < session.messagePage.total ? entries.at(-1)?.[1].id : undefined,
-      }, ranges),
+      }, messageRanges(entries)),
     } : {}),
   };
 }
@@ -555,6 +558,18 @@ function normalizedCachedAttachments(
   return normalized;
 }
 
+// Local drafts and parked follow-ups share the same three-owner and byte limits.
+function composerCacheIds(workspace: WorkspaceDescriptor, owners: StoredSession[], active: string | null | undefined,
+  drafts: Record<string, unknown>, attachments: Record<string, unknown>): Set<string> {
+  const ids = owners.filter(row => {
+    const images = getSessionRecord(attachments, row.id);
+    return (row.draft ? row.workspaceId === workspace.id : row.cwd === workspace.cwd && (!row.workspaceId || row.workspaceId === workspace.id))
+      && (getSessionRecord(drafts, row.id) || Array.isArray(images) && images.length);
+  })
+    .map(row => row.id).sort((a, b) => Number(b === active) - Number(a === active));
+  return new Set(ids.slice(0, SESSION_VIEW_CACHE_MAX_DRAFTS));
+}
+
 function readSessionViewCache(workspace: WorkspaceDescriptor): SessionViewCache | undefined {
   if (typeof sessionStorage === 'undefined') return undefined;
   try {
@@ -580,7 +595,8 @@ function readSessionViewCache(workspace: WorkspaceDescriptor): SessionViewCache 
       ? parsed.localDrafts.map(toStoredSession).map(session => cacheBoundedSession(session, 0)).filter(session => session.draft === true
         && session.id.startsWith('draft:') && session.workspaceId === workspace.id).slice(0, SESSION_VIEW_CACHE_MAX_DRAFTS)
       : [];
-    const draftIds = new Set(localDrafts.map(session => session.id));
+    const sessions = parsed.sessions.slice(0, 3).map(toStoredSession).map(session => cacheBoundedSession(session)).filter(session => !session.draft);
+    const draftIds = composerCacheIds(workspace, [...localDrafts, ...sessions], parsed.activeSessionId, parsed.drafts ?? {}, parsed.attachments ?? {});
     const drafts = Object.fromEntries(Object.entries(parsed.drafts ?? {}).flatMap(([id, value]) => (
       draftIds.has(id) && typeof value === 'string'
         ? [[id, value.slice(0, SESSION_VIEW_CACHE_MAX_DRAFT_CHARS)]]
@@ -599,7 +615,7 @@ function readSessionViewCache(workspace: WorkspaceDescriptor): SessionViewCache 
       ? { active: parsed.providerSelection.active, models }
       : undefined;
     return {
-      sessions: parsed.sessions.map(toStoredSession).map(session => cacheBoundedSession(session)).filter(session => !session.draft),
+      sessions,
       localDrafts,
       drafts,
       attachments: normalizedCachedAttachments(parsed.attachments, draftIds),
@@ -622,15 +638,13 @@ function writeSessionViewCache(state: SessionCacheState): void {
     const activeDraft = eligibleDrafts.find(session => session.id === state.activeSessionId);
     let localDrafts = [...(activeDraft ? [activeDraft] : []), ...eligibleDrafts.filter(session => session !== activeDraft)]
       .slice(0, SESSION_VIEW_CACHE_MAX_DRAFTS).map(session => cacheBoundedSession(session, 0));
-    let draftIds = new Set(localDrafts.map(session => session.id));
+    let draftIds = composerCacheIds(state.workspace, [...localDrafts, ...sessions], state.activeSessionId, state.drafts, state.attachments);
     let drafts = Object.fromEntries(Object.entries(state.drafts).flatMap(([id, value]) => (
       draftIds.has(id) && typeof value === 'string'
         ? [[id, value.slice(0, SESSION_VIEW_CACHE_MAX_DRAFT_CHARS)]]
         : []
     )));
-    const orderedAttachmentCandidates = Object.fromEntries(localDrafts.map(session => (
-      [session.id, getSessionRecord(state.attachments, session.id) ?? []]
-    )));
+    const orderedAttachmentCandidates = Object.fromEntries([...draftIds].map(id => [id, getSessionRecord(state.attachments, id) ?? []]));
     let attachments = normalizedCachedAttachments(
       orderedAttachmentCandidates,
       draftIds,
@@ -668,7 +682,7 @@ function writeSessionViewCache(state: SessionCacheState): void {
     }
     while (exceedsBudget() && localDrafts.length > 1) {
       localDrafts = localDrafts.slice(0, -1);
-      draftIds = new Set(localDrafts.map(session => session.id));
+      draftIds = composerCacheIds(state.workspace, [...localDrafts, ...sessions], state.activeSessionId, drafts, attachments);
       drafts = Object.fromEntries(Object.entries(drafts).filter(([id]) => draftIds.has(id)));
       attachments = Object.fromEntries(Object.entries(attachments).filter(([id]) => draftIds.has(id)));
       payload = serialize();
@@ -775,19 +789,21 @@ export const useSessionStore = create<AppState>((set, get) => ({
     return session.id;
   },
 
-  hydrateWorkspace: async requestedCwd => {
+  hydrateWorkspace: async (requestedCwd, requireRequested = false) => {
     const sequence = ++workspaceHydrationSequence;
     const stored = readWorkspaceState();
     const candidate = requestedCwd || stored.current;
     const selected = candidate ? await validateWorkspace(candidate) : await getDefaultWorkspace();
-    const fallback = candidate && (!selected.success || !selected.data) ? await getDefaultWorkspace() : selected;
+    const fallback = !(requestedCwd && requireRequested) && candidate && (!selected.success || !selected.data)
+      ? await getDefaultWorkspace() : selected;
     if (sequence !== workspaceHydrationSequence) return;
     if (!fallback.success || !fallback.data) {
-      set({ workspace: null, workspaceUnavailable: true });
+      set({ workspace: null, workspaceUnavailable: true,
+        missingCheckout: requireRequested && selected.code === 'not-found' ? requestedCwd : undefined });
       return;
     }
     const recent = [fallback.data, ...stored.recent.filter(item => item.cwd !== fallback.data!.cwd)].slice(0, 8);
-    set({ workspace: fallback.data, workspaceUnavailable: false, recentWorkspaces: recent });
+    set({ workspace: fallback.data, workspaceUnavailable: false, missingCheckout: undefined, recentWorkspaces: recent });
     writeWorkspaceState(fallback.data, recent);
   },
 
@@ -804,7 +820,12 @@ export const useSessionStore = create<AppState>((set, get) => ({
       () => { modelCatalogRequestSequence++; skillCatalogRequestSequence++; }, writeWorkspaceState);
   },
 
-  setWorkspace: async workspace => {
+  setWorkspace: async (workspace, moveDraftId) => {
+    const source = get();
+    const draft = moveDraftId && source.activeSessionId === moveDraftId && source.workspace?.id !== workspace.id
+      ? source.sessions.find(item => item.id === moveDraftId && item.workspaceId === source.workspace?.id
+        && item.draft && item.messages.length === 0) : undefined;
+    if (draft) set({ sessions: source.sessions.filter(item => item.id !== draft.id), activeSessionId: null });
     flushSessionViewCache();
     workspaceHydrationSequence++;
     modelCatalogRequestSequence++;
@@ -814,13 +835,15 @@ export const useSessionStore = create<AppState>((set, get) => ({
     set(state => ({
       workspace,
       workspaceUnavailable: false,
+      missingCheckout: undefined,
       recentWorkspaces: recent,
-      activeSessionId: null,
-      sessions: [],
+      activeSessionId: draft?.id ?? null,
+      sessions: draft ? [{ id: draft.id, draft: true, cwd: workspace.cwd, workspaceId: workspace.id,
+        createdAt: draft.createdAt, updatedAt: new Date(), messages: [], model: draft.model, thinking: draft.thinking }] : [],
       runs: {},
       runEpoch: state.runEpoch + 1,
-      drafts: {},
-      attachments: {},
+      drafts: draft ? { [draft.id]: getSessionRecord(source.drafts, draft.id) ?? '' } : {},
+      attachments: draft ? { [draft.id]: getSessionRecord(source.attachments, draft.id) ?? [] } : {},
       providers: {
         active: PROVIDER.MOCK,
         available: Object.fromEntries(Object.entries(state.providers.available).map(([type, config]) => [type, {

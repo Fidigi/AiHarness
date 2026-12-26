@@ -17,11 +17,16 @@ afterEach(async () => {
   for (const socket of sockets) socket.destroy(); sockets.clear();
   await Promise.all(servers.splice(0).map(server => new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections(); })));
 });
-async function fixture(responseBody = 'rotated-private-token') {
+async function fixture(responseBody = 'rotated-private-token', statuses?: number[]) {
   const received: Array<{ headers: import('node:http').IncomingHttpHeaders; body: string }> = [];
   const server = createServer(async (request, response) => {
     let body = ''; for await (const chunk of request) body += chunk;
-    received.push({ headers: request.headers, body }); response.setHeader('x-auth-token', 'response-private-token'); response.end(responseBody);
+    received.push({ headers: request.headers, body }); response.setHeader('x-auth-token', 'response-private-token');
+    if (statuses) {
+      response.statusCode = statuses[received.length - 1] ?? 500;
+      if (response.statusCode >= 400) response.setHeader('retry-after', '0');
+    }
+    response.end(responseBody);
   });
   servers.push(server); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}/model`;
@@ -124,6 +129,18 @@ it('withdraws an ignored request transformer before authentication/network dispa
   const dispose = f.api.before('before:provider:request', async () => { enter(); await new Promise(() => {}); });
   const pending = withExtensionProviderTransport(f.options, () => provider.chat([{ role: 'user', content: 'ordinary' }], { model: 'gpt-4o' }));
   await entered; dispose(); await expect(pending).rejects.toMatchObject({ name: 'AbortError' }); expect(f.received).toEqual([]);
+});
+
+it('observes every accepted HTTP status and retry-after before retry or final refusal', async () => {
+  const f = await fixture('never published by the observer', [525, 429, 400]);
+  const seen: unknown[] = [];
+  f.api.on('provider:transport:response', event => {
+    seen.push([event.status, event.headers['retry-after'], Object.isFrozen(event.headers), f.received.length]);
+  });
+  const response = await withExtensionProviderTransport(f.options, f.request);
+  expect(response.status).toBe(400); await response.body?.cancel();
+  expect(seen).toEqual([[525, '0', true, 1], [429, '0', true, 2], [400, '0', true, 3]]);
+  expect(f.redactor.redact('response-private-token')).toBe('[REDACTED]');
 });
 
 it('observes actual response headers and vendor JSON before normalization without any header-transform registration', async () => {

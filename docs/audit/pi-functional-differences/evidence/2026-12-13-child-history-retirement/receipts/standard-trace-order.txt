@@ -1,0 +1,33 @@
+subagent-lifetime-saved-ch-038a4-eturning-to-the-first-child-chromium
+9658.858 Family key
+9717.006 POST /api/agent/sessions/preview-parent/lease -1
+9719.547 POST /api/agent/sessions/preview-parent/lease 200
+9856.528 GET /api/sessions/preview-a/messages -1
+9859.599 GET /api/sessions/preview-a/messages 200
+9962.44 GET /api/sessions/preview-a/messages -1
+10035.283 Family key
+10125.174 Family key
+10179.757 GET /api/sessions/preview-a/messages -1
+10182.04 GET /api/sessions/preview-a/messages 200
+subagent-lifetime-saved-ch-4e102-eturning-to-the-first-child-chromium
+11333.309 Family key
+11434.326 POST /api/agent/sessions/preview-parent/lease -1
+11434.543 POST /api/agent/sessions/preview-parent/lease 200
+11573.548 GET /api/sessions/preview-a/messages -1
+11576.664 GET /api/sessions/preview-a/messages 200
+11632.53 GET /api/sessions/preview-a/messages -1
+11699.081 Family key
+11773.892 Family key
+11811.78 GET /api/sessions/preview-a/messages -1
+11813.847 GET /api/sessions/preview-a/messages 200
+subagent-lifetime-saved-ch-e82cb-eturning-to-the-first-child-chromium
+6899.903 Family key
+6988.947 POST /api/agent/sessions/preview-parent/lease -1
+6991.7 POST /api/agent/sessions/preview-parent/lease 200
+7107.98 GET /api/sessions/preview-a/messages -1
+7110.535 GET /api/sessions/preview-a/messages 200
+7156.261 GET /api/sessions/preview-a/messages -1
+7242.066 Family key
+7370.847 Family key
+7416.343 GET /api/sessions/preview-a/messages -1
+7418.449 GET /api/sessions/preview-a/messages 200

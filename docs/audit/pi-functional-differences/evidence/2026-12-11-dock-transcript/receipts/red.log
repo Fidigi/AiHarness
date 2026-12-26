@@ -1,0 +1,46 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 (2.4s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock en/1440 (1.8s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 100
+    Received:    37.90625
+
+      805 |       const log = page.getByRole('log');
+      806 |       const transcript = (await log.boundingBox())!;
+    > 807 |       expect(transcript.height).toBeGreaterThanOrEqual(100);
+          |                                 ^
+      808 |       await page.mouse.move(transcript.x + transcript.width / 2, transcript.y + transcript.height / 2);
+      809 |       await page.mouse.wheel(0, 900);
+      810 |       await expect(log.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
+        at /app/e2e/conversation-live.spec.ts:807:33
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/attachments/canonical-failure-state-3c3a04db3cb0a10e3d48ff9780684192f1240bbc.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-m-6ae8a-Files-and-live-dock-fr-1060-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:734:3 › native model Stop with Files and live dock fr/1060 
+  1 passed (17.1s)

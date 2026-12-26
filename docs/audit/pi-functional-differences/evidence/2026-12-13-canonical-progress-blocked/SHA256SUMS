@@ -1,0 +1,8 @@
+6fce135ddb5c8ed7bc63c12cb2f240feb6f464157d01bfb016b5f149d6ac0ca0  ./README.md
+401320f680ff86b0d86f15bce81033b6bb372614b20dcc04963c4af334f996d0  ./receipts/docker-state.txt
+1c9d58520c86011a0435c00c3fbe32acb4c3b0676b5d0ad84d412c1c5e37a02a  ./receipts/e2e-suites.json
+7b05622444ffe72b005fd1e66213c91bb20e19d03f5e4e5538c1c100f03d4640  ./receipts/playwright.html.gz
+a515d44ef7c37b67551faab9b2a358fb2c51e8549b7765dec561d5f8e95f0642  ./receipts/playwright.json.gz
+021dc40c136475ecad3816b54d42cc639fdcbc5587b55e384eb66e26be88f478  ./receipts/progress-docker.log.gz
+4fe1596dd2e7a1cbe67b6ebc99ec57e20762a8c24ec95a0fbcfdea1d51244316  ./receipts/progress.log.gz
+1a8aa02bbe0632fcb25e3549fca3f97e253ec28349a53668587276e609aa2c83  ./receipts/verification.txt

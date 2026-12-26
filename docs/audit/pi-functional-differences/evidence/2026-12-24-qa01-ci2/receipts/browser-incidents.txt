@@ -1,0 +1,19 @@
+Standard {'startTime': '2026-12-24T12:36:46.874Z', 'duration': 1435205.1709999999, 'expected': 261, 'skipped': 0, 'unexpected': 1, 'flaky': 0}
+a6fb221473d538a8f05a-1453e5479a4d82d1f998 interaction-live-boundary.spec.ts › installed Web argument completion en › inserts inert text and retires the exact pending edit expected [('passed', 0)]
+a6fb221473d538a8f05a-888d82aafa223c6e3b2c interaction-live-boundary.spec.ts › installed Web argument completion fr › inserts inert text and retires the exact pending edit expected [('passed', 0)]
+a6fb221473d538a8f05a-7f67c8fe7f2d580e8593 interaction-live-boundary.spec.ts › external extension usage appears once in Information after reload (en) expected [('passed', 0)]
+a6fb221473d538a8f05a-64da29c97753bea0f9eb interaction-live-boundary.spec.ts › external extension usage appears once in Information after reload (fr) expected [('passed', 0)]
+83a872871e75b357f392-35717c46ee9b47f015db keyboard-responsive.spec.ts › selection edge en 390 › keeps both quote actions inside the reading column unexpected [('failed', 0)]
+ea66a0a1beb5358b9f05-f642fb8298830d5ea547 native-dialects-live.spec.ts › Settings imports Baseten Nemotron VL and sends a PNG with template thinking expected [('passed', 0)]
+first failure trace keyboard-responsive-select-a4a2f-s-inside-the-reading-column-chromium
+log snapshot scrollTop / virtualized {('1309', 'false'): 2}
+sha256:42911b44a1ed3e7d5bf497c99250a335138da5d32ed25b36bab70d01a8e9220d exited 0 false 2026-12-24T13:08:09.851555734Z 2026-12-24T13:08:26.143422523Z
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:1007:3 › selection edge fr 320 › keeps both quote actions inside the reading column (2.1s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:1007:3 › selection edge en 390 › keeps both quote actions inside the reading column (1.8s)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:1007:3 › selection edge en 1440 › keeps both quote actions inside the reading column (1.8s)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:1007:3 › selection edge fr 1440 › keeps both quote actions inside the reading column (1.8s)
+  4 passed (15.7s)
+316fd374235e8aec2ba4-2ed5b7569edbee18dd11 restaure la position de lecture virtualisée après navigation et rechargement expected [('passed', 0)]
+6d594d621e3d8c81541e-12b361217fb1a63138a3 Pending palette Escape does not ask to discard Settings drafts unexpected [('failed', 0)]
+settings-drafts-Pending-pa-69b78--to-discard-Settings-drafts-chromium
+{('/src/components/SessionRead.tsx', 'GET', 200): 2, ('/src/components/SessionLease.tsx', 'GET', 200): 2}

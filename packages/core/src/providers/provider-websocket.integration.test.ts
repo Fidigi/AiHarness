@@ -74,7 +74,9 @@ afterEach(async () => {
 });
 
 describe('Codex real WebSocket transport', () => {
-  it('keeps private tool/final deltas on the account socket and discards them on scope reset', async () => {
+  it.each(['unchanged', 'cap', 'effort', 'inline-prompt'] as const)('keeps private Codex deltas on the account socket until scope reset (%s)', async variant => {
+    const capped = variant === 'cap', managed = variant === 'effort', inline = variant === 'inline-prompt';
+    const model = inline ? 'gpt-6.2-sol' : 'gpt-6.1-sol';
     const replay = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/codex-continuation-reference.json', import.meta.url), 'utf8')) as {
       events: Array<Record<string, unknown>>; finalEvents: Array<Record<string, unknown>>;
     };
@@ -105,26 +107,55 @@ describe('Codex real WebSocket transport', () => {
     const address = server.address(); if (!address || typeof address === 'string') throw new Error('Test server did not bind.');
     const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => {
       expect(String(url)).toBe('https://chatgpt.com/backend-api/codex/models?client_version=0.167.2');
-      return Response.json({ models: [{ slug: 'gpt-6.1-sol', visibility: 'list' }] });
+      return Response.json({ models: [{ slug: model, visibility: 'list' }] });
     });
-    const provider = new OpenAICodexProvider({ type: 'openai-codex', model: 'gpt-6.1-sol', transport: 'websocket-cached', [PROVIDER_NETWORK_SCOPE]: scope,
+    const provider = new OpenAICodexProvider({ type: 'openai-codex', model, transport: 'websocket-cached', [PROVIDER_NETWORK_SCOPE]: scope,
       requestTimeoutMs: 5000, websocketConnectTimeoutMs: 2000, webSocketFactory: (url: string, init: { headers: Record<string, string> }) => {
         expect(url).toBe('wss://chatgpt.com/backend-api/codex/responses');
         // Only this fixed loopback peer is used; production endpoint admission is unchanged.
         return new UndiciWebSocket(`ws://127.0.0.1:${address.port}/codex/responses`, init as ConstructorParameters<typeof UndiciWebSocket>[1]) as unknown as ProviderWebSocket;
       } }, async () => ({ version: 1, type: 'oauth', accessToken, refreshToken: 'disposable-ws-refresh', expiresAt: Date.now() + 3600000, subscription: { provider: 'openai-codex', accountId } }));
-    const user = message('user', 'user', 'probe'), options = { tools: row.tools, sessionId: row.sessionId };
+    const user = message('user', 'user', 'probe'), options = { tools: row.tools, sessionId: row.sessionId,
+      ...(inline ? { systemPrompt: 'Pinned instructions' } : {}) };
     const assistant = (response: import('./index.js').ChatResponse): Message => ({ ...response, id: 'assistant', role: 'assistant', timestamp: new Date(2) });
     try {
-      const first = await provider.chat([user], options);
-      const history: Message[] = [user, assistant(first), { id: 'result', role: 'tool', name: 'echo', toolCallId: first.toolCalls![0].id, content: 'result', timestamp: new Date(3) }];
-      const final = await provider.chat(history, options);
-      await provider.chat([...history, assistant(final), message('next', 'user', 'continue')], options);
-      expect(requests).toEqual(row.frames); expect(upgrades).toHaveLength(1); expect(sockets.size).toBe(1);
+      const opts = (maxTokens: number, thinking: 'low' | 'high') => capped ? { ...options, maxTokens } : managed ? { ...options, thinking } : options;
+      const saved = (reply: import('./index.js').ChatResponse): Message => ({ ...assistant(reply),
+        ...(managed ? { metadata: { providerThinkingLevel: reply.providerThinkingLevel } } : {}),
+      });
+      const first = await provider.chat([user], opts(256, 'low'));
+      const history: Message[] = [user, saved(first), { id: 'result', role: 'tool', name: 'echo', toolCallId: first.toolCalls![0].id, content: 'result', timestamp: new Date(3) }];
+      const final = await provider.chat(history, opts(64, 'high'));
+      const next = [...history, saved(final), message('next', 'user', 'continue')];
+      const third = await provider.chat(next, opts(32, 'high'));
+      const expected = row.frames.map((frame, index) => {
+        if (inline) {
+          const { instructions: _instructions, ...rest } = frame;
+          return { ...rest, model, input: index === 0 ? [{ role: 'developer', content: 'Pinned instructions' }, ...frame.input as unknown[]] : frame.input };
+        }
+        if (capped) return { ...frame, max_output_tokens: [256, 64, 32][index] };
+        if (managed) return { ...frame, reasoning: { effort: 'low', summary: 'auto' }, input: index === 1 ? [...frame.input as unknown[],
+          { type: 'configuration_update', reasoning: { effort: 'high' } }] : frame.input };
+        return frame;
+      });
+      if (managed) expect([first, final, third].map(reply => reply.providerThinkingLevel)).toEqual(['low', 'high', 'high']);
+      expect(requests).toEqual(expected); expect(upgrades).toHaveLength(1); expect(sockets.size).toBe(1);
+      if (capped || inline) {
+        await provider.chat([...next, assistant(third), message('changed', 'user', 'continue again')], { ...opts(128, 'high'), systemPrompt: 'Changed instructions' });
+        expect(requests[3]).not.toHaveProperty('previous_response_id');
+        if (inline) {
+          expect(requests[3]).not.toHaveProperty('instructions');
+          expect((requests[3].input as unknown[])[0]).toEqual({ role: 'developer', content: 'Changed instructions' });
+        } else expect(requests[3]).toMatchObject({ instructions: 'Changed instructions', max_output_tokens: 128 });
+        expect(requests[3]).toMatchObject({ input: expect.arrayContaining([
+          expect.objectContaining({ type: 'function_call', name: 'echo', call_id: 'call_native', status: 'completed' }),
+          expect.objectContaining({ type: 'function_call_output', call_id: 'call_native', output: 'result' }),
+        ]) });
+      }
       await closeProviderNetworkDispatchers(scope); await waitForCondition(() => sockets.size === 0);
-      await provider.chat([user], options); expect(upgrades).toHaveLength(2); expect(requests[3]).toEqual(row.frames[0]);
+      await provider.chat([user], opts(256, 'low')); expect(upgrades).toHaveLength(2); expect(requests.at(-1)).toEqual(expected[0]);
       expect(upgrades).toEqual(Array(2).fill({ account: accountId, bearer: 'Bearer ' + accessToken, beta: 'responses_websockets=2026-02-06' }));
-      expect(fetcher).toHaveBeenCalledTimes(4);
+      expect(fetcher).toHaveBeenCalledTimes(capped || inline ? 5 : 4);
     } finally {
       fetcher.mockRestore(); await closeProviderNetworkDispatchers(scope, { permanent: true });
       for (const socket of sockets) socket.destroy(); await new Promise<void>(resolve => server.close(() => resolve()));

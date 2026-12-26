@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { ExternalOpenError, WorkspacePathError, type ProjectTrustStatus } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
 import { requireCapability } from '../security/request-security.js';
+import { sessionLibraryPage } from './session-library.js';
 import type { LinkedDirectoriesService } from '../runtime/linked-directories-service.js';
 import {
   fileManagerAvailable,
@@ -18,9 +19,12 @@ function sendWorkspacePathError(response: Response, error: unknown): boolean {
   if (!(error instanceof WorkspacePathError)) return false;
   const status = error.code === 'OUTSIDE_ALLOWED_ROOTS' ? 403
     : error.code === 'NOT_FOUND' ? 404
-      : ['ALREADY_EXISTS', 'FORCE_REQUIRED', 'GIT_ERROR'].includes(error.code) ? 409 : 400;
+      : ['ALREADY_EXISTS', 'FORCE_REQUIRED', 'MAIN_WORKTREE', 'LOCKED_WORKTREE', 'WORKTREE_OCCUPIED', 'GIT_ERROR'].includes(error.code) ? 409 : 400;
   const code = error.code.toLowerCase().replaceAll('_', '-');
   const message = error.code === 'ALREADY_EXISTS' ? 'A file or directory already has this name.'
+    : error.code === 'MAIN_WORKTREE' ? 'The main worktree cannot be removed.'
+    : error.code === 'LOCKED_WORKTREE' ? 'The worktree is locked.'
+    : error.code === 'WORKTREE_OCCUPIED' ? 'Stop the active work in this checkout before removing it.'
     : error.code === 'FORCE_REQUIRED' ? 'Worktree removal requires force confirmation.'
       : error.code === 'OUTSIDE_ALLOWED_ROOTS' ? 'The path is outside the allowed workspace roots.'
         : error.code === 'NOT_FOUND' ? 'The workspace path was not found.'
@@ -49,6 +53,7 @@ async function describeWorkspace(services: RuntimeServices, cwd: string) {
 export function createWorkspaceRouter(
   servicesPromise: Promise<RuntimeServices>,
   fileManagerOptions: WorkspaceFileManagerOptions = {},
+  projectPaths?: () => Promise<string[]>,
 ): Router {
   const router = Router();
   // Delay new runtime exports until explicit service composition. Existing workspaces
@@ -68,6 +73,19 @@ export function createWorkspaceRouter(
       }
       linkedRouter ??= import('./linked-directories-routes.js').then(module => module.createLinkedDirectoriesRouter(getService));
       (await linkedRouter)(request, response, next);
+    } catch (error) { next(error); }
+  });
+
+  router.get('/session-library', requireCapability('sessions'), async (request, response, next) => {
+    response.setHeader('Cache-Control', 'no-store');
+    const offset = request.query.offset ?? '0';
+    if (typeof offset !== 'string' || !/^(?:0|[1-9]\d{0,7})$/.test(offset)) {
+      response.status(400).json({ error: 'Invalid catalogue offset.' }); return;
+    }
+    try {
+      const saved = projectPaths ? await projectPaths().catch(() => undefined) : [];
+      const page = await sessionLibraryPage(await servicesPromise, Number(offset), () => response.destroyed, saved ?? []);
+      if (!response.destroyed) response.json(saved ? page : { ...page, savedProjectsUnavailable: true });
     } catch (error) { next(error); }
   });
 
@@ -232,7 +250,15 @@ export function createWorkspaceRouter(
         response.status(409).json({ error: 'Workspace non approuvé.', code: 'PROJECT_TRUST_REQUIRED' });
         return;
       }
-      await services.workspaceManager.removeWorktree(canonical, path, Boolean(force));
+      const revoked = new Error('Workspace non approuvé.');
+      try {
+        await services.workspaceManager.removeWorktree(canonical, path, Boolean(force), async () => {
+          if (await services.workspaceManager.resolve(canonical, { kind: 'directory' }) !== canonical || !await services.trustManager.isTrusted(canonical)) throw revoked;
+        });
+      } catch (error) {
+        if (error !== revoked) throw error;
+        response.status(409).json({ error: revoked.message, code: 'PROJECT_TRUST_REQUIRED' }); return;
+      }
       response.json({ success: true });
     } catch (error) {
       if (!sendWorkspacePathError(response, error)) next(error);
@@ -277,6 +303,7 @@ export function createWorkspaceRouter(
       }
       const cwd = await services.workspaceManager.resolve(request.body.cwd, { kind: 'directory' });
       await services.trustManager.refuse(cwd);
+      services.agentRuntime.revokeWebComponents(cwd);
       for (const terminal of services.terminalRuntime.list(cwd)) {
         if (terminal.status === 'running') services.terminalRuntime.kill(terminal.id);
       }

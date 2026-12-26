@@ -48,9 +48,11 @@ describe('emitted CLI explicit mixed Fireworks registration', () => {
       if (mode !== 'print') {
         const records = result.stdout.trim().split('\n').map(line => JSON.parse(line)); expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api);
         if (mode === 'rpc') {
-          const profile = { id: model, api, name: a ? 'DeepSeek V4.1 Flash' : 'GLM 5.3', reasoning: true, input: a ? ['text','image'] : ['text'], contextWindow: a ? 1000000 : 1048573, maxTokens: a ? 384000 : 262144, cost: a ? { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 } : { input: 1.4, output: 4.4, cacheRead: 0.26, cacheWrite: 0 } };
+          const profile = { id: model, api, name: a ? 'DeepSeek V4.1 Flash' : 'GLM 5.3', reasoning: true, input: a ? ['text','image'] : ['text'], contextWindow: a ? 1048576 : 1048573, maxTokens: a ? 384000 : 262144, cost: a ? { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 } : { input: 1.4, output: 4.4, cacheRead: 0.26, cacheWrite: 0 } };
           expect(records.find(record => record.id === 'fireworks-state')?.data.model).toMatchObject(profile); expect(records.find(record => record.id === 'fireworks-state')?.data.thinkingLevel).toBe(selected); expect(records.find(record => record.id === 'fireworks-levels')?.data.levels).toEqual(a ? ['off','low','high','max'] : ['low','high','max']);
-          const models = records.find(record => record.id === 'fireworks-models')?.data.models; expect(models.filter((entry: { provider: string }) => entry.provider === 'fireworks-native')).toHaveLength(22); expect(models).toContainEqual(expect.objectContaining({ provider: 'fireworks-native', ...profile }));
+          const models = records.find(record => record.id === 'fireworks-models')?.data.models; expect(models.filter((entry: { provider: string }) => entry.provider === 'fireworks-native')).toHaveLength(38);
+          expect(models).toContainEqual(expect.objectContaining({ id: 'accounts/fireworks/routers/kimi-k3p1-pro-us', api: 'openai-completions', maxTokens: 1048576 }));
+          expect(models).toContainEqual(expect.objectContaining({ id: 'accounts/fireworks/models/inkling-2-mini', api: 'anthropic-messages', maxTokens: 65536 })); expect(models).toContainEqual(expect.objectContaining({ provider: 'fireworks-native', ...profile }));
         }
       }
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject({ url: '/owned%2Ffireworks/inference/v1/' + (a ? 'messages' : 'chat/completions'), body: { model, stream: true } });

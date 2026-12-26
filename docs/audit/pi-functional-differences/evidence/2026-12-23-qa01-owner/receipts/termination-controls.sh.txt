@@ -1,0 +1,67 @@
+# fault.sh
+#!/bin/sh
+case "$0" in
+  */copilot-*)
+    if [ "$1" != auth ] || [ "$2" != logout ]; then
+      exec /usr/local/bin/node /app/packages/cli/dist/index.js "$@"
+    fi ;;
+  */summary-*)
+    printf 'editor ready · Enter send\n'
+    IFS= read -r line || exit 18
+    [ "$line" = /compact ] || exit 19 ;;
+  *) exit 20 ;;
+esac
+printf 'DO_NOT_ECHO_FAULT_CHANNEL\n' >&2
+case "$0" in
+  *-term) kill -TERM "$$" ;;
+  *-code) exit 17 ;;
+  *) exit 21 ;;
+esac
+
+# faults.sh
+#!/usr/bin/env bash
+set -eu
+q=$(dirname "$(realpath "$0")")
+cd "$q"
+label=$1
+image=$2
+mkdir "$label"
+for owner in copilot summary; do
+  case $owner in
+    copilot) key=AIH_COPILOT_COMMAND; args=(copilot-interactive-probe.mjs private-c-gemini4-rpc);;
+    summary) key=AIH_SUMMARY_COMMAND; args=(summary-transcript-probe.mjs fullscreen private);;
+  esac
+  for fault in code term;do
+    name=$owner-$fault
+    c=$(docker create --init --network none -e PLANTUML_OFFLINE=1 -e "$key=/tmp/$name" "$image" node "packages/cli/src/cli/fixtures/${args[0]}" "${args[@]:1}")
+    docker cp fault.sh "$c":/tmp/"$name"
+    docker start -a "$c" > "$label/$name.log" 2>&1 || :
+    echo "$name"
+    docker inspect -f '{{.Image}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} {{.State.FinishedAt}}' "$c"
+    docker rm "$c" >/dev/null
+    grep -E '^(AssertionError|Error: |null !==|17 !==|    at (async )?file:///app/packages/cli/src/cli/fixtures/|.{0,8}(signal|code|actual):)' "$label/$name.log" |cut -c1-168 || :
+    if grep -q DO_NOT_ECHO_FAULT_CHANNEL "$label/$name.log";then echo 'unwanted channel';exit 1;fi
+  done
+done
+
+# resume.sh
+#!/bin/sh
+if [ -f complete.json ] && [ "$1" != export ]; then
+  printf 'DO_NOT_ECHO_FAULT_CHANNEL\n' >&2
+  kill -TERM "$$"
+else
+  exec /usr/local/bin/node /app/packages/cli/dist/index.js "$@"
+fi
+
+# channel.sh
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$(realpath "$0")")"
+test ! -f "$1-channel.log"
+c=$(docker create --init --network none -e PLANTUML_OFFLINE=1 -e AIH_COPILOT_COMMAND=/tmp/resume "$2" node packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs private-c-gemini4-rpc)
+docker cp resume.sh "$c":/tmp/resume
+docker start -a "$c" > "$1-channel.log" 2>&1 || :
+docker inspect -f '{{.Image}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} {{.State.FinishedAt}}' "$c"
+docker rm "$c" >/dev/null
+if grep -q DO_NOT_ECHO_FAULT_CHANNEL "$1-channel.log";then echo 'channel marker disclosed';else echo 'channel marker absent';fi
+grep -E '^(    at file:///app/packages/cli/src/cli/fixtures/|  actual:)' "$1-channel.log"|cut -c1-160

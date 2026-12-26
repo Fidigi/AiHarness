@@ -1,0 +1,42 @@
+==> table-red.state <==
+sha256:bbd35734b39f12cfce1839ff4a8a669ecb8e31a6d52939a610b23e312c8dc2a0 1 false 2026-12-23T09:03:02.755604723Z 2026-12-23T09:03:15.249424555Z
+
+==> table-red.sha256 <==
+5599460ff1b3099f082a14a3cf4ff81cbef32c85a75685b425dd6dd3f6838573  e2e/markdown.spec.ts
+
+==> table-red.log <==
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable (536ms)
+
+
+  1) [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 225.546875
+
+      58 |   await expect(tables).toHaveCount(2);
+      59 |   await page.evaluate(() => document.fonts.ready);
+    > 60 |   expect(await tables.first().evaluate(table => table.parentElement!.clientWidth - table.getBoundingClientRect().width)).toBe(0);
+         |                                                                                                                          ^
+      61 |   await expect(tables.first()).toHaveCSS('font-size', '16px');
+      62 |   const last = tables.last().getByRole('columnheader', { name: 'Column 18' });
+      63 |   await expect(last).not.toBeInViewport();
+        at /app/e2e/markdown.spec.ts:60:122
+
+    Error Context: test-results/markdown-assistant-tables--205df-ide-rows-locally-scrollable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/markdown-assistant-tables--205df-ide-rows-locally-scrollable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/markdown-assistant-tables--205df-ide-rows-locally-scrollable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable 
+4c88cfbb45aab568b3b0725cd7d7fb7ceac4478edd756e0aa41c7c43bcc65f45  table-red-results/markdown-assistant-tables--205df-ide-rows-locally-scrollable-chromium/trace.zip

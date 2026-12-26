@@ -1,0 +1,217 @@
+2026-12-23T10:06:46Z verified work and browser; appearance 13/13, PWA 4/6 two prior worker losses on this image; no retries
+2026-12-23T10:06:47Z start architecture
+2026-12-23T10:07:24Z exit architecture 0
+2026-12-23T10:07:25Z start accessibility
+2026-12-23T10:09:02Z exit accessibility 2
+2026-12-23T10:09:02Z waiting for previous d6894082 Root before starting the new full gates
+2026-12-23T11:57:30Z start full-e2e
+2026-12-23T14:04:38Z exit full-e2e 2
+2026-12-23T14:04:41Z start parity
+2026-12-23T14:21:15Z exit parity 0
+2026-12-23T14:21:16Z start root
+2026-12-23T15:27:27Z exit root 2
+
+Original browser receipt and HTML hashes:
+18ea27543300ab92a796a020249a2a8cbb9a4a645fefc54f0995db9d1b370ae4  test-results/e2e-accounting.json
+bf3f0201fd6d57310aaeca716690942cead36ac98c7894c3d978a44bfddfc7f0  test-results/e2e-container.json
+468722ee58c03c8ce91c09219e70af38fa37478770b434e59187d0cdc86a0a72  test-results/e2e-export.json
+6555f9269f9daa94046b5eed64d1b8f39c238f0a46ac0775ed2eeff32fd55e88  playwright-report/demo/index.html
+ef203cb33383a6157b9e81e66996bbd19a23617fe3141d0a55143011a1e64ea8  playwright-report/interactions/index.html
+ae7555617c5948da1f555e7b1b18fbd8639208949e948fb53c7de8c70d3734db  playwright-report/linked/index.html
+877fd2240e8edd2c2d6304581e9fd7e5a10919080e3a9867c6a7b96b3ec1e84d  playwright-report/locale/index.html
+f46f420ce9306bdf6680109e4dcb0d4dd727bb3fe29987a82f3f2b415874bed3  playwright-report/pane/index.html
+c71d30e4da6bff317bbf90338343d3fea3d2c0da8dca5d25e6fc0735dc3b2f70  playwright-report/progress/index.html
+f507651795ef2f742931f9ac00f9afc5e9d2ab67b97ec7c6404adbdc04b400af  playwright-report/title/index.html
+cb8e18207ec44b3346784d9cf65b1c846d361b40e80723dd4511e38dee3969e2  playwright-report/workspace/index.html
+f56ac16b887c78f6f31807964e9d6718d62f8b87a716a0a47316356ad548dee6  inputs.sha256
+5f15e7b7c5a327844592e0a455c64124b1b8668fe2b7cade6fdac7a85f751364  full-e2e.log
+02d094df7d3df514a7637718c72615e3d22b809a3c6da897b08551dc81f46e26  parity.log
+8c8b8faf44de2d90259268b3319cf61a6e514c2c74d8b937d76c988c656f3934  root.log
+
+Independent offline HTML check: inspector image / exit / OOM, then per-owner outcomes
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c 0 false
+standard NO HTML REPORT
+interactions files 4 unique passed identities 70 retry/flaky/skipped/global errors: 0
+locale files 1 unique passed identities 11 retry/flaky/skipped/global errors: 0
+workspace files 1 unique passed identities 17 retry/flaky/skipped/global errors: 0
+pane files 1 unique passed identities 19 retry/flaky/skipped/global errors: 0
+linked files 2 unique passed identities 45 retry/flaky/skipped/global errors: 0
+title files 1 unique passed identities 3 retry/flaky/skipped/global errors: 0
+progress files 1 unique passed identities 37 retry/flaky/skipped/global errors: 0
+demo files 1 unique passed identities 8 retry/flaky/skipped/global errors: 0
+
+End-of-command observer (first browser review did not have native JSON):
+cp: failed to get attributes of '*': No such file or directory
+2026-12-23T14:04:38Z appearance-browser report-check=1
+2026-12-23T14:21:16Z appearance-parity make=0
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+2026-12-23T14:21:17Z appearance-parity report-check=0
+2026-12-23T15:27:36Z appearance-root make=2
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+2026-12-23T15:27:36Z appearance-root report-check=0
+parity original uncompressed report hashes and receipts
+b014b417f1c93ff9fedeb9c666079caa056aa6b885658a8047a17742f5b4ff3f  accounting.json
+ecb0d1ea08b8ce7e8ff05e55f91f2f54dd477e8e00c8e4d04cfd0325ac6a2c81  container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  export.json
+8e89129f5fb910c6e20d7d0726f96f7691a848cbcdac4d2797b1f379061ea21c  outcomes.json
+23f89664ca426237e123afe6ada84f970b84220205fa64daa02f65b9250f8705  progress.jsonl
+949c2f08fd1647228de05499784f3820a6fc3dd780aad03b8616a7c3dc6c569a  vitest.json
+==> container.json <==
+{"imageId":"sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T14:04:42.06824748Z","finishedAt":"2026-12-23T14:21:15.041469074Z"}
+
+==> export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+
+Independent reconciliation (inspector image/exit/OOM, then invocations):
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+381479fd sha256:381479fd263c6120ec976eb176ff9c8ab8fc830b12d813ad7b03ec2c86275a94 9ec19b3c-b4e0-420f-9bc2-43eab7e5416b
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 1 failed modules 1
+Vitest success False modules {'pending': 1, 'failed': 1, 'passed': 2}
+pending module /app/tests/functional-parity/functional-parity.test.ts observed events [('collected', None, None)]
+unique collected identities 532 terminal {'passed': 516, 'failed': 4} unreported 12 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 516 4 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 18, 'pending': 12}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 478, 'failed': 4}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+074cf5ec sha256:074cf5ece20098b6f2e6184c55a2287572684eef8fd54e4d961446f81076f57e b7f89d35-0a40-4718-8d97-82bff25b88ad
+container exit 1 oomKilled False final 1 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 1
+Vitest success False modules {'passed': 3, 'failed': 1}
+unique collected identities 532 terminal {'passed': 530, 'failed': 2} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 530 2 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 30}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 480, 'failed': 2}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+d6894082 sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 1697889c-e7ff-40be-8ad4-5de6ad25e164
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 1 failed modules 0
+Vitest success True modules {'passed': 3, 'pending': 1}
+pending module /app/tests/functional-parity/installed-executable.test.ts observed events [('collected', None, None), ('hook-observed', 'beforeAll', 'start'), ('hook-observed', 'beforeAll', 'end')]
+unique collected identities 532 terminal {'passed': 532} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 532 0 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 30}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 482}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+ca3d99de sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 52565217-4613-45be-85c5-248b946e15e0
+container exit 0 oomKilled False final 0 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 0
+Vitest success True modules {'passed': 4}
+unique collected identities 532 terminal {'passed': 532} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 532 532 0 0
+/app/tests/functional-parity/functional-parity.test.ts {'passed': 30}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 482}
+/app/tests/functional-parity/installed-process.test.ts {'passed': 17}
+/app/tests/functional-parity/provider-coverage.test.mjs {'passed': 3}
+file/id/full name/mode: common 532 union 532
+states by invocation in column order: 381479fd 074cf5ec d6894082 ca3d99de
+pending passed passed passed 137935074_17_0 rpc-extension-ui > round-trips a correlated declarative extension confirmation over RPC
+pending passed passed passed 137935074_18_0 rpc-invalid-extension > reports an invalid extension on stderr and keeps the RPC channel usable
+pending passed passed passed 137935074_19_0 parity subprocess ownership > removes its workspace after preparation fails without removing caller-owned siblings
+pending passed passed passed 137935074_19_1 parity subprocess ownership > joins caller withdrawal before deleting the process-scenario workspace
+pending passed passed passed 137935074_19_2 parity subprocess ownership > keeps runtime JSON/channels exact while reaping an inherited-pipe detached descendant
+pending passed passed passed 137935074_20_0 session-v2-tree > loads the current parent-linked entry tree and excludes its abandoned branch from active state
+pending passed passed passed 137935074_21_0 session-legacy-migration > reads legacy unversioned entries and rewrites them as the current AiHarness schema
+pending passed passed passed 137935074_22_0 session-invalid-lines > skips malformed, future-version, unknown, and structurally invalid entries
+pending passed passed passed 137935074_23_0 sdk-specialized-models > executes typed classifier/image bridges and credential/kind negatives through the public Core entry
+pending passed passed passed 137935074_24_0 sdk-runtime > executes the built Core entry point with session and extension primitives
+pending passed passed passed 137935074_25_0 sdk-types-positive > compiles a consumer against the supported Core and extension declarations
+pending passed passed passed 137935074_26_0 sdk-types-negative > rejects an undeclared compatibility alias at the public package boundary
+failed passed passed passed 989839312_0_104 CLI-RUN-01 genuine locally packed installed executable > answers an authored tool questionnaire through the installed public SDK
+passed failed passed passed 989839312_0_335 CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (sdk-auto/private)
+failed passed passed passed 989839312_0_75 CLI-RUN-01 genuine locally packed installed executable > retains original Anthropic/Google/Vertex/Bedrock/MiniMax signed continuation through the installed PATH-bin (bedrock/rpc)
+failed passed passed passed 989839312_0_86 CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax-cn/json)
+passed failed passed passed 989839312_0_90 CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax/rpc/MiniMax-M2.7-highspeed)
+failed passed passed passed 989839312_37 dispatches native Cerebras through installed public declarations and captured C policies
+state transitions {('passed', 'passed', 'passed', 'passed'): 514, ('passed', 'failed', 'passed', 'passed'): 2, ('pending', 'passed', 'passed', 'passed'): 12, ('failed', 'passed', 'passed', 'passed'): 4}
+root original uncompressed report hashes and receipts
+574f84680f9e515a9b0deafa31d55738f48abdd02d3cd7b3c8a71d96c51d6deb  accounting.json
+2db4fd2b5797c439a1f78472b9c50deee4aa249998e27d3d5c8b3df399af946f  container.json
+1b9e3143054340bca6c11605504d4c2007e9d45c0acf219287489adcc3169ed9  export.json
+3bf6cee3efa7164437e3f8089f84a2d173b9b8af219ce9bbd853d4a37dd5f245  outcomes.json
+b566ac733241bbf5f012cec2f28c5d9097d8b93c4a7f2439d289902da9eb8d36  progress.jsonl
+24f498f6834f2b6993bc9f7054217b565a3a5cd9691c7378da5a5039504a3e8f  vitest.json
+==> container.json <==
+{"imageId":"sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-23T14:21:17.282982849Z","finishedAt":"2026-12-23T15:27:26.841580657Z"}
+
+==> export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+
+Independent reconciliation (inspector image/exit/OOM, then invocations):
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+381479fd sha256:381479fd263c6120ec976eb176ff9c8ab8fc830b12d813ad7b03ec2c86275a94 0d5af576-7809-4275-ba94-ff43718fe8a8
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 2 failed modules 6
+Vitest success False modules {'passed': 700, 'pending': 2, 'failed': 6}
+pending module /app/tests/functional-parity/installed-executable.test.ts observed events [('collected', None, None)]
+pending module /app/packages/server/src/api/http-compaction-lifecycle.test.ts observed events [('collected', None, None)]
+unique collected identities 12938 terminal {'passed': 12420, 'failed': 7} unreported 511 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12420 7 0
+/app/packages/cli/src/cli/anthropic-thinking-process.test.ts {'passed': 117, 'failed': 1}
+/app/packages/cli/src/cli/copilot-interactive-process.test.ts {'passed': 18, 'failed': 1}
+/app/packages/cli/src/cli/module-entry-process.test.ts {'passed': 84, 'failed': 2}
+/app/packages/cli/src/cli/startup-credential-arity-process.test.ts {'passed': 24, 'failed': 1}
+/app/packages/cli/src/cli/summary-transcript-process.test.ts {'passed': 39, 'failed': 1}
+/app/packages/core/src/plugins/plugin-service.test.ts {'passed': 39, 'failed': 1}
+/app/packages/server/src/api/http-compaction-lifecycle.test.ts {'pending': 29}
+/app/tests/functional-parity/installed-executable.test.ts {'pending': 482}
+074cf5ec sha256:074cf5ece20098b6f2e6184c55a2287572684eef8fd54e4d961446f81076f57e 0d80be7b-84b9-46a4-b831-607b668d6c3b
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 2 failed modules 6
+Vitest success False modules {'passed': 700, 'failed': 6, 'pending': 2}
+pending module /app/packages/core/src/tools/codemode-intrinsics.test.ts observed events [('collected', None, None)]
+pending module /app/packages/server/src/api/native-dialects-http.test.ts observed events [('collected', None, None)]
+unique collected identities 12938 terminal {'passed': 12908, 'failed': 9} unreported 21 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12908 9 1
+/app/packages/cli/src/cli/anthropic-thinking-process.test.ts {'failed': 2, 'passed': 116}
+/app/packages/cli/src/cli/invocation.test.ts {'passed': 20, 'failed': 1}
+/app/packages/cli/src/cli/module-entry-process.test.ts {'passed': 84, 'failed': 2}
+/app/packages/cli/src/cli/moonshot-process.test.ts {'passed': 17, 'failed': 1}
+/app/packages/cli/src/cli/summary-transcript-process.test.ts {'passed': 39, 'failed': 1}
+/app/packages/core/src/tools/codemode-intrinsics.test.ts {'passed': 44, 'pending': 16}
+/app/packages/server/src/api/native-dialects-http.test.ts {'passed': 1, 'pending': 5}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 480, 'failed': 2}
+d6894082 sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 298d105b-196f-4577-bfa3-16bb3d6454f5
+container exit 1 oomKilled False final 1 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 2
+Vitest success False modules {'passed': 706, 'failed': 2}
+unique collected identities 12938 terminal {'passed': 12936, 'failed': 2} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12936 2 0
+/app/packages/cli/src/cli/terminal-interactions-process.test.ts {'passed': 3, 'failed': 1}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 481, 'failed': 1}
+ca3d99de sha256:ca3d99deccdc95b31ee1c4234cb2fe883b5d076fc6f2f90acbbb7900e268b698 c0dd72c1-c6b6-4aea-9e89-85da970add2f
+container exit 1 oomKilled False final 1 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 3
+Vitest success False modules {'passed': 705, 'failed': 3}
+unique collected identities 12938 terminal {'passed': 12935, 'failed': 3} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12935 3 0
+/app/packages/cli/src/cli/anthropic-thinking-process.test.ts {'passed': 117, 'failed': 1}
+/app/packages/cli/src/cli/copilot-interactive-process.test.ts {'passed': 18, 'failed': 1}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 481, 'failed': 1}
+file/id/full name/mode: common 12938 union 12938
+states by invocation in column order: 381479fd 074cf5ec d6894082 ca3d99de
+passed failed passed passed 992669333_0_0 emitted built-in Anthropic reasoning selection > print: claude-sonnet-4-6/minimal reaches the actual built-in payload
+passed passed passed failed 992669333_0_104 emitted built-in Anthropic reasoning selection > minimax-cn/MiniMax-M3/RPC projects signed continuation by physical model and edits only the selected entry
+failed passed passed passed 992669333_0_59 emitted built-in Anthropic reasoning selection > rpc: claude-sonnet-5-5/low reaches the actual built-in payload
+passed failed passed passed 992669333_0_71 emitted built-in Anthropic reasoning selection > minimax/MiniMax-M2.7-highspeed/rpc: emitted default-key-only full native lifecycle
+passed passed passed failed -331212645_2 native Copilot decisions-json owns login, inference, withdrawal and its selected lifetime
+failed passed passed passed -331212645_4 native Copilot private-r-history-rpc owns login, inference, withdrawal and its selected lifetime
+passed failed passed passed 1540592504_0_1 CLI invocation contract > prints help/version and rejects unknown options before startup
+passed failed passed passed -676219019_0_15 actual emitted module-entry resolution > json: settings main, contributed startup
+passed failed passed passed -676219019_0_70 actual emitted module-entry resolution > rpc: direct suffixless entry to .ts with exact-source deduplication
+failed passed passed passed -676219019_0_73 actual emitted module-entry resolution > rpc: direct .cjs entry to .cts with exact-source deduplication
+failed passed passed passed -676219019_0_83 actual emitted module-entry resolution > rpc refuses project main metadata and preserves explicit module selection under automatic suppression
+passed failed passed passed -1738851829_0_10 emitted CLI Moonshot composition > MoonshotCnProvider print/high/native=false conserves physical effort, windows and C provenance
+failed passed passed passed -386036529_0_22 definitive CLI credential authority after contributed-option arity > regular/genuine=true: actual initial turns and post-reload input keep the definitive authority
+failed passed passed passed -1482179127_30 fullscreen/ordinary preserves useful summary context, not reasoning/replay/private data
+passed failed passed passed -1482179127_38 server-auto/supplied preserves useful summary context, not reasoning/replay/private data
+passed passed failed passed -1486664118_2 native terminal lifecycle (regular, release-notes)
+failed passed passed passed -133690544_1_27 PluginService > executes real bun package and Git dependencies with host identity, build rollback and cancellation
+pending failed passed passed 989839312_16 dispatches mixed Cloudflare C/S through one installed SDK without changing native classifier accounting
+pending passed passed failed 989839312_35 dispatches native DeepSeek through installed public declarations and captured C policies
+pending failed passed passed 989839312_4 binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choice, scalar generation, grammar, tool images and output boundaries through installed declarations and runtime
+pending passed failed passed 989839312_6 routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing
+state transitions {('passed', 'passed', 'passed', 'passed'): 12389, ('pending', 'passed', 'passed', 'passed'): 507, ('passed', 'failed', 'passed', 'passed'): 7, ('passed', 'pending', 'passed', 'passed'): 21, ('failed', 'passed', 'passed', 'passed'): 7, ('passed', 'passed', 'failed', 'passed'): 1, ('passed', 'passed', 'passed', 'failed'): 2, ('pending', 'failed', 'passed', 'passed'): 2, ('pending', 'passed', 'failed', 'passed'): 1, ('pending', 'passed', 'passed', 'failed'): 1}

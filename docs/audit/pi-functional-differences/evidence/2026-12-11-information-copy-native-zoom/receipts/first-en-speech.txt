@@ -1,0 +1,2 @@
+16:23:02.604070 - SPEECH OUTPUT: 'Copy: ID push button.'{'established': False}
+[Fri Dec 11 16:23:02 2026 : 604921] speechd:     Queueing message |<speak><mark name="0:5"/>Copy: <mark name="6:8"/>ID <mark name="9:13"/>push <mark name="14:21"/>button.</speak>| with priority 2

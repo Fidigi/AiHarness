@@ -1,0 +1,89 @@
+a365086cddcb6fcab4d6ec813e1a1661ab5b3050c8fd893ca687f1c6c350741c  inputs.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  return-dist.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  /tmp/aih-qa01-appearance.4iQAQy/appearance-dist.sha256
+  1844 return-dist.sha256
+  1844 /tmp/aih-qa01-appearance.4iQAQy/appearance-dist.sha256
+  3688 total
+==> commands.log <==
+Wed Dec 23 10:17:25 UTC 2026
+api packages/core/src/security/workspace-manager.test.ts packages/core/src/sessions/side-chat.test.ts packages/core/src/extensions/terminal-component-ownership.test.ts packages/server/src/web-server.test.ts packages/server/src/api/side-chat-http.test.ts packages/server/src/api/terminal-lifecycle-http.test.ts packages/server/src/api/extension-execution-http.test.ts
+api 0
+Wed Dec 23 10:17:51 UTC 2026
+Wed Dec 23 10:17:52 UTC 2026
+cli packages/cli/src/cli/terminal-interactions-process.test.ts packages/cli/src/cli/extension-execution-process.test.ts
+cli 0
+Wed Dec 23 10:18:58 UTC 2026
+
+==> api.exit <==
+0
+
+==> cli.exit <==
+0
+
+==> work/unit-test-results/qa01-commit-focus-return-api/container.json <==
+{"imageId":"sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T10:17:26.241055517Z","finishedAt":"2026-12-23T10:17:50.626673Z"}
+
+==> work/unit-test-results/qa01-commit-focus-return-cli/container.json <==
+{"imageId":"sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T10:17:53.267767087Z","finishedAt":"2026-12-23T10:18:58.388374628Z"}
+
+==> work/unit-test-results/qa01-commit-focus-return-api/export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+
+==> work/unit-test-results/qa01-commit-focus-return-cli/export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+api bb98cf99-7246-4647-b613-9d0b8dded48b 102 passed; no repeats/retries
+10 /app/packages/core/src/extensions/terminal-component-ownership.test.ts
+4 /app/packages/core/src/security/workspace-manager.test.ts
+3 /app/packages/core/src/sessions/side-chat.test.ts
+38 /app/packages/server/src/api/extension-execution-http.test.ts
+2 /app/packages/server/src/api/side-chat-http.test.ts
+2 /app/packages/server/src/api/terminal-lifecycle-http.test.ts
+43 /app/packages/server/src/web-server.test.ts
+cli 939208e1-74e1-42b5-875b-8be5aa79f9ff 38 passed; no repeats/retries
+34 /app/packages/cli/src/cli/extension-execution-process.test.ts
+4 /app/packages/cli/src/cli/terminal-interactions-process.test.ts
+interactions 70 {'expected': 70} top-level errors 0
+linked 45 {'expected': 45} top-level errors 0
+locale 11 {'expected': 11} top-level errors 0
+pane 19 {'expected': 19} top-level errors 0
+standard 1045 {'expected': 1033, 'unexpected': 12} top-level errors 0
+title 3 {'expected': 3} top-level errors 0
+workspace 17 {'expected': 17} top-level errors 0
+previous 32 complete alternating pairs Counter({('control', 0): 31, ('serial', 0): 31, ('control', 134): 1, ('serial', 139): 1})
+base 32 complete alternating pairs Counter({('control', 0): 32, ('serial', 0): 32})
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+58f7d09cf5f24492a09f02bf78a983c545ed04cfd5a9ab79d87f91fc049c55a8  work/unit-test-results/qa01-commit-focus-return-api/vitest.json
+a57ffaee7cc4a7ed07331760afe60b4ddee4d7d74a3969f923d7b189a36e57bc  work/unit-test-results/qa01-commit-focus-return-cli/vitest.json
+376dfc99da8a135f02f51a4092d4e5b7127bd711b4438b469c4760f30c11bfc4  work/unit-test-results/qa01-commit-focus-return-api/outcomes.json
+8a6c9fb544b0db4c6f1526e5f21318321e85b41251ebed75ba5774563142fcd2  work/unit-test-results/qa01-commit-focus-return-cli/outcomes.json
+c294b1602c8379b84dd5a87d37c1c4c604cce02e6ec9d5d9908ce67fab07f5f5  work/unit-test-results/qa01-commit-focus-return-api/progress.jsonl
+98f2c72697c738d0778a00847cf1815670a07b9f59f48584cefcf2568f82b55c  work/unit-test-results/qa01-commit-focus-return-cli/progress.jsonl
+875e8f70081266afac6e7840e7cbc41ea66c1d4c4e060d7f0328d18de05f99c0  work/unit-test-results/qa01-commit-focus-return-api/accounting.json
+bf4f211f28bc06ba4a7a7e3bee527d34d1cec89739c79fa8a2d8a3e169b93fd9  work/unit-test-results/qa01-commit-focus-return-cli/accounting.json
+643564f7feb70b5a91db533985af46bd9c7ee64303c7c5231be78d0fc7d20ef4  browsers/interactions.json
+71ff8ac89d4cf15121a01c3f725e6ddc0d0aedefffe5fc7b146e2620c9d54784  browsers/linked.json
+148122bebea09d07ba5f38eb34b70a99250bdc09cb6581e9fe7448f825c56911  browsers/locale.json
+5c099939716c8ef4bcc2aff9bfe3f0322e37bc8b530315a57dd853363fbe3bab  browsers/pane.json
+73801afb507892e85da687c4201900151d4fb1246f3cb10a4eda660ad6bdf443  browsers/standard.json
+e6a639fbd96995b0b7be141a5f3a16e2ec6077027b4e85c0b6e49b1c6e26e1ac  browsers/title.json
+80f5464b764424da7f240edfd9269fcd42422082fc4f2d067c6df7d157287b35  browsers/workspace.json
+
+MCP inventory command in the frozen 47aa870a image:
+node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test e2e/visual.spec.ts --grep "garde états, expurgation et diagnostics lisibles" --workers=1 --retries=0 --reporter=list --update-snapshots=none
+==> mcp.state <==
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false 2026-12-23T10:19:01.199033138Z 2026-12-23T10:19:19.764479164Z
+
+==> mcp.log <==
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/visual.spec.ts:496:5 › Régression visuelle de l’inventaire MCP › desktop-dark garde états, expurgation et diagnostics lisibles (3.6s)
+  ✓  2 [chromium] › e2e/visual.spec.ts:496:5 › Régression visuelle de l’inventaire MCP › desktop-light garde états, expurgation et diagnostics lisibles (3.2s)
+  ✓  3 [chromium] › e2e/visual.spec.ts:496:5 › Régression visuelle de l’inventaire MCP › mobile-dark garde états, expurgation et diagnostics lisibles (2.5s)
+  ✓  4 [chromium] › e2e/visual.spec.ts:496:5 › Régression visuelle de l’inventaire MCP › mobile-light garde états, expurgation et diagnostics lisibles (2.4s)
+
+  4 passed (18.1s)

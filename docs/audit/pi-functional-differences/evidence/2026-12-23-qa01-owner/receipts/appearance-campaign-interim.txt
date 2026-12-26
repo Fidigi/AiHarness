@@ -1,0 +1,44 @@
+Wed Dec 23 10:14:13 UTC 2026
+==> /tmp/aih-qa01-follow.C0hWYV/card/ledger.txt <==
+2026-12-23T07:21:10Z verified work and browser; focused browser failed 6/7 worker SIGSEGV; waiting for previous 074cf5ec Root
+2026-12-23T07:56:56Z start full-e2e
+
+==> /tmp/aih-qa01-appearance.4iQAQy/ledger.txt <==
+2026-12-23T10:06:46Z verified work and browser; appearance 13/13, PWA 4/6 two prior worker losses on this image; no retries
+2026-12-23T10:06:47Z start architecture
+2026-12-23T10:07:24Z exit architecture 0
+2026-12-23T10:07:25Z start accessibility
+2026-12-23T10:09:02Z exit accessibility 2
+2026-12-23T10:09:02Z waiting for previous d6894082 Root before starting the new full gates
+fba0922bdfed79dbcd880b655debab836c85a9041ccd9aab2be5f89a0b529850  /tmp/aih-qa01-follow.C0hWYV/card/qualify.sh
+9e5600456dbb26d39c2e39ac6040ffb6a3b667fb2ad5c72b0437aa89a347ca51  /tmp/aih-qa01-appearance.4iQAQy/qualify.sh
+#!/usr/bin/env bash
+set -eu
+D=$(cd "$(dirname "$0")" && pwd)
+prior=/tmp/aih-qa01-follow.C0hWYV/card
+export PLANTUML_OFFLINE=1 PATH="/tmp/aih-qa01-commit-focus.wnCLXF/bin:$PATH"
+[[ ! -e $D/ledger.txt && $(docker network inspect qa01-a-isolated -f '{{.Internal}}') = true ]]
+[[ $(head -1 "$D/types.exit") = 0 && $(head -1 "$D/appearance-adopted.state") = "$(head -1 "$D/image.txt") 0 false "* ]]
+for tree in work browser; do (cd "$D/$tree" && sha256sum --quiet -c "$D/inputs.sha256"); done
+log(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >> "$D/ledger.txt"; }
+run() {
+  local name=$1 status=0
+  shift
+  sha256sum --quiet -c "$D/inputs.sha256"
+  log start "$name"
+  "$@" > "$D/$name.log" 2>&1 || status=$?
+  printf '%s\n' "$status" > "$D/$name.exit"
+  log exit "$name" "$status"
+}
+cd "$D/work"
+log 'verified work and browser; appearance 13/13, PWA 4/6 two prior worker losses on this image; no retries'
+run architecture make test-architecture RUN_ID=qa01-appearance-settled
+run accessibility make test-accessibility
+log 'waiting for previous d6894082 Root before starting the new full gates'
+for i in {1..2160}; do [[ ! -s $prior/root.exit ]] || break; sleep 10; done
+[[ -s $prior/root.exit ]] || { log 'prior command unresolved; no new gates'; exit 1; }
+cd "$D/browser"
+run full-e2e make test-e2e IMAGE_TEST=ai-harness:qa01-appearance-browser E2E_DOCKER_ARGS='--init --shm-size=1g --network qa01-a-isolated' E2E_ARGS='--all-suites --update-snapshots=none'
+cd "$D/work"
+run parity make test-parity RUN_ID=qa01-commit-focus-appearance-parity
+run root make test RUN_ID=qa01-commit-focus-appearance-root

@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request (761ms)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request (749ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 1440 › inspects the existing tool definition without a new request (612ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 1440 › inspects the existing tool definition without a new request (522ms)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    34
+
+      268 |     if (touch) {
+      269 |       for (const control of await panel.locator('summary').all()) {
+    > 270 |         expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          |                                                       ^
+      271 |       }
+      272 |       const target = (await summary.boundingBox())!;
+      273 |       expect(target.width).toBeGreaterThanOrEqual(44);
+        at /app/e2e/keyboard-responsive.spec.ts:270:55
+
+    Error Context: test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-242aa-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    34
+
+      268 |     if (touch) {
+      269 |       for (const control of await panel.locator('summary').all()) {
+    > 270 |         expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          |                                                       ^
+      271 |       }
+      272 |       const target = (await summary.boundingBox())!;
+      273 |       expect(target.width).toBeGreaterThanOrEqual(44);
+        at /app/e2e/keyboard-responsive.spec.ts:270:55
+
+    Error Context: test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-contex-fb10e-ition-without-a-new-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target fr 320 › inspects the existing tool definition without a new request 
+    [chromium] › e2e/keyboard-responsive.spec.ts:237:3 › context disclosure target en 390 › inspects the existing tool definition without a new request 
+  2 passed (5.7s)

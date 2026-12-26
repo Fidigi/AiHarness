@@ -1,0 +1,42 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:164:1 › prompt inspection separates current instructions from retained post-hook history (502ms)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:164:1 › prompt inspection separates current instructions from retained post-hook history 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 895
+
+      177 |     const resolved = panel.locator('pre').filter({ hasText: longInstruction });
+      178 |     await expect(resolved).toHaveCount(1);
+    > 179 |     expect(await resolved.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+          |                                                                                           ^
+      180 |     await expect(panel).toContainText('No historical prompt recorded on this branch.');
+      181 |     await expect(panel).not.toContainText('web02-model-disposable');
+      182 |     await context.click();
+        at /app/e2e/conversation-live.spec.ts:179:91
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/attachments/canonical-failure-state-54d4ef500ea244f05e04ee325e57e9578e7865dd.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-prompt-i-bde4c--retained-post-hook-history-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:164:1 › prompt inspection separates current instructions from retained post-hook history 

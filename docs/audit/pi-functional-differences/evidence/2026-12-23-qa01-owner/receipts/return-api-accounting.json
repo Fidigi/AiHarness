@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "bb98cf99-7246-4647-b613-9d0b8dded48b",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/server/src/web-server.test.ts",
+    "/app/packages/core/src/extensions/terminal-component-ownership.test.ts",
+    "/app/packages/core/src/security/workspace-manager.test.ts",
+    "/app/packages/core/src/sessions/side-chat.test.ts",
+    "/app/packages/server/src/api/extension-execution-http.test.ts",
+    "/app/packages/server/src/api/side-chat-http.test.ts",
+    "/app/packages/server/src/api/terminal-lifecycle-http.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 102,
+  "knownCases": 102,
+  "pairedTerminalCases": 102,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "passed": 102
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}

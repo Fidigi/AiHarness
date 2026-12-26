@@ -1,8 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
 import type { GitWorktree, WorkspaceDescriptor } from '@ai-harness/core';
 import { useSidebarOrganisation } from '../hooks/useSidebarOrganisation';
 import { organisedSessions, organisationMessages, sidebarFamilyId } from './sidebar-organisation';
 import SidebarProjects from './SidebarProjects';
+import '../workspace-picker.css';
+import './modal-backdrop.css';
 import '../sidebar.css';
 import type { SessionSearchResult } from '../services/api';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -33,12 +35,16 @@ import LinkedDirectoryBoundary from './LinkedDirectoryBoundary';
 import { isPlainLinkActivation, projectLinkTo, SessionLink, sessionLinkTo, type SessionContextMenuHook } from './session-links';
 import { sessionLinkMessages } from './session-link-messages';
 
-const SessionRowCopyMenu = lazy(() => import('./SessionRowCopyMenu'));
+import SessionRowCopyMenu from './SessionRowCopyMenu';
+import SessionRowStatus from './SessionRowStatus';
+import ProjectLibrary, { type LibraryView } from './ProjectLibrary';
+import WorktreeForm from './WorktreeForm';
 
 interface SidebarProps {
   isOpen: boolean;
   modal?: boolean;
   inactive?: boolean;
+  takeCheckoutFocus?: () => void;
   onRequestClose?: () => void;
   explorerHostRef?: Ref<HTMLDivElement>;
   /** Host presentation hook only; default native context menus remain intact. */
@@ -78,7 +84,7 @@ function operationTrusted(workspace: WorkspaceDescriptor): boolean {
   return workspace.operationTrusted ?? workspace.trusted;
 }
 
-function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSessionContextMenu, explorerHostRef }: SidebarProps) {
+function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, onRequestClose, onSessionContextMenu, explorerHostRef }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const linkedDirectoryNavigation = JSON.stringify([location.key, location.pathname, location.search, location.hash]);
@@ -97,6 +103,12 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   const { t, locale } = useI18n();
   const feedback = workspaceFeedback(locale);
   const linkMessages = sessionLinkMessages(locale);
+  const actionsLabel = locale.startsWith('fr') ? 'Actions de l’espace de travail' : 'Workspace actions';
+  const [utilities, setUtilities] = useState(false);
+  const utilityTrigger = useRef<HTMLButtonElement>(null);
+  const closeUtilities = () => { setUtilities(false); utilityTrigger.current?.focus(); };
+  useEscapeLayer(utilities && !inactive, 'menu', closeUtilities, utilityTrigger);
+  useEffect(() => { setUtilities(false); }, [workspace?.cwd, linkedDirectoryNavigation, inactive]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [linkedDirectoryRequest, setLinkedDirectoryRequest] = useState<{ cwd: string; navigation: string }>();
   const linkedDirectoryOpen = Boolean(linkedDirectoryRequest && workspace?.cwd === linkedDirectoryRequest.cwd
@@ -117,13 +129,21 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   const [renameValue, setRenameValue] = useState('');
   const [autoNaming, setAutoNaming] = useState<string>();
   const [worktrees, setWorktrees] = useState<GitWorktree[]>([]);
-  const [worktreeForm, setWorktreeForm] = useState({ path: '', branch: '', createBranch: true });
   const [worktreeOpen, setWorktreeOpen] = useState(false);
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceDescriptor>();
   const [search, setSearch] = useState('');
+  const [scope, setScope] = useState<'project' | 'all'>('project');
+  const searchScope = workspace ? scope : 'all';
+  const dirty = useSessionStore(s => Object.values(s.drafts).some(Boolean) || Object.values(s.attachments).some(items => items.length > 0));
   const [searchResults, setSearchResults] = useState<SessionSearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [searchStatus, setSearchStatus] = useState<'idle' | 'loading' | 'failed' | 'truncated'>('idle');
+  const searchHint = locale.startsWith('fr') ? 'Séparez les termes par des espaces ; utilisez des guillemets pour une expression exacte.'
+    : 'Separate terms with spaces; use double quotes for an exact phrase.';
   const sidebarRef = useRef<HTMLElement>(null);
+  const checkoutSelect = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (!inactive && takeCheckoutFocus) { checkoutSelect.current?.focus(); takeCheckoutFocus(); }
+  }, [inactive, takeCheckoutFocus]);
   const trustDialogRef = useRef<HTMLElement>(null);
   const pickerDialogRef = useRef<HTMLElement>(null);
   const createFolderDialogRef = useRef<HTMLElement>(null);
@@ -136,11 +156,17 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   const reads = useMemo(() => new Map(organisation.state?.reads?.map(receipt => [receipt.sessionId, receipt])), [organisation.state?.reads]);
   useEffect(() => { if (reads.size) useSessionStore.getState().acceptSidebarReads(reads); }, [reads, sessions]);
   const organisationCopy = organisationMessages(locale);
+  const organisationPanel = useRef<HTMLDetailsElement>(null);
   const [manageFamilies, setManageFamilies] = useState(false);
-  const [includeArchived, setIncludeArchived] = useState(false);
+  const [libraryView, setLibraryView] = useState<LibraryView>('project');
+  const [libraryRefresh, setLibraryRefresh] = useState(0);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>([]);
   useEffect(() => { setSelectedFamilies([]); }, [workspace?.cwd, organisation.state?.revision]);
-  const visibleSessions = organisedSessions(sessions, runs, organisation.state, includeArchived, selectedSessionId ?? undefined);
+  const singleFamily = selectedFamilies.length === 1 && (sessions.find(row => row.id === selectedFamilies[0])
+    ?? sessions.find(row => sidebarFamilyId(row) === selectedFamilies[0]));
+  const runningLocal = useMemo(() => new Set(Object.keys(runs).filter(id => !['completed','failed','stopped'].includes(runs[id]!.phase))), [runs]);
+  const selectedRunning = sessions.some(session => selectedFamilies.includes(sidebarFamilyId(session)) && (runningLocal.has(session.id) || session.attention));
+  const localRows = organisedSessions(sessions, runs, organisation.state, libraryView === 'archive', selectedSessionId ?? undefined);
   const familyState = new Map(organisation.state?.families.map(item => [item.id, item]));
   const projects = [...new Set([
     ...(organisation.state?.projects.map(item => item.cwd) ?? []),
@@ -171,24 +197,24 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
   useEffect(() => {
     if (search.trim().length < 2) {
       setSearchResults([]);
-      setSearching(false);
+      setSearchStatus('idle');
       return;
     }
     setSearchResults([]);
-    setSearching(true);
+    setSearchStatus('loading');
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void searchSessions(search.trim(), workspace?.cwd, controller.signal).then(result => {
+      void searchSessions(search.trim(), workspace?.cwd, controller.signal, searchScope).then(result => {
         if (controller.signal.aborted) return;
         setSearchResults(result.success && result.data ? result.data.results : []);
-        setSearching(false);
+        setSearchStatus(!result.success || !result.data ? 'failed' : result.data.truncated ? 'truncated' : 'idle');
       });
     }, 250);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [search, workspace?.cwd]);
+  }, [search, workspace?.cwd, searchScope]);
 
   useEffect(() => {
     if (!workspace?.git || !operationTrusted(workspace)) {
@@ -231,8 +257,10 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
     })));
   };
 
-  const activateWorkspace = async (selected: WorkspaceDescriptor) => {
-    await setWorkspace(selected);
+  const pendingHandoff = useRef<{ target: WorkspaceDescriptor; address: string; draftId?: string } | undefined>(undefined);
+  const activateWorkspace = async (selected: WorkspaceDescriptor, moveDraftId?: string) => {
+    await setWorkspace(selected, moveDraftId);
+    if (useSessionStore.getState().workspace?.id !== selected.id) return;
     setPickerOpen(false);
     setPendingWorkspace(undefined);
     navigate(`/?cwd=${encodeURIComponent(selected.cwd)}`);
@@ -268,47 +296,52 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
       setError(refreshed.error || t('workspace.trustFailed'));
       return;
     }
-    await activateWorkspace(refreshed.data);
+    const handoff = pendingHandoff.current;
+    await activateWorkspace(refreshed.data, handoff?.target === pendingWorkspace
+      && handoff.address === window.location.href ? handoff.draftId : undefined);
   };
 
-  const switchWorktree = async (cwd: string) => {
-    const result = await validateWorkspace(cwd);
+  const checkoutRequest = useRef(0);
+  const [checkoutError, setCheckoutError] = useState('');
+  useEffect(() => { setCheckoutError(''); return () => { ++checkoutRequest.current; }; }, [workspace?.id, linkedDirectoryNavigation, inactive]);
+  const ownCheckoutRequest = () => {
+    setCheckoutError('');
+    const request = ++checkoutRequest.current, address = window.location.href;
+    return () => request === checkoutRequest.current && address === window.location.href && useSessionStore.getState().workspace?.id === workspace?.id;
+  };
+  const selectCheckout = async (resolve: () => ReturnType<typeof validateWorkspace>, failure: string) => {
+    const current = ownCheckoutRequest(), address = window.location.href, draftId = sessionIdFromPathname(location.pathname);
+    const result = await resolve();
+    if (!current()) return;
     if (!result.success || !result.data) {
-      setError(result.error || t('workspace.invalid'));
+      setCheckoutError(result.error || failure);
       return;
     }
+    setWorktreeOpen(false);
     if (!operationTrusted(result.data)) {
+      pendingHandoff.current = { target: result.data, address, draftId };
       setPendingWorkspace(result.data);
       return;
     }
-    await setWorkspace(result.data);
-    navigate(`/?cwd=${encodeURIComponent(result.data.cwd)}`);
+    await activateWorkspace(result.data, draftId);
   };
 
-  const addWorktree = async () => {
-    if (!workspace) return;
-    const result = await createWorktree({ cwd: workspace.cwd, ...worktreeForm });
-    if (!result.success || !result.data) {
-      setError(result.error || t('workspace.worktreeCreateFailed'));
-      return;
-    }
-    const created = result.data;
-    setWorktreeOpen(false);
-    if (!operationTrusted(created)) {
-      setPendingWorkspace(created);
-      return;
-    }
-    await activateWorkspace(created);
-  };
+  const switchWorktree = (cwd: string) => selectCheckout(() => validateWorkspace(cwd), t('workspace.invalid'));
 
   const removeTree = async (tree: GitWorktree) => {
     if (!workspace || !window.confirm(t('workspace.worktreeDeleteConfirmation', { path: tree.path }))) return;
+    const current = ownCheckoutRequest();
     let result = await removeWorktree(workspace.cwd, tree.path);
+    if (!current()) return;
     if (!result.success && result.code === 'force-required') {
       if (!window.confirm(t('workspace.worktreeForceConfirmation', { path: tree.path }))) return;
       result = await removeWorktree(workspace.cwd, tree.path, true);
+      if (!current()) return;
     }
-    if (!result.success) setError(result.error || t('workspace.worktreeDeleteFailed'));
+    if (!result.success) setCheckoutError(result.code === 'locked-worktree'
+      ? (locale.startsWith('fr') ? 'Ce worktree est verrouillé.' : 'The worktree is locked.') : result.code === 'worktree-occupied'
+        ? (locale.startsWith('fr') ? 'Arrêtez le travail actif dans ce répertoire avant de le retirer.' : 'Stop the active work in this checkout before removing it.')
+        : result.error || t('workspace.worktreeDeleteFailed'));
     else setWorktrees(items => items.filter(item => item.path !== tree.path));
   };
 
@@ -417,21 +450,23 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
             <span>{projects.find(item => item.cwd === workspace?.cwd)?.name ?? workspace?.name ?? t(workspaceUnavailable ? 'workspace.choose' : 'workspace.loading')}</span>
             <small>{workspace?.git?.branch ?? workspace?.displayPath ?? workspace?.cwd ?? ''}</small>
           </button>
-          {workspace && <Link className="workspace-new-tab" to={projectLinkTo(workspace.cwd)}
-            target="_blank" rel="noopener noreferrer" title={linkMessages.projectTab}
-            aria-label={linkMessages.projectTab}><Icon name="external-link" /></Link>}
-          {workspace && fileManagerAvailable && (
-            <button className="workspace-file-manager" disabled={fileManagerOpening}
-              onClick={() => void openFileManager()} title={t('workspace.fileManager')}
-              aria-label={t('workspace.fileManager')}>
-              {fileManagerOpening ? '…' : <Icon name="external-link" />}
-            </button>
-          )}
+          {workspace && <div className="workspace-utilities" onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setUtilities(false);
+          }}>
+            <button type="button" className="workspace-options-toggle" ref={utilityTrigger} aria-label={actionsLabel}
+              aria-expanded={utilities} aria-controls="workspace-utilities" onClick={() => setUtilities(!utilities)}><Icon name="more" /></button>
+            <div className="workspace-options-list" id="workspace-utilities" role="group" aria-label={actionsLabel} hidden={!utilities}>
+              <Link className="workspace-new-tab" to={projectLinkTo(workspace.cwd)} target="_blank" rel="noopener noreferrer"
+                aria-label={linkMessages.projectTab} onClick={closeUtilities}><Icon name="external-link" />{linkMessages.projectTab}</Link>
+              {fileManagerAvailable && <button type="button" className="workspace-file-manager" disabled={fileManagerOpening}
+                onClick={() => { closeUtilities(); void openFileManager(); }}><Icon name="folder" />{t('workspace.fileManager')}</button>}
+              <button type="button" className="workspace-linked-directories" onClick={() => {
+                closeUtilities(); setLinkedDirectoryRequest({ cwd: workspace.cwd, navigation: linkedDirectoryNavigation });
+              }}><Icon name="folder" />{linkedDirectoryMessages(locale).title}</button>
+            </div>
+          </div>}
         </div>
         {workspaceUnavailable && <p role="alert">{feedback.unavailable}</p>}
-        {workspace && <button className="workspace-linked-directories" onClick={() => setLinkedDirectoryRequest({ cwd: workspace.cwd, navigation: linkedDirectoryNavigation })}>
-          {linkedDirectoryMessages(locale).title}
-        </button>}
         {workspace && !operationTrusted(workspace) && (
           <button className="trust-warning" onClick={() => {
             setError('');
@@ -442,28 +477,29 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
         )}
         {workspace?.git && operationTrusted(workspace) && (
           <div className="worktree-switcher">
-            <select value={workspace.cwd} aria-label={t('workspace.worktree')}
+            <select ref={checkoutSelect} value={workspace.cwd} aria-label={t('workspace.worktree')}
               onChange={event => void switchWorktree(event.target.value)}>
               {worktrees.length === 0 && <option value={workspace.cwd}>{workspace.git.branch || t('workspace.detached')}</option>}
-              {worktrees.map(tree => <option key={tree.path} value={tree.path}>{tree.branch || t('workspace.detached')}</option>)}
+              {worktrees.map(tree => <option key={tree.path} value={tree.path} title={tree.path}>
+                {[tree.bare ? (locale.startsWith('fr') ? 'Dépôt nu' : 'Bare repository') : tree.branch || t('workspace.detached'),
+                  tree.main === true ? (locale.startsWith('fr') ? 'Principal' : 'Main checkout')
+                    : tree.main === false && (locale.startsWith('fr') ? 'Lié' : 'Linked'),
+                  tree.locked !== undefined && (locale.startsWith('fr') ? 'Verrouillé' : 'Locked')].filter(Boolean).join(' · ')}
+              </option>)}
             </select>
-            <button onClick={() => setWorktreeOpen(value => !value)} aria-label={t('workspace.worktreeAdd')}><Icon name="plus" /></button>
+            <button onClick={() => { ++checkoutRequest.current; setCheckoutError(''); setWorktreeOpen(value => !value); }}
+              aria-label={t('workspace.worktreeAdd')} aria-expanded={worktreeOpen}><Icon name="plus" /></button>
           </div>
         )}
-        {worktreeOpen && workspace?.git && (
-          <div className="worktree-form">
-            <input value={worktreeForm.path} placeholder={t('workspace.worktreePath')}
-              onChange={event => setWorktreeForm(form => ({ ...form, path: event.target.value }))} />
-            <input value={worktreeForm.branch} placeholder={t('workspace.worktreeBranch')}
-              onChange={event => setWorktreeForm(form => ({ ...form, branch: event.target.value }))} />
-            <label><input type="checkbox" checked={worktreeForm.createBranch}
-              onChange={event => setWorktreeForm(form => ({ ...form, createBranch: event.target.checked }))} /> {t('workspace.worktreeNewBranch')}</label>
-            <button onClick={() => void addWorktree()}>{t('workspace.worktreeCreate')}</button>
-            {worktrees.filter(tree => tree.path !== workspace.cwd).map(tree => (
+        {checkoutError && <p role="alert">{checkoutError}</p>}
+        {worktreeOpen && workspace?.git && operationTrusted(workspace) && (
+          <WorktreeForm key={JSON.stringify([workspace.cwd, location.key])} cwd={workspace.cwd} topLevel={workspace.git.root === workspace.cwd}
+            create={form => selectCheckout(() => createWorktree({ cwd: workspace.cwd, ...form }), t('workspace.worktreeCreateFailed'))}>
+            {worktrees.filter(tree => !tree.main && tree.locked === undefined && tree.path !== workspace.cwd).map(tree => (
               <button className="danger" key={tree.path} onClick={() => void removeTree(tree)}
                 aria-label={`${t('common.delete')}: ${tree.branch || tree.path}`}><Icon name="trash" /> {tree.branch || tree.path}</button>
             ))}
-          </div>
+          </WorktreeForm>
         )}
       </section>
 
@@ -471,24 +507,32 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
 
       <div className="session-search">
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
-          placeholder={t('session.search')} aria-label={t('session.search')} />
-        {searching && <span aria-label={t('common.loading')}>…</span>}
-        <button onClick={() => void hydrateSessions()} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
+          placeholder={t('session.search')} aria-label={t('session.search')} title={searchHint} />
+        <button onClick={() => { void hydrateSessions(); void organisation.refresh(); setLibraryRefresh(n => n + 1); }} aria-label={locale.startsWith('fr') ? 'Actualiser les conversations' : 'Refresh conversations'}><Icon name="refresh" /></button>
       </div>
       {search.trim().length >= 2 && (
         <div className="search-results" aria-live="polite">
-          <small>{t('session.searchCount', { count: searchResults.length })}</small>
+          <select aria-label={locale.startsWith('fr') ? 'Périmètre de recherche' : 'Search scope'} value={searchScope}
+            onChange={event => setScope(event.target.value === 'all' ? 'all' : 'project')}>
+            <option value="project" disabled={!workspace}>{locale.startsWith('fr') ? 'Ce projet' : 'This project'}</option>
+            <option value="all">{locale.startsWith('fr') ? 'Tous les projets' : 'All projects'}</option>
+          </select>
+          <small>{searchStatus === 'loading' ? `${t('common.loading')}…` : searchStatus === 'failed'
+            ? (locale.startsWith('fr') ? 'La recherche a échoué.' : 'Search failed.') : t('session.searchCount', { count: searchResults.length })}</small>
+          {searchStatus === 'truncated' && <small>{locale.startsWith('fr') ? 'Recherche partielle.' : 'Partial search results.'}</small>}
           <ul>
             {searchResults.map((result, index) => (
               <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
                 <SessionLink className="session-search-link" sessionId={result.parentSessionId ?? result.sessionId} cwd={result.cwd || workspace?.cwd}
                   messageId={result.messageId} sideChatId={result.parentSessionId ? result.sessionId : undefined}
+                  reloadDocument={!!result.cwd && result.cwd !== workspace?.cwd}
+                  target={dirty && result.cwd && result.cwd !== workspace?.cwd ? '_blank' : undefined}
+                  rel={dirty && result.cwd && result.cwd !== workspace?.cwd ? 'noopener noreferrer' : undefined}
                   onClick={closeOnPlainLink} onSessionContextMenu={result.parentSessionId ? undefined : onSessionContextMenu}>
-                  <strong>{result.title || t('sidebar.untitled')}</strong>
-                  <span>{highlightExcerpt(result, search.trim())}</span>
+                  <strong>{result.field === 'title' ? highlightExcerpt(result, search.trim()) : result.title || t('sidebar.untitled')}</strong>
+                  {result.field === 'content' && <span>{highlightExcerpt(result, search.trim())}</span>}
                   <small>
                     {result.cwd}
-                    <span aria-hidden="true"> · </span>
                     <time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time>
                   </small>
                 </SessionLink>
@@ -498,38 +542,45 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
         </div>
       )}
 
-      <details className="sidebar-organisation">
+      <details className="sidebar-organisation" ref={organisationPanel}>
         <summary>{organisationCopy.title}</summary>
+        <div className="session-library-views">
+          {(['project','recent','archive'] as const).map((view,index) => <button type="button" key={view}
+            aria-pressed={libraryView===view} onClick={() => { setLibraryView(view); setSelectedFamilies([]); setRenaming(undefined); }}>
+            {[organisationCopy.projectsView, organisationCopy.recentView, organisationCopy.archiveView][index]}
+          </button>)}
+        </div>
         <label><input type="checkbox" checked={manageFamilies} onChange={event => { setManageFamilies(event.target.checked); setSelectedFamilies([]); }} />{organisationCopy.manage}</label>
-        <label><input type="checkbox" checked={includeArchived} onChange={event => setIncludeArchived(event.target.checked)} />{organisationCopy.show}</label>
         <div className="organisation-actions">
           {(['pin', 'unpin', 'archive', 'restore'] as const).map(action => <button key={action}
-            disabled={!organisation.state || organisation.busy || !selectedFamilies.length || !!organisation.error}
+            disabled={!organisation.state || organisation.busy || !selectedFamilies.length || !!organisation.error || action === 'archive' && selectedRunning}
             onClick={() => void organisation.mutate({ kind: 'families', ids: selectedFamilies,
               ...(['pin', 'unpin'].includes(action) ? { pinned: action === 'pin' } : { archived: action === 'archive' }) })}>
             {organisationCopy[action]}</button>)}
         </div>
-        <small aria-live="polite">{selectedFamilies.length} {organisationCopy.selected}</small>
+        <small aria-live="polite">{singleFamily ? `${organisationCopy.selectedFamily}: ${singleFamily.title || t('sidebar.untitled')}`
+          : `${selectedFamilies.length} ${organisationCopy.selected}`}</small>
         <button disabled={organisation.busy} onClick={() => void organisation.refresh()}>{organisationCopy.reload}</button>
         {organisation.undoToken && <button disabled={organisation.busy} onClick={() => void organisation.mutate()}>{organisationCopy.undo}</button>}
         {organisation.error && <p role="alert">{organisationCopy[organisation.error]}</p>}
-        <SidebarProjects projects={projects} locale={locale} disabled={!organisation.state || organisation.busy || !!organisation.error}
+        <SidebarProjects projects={projects} cwd={workspace?.cwd} dirty={dirty} locale={locale} disabled={!organisation.state || organisation.busy || !!organisation.error}
           onChange={change => void organisation.mutate(change)} onRequestClose={onRequestClose} />
       </details>
 
       <nav className="sidebar-nav" aria-label={t('sidebar.sessions')}>
-        <ul>
-          {visibleSessions.map(session => {
+        <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace} selected={selectedSessionId}
+          inactive={inactive || (!workspace && !workspaceUnavailable)} refresh={libraryRefresh} organisation={organisation.state}
+          view={libraryView} local={localRows} runningLocal={runningLocal} dirty={dirty} create={handleCreate} renderLocal={session => {
             const run = runs[session.id];
             const active = session.id === selectedSessionId;
             const contents = <>
               <span className="session-title">
                 {familyState.get(sidebarFamilyId(session))?.pinned && <span aria-label={organisationCopy.pinned}>★</span>}
                 {familyState.get(sidebarFamilyId(session))?.archived && <span aria-label={organisationCopy.archived}>▤</span>}
-                {run && !['completed', 'failed', 'stopped'].includes(run.phase) && <span aria-label={t('session.running')}>●</span>}
-                {session.attention && <span aria-label={t('session.attention')}>!</span>}
-                {session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id)) && <span className="session-unread" aria-label={t('session.unread')}>●</span>}
-                {session.title || t('sidebar.untitled')}
+                {run && !['completed', 'failed', 'stopped'].includes(run.phase) && <SessionRowStatus state="running" />}
+                {session.attention && <SessionRowStatus state="attention" />}
+                {session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id)) && <SessionRowStatus state="unread" />}
+                <span className="session-title-text">{session.title || t('sidebar.untitled')}</span>
               </span>
               <small>{session.messagePage?.total ?? session.messages.length} · {relativeDate(session.updatedAt, locale)}</small>
             </>;
@@ -565,25 +616,19 @@ function Sidebar({ isOpen, modal = false, inactive = false, onRequestClose, onSe
                       {contents}
                     </SessionLink>}
                     <div className="session-actions">
-                      {!session.draft && <SessionLink className="session-new-tab" sessionId={session.id} cwd={session.cwd || workspace?.cwd}
-                        target="_blank" rel="noopener noreferrer" aria-label={linkMessages.sessionTab}
-                        title={linkMessages.sessionTab}><Icon name="external-link" /></SessionLink>}
-                      <button onClick={() => {
-                        setRenaming(session.id);
-                        setRenameValue(session.title || '');
-                      }} aria-label={t('session.rename')}><Icon name="edit" /></button>
-                      {!session.draft && <button disabled={Boolean(autoNaming)} onClick={() => void generateTitle(session.id)}
-                        aria-label={t('session.autoName')}>{autoNaming === session.id ? '…' : 'AI'}</button>}
-                      <button onClick={() => void remove(session.id, session.title || t('sidebar.untitled'))}
-                        aria-label={t('session.delete')}><Icon name="trash" /></button>
-                      <Suspense fallback={null}><SessionRowCopyMenu session={session} inactive={inactive} onRequestClose={onRequestClose} /></Suspense>
+                      <SessionRowCopyMenu session={session} inactive={inactive} onRequestClose={onRequestClose}
+                        rename={() => { setRenaming(session.id); setRenameValue(session.title || ''); }}
+                        organiseFamily={!organisation.state || organisation.error || organisation.busy ? undefined : () => {
+                          setSelectedFamilies([sidebarFamilyId(session)]); setManageFamilies(true);
+                          const panel = organisationPanel.current!; panel.open = true; panel.querySelector('summary')?.focus();
+                        }} generating={Boolean(autoNaming)} autoName={() => void generateTitle(session.id)}
+                        remove={() => void remove(session.id, session.title || t('sidebar.untitled'))} />
                     </div>
                   </div>
                 )}
               </li>
             );
-          })}
-        </ul>
+          }} />
       </nav>
 
       <div className="sidebar-files-slot" ref={explorerHostRef} />

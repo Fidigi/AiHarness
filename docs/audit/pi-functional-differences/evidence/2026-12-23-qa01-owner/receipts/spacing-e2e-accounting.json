@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "attempt": {
+    "invocationId": "6a8383f2-c57e-4b5d-8a94-b95e9d0c9869",
+    "contextValid": true,
+    "context": null
+  },
+  "plannedSuites": [
+    "standard",
+    "interactions",
+    "locale",
+    "workspace",
+    "pane",
+    "linked",
+    "title",
+    "progress",
+    "demo"
+  ],
+  "uninvokedSuites": [],
+  "suites": [],
+  "complete": false,
+  "unaccountedSuites": [
+    "standard",
+    "interactions",
+    "locale",
+    "workspace",
+    "pane",
+    "linked",
+    "title",
+    "progress",
+    "demo"
+  ],
+  "plannedCases": null,
+  "unreportedCases": null
+}

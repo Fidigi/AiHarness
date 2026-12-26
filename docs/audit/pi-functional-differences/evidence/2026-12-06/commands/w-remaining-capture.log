@@ -1,0 +1,8 @@
+START pi-web mobile-dark history
+pi-web mobile-dark-history OBSERVED 
+START pi-web mobile-dark empty-composer
+pi-web mobile-dark-empty-composer OBSERVED 
+START pi-web mobile-dark settings
+pi-web mobile-dark-settings OBSERVED 
+START pi-web mobile-dark files
+pi-web mobile-dark-files OBSERVED 

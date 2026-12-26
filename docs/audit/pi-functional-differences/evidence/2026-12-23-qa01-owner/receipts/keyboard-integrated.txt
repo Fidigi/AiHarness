@@ -1,0 +1,59 @@
+==> keyboard-integrated.state <==
+sha256:e7a8896a8fc20c1ce75de815c6df8340a5bdd6aaddcc8cdb16b07f703a3d2b74 0 false 2026-12-23T09:25:34.472879597Z 2026-12-23T09:27:18.211148774Z
+
+==> keyboard-integrated.log <==
+
+Running 5 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:686:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (15.1s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1531:3 › installed Web component en › runs an isolated tool card, floating command and nonblocking command tab (3.7s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1531:3 › installed Web component fr › runs an isolated tool card, floating command and nonblocking command tab (3.1s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  4 [chromium] › e2e/model-cache-live.spec.ts:11:3 › en/light: historical notices follow four switches, project override and reload without dispatch; virtual selection dispatches physically (10.7s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  5 [chromium] › e2e/model-cache-live.spec.ts:11:3 › fr/dark: historical notices follow four switches, project override and reload without dispatch; virtual selection dispatches physically (10.5s)
+
+  5 passed (1.7m)
+
+==> qa01-composer-emitted.config.ts <==
+import base from './session-title-production.config';
+export default { ...base, testMatch: ['conversation-live.spec.ts', 'model-cache-live.spec.ts'] };
+args=(node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test --config=e2e/qa01-composer-emitted.config.ts --grep "$grep" --workers=1 --retries=0 --reporter=list --update-snapshots=none)
+docker create --name "$c" --network qa01-a-isolated --init --shm-size=1g -e CI=true -e PLANTUML_OFFLINE=1 "$image" "${args[@]}" >"$n/$label.cid"
+04f657ce5d47c96a4cd73a41c78e11bdcfe41847520aebe1ee5efcbbad65789d  keyboard-integrated-results/conversation-live-installe-a30e2-and-nonblocking-command-tab-chromium/isolated-tool-card.png
+96d1d84b9f3c559e75164524e5628307b11851c1f049eddbe3113b4c6d458c67  keyboard-integrated-results/conversation-live-installe-a30e2-and-nonblocking-command-tab-chromium/nonblocking-web-panel.png
+bf5e01099678aa5a7a09b635906ba3ec6a466f0a155fffb91ee51e3c627cae82  keyboard-integrated-results/conversation-live-installe-c70c7-and-nonblocking-command-tab-chromium/isolated-tool-card.png
+e1989e84fc4bcee3452f74c901b04be309c89881b3ec313bd1371e1a9a1dec73  keyboard-integrated-results/conversation-live-installe-c70c7-and-nonblocking-command-tab-chromium/nonblocking-web-panel.png
+7b574c1a85c50ff12ed0dcfe3ac4c7e85d9b9a7aac2c3dac210c7ae6ec10a253  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-child-details.png
+73dbcf407caef8cfcce5ede03682ccd85b7d11524aca204d7f6435f2ef3e9d87  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-child-preview.png
+815f91c361504fa2c2c03101bfcd9f035837d8df2c2fd62eabcc8d74c73992b5  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-files-terminal.png
+82ed3dc506bdde24546f2819bf25441a743f194227d5e4d66221e5207e29b3df  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-parent-return.png
+c8bd26b8b9503851f55c79c0ffcf662552d4897d122c020c1697655882a3e810  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-a-settled-reload.png
+466a259e5b221702111b71a6f3d73a392ba719e5d6745a6f49e0bd6402a5118c  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-archived-row.png
+ba577fe4e8696cbfd077aa90be439ec82de67c1cc25991166cdb1eea0cba16da  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-older-anchor.png
+ffe9772527a03ce3324967414e197e623655ff4b693723a9f62d76909c1b1483  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-older-search.png
+2851adfe14392d3db3bde6ec835e510dc50ac8dfbb3c99df45f5df350ed9b679  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-own-source.png
+cf789da22594483fdad0cab07e97ded93d7d8a288843c200f30d9563bac79669  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-read-only-recovery.png
+1372d0e50e0d6ebab8e665b75306594c2c9f544e6eee3ab224dba4903eafb641  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-b-recovery-ready.png
+c35003555b2b67e330f40ccab8178899aff14f13826d8df768fd2db6a81a1204  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-independent-project.png
+768008a93832def009d4c432fc73f488e645786e71d4cd2cbf4639e6af795e44  keyboard-integrated-results/conversation-live-parallel-dcb52-eaming-and-its-draft-intact-chromium/parallel-side-checkout-read.png
+94f86fad8060c15f640671a31ac47c8e0f7acec724157e61533304e781014d77  keyboard-integrated-results/model-cache-live-en-light--013d6-ction-dispatches-physically-chromium/cache-history-en-light.png
+9d3d99d5be9df7de2c37fc272ebf6405aaaa8fd0f2596c9ab28b8f540e60f888  keyboard-integrated-results/model-cache-live-en-light--013d6-ction-dispatches-physically-chromium/cache-live-en-light.png
+b2e40e8ceb1e692aecf5e80c7a946774edb327b6e2ddf35ca79e47de4fbca50b  keyboard-integrated-results/model-cache-live-en-light--013d6-ction-dispatches-physically-chromium/notice-settings-en-light.png
+297fca07722c14a0d896e6742e254ed1e9094d3467843328f96c70933b8a1343  keyboard-integrated-results/model-cache-live-fr-dark-h-c822a-ction-dispatches-physically-chromium/cache-history-fr-dark.png
+743aae7a7e3a6d96f014e8ce97d6cbe942fa7c904f93a0337f8351e68ad97a86  keyboard-integrated-results/model-cache-live-fr-dark-h-c822a-ction-dispatches-physically-chromium/cache-live-fr-dark.png
+f28727045d4c27e42e0108ed4d93e46645c8e4a433ae2317c41da1a987460bb7  keyboard-integrated-results/model-cache-live-fr-dark-h-c822a-ction-dispatches-physically-chromium/notice-settings-fr-dark.png
+
+Separate earlier d6894082 model-cache FR crash: page trace only
+event page None None
+before reload call@7560 None
+after None call@7560 Page crashed
+after None call@7562 Page crashed
+Page response status: Counter({200: 197, -1: 9})
+No status: Counter({'net::ERR_INTERNET_DISCONNECTED': 6, None: 3})
+c6c92129c394b3c1ab3fb8c07b6ee0a9517ed1a8e7b24759488bafb9f4387d88  /tmp/aih-qa01-table.T9ctoM/mobile/model-fr/trace.zip

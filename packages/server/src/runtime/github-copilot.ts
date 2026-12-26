@@ -1,4 +1,4 @@
-import { GITHUB_COPILOT_MODELS, type ProviderCredentialService } from '@ai-harness/core';
+import { githubCopilotAccountSelection, type ProviderCredentialService } from '@ai-harness/core';
 
 /** Every turn borrows both caller and host lifetimes, including passive refresh. */
 export function gitHubCopilotCredentialSource(credentials: ProviderCredentialService, lifetime: AbortSignal) {
@@ -15,6 +15,7 @@ export function gitHubCopilotCredentialSource(credentials: ProviderCredentialSer
 export async function resolveGitHubCopilotSubscription(credentials: ProviderCredentialService, lifetime: AbortSignal) {
   const credentialSource = gitHubCopilotCredentialSource(credentials, lifetime);
   const credential = await credentialSource();
-  const model = credential && GITHUB_COPILOT_MODELS.find(model => credential.subscription?.provider === 'github-copilot' && credential.subscription.availableModelIds.includes(model.id));
-  return model ? { model: model.id, credentialSource } : undefined;
+  const selection = credential?.subscription?.provider === 'github-copilot'
+    ? githubCopilotAccountSelection(credential.subscription.availableModelIds) : undefined;
+  return selection ? { ...selection, credentialSource } : undefined;
 }

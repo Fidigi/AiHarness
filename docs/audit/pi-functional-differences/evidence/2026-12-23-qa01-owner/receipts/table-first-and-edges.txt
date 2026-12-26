@@ -1,0 +1,76 @@
+==> table-adopted.state <==
+sha256:80ea0366d8507a7b19a79ae6e9f9eda2552c0f99d2721f0c33bd35da929c7c67 1 false 2026-12-23T09:05:24.620530729Z 2026-12-23T09:06:55.977826288Z
+
+==> table-adopted.log <==
+
+Running 9 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop light (2.5s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading desktop dark (2.5s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile light (2.3s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:4416:76 › native rich reading mobile dark (2.5s)
+  ✓  5 [chromium] › e2e/markdown.spec.ts:14:3 › desktop-dark preserves user lines and safe Markdown with visual and accessibility evidence (2.1s)
+  ✓  6 [chromium] › e2e/markdown.spec.ts:14:3 › desktop-light preserves user lines and safe Markdown with visual and accessibility evidence (2.0s)
+  ✓  7 [chromium] › e2e/markdown.spec.ts:14:3 › mobile-dark preserves user lines and safe Markdown with visual and accessibility evidence (1.5s)
+  ✓  8 [chromium] › e2e/markdown.spec.ts:14:3 › mobile-light preserves user lines and safe Markdown with visual and accessibility evidence (1.6s)
+  ✘  9 [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable (5.5s)
+
+
+  1) [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('log').getByRole('table').last().getByRole('columnheader', { name: 'Column 18' })
+    Expected: in viewport
+    Received: viewport ratio 0.9981580972671509
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('log').getByRole('table').last().getByRole('columnheader', { name: 'Column 18' }) with timeout 5000ms
+      - waiting for getByRole('log').getByRole('table').last().getByRole('columnheader', { name: 'Column 18' })
+        14 × locator resolved to <th>Column 18</th>
+           - unexpected value "viewport ratio 0.9981580972671509"
+
+
+      63 |   await expect(last).not.toBeInViewport();
+      64 |   await log.locator('.table-scroll').last().evaluate(area => { area.scrollLeft = area.scrollWidth; });
+    > 65 |   await expect(last).toBeInViewport({ ratio: 1 });
+         |                      ^
+      66 |   expect(await log.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+      67 |   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+      68 | });
+        at /app/e2e/markdown.spec.ts:65:22
+
+    Error Context: test-results/markdown-assistant-tables--205df-ide-rows-locally-scrollable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/markdown-assistant-tables--205df-ide-rows-locally-scrollable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/markdown-assistant-tables--205df-ide-rows-locally-scrollable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable 
+  8 passed (1.5m)
+
+==> table-edges.state <==
+sha256:80ea0366d8507a7b19a79ae6e9f9eda2552c0f99d2721f0c33bd35da929c7c67 0 false 2026-12-23T09:08:21.055152528Z 2026-12-23T09:08:33.491010554Z
+
+==> table-edges.log <==
+
+Running 1 test using 1 worker
+
+GEOMETRY {"style":"","small":356,"smallOverflow":0,"wide":1752.1875,"scrollWidth":1752,"offset":1396,"cellEnd":373.1875,"textEnd":363.1875,"right":373,"intersection":0.9981580972671509}
+GEOMETRY {"style":"border-collapse:separate;border-spacing:0","small":356,"smallOverflow":0,"wide":1752.1875,"scrollWidth":1752,"offset":1396,"cellEnd":373.1875,"textEnd":363.1875,"right":373,"intersection":0.9981580972671509}
+GEOMETRY {"style":"border-inline-end:1px solid transparent","small":356,"smallOverflow":0,"wide":1753.1875,"scrollWidth":1753,"offset":1397,"cellEnd":372.6875,"textEnd":362.1875,"right":373,"intersection":1}
+GEOMETRY {"style":"border-inline-end:2px solid transparent","small":356,"smallOverflow":0,"wide":1754.1875,"scrollWidth":1754,"offset":1398,"cellEnd":372.1875,"textEnd":361.1875,"right":373,"intersection":1}
+GEOMETRY {"style":"border-collapse:separate;border-spacing:0;padding-inline-end:1px","small":356,"smallOverflow":0,"wide":1753.1875,"scrollWidth":1753,"offset":1397,"cellEnd":372.1875,"textEnd":362.1875,"right":373,"intersection":1}
+  ✓  1 [chromium] › e2e/markdown.spec.ts:48:1 › assistant tables fill the reading column and keep wide rows locally scrollable (702ms)
+
+  1 passed (11.9s)
+0ec5e5f0732cf902f2ec610729013efe833a4eb50843af82e40a5492f723b013  table-adopted-results/markdown-assistant-tables--205df-ide-rows-locally-scrollable-chromium/trace.zip
+67c7af42935a2d2c4eef2d00b25a750289806e23329cf302653181cfc641c7a5  edges/e2e/markdown.spec.ts

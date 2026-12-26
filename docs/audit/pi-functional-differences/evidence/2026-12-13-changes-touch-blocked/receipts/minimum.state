@@ -1,0 +1,1 @@
+name=/aih-changes-touch-minimum image=sha256:a67d52e6ef060d2973bd0146e90f0854ff84a072d178e9303554c57b9e4785df state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T07:26:14.761421409Z","FinishedAt":"2026-12-13T07:26:34.026535966Z"}

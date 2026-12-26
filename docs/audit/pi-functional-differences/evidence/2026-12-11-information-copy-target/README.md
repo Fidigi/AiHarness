@@ -1,0 +1,13 @@
+# Coarse-pointer targets for Information Copy controls
+
+**Blocked:** VIS-02, VIS-09, VIS-10 and QA-01 remain PARTIAL. Retained `d23b4961` restores the `c8365f00` product and test bytes. The [Information clipboard case](../2026-12-11-info-copy/README.md) verified exact field literals and honest refusal with Enter; the [history export touch case](../2026-12-11-information-export-target/README.md) covers the separate download link.
+
+The [baseline overlay](./baseline.patch) on frozen `4cbe458a` reports a **15 CSS px** minimum side for the ID Copy button on FR/light 320 × 640 and EN/dark 390 × 844 ([exit 1](./receipts/red.exit), [log](./receipts/red.log)). The later field taps were not reached. Both desktop keyboard profiles pass with the same test. [FR/light baseline](./captures/fr-320-light-before.png) and [EN/dark baseline](./captures/en-390-dark-before.png) show the text controls before sizing. Pinned Pi Web `0.21.0` [light phone](../2026-12-06/pi-web/captures/mobile-light-history.png) and [dark phone](../2026-12-06/pi-web/captures-remaining-profile/mobile-dark-history.png) show a code-block Copy, not these session metadata controls; [desktop light](../2026-12-06/pi-web/captures/desktop-light-history.png) and [desktop dark](../2026-12-06/pi-web/captures/desktop-dark-history.png) likewise do not provide a matched Information Copy state.
+
+The attempted change only adjusts coarse-pointer sizing in `packages/web/src/components/session-info-panel.css`. The overlay uses intercepted data and an isolated clipboard stub; after minimum size it would check a point 2 px from each target's lower edge, refusal and explicit retry, then three exact field values. Those new touch assertions did not run on a built candidate. Existing keyboard Copy and the Server-backed download remain separately qualified; no clipboard, download, permission or golden change is retained.
+
+## Build and replay
+
+Freeze by `git archive` and `tar --touch`, copy pinned `build-inputs/plantuml.jar`, and run `make build-test IMAGE_TEST=ai-harness:v013-<commit> PLANTUML_OFFLINE=1`. The [runner](./run.sh) uses the [geometry](./written-files.config.ts), [native](./settled.config.ts) and [preset](./context-chat.config.ts) profiles with one worker and zero retries.
+
+The first grouping (`7081540e`) [failed at 184,328 B](./receipts/7081540e-build.log); sharing the minimum with `:is(button, a)` (`2c12a5e3`) [failed at 184,322 B](./receipts/2c12a5e3-build.log); sizing all Information buttons while keeping the link rule intact (`8661118a`) [failed at 184,325 B](./receipts/8661118a-build.log). All exceeded the unchanged **184,320 B** eager gzip cap, before typecheck or candidate browser admission. [Checksums](./SHA256SUMS).

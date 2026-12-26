@@ -11,12 +11,13 @@ export interface HuggingFaceProfile {
   readonly maxOutputTokens: number;
   readonly reasoning: boolean;
   readonly declaredInput: readonly ('text' | 'image')[];
+  readonly chatOnly?: true;
   readonly declaredPricing: Readonly<Required<ModelPricing>>;
   readonly pricing?: Readonly<Required<ModelPricing>>;
   readonly thinkingLevelMap: Readonly<Record<PublishedThinkingLevel, string | null>>;
   readonly declaredInputLimits?: Readonly<{ images: Readonly<{ resize: Readonly<{ maxWidth: number; maxHeight: number; maxBytes: number; jpegQuality: number }> }> }>;
 }
-// Reviewed HF declarations; GLM-4.7-Flash's zero-only table is unknown, not free.
+// Original order, including exact-only IDs; apply the reviewed field changes below.
 // Inkling-Small's declared output exceeds its context; no context/default-cap equivalence is implied.
 const reviewed: readonly HuggingFaceProfile[] = [
   {"id":"deepseek-ai/DeepSeek-R1","name":"DeepSeek-R1","api":"openai-completions","contextWindow":64000,"maxOutputTokens":32768,"reasoning":true,"declaredInput":["text"],"declaredPricing":{"inputPerMillion":0.7,"outputPerMillion":2.5,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.7,"outputPerMillion":2.5,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":null,"max":null}},
@@ -49,7 +50,7 @@ const reviewed: readonly HuggingFaceProfile[] = [
   {"id":"moonshotai/Kimi-K2-Thinking","name":"Kimi-K2-Thinking","api":"openai-completions","contextWindow":262144,"maxOutputTokens":262144,"reasoning":true,"declaredInput":["text"],"declaredPricing":{"inputPerMillion":0.6,"outputPerMillion":2.5,"cacheReadPerMillion":0.15,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.6,"outputPerMillion":2.5,"cacheReadPerMillion":0.15,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":null,"max":null}},
   {"id":"moonshotai/Kimi-K2.5","name":"Kimi-K2.5","api":"openai-completions","contextWindow":262144,"maxOutputTokens":262144,"reasoning":true,"declaredInput":["text","image"],"declaredPricing":{"inputPerMillion":0.6,"outputPerMillion":3,"cacheReadPerMillion":0.1,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.6,"outputPerMillion":3,"cacheReadPerMillion":0.1,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":null,"max":null},"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
   {"id":"moonshotai/Kimi-K2.6","name":"Kimi-K2.6","api":"openai-completions","contextWindow":262144,"maxOutputTokens":262144,"reasoning":true,"declaredInput":["text","image"],"declaredPricing":{"inputPerMillion":0.95,"outputPerMillion":4,"cacheReadPerMillion":0.16,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.95,"outputPerMillion":4,"cacheReadPerMillion":0.16,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":null,"max":null},"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
-  {"id":"moonshotai/Kimi-K2.7-Code","name":"Kimi K2.7 Code","api":"openai-completions","contextWindow":262144,"maxOutputTokens":262144,"reasoning":true,"declaredInput":["text","image"],"declaredPricing":{"inputPerMillion":0.95,"outputPerMillion":4,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.95,"outputPerMillion":4,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":null,"max":null},"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
+  {"id":"moonshotai/Kimi-K2.7-Code","name":"Kimi K2.7 Code","api":"openai-completions","contextWindow":262144,"maxOutputTokens":262144,"reasoning":true,"declaredInput":["text","image"],"declaredPricing":{"inputPerMillion":0.6,"outputPerMillion":3,"cacheReadPerMillion":0.12,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.6,"outputPerMillion":3,"cacheReadPerMillion":0.12,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":null,"max":null},"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
   {"id":"moonshotai/Kimi-K3","name":"Kimi K3","api":"openai-completions","contextWindow":1000000,"maxOutputTokens":131072,"reasoning":true,"declaredInput":["text","image"],"declaredPricing":{"inputPerMillion":3,"outputPerMillion":15,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":3,"outputPerMillion":15,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":null,"high":"high","xhigh":null,"max":"max"},"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
   {"id":"openai/gpt-oss-120b","name":"GPT OSS 120B","api":"openai-completions","contextWindow":131072,"maxOutputTokens":32768,"reasoning":true,"declaredInput":["text"],"declaredPricing":{"inputPerMillion":0.25,"outputPerMillion":0.69,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.25,"outputPerMillion":0.69,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":"medium","high":"high","xhigh":null,"max":null}},
   {"id":"openai/gpt-oss-20b","name":"GPT OSS 20B","api":"openai-completions","contextWindow":131072,"maxOutputTokens":32768,"reasoning":true,"declaredInput":["text"],"declaredPricing":{"inputPerMillion":0.1,"outputPerMillion":0.5,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.1,"outputPerMillion":0.5,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":"medium","high":"high","xhigh":null,"max":null}},
@@ -98,7 +99,117 @@ const reviewed: readonly HuggingFaceProfile[] = [
   {"id":"zai-org/GLM-5.3","name":"GLM-5.3","api":"openai-completions","contextWindow":1048576,"maxOutputTokens":131072,"reasoning":true,"declaredInput":["text"],"declaredPricing":{"inputPerMillion":1.4,"outputPerMillion":4.4,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":1.4,"outputPerMillion":4.4,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":null,"high":"high","xhigh":null,"max":"max"}},
   {"id":"zai-org/GLM-5.3-Flash","name":"GLM-5.3-Flash","api":"openai-completions","contextWindow":1048576,"maxOutputTokens":131072,"reasoning":true,"declaredInput":["text","image"],"declaredPricing":{"inputPerMillion":0.15,"outputPerMillion":0.5,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"pricing":{"inputPerMillion":0.15,"outputPerMillion":0.5,"cacheReadPerMillion":0,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":null,"minimal":null,"low":"low","medium":null,"high":"high","xhigh":null,"max":"max"},"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}}
 ];
-export const HUGGINGFACE_MODELS: readonly HuggingFaceProfile[] = Object.freeze(reviewed.map(row => Object.freeze({ ...row,
+// Only changed fields: in particular, a new price is not authority to replace an unchanged ceiling.
+const updates = new Map<string, [input: number, output: number, read: number, context?: number, max?: number]>([
+  ['deepseek-ai/DeepSeek-R1-0528', [0.5, 2.15, 0.35]],
+  ['deepseek-ai/DeepSeek-V3', [0.32, 0.89, 0, 163840]],
+  ['deepseek-ai/DeepSeek-V3.1', [0.25, 0.95, 0.13, 163840]],
+  ['deepseek-ai/DeepSeek-V3.2', [0.26, 0.38, 0.13]],
+  ['deepseek-ai/DeepSeek-V4-Flash', [0.09, 0.18, 0.018]],
+  ['deepseek-ai/DeepSeek-V4-Flash-0731', [0.07, 0.14, 0.014]],
+  ['deepseek-ai/DeepSeek-V4-Flash-Vision-Exp', [0.2156, 0.6468, 0.00686]],
+  ['deepseek-ai/DeepSeek-V4-Pro', [0.888188, 1.5082, 0.2]],
+  ['deepseek-ai/DeepSeek-V4-Pro-0813', [1.3, 2.6, 0.1, 1048576]],
+  ['deepseek-ai/DeepSeek-V4.1-Flash', [0.051, 0.48, 0.018]],
+  ['google/gemma-3-4b-it', [0.04, 0.05, 0.02]],
+  ['google/gemma-4-26B-A4B-it', [0.07, 0.24, 0.046]],
+  ['google/gemma-4-31B-it', [0.34, 0.1, 0.1]],
+  ['meta-llama/Llama-3.1-8B-Instruct', [0.02, 0.04, 0]],
+  ['meta-llama/Llama-3.3-70B-Instruct', [0.1, 0.32, 0, 131072, 128000]],
+  ['MiniMaxAI/MiniMax-M2.5', [0.3, 1.2, 0.06, 65536, 65536]],
+  ['MiniMaxAI/MiniMax-M2.7', [0.6, 1.8, 0, 196608]],
+  ['MiniMaxAI/MiniMax-M3', [0.23, 0.96, 0.05, 1048576]],
+  ['moonshotai/Kimi-K2.5', [0.6, 3, 0]],
+  ['moonshotai/Kimi-K2.6', [0.57, 2.4, 0.114]],
+  ['moonshotai/Kimi-K3', [0.276, 9.6, 0.13, 1048576, 1048576]],
+  ['openai/gpt-oss-120b', [0.03, 0.15, 0.03]],
+  ['openai/gpt-oss-20b', [0.018, 0.09, 0.009]],
+  ['Qwen/Qwen2.5-Coder-32B-Instruct', [0.66, 1, 0, 32768]],
+  ['Qwen/Qwen3-235B-A22B-Instruct-2507', [0.09, 0.55, 0]],
+  ['Qwen/Qwen3-32B', [0.08, 0.28, 0, 40960]],
+  ['Qwen/Qwen3-Coder-30B-A3B-Instruct', [0.15, 0.6, 0]],
+  ['Qwen/Qwen3-Coder-480B-A35B-Instruct', [0.3, 1, 0.1]],
+  ['Qwen/Qwen3-Coder-Next', [0.12, 0.8, 0.07]],
+  ['Qwen/Qwen3-Next-80B-A3B-Instruct', [0.09, 1.1, 0]],
+  ['Qwen/Qwen3-VL-235B-A22B-Instruct', [0.2, 0.88, 0.11, 262144]],
+  ['Qwen/Qwen3-VL-30B-A3B-Instruct', [0.15, 0.6, 0, 262144]],
+  ['Qwen/Qwen3.5-27B', [0.26, 2.6, 0]],
+  ['Qwen/Qwen3.5-35B-A3B', [0.14, 1, 0.05]],
+  ['Qwen/Qwen3.5-397B-A17B', [0.45, 3, 0.22]],
+  ['Qwen/Qwen3.5-9B', [0.085, 0.125, 0.0765]],
+  ['Qwen/Qwen3.6-27B', [0.32, 3.2, 0]],
+  ['Qwen/Qwen3.6-35B-A3B', [0.1, 0.89, 0.035]],
+  ['Qwen/Qwen3.8-2.4T-A95B', [2, 6, 0.25, 1000000]],
+  ['Qwen/Qwen3.8-27B', [0.04, 1.35, 0.018, 1000000, 131072]],
+  ['thinkingmachines/Inkling', [1, 4.05, 0.17]],
+  ['thinkingmachines/Inkling-Small', [0.45, 1.2, 0.1]],
+  ['zai-org/GLM-4.6', [0.43, 1.75, 0.08, 202752]],
+  ['zai-org/GLM-4.7', [0.4, 1.75, 0.08, 202752]],
+  ['zai-org/GLM-4.7-Flash', [0.0605, 0.4, 0, 131072]],
+  ['zai-org/GLM-5', [1, 3.2, 0]],
+  ['zai-org/GLM-5.2', [0.5625, 1.8, 0.105, 1048576]],
+  ['zai-org/GLM-5.3', [0.0698, 1.32, 0]],
+  ['zai-org/GLM-5.3-Flash', [0.0375, 0.125, 0.0075]],
+]);
+function refresh(row: HuggingFaceProfile): HuggingFaceProfile {
+  const update = updates.get(row.id);
+  if (!update) return row;
+  const [inputPerMillion, outputPerMillion, cacheReadPerMillion, contextWindow = row.contextWindow, maxOutputTokens = row.maxOutputTokens] = update;
+  const pricing = { inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWritePerMillion: 0 };
+  return { ...row, contextWindow, maxOutputTokens, pricing, declaredPricing: pricing,
+    name: row.id === 'Qwen/Qwen3-Coder-480B-A35B-Instruct' ? 'Qwen3-Coder 480B-A35B Instruct' : row.name };
+}
+function chat(id: string, name: string, contextWindow: number, maxOutputTokens: number, vision: boolean,
+  inputPerMillion: number, outputPerMillion: number, cacheReadPerMillion: number,
+  efforts: readonly (PublishedThinkingLevel | 'none')[] = ['off', 'minimal', 'low', 'medium', 'high']): HuggingFaceProfile {
+  const pricing = { inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWritePerMillion: 0 };
+  const thinkingLevelMap: Record<PublishedThinkingLevel, string | null> = { off: efforts.length ? null : 'off', minimal: null, low: null, medium: null, high: null, xhigh: null, max: null };
+  for (const effort of efforts) thinkingLevelMap[effort === 'none' ? 'off' : effort] = effort;
+  return { id, name, contextWindow, maxOutputTokens, api: 'openai-completions', chatOnly: true, reasoning: efforts.length > 0,
+    declaredInput: vision ? ['text', 'image'] : ['text'], pricing, declaredPricing: pricing, thinkingLevelMap,
+    ...(vision ? { declaredInputLimits: { images: { resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 } } } } : {}) };
+}
+const additions = [
+  chat('Amazon-FMR/Ergo', 'Ergo 1.0', 1048576, 131072, false, 0.9, 2.7, 0.027, ['low','medium','high','xhigh','max']),
+  chat('CohereLabs/command-a-plus-05-2026-bf16', 'Command A Plus', 192000, 64000, true, 0.3, 1.5, 0.15),
+  chat('deepseek-ai/DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash 1017', 1048576, 384000, true, 0.02, 0.2, 0.001, ['low','high','max']),
+  chat('ibm-granite/granite-4.2-8b', 'Granite 4.2 8B', 131072, 117964, false, 0.06, 0.15, 0.015, ['none','low','high']),
+  chat('inclusionAI/Ling-3.0-flash', 'Ling 3.0 Flash', 131072, 32768, false, 0.06, 0.18, 0.012),
+  chat('inclusionAI/Ling-3.0-flash-VL', 'Ling 3.0 Flash VL', 131072, 32768, true, 0.06, 0.18, 0.012),
+  chat('inclusionAI/LingSante-3.1-air-VL', 'LingSante 3.1 Air VL', 131072, 32768, true, 0.06, 0.18, 0.012),
+  chat('LiquidAI/LFM2.5-24B-A2B', 'LFM2.5-24B-A2B', 128000, 128000, false, 0.05, 0.7, 0.025),
+  chat('meta-llama/Llama-3.2-3B-Instruct', 'Llama 3.2 3B Instruct', 131072, 131072, false, 0.05, 0.33, 0, []),
+  chat('meta-llama/Llama-4-Maverick-17B-128E-Instruct', 'Llama 4 Maverick 17B Instruct', 524288, 16384, true, 0.35, 1, 0.17, []),
+  chat('meta-llama/Llama-4-Scout-17B-16E-Instruct', 'Llama 4 Scout 17B Instruct', 327680, 16384, true, 0.1, 0.3, 0, []),
+  chat('meta-models/Muse-Glimmer-30B', 'Muse Glimmer 30B', 131072, 131072, true, 0.25, 1.1, 0.03, ['low','medium','high','xhigh']),
+  chat('meta-models/Muse-Spark-Open-816B-A42B', 'Muse Spark Open', 1048576, 131072, true, 1.25, 4.25, 0.15, ['low','medium','high','xhigh']),
+  chat('MiniMaxAI/MiniMax-M3.1-Flash', 'MiniMax-M3.1-Flash', 1048576, 512000, true, 0.11, 0.44, 0.011, ['low','medium','high','xhigh','max']),
+  chat('mistralai/Mistral-Large-4-1T-A52B', 'Mistral Large 4', 1048576, 262144, true, 0.7, 2.1, 0.07, ['low','medium','high']),
+  chat('moonshotai/Kimi-K3.1-Pro', 'Kimi K3.1 Pro', 1048576, 1048576, true, 1.24, 6.2, 0.124, ['low','high','max']),
+  chat('nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16', 'Nemotron 3 Nano 30B A3B', 262144, 262144, false, 0.06, 0.24, 0.012),
+  chat('nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-FP8', 'Nemotron 3 Super 120B A12B', 262144, 262144, false, 0.075, 0.4, 0, ['none','low','medium']),
+  chat('nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16', 'Nemotron 3 Ultra 550B A55B', 262144, 128000, false, 0.5, 2.15, 0.1, ['none','medium','high']),
+  chat('nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Nemotron 3.5 Lightning 30B A3B', 1048576, 262144, false, 0.05, 0.16, 0.01),
+  chat('nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16', 'Nemotron 3.5 Super VL 120B A12B', 1048576, 8192, true, 0.1, 0.4, 0.08),
+  chat('openai/gpt-oss-safeguard-20b', 'GPT OSS Safeguard 20B', 131072, 131072, false, 0.07, 0.2, 0, ['low','medium','high']),
+  chat('Qwen/Qwen2.5-72B-Instruct', 'Qwen2.5 72B Instruct', 32768, 8192, false, 0.36, 0.4, 0, []),
+  chat('Qwen/Qwen2.5-VL-72B-Instruct', 'Qwen2.5-VL 72B Instruct', 128000, 8192, true, 0.8, 1, 0.4, []),
+  chat('Qwen/Qwen3-14B', 'Qwen3 14B', 40960, 32768, false, 0.12, 0.24, 0),
+  chat('Qwen/Qwen3-30B-A3B-Instruct-2507', 'Qwen3 30B-A3B Instruct 2507', 262144, 16384, false, 0.1, 0.3, 0, []),
+  chat('Qwen/Qwen3-VL-8B-Instruct', 'Qwen3 VL 8B Instruct', 262144, 32768, true, 0.25, 0.75, 0.12, []),
+  chat('Qwen/Qwen3.8-Flash-Next', 'Qwen3.8 Flash Next', 262144, 131072, true, 0.15, 0.5, 0.03, ['low','medium','xhigh']),
+  chat('RadixArk/DaisyRose-27B', 'DaisyRose-27B', 262144, 262144, true, 0.15, 1.875, 0.0375, ['low','medium','xhigh']),
+  chat('reflection/Beam-1.0-501B-A23B', 'Beam 1.0 501B A23B', 1048576, 131072, false, 0.25, 1, 0.05, ['low','medium','high','xhigh','max']),
+  chat('RekaAI/reka-edge-2603', 'Reka Edge', 16384, 14745, true, 0.1, 0.1, 0, []),
+  chat('tencent/Hy4', 'Hy4', 1048576, 65536, true, 0.834, 2.501, 0.042, ['none','high']),
+  chat('tencent/Hy4-flash', 'Hy4 flash', 1048576, 65536, true, 0.05, 0.2, 0.003, ['none','high']),
+  chat('thinkingmachines/Inkling-2-Mini', 'Inkling 2 Mini', 1048576, 65536, true, 0.06, 0.24, 0.012, ['none','minimal','low','medium','high','max']),
+  chat('thinkingmachines/Inkling-2-Small', 'Inkling 2 Small', 1048576, 262144, true, 0.15, 0.5, 0.03, ['none','minimal','low','medium','high','max']),
+  chat('XiaomiMiMo/MiMo-V2.6-Flash-MOPD', 'MiMo-V2.6-Flash-MOPD', 1048576, 131072, false, 0.25, 0.5, 0.025, ['none','low','medium','high','xhigh']),
+  chat('XiaomiMiMo/MiMo-V2.6-Flash-RL', 'MiMo-V2.6-Flash', 1048576, 131072, true, 0.14, 0.28, 0.004, ['none','low','medium','high','xhigh']),
+  chat('XiaomiMiMo/MiMo-V2.6-Pro-RL', 'MiMo-V2.6-Pro', 1048576, 131072, true, 0.387, 0.783, 0.00324, ['none','low','medium','high','xhigh']),
+];
+export const HUGGINGFACE_MODELS: readonly HuggingFaceProfile[] = Object.freeze([...reviewed.map(refresh), ...additions].map(row => Object.freeze({ ...row,
   declaredInput: Object.freeze([...row.declaredInput]), declaredPricing: Object.freeze({ ...row.declaredPricing }),
   ...(row.pricing ? { pricing: Object.freeze({ ...row.pricing }) } : {}), thinkingLevelMap: Object.freeze({ ...row.thinkingLevelMap }),
   ...(row.declaredInputLimits ? { declaredInputLimits: Object.freeze({ images: Object.freeze({ resize: Object.freeze({ ...row.declaredInputLimits.images.resize }) }) }) } : {}),
@@ -112,8 +223,8 @@ export function prepareHuggingFaceChat(body: Record<string, unknown>, options?: 
   const selected = clampPublishedThinkingLevel(requested, PUBLISHED_THINKING_LEVELS.filter(level => profile.thinkingLevelMap[level] !== null));
   delete body.reasoning_effort; delete body.reasoning; delete body.thinking; delete body.enable_thinking; delete body.tool_stream;
   delete body.chat_template_args; delete body.chat_template_kwargs; delete body.max_tokens; body.store = false;
-  const effort = profile.thinkingLevelMap[selected];
-  if (profile.reasoning && (selected !== 'off' || effort !== 'off')) body.reasoning_effort = effort;
+  const effort = profile.thinkingLevelMap[profile.chatOnly && options?.thinking === undefined ? 'off' : selected];
+  if (profile.reasoning && effort && effort !== 'off') body.reasoning_effort = effort;
   if (options?.maxTokens !== undefined) { if (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens) throw new Error('Invalid Hugging Face output limit.'); body.max_completion_tokens = options.maxTokens; }
   else delete body.max_completion_tokens;
   delete body.prompt_cache_key; delete body.prompt_cache_retention;

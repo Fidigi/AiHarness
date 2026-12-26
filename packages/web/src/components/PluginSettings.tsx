@@ -22,6 +22,8 @@ import { settingsAdminMessage } from './settings-admin-messages';
 import { readSettingsNavigation, writeSettingsNavigation } from '../store/settings-navigation';
 import { pluginSettingsMessage } from './plugin-settings-messages';
 import { useSettingsDraft } from './settings-drafts';
+import { SettingsRowActions } from './SettingsRowActions';
+import './plugin-settings.css';
 
 function normalizedSource(value: string): string {
   return value.trim();
@@ -294,12 +296,16 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     const result = await reloadPluginResources({ ...context, ...(activeSessionId ? { sessionId: activeSessionId } : {}) });
     if (generation !== epoch.current) return;
     if (result.success && result.data) {
+      const report = result.data.reload;
       setCatalog(result.data.catalog);
-      const warnings=result.data.reload.packageWarnings??[];
-      const errors=result.data.reload.errors??[];
-      setMessage([result.data.reload.message,...warnings.map(warning=>`${warning.source}: ${warning.reason}`),...errors.map(error=>`${error.path}: ${error.message}`)].join('\n'));
-      setMessageWarning(warnings.length>0||errors.length>0);
-      setReloadPending(warnings.length>0||result.data.reload.committed===false);
+      const warnings = report.packageWarnings ?? [], errors = report.errors ?? [];
+      const rejected = report.committed === false;
+      const pending = rejected || warnings.length > 0;
+      setMessage([rejected ? pluginSettingsMessage(locale, 'reloadRejected') : report.message,
+        ...warnings.map(warning => `${warning.source}: ${warning.reason}`),
+        ...errors.map(error => `${error.path}: ${error.message}`)].join('\n'));
+      setMessageWarning(pending || errors.length > 0);
+      setReloadPending(pending);
       await hydrateSkillCatalog(true);
     } else await reconcileFailure(generation);
     if (generation === epoch.current) setBusy(undefined);
@@ -465,7 +471,8 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                         {pkg.description && <span>{pkg.description}</span>}
                         {pkg.configurationSource && <code>{pkg.configurationSource}</code>}
                       </div>
-                      <div className="plugin-actions">
+                      <SettingsRowActions className="plugin-actions" target={pkg.packageName || pkg.source}
+                        presented={presented && pkg === selected && (!mobile || !overview)}>
                         {pkg.canCheckForUpdates && !pkg.configurationSource && (
                           <button type="button" disabled={Boolean(busy)}
                             aria-label={t('settings.plugins.checkOne', { plugin: pkg.packageName || pkg.source })}
@@ -476,7 +483,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                                   : t('settings.plugins.check')}
                           </button>
                         )}
-                        <label className="plugin-toggle">
+                        <label className="plugin-toggle" data-settings-primary>
                           <input type="checkbox" checked={pkg.enabled} disabled={Boolean(busy) || Boolean(pkg.configurationSource) || (!pkg.trusted && !pkg.enabled)}
                             aria-label={t('settings.plugins.toggle', { plugin: pkg.packageName || pkg.source })}
                             onChange={() => void runAction(pkg.enabled ? 'disable' : 'enable', pkg)} />
@@ -490,7 +497,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                           }}>
                           {busy === `remove:${pkg.key}` ? t('settings.plugins.removing') : t('settings.plugins.remove')}
                         </button>
-                      </div>
+                      </SettingsRowActions>
                     </header>
                     <div className="plugin-meta">
                       <span className={`plugin-state status-${pkg.status}`}>{t(`settings.plugins.status.${pkg.status}`)}</span>

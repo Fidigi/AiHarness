@@ -130,6 +130,9 @@ describe('ModelCatalogService', () => {
     expect(models.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000 });
     expect(catalog.getCapabilities('mistral', 'gpt-6-luna')).toEqual({ reasoning: true, imageInput: true, toolCalls: true });
     expect(catalog.getPricing('mistral', 'gpt-6-luna')).toEqual({ inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 });
+    expect(models.some(model => model.id === 'o3-mini')).toBe(false);
+    expect(catalog.getCapabilities('mistral', 'o3-mini')).toEqual({ reasoning: true, imageInput: false, toolCalls: true });
+    expect(catalog.getPricing('mistral', 'o3-mini')).toEqual({ inputPerMillion: 1.1, outputPerMillion: 4.4, cacheReadPerMillion: 0.55, cacheWritePerMillion: 0 });
     overrides.push({ key: 'mistral:gpt-6-luna', provider: 'mistral', id: 'gpt-6-luna', name: 'Operator Luna', contextWindow: 777,
       capabilities: { reasoning: false, imageInput: false, toolCalls: false }, pricing: { inputPerMillion: 999 }, createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString() });
     expect((await catalog.getCatalog()).find(provider => provider.provider === 'mistral')?.models.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'Operator Luna', contextWindow: 777, pricing: { inputPerMillion: 999 } });
@@ -142,10 +145,10 @@ describe('ModelCatalogService', () => {
   });
 
   it.each([
-    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'private-profile-token' }), count: 393,
+    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'private-profile-token' }), count: 405,
       id: 'anthropic/claude-sonnet-4.6', name: 'Anthropic: Claude Sonnet 4.6', api: 'anthropic-messages', contextWindow: 1000000, maxOutputTokens: 128000,
       pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 } },
-    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'private-profile-token', accountId: 'explicit' }), count: 18,
+    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'private-profile-token', accountId: 'explicit' }), count: 11,
       id: '@cf/google/gemma-4-26b-a4b-it', name: 'Gemma 4 26B A4B IT', api: 'openai-completions', contextWindow: 256000, maxOutputTokens: 16384,
       pricing: { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 } },
   ])('uses current $kind profile fields for static catalogue/runtime lookups with operator overrides first', async scenario => {
@@ -172,7 +175,7 @@ describe('ModelCatalogService', () => {
     proxy.setCustomProvider('router-review', provider);
     const custom: CustomModelDefinition[] = [], catalog = new ModelCatalogService(proxy, () => custom);
     const models = async (refresh = false) => (await catalog.getCatalog(refresh)).find(row => row.provider === 'router-review')!.models;
-    expect(await models(true)).toHaveLength(393); expect(fetch).not.toHaveBeenCalled();
+    expect(await models(true)).toHaveLength(405); expect(fetch).not.toHaveBeenCalled();
     await provider.refreshUserModels();
     expect(await models()).toMatchObject([{ id, available: true, contextWindow: 64000, maxOutputTokens: 9000, pricing: { inputPerMillion: 3, outputPerMillion: 15 } }]);
     custom.push({ key: `router-review:${id}`, provider: 'router-review', id, name: 'Operator metadata', contextWindow: 777,
@@ -186,7 +189,7 @@ describe('ModelCatalogService', () => {
     expect(fetch).toHaveBeenCalledTimes(2); expect(fetch.mock.calls.every(([url]) => String(url) === 'https://openrouter.ai/api/v1/models/user')).toBe(true);
     expect(JSON.stringify(await models())).not.toContain('synthetic-catalogue-key');
     proxy.setCustomProvider('router-review', new OpenRouterProvider({ type: 'router-review', apiKey: 'synthetic-replacement' }));
-    expect(await models()).toHaveLength(393); expect(fetch).toHaveBeenCalledTimes(2);
+    expect(await models()).toHaveLength(405); expect(fetch).toHaveBeenCalledTimes(2);
     expect((await models()).find(row => row.id === id)).toMatchObject({ source: 'custom', name: 'Operator metadata', available: true, contextWindow: 777 });
   });
 

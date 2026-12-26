@@ -1,7 +1,10 @@
 .session-row-copy { display: flex; align-items: center; }
-.session-row:has(.session-row-copy > button[aria-expanded="true"]) .session-actions { display: flex; }
+.session-row:has(.session-row-copy > button[aria-expanded="true"]) .session-actions { visibility: visible; }
 .sidebar-nav li:has(.session-row-copy > button[aria-expanded="true"]) { content-visibility: visible; }
 .session-row-copy-menu { position: fixed; inset: auto; margin: 0; padding: .5rem; box-sizing: border-box; width: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; border: 1px solid var(--border-control); border-radius: 6px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 5px 18px #0006; }
-.session-row-copy-menu > button { display: block; width: 100%; white-space: normal; text-align: left; padding: .6rem; color: inherit; border: 1px solid var(--border-control); border-radius: 4px; background: var(--surface-raised); }
+.session-row-copy-menu > [role="menuitem"] { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 32px; white-space: normal; text-align: left; text-decoration: none; font: inherit; font-size: .85rem; padding: .4rem; color: inherit; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+.session-row-copy-menu > [role="menuitem"]:is(:hover, :focus-visible) { background: var(--surface-hover); }
+.session-row-copy-menu > [role="menuitem"]:disabled { color: var(--text-secondary); cursor: not-allowed; }
+@media (pointer: coarse) { .session-row-copy-menu > [role="menuitem"] { min-height: 44px; } }
 .session-row-copy-menu p { margin: .5rem 0 0; font-size: .85rem; overflow-wrap: anywhere; }
 .session-row-copy-menu button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

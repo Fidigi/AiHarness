@@ -52,8 +52,8 @@ describe('native OpenAI Decisions', () => {
     const profiles = new SpecializedModels(provider).getModelsOfType('classifier');
     expect(profiles).toEqual([{ id: model, model, provider: 'operator-decisions', type: 'classifier', name: 'GPT-6 Luna',
       api: 'openai-decisions', imageInput: true, contextWindow: 922000,
-      pricing: { inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }]);
-    expect(OPENAI_DECISIONS_MODEL.pricingTiers).toEqual([{ inputTokensAbove: 272000, inputPerMillion: 0.2, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 }]);
+      pricing: { inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0.1, cacheWritePerMillion: 0.1 } }]);
+    expect(OPENAI_DECISIONS_MODEL.pricingTiers).toEqual([{ inputTokensAbove: 272000, inputPerMillion: 0.2, outputPerMillion: 0, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0.2 }]);
     expect(Object.isFrozen(OPENAI_DECISIONS_MODEL.pricingTiers[0])).toBe(true);
     profiles[0].pricing!.inputPerMillion = 999;
     expect(provider.getSpecializedModels()[0].pricing?.inputPerMillion).toBe(0.1);
@@ -142,14 +142,35 @@ describe('native OpenAI Decisions', () => {
     expect((await unknown.classifyNativeQuestions({ ...native, model: 'future' })).usage).toEqual({ inputTokens: 272001, outputTokens: 2, totalTokens: 272003 });
   });
 
+  it('splits reported cache counters at the strict gross-input tier even when answers fail', async () => {
+    let input = 272000, refused = false;
+    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ answers: refused ? [] : answers(),
+      usage: { input_tokens: input, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } },
+    })));
+    for (const gross of [272000, 272001]) {
+      input = gross;
+      for (const invalid of [false, true]) {
+        refused = invalid;
+        const result = await provider.classifyNativeQuestions(native);
+        expect(result.stopReason).toBe(invalid ? 'error' : 'stop');
+        if (invalid) expect(result.answers).toEqual({});
+        expect(result.usage).toEqual({ inputTokens: gross - 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1,
+          totalTokens: gross + 2, costUsd: expect.any(Number) });
+        expect(result.usage?.costUsd).toBeCloseTo(gross * (gross > 272000 ? 0.2 : 0.1) / 1e6, 12);
+      }
+    }
+    expect(calls).toHaveLength(4);
+  });
+
   it('keeps finite numeric choices distinct from native scores and authentic failed guest accounting once', async () => {
     let malformed = false;
-    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ answers: malformed ? [] : [
+    const { provider, calls } = await fixture(response => response.end(JSON.stringify({ id: 'gen-not-authorized', answers: malformed ? [] : [
       { name: 'approved', type: 'predicate', probability: 0.5 },
       { name: 'severity', type: 'choice', choice: '2', confidence: 0.8, probabilities: [{ value: '1', probability: 0.2 }, { value: '2', probability: 0.8 }] },
-    ], usage: { input_tokens: 10, output_tokens: 2 } })));
+    ], usage: { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } })));
     const request = { model, state: false, questions: { approved: { type: 'boolean' as const, prompt: 'Approved?' }, severity: { type: 'score' as const, prompt: 'Severity?', values: [1, 2] } }, images: [png] };
     const result = await new SpecializedModels(provider).classifyQuestions(request);
+    expect(result).not.toHaveProperty('responseId');
     expect(result.answers).toEqual({ approved: { value: true, probabilities: [{ value: true, probability: 0.5 }, { value: false, probability: 0.5 }] },
       severity: { value: 2, probabilities: [{ value: 1, probability: 0.2 }, { value: 2, probability: 0.8 }] } });
     expect(calls[0].body).toMatchObject({ input: [{ role: 'user', content: [{ type: 'input_text', text: 'false' }, { type: 'input_image' }] }],
@@ -160,7 +181,8 @@ describe('native OpenAI Decisions', () => {
     const failed = await runCodemode({ code: `store('bad',true); await models.classifyQuestions(${JSON.stringify(request)})`,
       context: { provider } as ExtensionRuntimeContext, tools: () => [], execute: async () => { throw new Error('Unexpected tool'); } });
     expect(failed.isError).toBe(true); expect(failed.details?.store).toBeUndefined();
-    expect(failed.details).toMatchObject({ usage: { totalTokens: 12, costUsd: 0.000001 }, costComplete: true, nestedCalls: [{ state: 'failed', usage: { totalTokens: 12 } }] });
+    const accounted = { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12, costUsd: 0.000001 };
+    expect(failed.details).toMatchObject({ usage: accounted, costComplete: true, nestedCalls: [{ state: 'failed', usage: accounted }] });
     expect(failed.details?.nestedCalls).toHaveLength(1); expect(calls).toHaveLength(3);
   });
 
@@ -186,14 +208,26 @@ describe('native OpenAI Decisions', () => {
 
   it('does not retry 504, preserves other configured retries, and cancels held reads without invented usage', async () => {
     let status = 504, attempts = 0;
-    const { baseUrl, calls } = await fixture(response => { attempts++; response.statusCode = status; response.end('private disposable-decisions'); });
+    const seen: unknown[] = [];
+    const { baseUrl, calls } = await fixture(response => {
+      response.setHeader('retry-after', ['0', '7', '86401', 'Wed, 21 Oct 2037 07:28:00 GMT'][attempts++]);
+      response.setHeader('set-cookie', 'private-cookie'); response.setHeader('x-echo', 'disposable');
+      response.statusCode = status; response.end('private disposable-decisions');
+    });
+    const onResponse = (event: unknown) => {
+      seen.push([attempts, event, Object.isFrozen(event)]);
+      if (attempts === 1) throw Error('Ignored observer');
+      return Promise.reject(Error('Ignored asynchronous observer'));
+    };
     const provider = new OpenAiDecisionsProvider({ type: 'openai', apiKey: 'disposable', baseUrl, providerMaxRetries: 2, providerMaxRetryDelayMs: 0 });
-    const gateway = await provider.classifyNativeQuestions(native);
+    const gateway = await provider.classifyNativeQuestions(native, { onResponse });
     expect(gateway).toMatchObject({ answers: {}, stopReason: 'error', errorMessage: 'OpenAI Decisions classification failed.' });
     expect(gateway.usage).toBeUndefined(); expect(attempts).toBe(1);
-    status = 503; await provider.classifyNativeQuestions(native); expect(attempts).toBe(4);
+    status = 503; await provider.classifyNativeQuestions(native, { onResponse }); expect(attempts).toBe(4);
     const withdrawn = new AbortController(); withdrawn.abort();
-    expect((await provider.classifyNativeQuestions(native, { signal: withdrawn.signal })).stopReason).toBe('aborted'); expect(calls).toHaveLength(4);
+    expect((await provider.classifyNativeQuestions(native, { signal: withdrawn.signal, onResponse })).stopReason).toBe('aborted'); expect(calls).toHaveLength(4);
+    expect(seen).toEqual([[1, { status: 504, retryAfterSeconds: 0 }, true], [2, { status: 503, retryAfterSeconds: 7 }, true],
+      [3, { status: 503 }, true], [4, { status: 503 }, true]]);
     const controller = new AbortController();
     const held = await fixture(response => { response.write('{"answers":'); controller.abort(); });
     const cancelled = await held.provider.classifyNativeQuestions(native, { signal: controller.signal });

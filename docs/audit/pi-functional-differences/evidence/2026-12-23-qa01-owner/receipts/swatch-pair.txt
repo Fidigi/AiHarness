@@ -1,0 +1,90 @@
+==> paired-ledger.txt <==
+native-mobile-light capture 0
+native-mobile-dark capture 0
+native-desktop-light capture 0
+native-desktop-dark capture 0
+pi-web-mobile-light readiness failed
+pi-web-mobile-dark capture 0
+pi-web-desktop-light capture 0
+pi-web-desktop-dark readiness failed
+
+==> pair-native.image <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3
+
+==> pair-pi-web.image <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91
+
+==> native-desktop-dark.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 true 0 false 2026-12-23T09:39:02.112938496Z 0001-01-01T00:00:00Z
+
+==> native-desktop-light.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 true 0 false 2026-12-23T09:38:57.84821217Z 0001-01-01T00:00:00Z
+
+==> native-mobile-dark.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 true 0 false 2026-12-23T09:38:54.113971648Z 0001-01-01T00:00:00Z
+
+==> native-mobile-light.state <==
+sha256:e4434613ce18af18b2c2698b9118e37ce8df3e778d736e9cd5c31b2bfd44f7b3 true 0 false 2026-12-23T09:38:50.297443925Z 0001-01-01T00:00:00Z
+
+==> pi-web-desktop-dark.state <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 false 1 false 2026-12-23T09:39:33.010793599Z 2026-12-23T09:39:53.900262991Z
+
+==> pi-web-desktop-light.state <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 true 0 false 2026-12-23T09:39:22.274007975Z 0001-01-01T00:00:00Z
+
+==> pi-web-mobile-dark.state <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 true 0 false 2026-12-23T09:39:09.648801632Z 0001-01-01T00:00:00Z
+
+==> pi-web-mobile-light.state <==
+sha256:bd89f8cfd0b25c14c6da027e6eb1644b9749ac27661c1453088bc64bf660ae91 false 1 false 2026-12-23T09:39:06.402370455Z 2026-12-23T09:39:09.245767481Z
+
+==> pi-web-mobile-light-host.log <==
+Preparing worktree (new branch 'feature/a')
+Preparing worktree (new branch 'feature/b')
+AUDIT_FIXTURE_READY pi-web
+Next exit null SIGSEGV
+
+==> pi-web-desktop-dark-host.log <==
+Preparing worktree (new branch 'feature/a')
+Preparing worktree (new branch 'feature/b')
+AUDIT_FIXTURE_READY pi-web
+Next exit 0 null
+pi-web-mobile-dark-results/capture-pi-web-mobile-dark-results.json:      "passed": true,
+pi-web-mobile-dark-results/capture-pi-web-mobile-dark-results.json:      "errors": [],
+pi-web-mobile-dark-results/capture-pi-web-mobile-dark-results.json:      "httpErrors": [],
+pi-web-mobile-dark-results/capture-pi-web-mobile-dark-results.json:      "blockedExternal": [],
+pi-web-mobile-dark-results/capture-pi-web-mobile-dark-results.json:        "overflow": false,
+pi-web-desktop-light-results/capture-pi-web-desktop-light-results.json:      "passed": true,
+pi-web-desktop-light-results/capture-pi-web-desktop-light-results.json:      "errors": [],
+pi-web-desktop-light-results/capture-pi-web-desktop-light-results.json:      "httpErrors": [],
+pi-web-desktop-light-results/capture-pi-web-desktop-light-results.json:      "blockedExternal": [],
+pi-web-desktop-light-results/capture-pi-web-desktop-light-results.json:        "overflow": false,
+native-desktop-dark-results/capture-native-desktop-dark-results.json:      "passed": true,
+native-desktop-dark-results/capture-native-desktop-dark-results.json:      "errors": [],
+native-desktop-dark-results/capture-native-desktop-dark-results.json:      "httpErrors": [],
+native-desktop-dark-results/capture-native-desktop-dark-results.json:      "blockedExternal": [],
+native-desktop-dark-results/capture-native-desktop-dark-results.json:        "overflow": false,
+native-mobile-light-results/capture-native-mobile-light-results.json:      "passed": true,
+native-mobile-light-results/capture-native-mobile-light-results.json:      "errors": [],
+native-mobile-light-results/capture-native-mobile-light-results.json:      "httpErrors": [],
+native-mobile-light-results/capture-native-mobile-light-results.json:      "blockedExternal": [],
+native-mobile-light-results/capture-native-mobile-light-results.json:        "overflow": false,
+native-mobile-dark-results/capture-native-mobile-dark-results.json:      "passed": true,
+native-mobile-dark-results/capture-native-mobile-dark-results.json:      "errors": [],
+native-mobile-dark-results/capture-native-mobile-dark-results.json:      "httpErrors": [],
+native-mobile-dark-results/capture-native-mobile-dark-results.json:      "blockedExternal": [],
+native-mobile-dark-results/capture-native-mobile-dark-results.json:        "overflow": false,
+native-desktop-light-results/capture-native-desktop-light-results.json:      "passed": true,
+native-desktop-light-results/capture-native-desktop-light-results.json:      "errors": [],
+native-desktop-light-results/capture-native-desktop-light-results.json:      "httpErrors": [],
+native-desktop-light-results/capture-native-desktop-light-results.json:      "blockedExternal": [],
+native-desktop-light-results/capture-native-desktop-light-results.json:        "overflow": false,
+cb5d792d755d4e05fdad76b58a8651f4e76aa0a1a0f878f78c70a667def9c74f  native-desktop-dark-results/captures-native-desktop-dark/desktop-dark-settings.png
+af561d8201160415d8be4548ed26a89e7d9b906e679883752994966d0664612f  native-desktop-light-results/captures-native-desktop-light/desktop-light-settings.png
+3d36099b7b4f1585c8c3835c502a2c1449c5b93b7175b349ad69c52c8808c5c5  native-mobile-dark-results/captures-native-mobile-dark/mobile-dark-settings.png
+825f21ed8afbd974c04431ad68369f3bc0ed9b955787386775f029ade98b0936  native-mobile-light-results/captures-native-mobile-light/mobile-light-settings.png
+907dbae9353644db14032986c07ca780a8ee98ad1cde6901636813148856cff5  pi-web-desktop-light-results/captures-pi-web-desktop-light/desktop-light-settings.png
+44ce3593a9c1f25056ab7a923e54264d917bb51675f2f545f8b7fb8d0923baba  pi-web-mobile-dark-results/captures-pi-web-mobile-dark/mobile-dark-settings.png
+c0162d6e5101c8dc106b34b43eee041e1616c9be8da5e9e2155de2ba3ae7899e  input/scripts/plan.json
+009b2a58b94ffe7ff365960cd426959f64efc8ae4eb4036c854aacc16adeed33  input/scripts/fixture.mjs
+995760eaeb69f8e3b08ae8f1932df72184e227038ea6082980417d8faa971c41  input/scripts/capture-v2.mjs

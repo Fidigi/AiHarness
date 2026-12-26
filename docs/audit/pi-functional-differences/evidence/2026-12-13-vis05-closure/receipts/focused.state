@@ -1,0 +1,1 @@
+image=sha256:ef5da7ee75dc403484846db73b45be48f1ed0f00292303249e2c4c0d95aa1688 network=aih-vis05-family-focused state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":0,"Error":"","StartedAt":"2026-12-13T18:45:03.745136875Z","FinishedAt":"2026-12-13T18:45:30.825664947Z"}

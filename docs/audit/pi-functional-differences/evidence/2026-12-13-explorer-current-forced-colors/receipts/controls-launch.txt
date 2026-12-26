@@ -1,0 +1,2 @@
+e2896c1300b0e76b41359a7679031ab398888375c888912f2b7eb3896f2c763a
+/tmp/aih-explorer-current.JtNENm/run.sh: line 19: syntax error near unexpected token `then'

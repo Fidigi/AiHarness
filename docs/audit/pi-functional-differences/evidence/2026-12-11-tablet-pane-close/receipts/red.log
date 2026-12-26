@@ -1,0 +1,118 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice (784ms)
+  ✘  2 [chromium] › e2e/app.spec.ts:170:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice (963ms)
+  ✘  3 [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice (766ms)
+  ✘  4 [chromium] › e2e/app.spec.ts:170:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice (981ms)
+
+
+  1) [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 767.203125
+    Received:    809.609375
+
+      160 |       await files.click({ trial: true });
+      161 |       const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!;
+    > 162 |       expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
+          |                                 ^
+      163 |       expect(box.width).toBeGreaterThanOrEqual(44);
+      164 |       expect(box.height).toBeGreaterThanOrEqual(44);
+      165 |       await close.tap();
+        at /app/e2e/app.spec.ts:162:33
+
+    Error Context: test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-820-dark-68144-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/app.spec.ts:170:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 767.203125
+    Received:    809.609375
+
+      221 |       await files.click({ trial: true });
+      222 |       const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!;
+    > 223 |       expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
+          |                                 ^
+      224 |       expect(box.width).toBeGreaterThanOrEqual(44);
+      225 |       expect(box.height).toBeGreaterThanOrEqual(44);
+      226 |       await close.tap();
+        at /app/e2e/app.spec.ts:223:33
+
+    Error Context: test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-en-820-dark-5f3ed-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 767.203125
+    Received:    809.609375
+
+      160 |       await files.click({ trial: true });
+      161 |       const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!;
+    > 162 |       expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
+          |                                 ^
+      163 |       expect(box.width).toBeGreaterThanOrEqual(44);
+      164 |       expect(box.height).toBeGreaterThanOrEqual(44);
+      165 |       await close.tap();
+        at /app/e2e/app.spec.ts:162:33
+
+    Error Context: test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-820-ligh-37049-op-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/app.spec.ts:170:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 767.203125
+    Received:    809.609375
+
+      221 |       await files.click({ trial: true });
+      222 |       const box = (await close.boundingBox())!, launcher = (await files.boundingBox())!;
+    > 223 |       expect(box.x + box.width).toBeLessThanOrEqual(launcher.x);
+          |                                 ^
+      224 |       expect(box.width).toBeGreaterThanOrEqual(44);
+      225 |       expect(box.height).toBeGreaterThanOrEqual(44);
+      226 |       await close.tap();
+        at /app/e2e/app.spec.ts:223:33
+
+    Error Context: test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/app-PWA-notice-fr-820-ligh-25c37-ry-above-the-offline-notice-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/app.spec.ts:92:3 › PWA notice en 820 dark › keeps the side draft and Stop above the offline notice 
+    [chromium] › e2e/app.spec.ts:170:3 › PWA notice en 820 dark › keeps the loaded child history above the offline notice 
+    [chromium] › e2e/app.spec.ts:92:3 › PWA notice fr 820 light › keeps the side draft and Stop above the offline notice 
+    [chromium] › e2e/app.spec.ts:170:3 › PWA notice fr 820 light › keeps the loaded child history above the offline notice 

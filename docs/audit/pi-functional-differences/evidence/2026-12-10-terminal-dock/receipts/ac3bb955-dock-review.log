@@ -1,0 +1,13 @@
+
+Running 4 tests using 1 worker
+
+Focus after Hide: <body
+  ✓  1 [chromium] › e2e/terminal-dock-display.spec.ts:9:3 › en-1440-light › captures dock geometry and the keyboard Hide handoff (1.3s)
+Focus after Hide: <body
+  ✓  2 [chromium] › e2e/terminal-dock-display.spec.ts:9:3 › fr-1440-dark › captures dock geometry and the keyboard Hide handoff (1.2s)
+Focus after Hide: <body
+  ✓  3 [chromium] › e2e/terminal-dock-display.spec.ts:9:3 › fr-320-light › captures dock geometry and the keyboard Hide handoff (1.1s)
+Focus after Hide: <body
+  ✓  4 [chromium] › e2e/terminal-dock-display.spec.ts:9:3 › en-390-dark › captures dock geometry and the keyboard Hide handoff (1.1s)
+
+  4 passed (6.5s)

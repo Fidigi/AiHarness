@@ -1,0 +1,22 @@
+# Focus after closing the last terminal — 2026-12-11
+
+**Frozen candidate:** `02a6cf06bf392464536570d63fe191746a81937f`; repository test image `sha256:0e14f5c42b33d461cd962b02095aa2b2bfd7fb89f13c35c93bee1737c11cc591`. VIS-05, VIS-10 and QA-01 remain PARTIAL. When a successful close removes the last terminal, keyboard focus goes to the existing New terminal button in the dock header only if Close still owned focus at acknowledgement. The layout effect also requires the same live checkout scope, an open dock, no remaining terminals and focus on the document body. Focus does not activate New. Running-process confirmation, exact DELETE, Hide, selection when other terminals remain, and trust are unchanged.
+
+## Verification
+
+- Four [baseline `c85d164d` browser cases](./receipts/red.exit) close the terminal but leave New unfocused. Four [candidate profiles](./receipts/02a6cf06-controls.exit) close the sole exited terminal with Enter, confirm focus on the header New control and verify one creation total, one DELETE and no terminal input. The same run passes five existing control cases and the four unchanged running-state references. The close geometry uses intercepted transport; the scoped axe and forced-color checks precede the close.
+- The [native baseline](./receipts/native-red.exit) passes the EN case where focus already moved to Hide and fails the FR case where Close still had focus. Both [candidate PTY lifetimes](./receipts/02a6cf06-native.exit) run on the emitted Server and disposable workspaces. They accept the existing running-process confirmation and hold the real DELETE response before releasing it. FR verifies New receives focus after removal. EN explicitly focuses Hide before releasing the response and verifies that focus stays there. Both verify HTTP 404 for the removed ID and no replacement creation. The real close and its browser acknowledgement are distinct from the intercepted display checks.
+- Frozen [build](./receipts/02a6cf06-build.exit), [typecheck](./receipts/02a6cf06-typecheck.exit), [18 source/HTTP/runtime cases](./receipts/02a6cf06-owners.exit) and [eight neighboring agent-control visuals](./receipts/02a6cf06-visual.exit) pass. No golden, tolerance, budget or deadline changed.
+
+## Visual review
+
+| Profile | Before → after closing | Composition |
+| --- | --- | --- |
+| EN/light 390 × 844 | [before](./before/en-390-light.png) → [after](./after/en-390-light.png) | Focus and the existing hint identify the header add button. The central empty state and its text button remain in place. |
+| FR/dark 390 × 844 | [before](./before/fr-390-dark.png) → [after](./after/fr-390-dark.png) | `Nouveau terminal` appears as the focused control's hint above the dock, temporarily crossing the welcome area. Theme and Hide remain separate. |
+| EN/dark 1440 × 1000 | [before](./before/en-1440-dark.png) → [after](./after/en-1440-dark.png) | The dock still begins at the chat column. The hint extends slightly left of it; no reader or dock space is reallocated. |
+| FR/light 1440 × 1000 | [before](./before/fr-1440-light.png) → [after](./after/fr-1440-light.png) | The longer French hint fits without widening the header control; the empty state stays fixed. |
+
+The [decoded comparison](./receipts/decoded-comparison.txt) bounds changes to the focused control and its existing hint on all profiles. Pinned Pi Web `0.21.0` [dark desktop Files](../2026-12-06/pi-web/captures/desktop-dark-files.png) and [light phone Files](../2026-12-06/pi-web/captures/mobile-light-files.png) show the shared reader composition, not a closed-last-terminal state. AiHarness retains an open but empty lower dock and leaves creation explicit. These are Chromium keyboard and native local PTY checks, not matched Pi terminal parity, AT speech, physical touch, or whole-product qualification.
+
+Freeze the exact archive with pinned offline PlantUML, `make build-test IMAGE_TEST=ai-harness:v013-02a6cf06 PLANTUML_OFFLINE=1` and `make typecheck`. See [commands](./run.sh), [terminal config](./terminal-dock.config.ts), [visual config](./written-files.config.ts) and [checksums](./SHA256SUMS). To reproduce the reds, copy the candidate `e2e/terminal-controls.spec.ts` and `e2e/terminal-lifecycle-live.spec.ts` separately into disposable `c85d164d` containers, use the same terminal config, and run the four `independent native terminal presentation` cases and the two native lifetimes with one worker and zero retries.

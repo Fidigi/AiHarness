@@ -1,0 +1,38 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:291:3 › written file controls fr 320 › opens the exact listed source without dispatching (564ms)
+  ✘  2 [chromium] › e2e/files.spec.ts:291:3 › written file controls en 390 › opens the exact listed source without dispatching (440ms)
+  ✓  3 [chromium] › e2e/files.spec.ts:291:3 › written file controls en 1440 › opens the exact listed source without dispatching (542ms)
+  ✓  4 [chromium] › e2e/files.spec.ts:291:3 › written file controls fr 1440 › opens the exact listed source without dispatching (458ms)
+
+
+  1) [chromium] › e2e/files.spec.ts:291:3 › written file controls en 390 › opens the exact listed source without dispatching 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    40
+
+      316 |     if (touch) {
+      317 |       expect(box.width).toBeGreaterThanOrEqual(44);
+    > 318 |       expect(box.height).toBeGreaterThanOrEqual(44);
+          |                          ^
+      319 |       await expect(file).toBeInViewport({ ratio: 1 });
+      320 |       expect(await file.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      321 |       await page.touchscreen.tap(box.x + 2, box.y + box.height / 2);
+        at /app/e2e/files.spec.ts:318:26
+
+    Error Context: test-results/files-written-file-control-1050d--source-without-dispatching-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/files-written-file-control-1050d--source-without-dispatching-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/files-written-file-control-1050d--source-without-dispatching-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/files.spec.ts:291:3 › written file controls en 390 › opens the exact listed source without dispatching 
+  3 passed (4.4s)

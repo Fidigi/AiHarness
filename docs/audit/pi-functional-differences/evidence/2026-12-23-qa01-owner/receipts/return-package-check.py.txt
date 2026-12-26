@@ -1,0 +1,34 @@
+# Read only the original JSON and the bounded failing action metadata.
+from pathlib import Path
+from collections import Counter
+import json,zipfile
+report=json.loads(Path('packaged.json').read_text())
+def cases(suites):
+    for s in suites:
+        yield from cases(s.get('suites',[]))
+        for spec in s['specs']:
+            for i,t in enumerate(spec['tests']):yield (spec['id'],t['projectName'],i),spec,t
+rows=list(cases(report['suites']))
+assert len(rows)==len(set(k for k,_,_ in rows))==19
+assert not report['errors']
+assert report['config']['workers']==1 and '--update-snapshots=none' in report['config']['argv']
+assert all(t['expectedStatus']=='passed' and len(t['results'])==1 and t['results'][0]['retry']==0 for _,_,t in rows)
+counts=Counter(t['status'] for _,_,t in rows)
+assert counts=={'expected':18,'unexpected':1} and all(report['stats'][key]==counts[key] for key in ['expected','unexpected','skipped','flaky'])
+print('Native results, one attempt per ID/project/index, zero retries and no snapshot updates:',dict(counts))
+for k,s,t in rows:
+    r=t['results'][0]
+    print(*k,s['line'],s['title'],t['status'],r['status'])
+    if t['status']=='unexpected':
+        assert s['title']=='shared semantic surfaces: rose' and r['status']=='failed'
+        print(r['error']['message'].splitlines()[0])
+        assert any(a['name']=='trace' for a in r['attachments'])
+with zipfile.ZipFile('trace.zip') as archive:
+    events=[json.loads(line) for line in archive.read('1-trace.trace').splitlines()]
+before={e['callId']:e for e in events if e['type']=='before'}
+finished=[(before[e['callId']],e) for e in events if e['type']=='after']
+assert sum(bool(e.get('error')) for _,e in finished)==1
+for b,a in finished[-5:]:
+    print(b['callId'],b['method'],b['params'].get('selector'),a.get('error',{}).get('message',''),round(a['endTime']-b['startTime'],1),'ms')
+assert finished[-1][1]['error']['message'].strip()=='Target crashed'
+print('Screenshot calls in failing page trace:',sum('screenshot' in b['method'].lower() for b in before.values()))

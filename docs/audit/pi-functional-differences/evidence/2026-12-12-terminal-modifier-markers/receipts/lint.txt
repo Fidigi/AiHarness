@@ -1,0 +1,2 @@
+Checked 425 Markdown files and 8053 local links (predictive mode).
+Documentation links and versioning boundaries are valid.

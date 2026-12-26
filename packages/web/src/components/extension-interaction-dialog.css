@@ -1,8 +1,12 @@
+.modal-overlay { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 1rem; background: #050914b8; backdrop-filter: blur(3px); }
 .extension-interaction .extension-output { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .extension-interaction { display: grid; gap: .75rem; width: min(42rem, 100%); max-height: min(90vh, 50rem); overflow: auto; padding: 1rem; border: 1px solid var(--border-control); border-radius: 10px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 24px 80px #000c; }
 .extension-interaction h3 { margin: 0; }
 .extension-interaction input:not([type="checkbox"]), .extension-interaction textarea, .extension-interaction select { width: 100%; }
 .extension-interaction footer { display: flex; justify-content: flex-end; gap: .5rem; }
+@media (pointer: coarse) {
+  .extension-interaction footer button { min-inline-size: 44px; min-block-size: 44px; }
+}
 .extension-custom-panel { border: 1px solid var(--border-subtle); border-radius: 5px; padding: .45rem; }
 .extension-custom-panel summary { cursor: pointer; color: var(--text-secondary); }
 .extension-custom-panel[open] summary { margin-bottom: .55rem; }

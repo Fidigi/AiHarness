@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { EncryptedCredentialStore, executeShellCommand, ExtensionRegistry, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI } from '@ai-harness/core';
+import { EncryptedCredentialStore, executeShellCommand, ExtensionRegistry, MockProvider, OpenAiProvider, ProviderCredentialService, type AgentRunSnapshot, type ExtensionAPI, type ExtensionHostUsage } from '@ai-harness/core';
 import { start, stop } from '../index.js';
 import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 
@@ -65,6 +65,120 @@ beforeAll(async () => {
   await services.trustManager.trust(cwd);
 });
 afterAll(async () => { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
+
+it('records one external receipt in trusted commands and totals it without touching provider billing', async () => {
+  const source = await (await post('sessions',{cwd})).json();
+  const peer = await (await post('sessions',{cwd})).json();
+  await services.sessionManager.addMessage(source.id,{role:'assistant',content:'Measured prior answer',usage:{totalTokens:3,costUsd:0.125}});
+  const receipt = {id:'http-external',usage:{totalTokens:7,costUsd:0.25}};
+  let retained: ExtensionHostUsage | undefined;
+  await services.extensionRegistry.load('external-receipt',api=>api.registerCommand('external-receipt',{
+    description:'Owned cost receipt', async handler(args,ctx) {
+      const record = ctx.hostControl!.recordExternalUsage!;
+      if (args==='old') return (await retained!({...receipt,id:'too-late'})).status;
+      if (args==='bad') return (await record({...receipt,usage:{costUsd:-1}})).status;
+      if (args==='conflict') return (await record({...receipt,usage:{costUsd:1}})).status;
+      retained = record;
+      return (await record(receipt)).status;
+    },
+  }));
+  const billed = vi.spyOn(services,'recordUsage');
+  const stream = vi.spyOn(services.resolveProvider('mock')!,'streamChat');
+  const command = async (id:string,args='') => {
+    const reply = await post(`agent/sessions/${id}/commands/external-receipt`,{args});
+    expect(reply.status).toBe(200);
+    return (await reply.json()).output;
+  };
+  const info = async (id:string) => {
+    const response = await fetch(`${base}/api/sessions/${id}/info`,{headers});
+    expect(response.status).toBe(200);
+    return response.json();
+  };
+  try {
+    await services.trustManager.untrust(cwd);
+    expect(await command(source.id)).toBe('refused');
+    await services.trustManager.trust(cwd);
+    expect(await command(source.id,'bad')).toBe('refused');
+    expect(await command(source.id)).toBe('accepted');
+    expect(await command(source.id)).toBe('accepted');
+    expect(await command(source.id,'conflict')).toBe('refused');
+    expect(await command(peer.id,'old')).toBe('cancelled');
+    const diagnostic = await info(source.id);
+    expect(diagnostic).toMatchObject({usage:{totalTokens:10,costUsd:0.375},counts:{total:1},contextUsedTokens:3});
+    expect(JSON.stringify(diagnostic)).not.toContain(receipt.id);
+    expect((await info(peer.id)).usage).toBeUndefined();
+    const journal = await services.sessionManager.getRawEntries(source.id);
+    expect(journal.filter(row=>row.type==='custom')).toMatchObject([{customType:'extension.external_usage',data:receipt}]);
+    expect(services.agentRuntime.getSessionRun(source.id)).toBeUndefined();
+    expect(billed).not.toHaveBeenCalled(); expect(stream).not.toHaveBeenCalled();
+  } finally {
+    await services.trustManager.trust(cwd);
+    billed.mockRestore(); stream.mockRestore();
+    await services.extensionRegistry.unload('external-receipt');
+  }
+});
+
+it('completes only the addressed registered argument, rechecking trust and registration without invoking the handler', async () => {
+  const name = 'owned-argument', secret = 'SYNTHETIC_COMPLETION_SECRET';
+  enrollOAuthSecret(secret);
+  const session = await (await post('sessions',{cwd})).json();
+  const route = `agent/sessions/${session.id}/command-completion/${name}`;
+  const palette = async () => {
+    const response = await fetch(`${base}/api/agent/palette?${new URLSearchParams({cwd,sessionId:session.id})}`,{headers});
+    expect(response.status).toBe(200);
+    return (await response.json()).find((row:{name:string})=>row.name===name);
+  };
+  let entered!: () => void, release!: () => void;
+  const ready = new Promise<void>(resolve => { entered=resolve; });
+  const held = new Promise<void>(resolve => { release=resolve; });
+  const handler = vi.fn(()=>'unexpected command');
+  const complete = vi.fn(async ({text}:{text:string}) => {
+    if (text==='held') { entered(); await held; }
+    if (text==='private') return secret;
+    if (text==='controls') return '\u001b[0m';
+    if (text==='large') return 'é'.repeat(2049);
+    return '-exact';
+  });
+  const register = (api:ExtensionAPI) => api.registerCommand(name,{description:'Owned argument',handler,completeArgument:complete});
+  const stream = vi.spyOn(services.resolveProvider('mock')!,'streamChat');
+  await services.extensionRegistry.load('argument-owner',register);
+  try {
+    const {completionId} = await palette();
+    expect(completionId).toMatch(/^[a-f0-9-]{36}$/u);
+    expect(complete).not.toHaveBeenCalled();
+    const send = (text:string,cursor=text.length,scope=cwd) => post(route,{cwd:scope,completionId,text,cursor});
+    expect((await send('é',2)).status).toBe(400);
+    expect((await send('é',1,path.dirname(cwd))).status).toBe(204);
+    expect((await send(secret)).status).toBe(204);
+    expect(complete).not.toHaveBeenCalled();
+    const result = await send('é tail',1);
+    expect(result.status).toBe(200);
+    expect(await result.json()).toEqual({insertion:'-exact'});
+    const [args] = complete.mock.calls[0]!;
+    expect(args).toEqual({text:'é tail',cursor:1,sessionId:session.id,cwd,signal:expect.any(AbortSignal)});
+    expect(Object.isFrozen(args)).toBe(true);
+    for (const bad of ['private','controls','large']) expect((await send(bad)).status).toBe(204);
+    const pending = send('held');
+    await ready;
+    await services.trustManager.untrust(cwd);
+    release();
+    expect((await pending).status).toBe(204);
+    await services.trustManager.trust(cwd);
+    await services.extensionRegistry.unload('argument-owner');
+    await services.extensionRegistry.load('argument-owner',register);
+    expect((await palette()).completionId).not.toBe(completionId);
+    expect((await send('stale registration')).status).toBe(204);
+    expect(complete).toHaveBeenCalledTimes(5);
+    expect(handler).not.toHaveBeenCalled();
+    expect(stream).not.toHaveBeenCalled();
+    expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();
+    expect(services.sessionManager.get(session.id)?.messages).toEqual([]);
+  } finally {
+    release(); stream.mockRestore();
+    await services.trustManager.trust(cwd);
+    await services.extensionRegistry.unload('argument-owner');
+  }
+});
 
 it('distinguishes configured, resolved and historical post-hook prompts without running hooks on reads', async () => {
   const file = path.join(cwd, 'AGENTS.md'), previous = await readFile(file).catch(() => undefined);
@@ -804,7 +918,7 @@ it('reads owned cached context over HTTP without model work or metadata callback
   try {
     const response=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(response.status).toBe(200);
     expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted',state:{catalogue:expect.objectContaining({commands:expect.arrayContaining([{name:'context-reader',description:'Cached context',extensionId:'http-context',source:'extension'}]),options:[],modelPatterns:[]}),systemPrompt:'HTTP_CACHED_CONTEXT',tokens:services.sessionManager.estimateContextTokens(session.id),contextWindow:64000,
-      settings:{toolPreset:'read-only',autoCompaction:false,codemodeMode:'only',showCacheMissNotices:true}}});
+      settings:{toolPreset:'read-only',autoCompaction:false,codemodeMode:'only',showCacheMissNotices:false}}});
     expect(stream).not.toHaveBeenCalled();expect(services.agentRuntime.getSessionRun(session.id)).toBeUndefined();
     const active=await fetch(`${base}/api/models`,{headers});expect(active.status).toBe(200);const before=models.mock.calls.length;
     const cached=await post(`agent/sessions/${session.id}/commands/context-reader`,{args:''});expect(cached.status).toBe(200);const state=JSON.parse((await cached.json()).output).state;
@@ -1205,10 +1319,10 @@ it('runs loaded transformations and custom continuation through actual authentic
 it('owns idle command components independently of model runs with fresh trust, canonical frames and stale-input refusal', async () => {
   const created = await post('sessions', { cwd }); expect(created.status).toBe(201);
   const sessionId = (await created.json()).id;
-  const state = async () => (await fetch(`${base}/api/agent/sessions/${sessionId}/state`, { headers })).json();
-  const component = async () => { let frame: any; await vi.waitFor(async () => { frame = (await state()).components?.[0]; expect(frame?.revision).toBeGreaterThan(0); }, { timeout: 5000 }); return frame; };
-  const send = (id: string, body: unknown) => post(`agent/sessions/${sessionId}/components/${id}/input`, body);
-  const model = services.resolveProvider('mock')!; const beforeCalls = vi.mocked(model.streamChat).mock.calls.length;
+  const state = async (owner = sessionId) => (await fetch(`${base}/api/agent/sessions/${owner}/state`, { headers })).json();
+  const component = async (owner = sessionId) => { let frame: any; await vi.waitFor(async () => { frame = (await state(owner)).components?.[0]; expect(frame?.revision).toBeGreaterThan(0); }, { timeout: 5000 }); return frame; };
+  const send = (id: string, body: unknown, owner = sessionId) => post(`agent/sessions/${owner}/components/${id}/input`, body);
+  const stream = vi.spyOn(services.resolveProvider('mock')!, 'streamChat'); const beforeCalls = stream.mock.calls.length;
   const pending = post(`agent/sessions/${sessionId}/commands/component_probe`, {});
   const first = await component(); expect(first.output).toContain('COMPONENT 0'); expect(first.output).not.toContain('discard');
   expect((await state()).run).toBeUndefined(); expect(services.agentRuntime.listRunning()).toHaveLength(0);
@@ -1221,10 +1335,34 @@ it('owns idle command components independently of model runs with fresh trust, c
   const resized = await send(first.id, { revision:second.revision, columns:100, rows:30 }); expect(resized.status).toBe(200);
   const third = (await resized.json()).components[0]; expect(third.output).toContain('WIDTH 100');
   expect((await send(first.id, { revision:third.revision, columns:100000 })).status).toBe(400);
+
+  const peerCreated = await post('sessions', { cwd }); expect(peerCreated.status).toBe(201);
+  const { id: peerId } = await peerCreated.json();
+  const peerCommand = post(`agent/sessions/${peerId}/commands/component_probe`, {});
+  const peerFrame = await component(peerId);
+  const peerChanged = await send(peerFrame.id, { revision: peerFrame.revision, keys: ['j'] }, peerId);
+  expect(peerChanged.status).toBe(200);
+  const [peerCurrent] = (await peerChanged.json()).components;
+  expect(peerCurrent).toMatchObject({ id: peerFrame.id });
+  expect(peerCurrent.revision).toBeGreaterThan(peerFrame.revision);
+  const cancel = { revision: peerFrame.revision, cancelled: true };
+  const foreign = await send(peerFrame.id, cancel);
+  expect(foreign.status).toBe(404);
+  expect(await foreign.json()).toMatchObject({ code: 'TERMINAL_COMPONENT_NOT_FOUND' });
+  expect((await state()).components).toEqual([third]);
+  expect((await state(peerId)).components).toEqual([peerCurrent]);
+  const cancelled = await send(peerFrame.id, cancel, peerId);
+  expect(cancelled.status).toBe(200);
+  expect(await cancelled.json()).toMatchObject({ components: [] });
+  expect(await (await peerCommand).json()).toEqual({ output: JSON.stringify({ status: 'cancelled' }) });
+  expect((await send(peerFrame.id, cancel, peerId)).status).toBe(404);
+  expect((await state()).components).toEqual([third]);
+  expect(services.sessionManager.get(peerId)?.messages).toEqual([]);
+
   expect((await send(first.id, { revision:third.revision, data:'\r' })).status).toBe(200);
   expect(await (await pending).json()).toMatchObject({ output:JSON.stringify({status:'completed',value:1}) });
   expect((await state()).components).toEqual([]); expect((await send(first.id, { revision:third.revision, data:'j' })).status).toBe(404);
-  expect(vi.mocked(model.streamChat).mock.calls.length).toBe(beforeCalls); expect(services.sessionManager.get(sessionId)?.messages).toHaveLength(0);
+  expect(stream.mock.calls.length).toBe(beforeCalls); expect(services.sessionManager.get(sessionId)?.messages).toHaveLength(0);
   const again = post(`agent/sessions/${sessionId}/commands/component_probe`, {}); const live = await component();
   await services.trustManager.untrust(cwd);
   expect((await send(live.id, { revision:live.revision, data:'j' })).status).toBe(403);
@@ -1374,9 +1512,10 @@ it('removes declarations when owned selection changes to a model without tool su
 });
 
 it('routes loaded model-tool components through the headless host and withdraws them on run stop', async () => {
+  const stream = vi.spyOn(services.resolveProvider('mock')!, 'streamChat');
   for (const outcome of ['accept','stop']) {
     let calls = 0;
-    vi.mocked(services.resolveProvider('mock')!.streamChat).mockImplementation(async (_messages,_chunk,complete) => {
+    stream.mockImplementation(async (_messages,_chunk,complete) => {
       calls++;
       complete?.(calls === 1 ? {content:'',toolCalls:[{id:'component-model',name:'component_model',input:{}}]} : {content:'MODEL_DONE'});
     });

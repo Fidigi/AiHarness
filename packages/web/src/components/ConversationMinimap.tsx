@@ -3,6 +3,7 @@ import type { Message } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { Icon } from './Icon';
 import MarkdownContent from './MarkdownContent';
+import './conversation-minimap.css';
 
 export default function ConversationMinimap({ id, messages, total, gaps, close, bottom, select, displayToolName }: {
   id: string;
@@ -25,15 +26,17 @@ export default function ConversationMinimap({ id, messages, total, gaps, close, 
       {messages.map(message => {
         const tool = message.blocks?.find(block => block.type === 'tool_call' || block.type === 'tool_result');
         const kind = tool ? 'tool' : message.role;
-        const preview = tool && 'name' in tool
-          ? `${tool.type === 'tool_call' ? 'Tool' : 'Result'}: ${displayToolName(tool.name || message.name || 'tool')}`
-          : message.content.replace(/\s+/g, ' ').slice(0, 44) || message.role;
+        const role = t(`chat.role.${kind}`);
+        const toolName = tool && (tool.name || message.name);
+        const preview = tool
+          ? `${t(tool.type === 'tool_call' ? 'chat.toolCall' : 'chat.toolResult')}${toolName ? `: ${displayToolName(toolName)}` : ''}`
+          : message.content.replace(/\s+/g, ' ').slice(0, 44) || role;
         return <Fragment key={`minimap:${message.id}`}>
           {gaps.has(message.id) && <span className="minimap-gap" aria-label={t('chat.historyGap')}>⋯</span>}
           <button className={`minimap-entry ${kind}`} onClick={() => select(message.id)}
-            aria-label={tool ? `${kind}: ${preview}` : undefined} title={tool ? preview : undefined}>
+            title={tool ? preview : undefined}>
             <span aria-hidden="true" />
-            {!tool && <span className="sr-only">{kind}: </span>}
+            {!tool && <span className="sr-only">{role}: </span>}
             <small>{!tool && ['user', 'assistant'].includes(message.role)
               ? <MarkdownContent content={message.content} compact keepLineBreaks={message.role === 'user'} />
               : preview}</small>

@@ -316,6 +316,7 @@
         "packages/server/src/security/request-security.test.ts",
         "packages/server/src/start-readiness.test.ts",
         "packages/server/src/web-cli.test.ts",
+        "packages/web/src/components/chat-view-ownership.test.tsx",
         "packages/web/src/components/codemode-state.test.ts",
         "packages/web/src/components/composer-submit.test.ts",
         "packages/web/src/components/delimited-preview.test.ts",
@@ -349,6 +350,7 @@
         "packages/web/src/components/tool-progress-state.test.ts",
         "packages/web/src/components/workspace-file-intent.test.ts",
         "packages/web/src/components/workspace-panel-boundary.test.ts",
+        "packages/web/src/components/workspace-panel-ownership.test.tsx",
         "packages/web/src/hooks/mobileKeyboardStyles.test.ts",
         "packages/web/src/hooks/useFocusTrap.test.ts",
         "packages/web/src/hooks/useMobileKeyboard.test.ts",
@@ -466,6 +468,7 @@
         "packages/server/src/api/deepseek-http.test.ts",
         "packages/server/src/api/docx-preview.test.ts",
         "packages/server/src/api/extension-execution-http.test.ts",
+        "packages/server/src/api/file-management-http.test.ts",
         "packages/server/src/api/file-preview-http.test.ts",
         "packages/server/src/api/file-transfer-http.test.ts",
         "packages/server/src/api/github-copilot-http.test.ts",
@@ -484,6 +487,7 @@
         "packages/server/src/api/meta-oauth-http.test.ts",
         "packages/server/src/api/mistral-conversations-http.test.ts",
         "packages/server/src/api/model-batches.test.ts",
+        "packages/server/src/api/model-defaults-http.test.ts",
         "packages/server/src/api/model-editor-http.test.ts",
         "packages/server/src/api/moonshot-http.test.ts",
         "packages/server/src/api/native-dialects-http.test.ts",
@@ -618,12 +622,14 @@
         "packages/cli/src/cli/mcp-management-process.test.ts",
         "packages/cli/src/cli/mcp-oauth-command.test.ts",
         "packages/cli/src/cli/mcp-pattern-process.test.ts",
+        "packages/cli/src/cli/mcp-protocol-process.test.ts",
         "packages/cli/src/cli/mcp-resources-process.test.ts",
         "packages/cli/src/cli/meta-oauth-process.test.ts",
         "packages/cli/src/cli/meta-process.test.ts",
         "packages/cli/src/cli/minimax-process.test.ts",
         "packages/cli/src/cli/mistral-conversations-process.test.ts",
         "packages/cli/src/cli/mixed-delta-process.test.ts",
+        "packages/cli/src/cli/model-defaults-process.test.ts",
         "packages/cli/src/cli/model-resolution-process.test.ts",
         "packages/cli/src/cli/module-entry-process.test.ts",
         "packages/cli/src/cli/moonshot-process.test.ts",
@@ -665,6 +671,7 @@
         "packages/cli/src/cli/terminal-interactions-process.test.ts",
         "packages/cli/src/cli/terminal-keyboard-pty.test.ts",
         "packages/cli/src/cli/terminal-mermaid-pty.test.ts",
+        "packages/cli/src/cli/terminal-program-process.test.ts",
         "packages/cli/src/cli/theme-sources-process.test.ts",
         "packages/cli/src/cli/thinking-budgets-process.test.ts",
         "packages/cli/src/cli/together-process.test.ts",
@@ -932,6 +939,7 @@
     "orca": {
       "config": "tests/desktop-accessibility/playwright.config.ts",
       "files": [
+        "tests/desktop-accessibility/conversation-zoom.spec.ts",
         "tests/desktop-accessibility/settings.spec.ts"
       ]
     }

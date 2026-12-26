@@ -1,0 +1,47 @@
+--- a/e2e/tool-progress.spec.ts
++++ b/e2e/tool-progress.spec.ts
+@@ -223 +223 @@
+-  await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeVisible();
++  await expect(page.getByRole('textbox', { name: /^(Message composer|Zone de rédaction)$/ })).toBeVisible();
+@@ -1028,0 +1029,7 @@
++  await page.setViewportSize({ width: 390, height: 844 });
++  await page.addInitScript(() => {
++    localStorage.setItem('ai-harness-locale', 'fr');
++    if (!localStorage.getItem('ai-harness-preferences-v4')) localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
++      version: 4, theme: 'dark', filesOpen: false, sound: false,
++    }));
++  });
+@@ -1031 +1038 @@
+-    await expect(page.getByRole('region', { name: 'Tool progress: arbitrary_custom', exact: true })).toContainText('Preparing custom work');
++    await expect(page.getByRole('region', { name: 'Progression de l’outil: arbitrary_custom', exact: true })).toContainText('Preparing custom work');
+@@ -1042 +1049 @@
+-    await page.goto(`/chat/${other.id}?cwd=${encodeURIComponent(root)}`); await openRowCopyNavigation(page);
++    await page.goto(`/chat/${other.id}?cwd=${encodeURIComponent(root)}`);
+@@ -1043,0 +1051,2 @@
++    const composer = page.getByRole('textbox', { name: 'Zone de rédaction', exact: true }); await composer.fill('background draft must survive — été');
++    await openRowCopyNavigation(page);
+@@ -1045,3 +1054,2 @@
+-    await expect(source.getByLabel('Archived', { exact: true })).toBeVisible();
+-    await expect(source.getByLabel('Agent running')).toBeVisible();
+-    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true }); await composer.fill('background draft must survive — été');
++    await expect(source.getByLabel('Archivée', { exact: true })).toBeVisible();
++    await expect(source.getByLabel('Agent en cours', { exact: true })).toBeVisible();
+@@ -1049,5 +1057,3 @@
+-    await expect(source.getByLabel('Needs attention')).toBeVisible({ timeout: 10_000 });
+-    await expect(source.getByLabel('Agent running')).toHaveCount(0);
+-    await expect(source.getByLabel('Archived', { exact: true })).toBeVisible();
+-    await expect(composer).toHaveValue('background draft must survive — été');
+-    await expect(composer).toBeFocused();
++    await expect(source.getByLabel('Attention requise', { exact: true })).toBeVisible({ timeout: 10_000 });
++    await expect(source.getByLabel('Agent en cours', { exact: true })).toHaveCount(0);
++    await expect(source.getByLabel('Archivée', { exact: true })).toBeVisible();
+@@ -1057,0 +1064,3 @@
++    await page.keyboard.press('Escape');
++    await expect(composer).toHaveValue('background draft must survive — été');
++    await openRowCopyNavigation(page);
+@@ -1059,2 +1068,3 @@
+-    await expect(source.getByLabel('Needs attention')).toHaveCount(0);
+-    await expect(source.getByLabel('Archived', { exact: true })).toBeVisible();
++    await openRowCopyNavigation(page);
++    await expect(source.getByLabel('Attention requise', { exact: true })).toHaveCount(0);
++    await expect(source.getByLabel('Archivée', { exact: true })).toBeVisible();

@@ -1,0 +1,10 @@
+--- a/packages/web/src/components/Sidebar.tsx
++++ b/packages/web/src/components/Sidebar.tsx
+@@ -532,5 +532,2 @@
+-                  <small>
+-                    {result.cwd}
+-                    <span aria-hidden="true"> · </span>
+-                    <time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time>
+-                  </small>
++                  <small>{result.cwd}</small>
++                  <small><time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time></small>

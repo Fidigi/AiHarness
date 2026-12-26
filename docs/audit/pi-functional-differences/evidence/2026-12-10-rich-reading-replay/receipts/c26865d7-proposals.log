@@ -1,0 +1,15 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+/app/e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png is re-generated, writing actual.
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop light (5.0s)
+/app/e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading desktop dark (4.8s)
+/app/e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png is re-generated, writing actual.
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile light (3.4s)
+/app/e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png is re-generated, writing actual.
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1245:76 › native rich reading mobile dark (3.4s)
+
+  4 passed (1.3m)

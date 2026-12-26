@@ -1,0 +1,5 @@
+Pi Web 0.21.0 — 2ca2638e95d3381ae7f4a6404a63b09f031be2f3
+3151257aa7e781494d2b4aa846b01a24209ae4384371df5c769908b204eb397a  lib/agent-session-wrapper.ts
+d75313ccfea2145236d65f70b6637dee048a1b8ea86cc6c445ebcd1c9a623fda  lib/rpc-manager.ts
+f31b4c3159417ba20687c0c491e551d830b07f271169cabc93c2b5cdb8756477  docs/agents/sessions.md
+2e2dea24ab8ca3c6892d0c93ade50ee9a6f8a5f3e3ba1eae68c3fbb54e33ebbe  docs/agents/settings-ui.md

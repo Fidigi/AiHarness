@@ -85,6 +85,9 @@ const continuationBlocks = (blocks: ContinuationBlock[]) => blocks.map(block => 
     : { type: 'tool_call', id: block.id, name: block.name, input: block.arguments, thoughtSignature: block.thoughtSignature });
 const input = [{ id: 'user', role: 'user' as const, content: 'probe', timestamp: new Date(0) }];
 const observed = { promptTokenCount: 12, candidatesTokenCount: 2, thoughtsTokenCount: 3, cachedContentTokenCount: 4, totalTokenCount: 17 };
+// Keep the archived thresholds as boundary inputs, but not the superseded Google Pro tariff.
+const currentPrice = (scope: Scope, profile: Profile, price: Price = profile.cost): Price =>
+  scope === 'google' && profile.id === 'gemini-2.5-pro' ? { input: 0.75, output: 3.75, cacheRead: 0.075, cacheWrite: 0 } : price;
 const known = (price: Price) => price.input > 0 || price.output > 0 || price.cacheRead > 0 || price.cacheWrite > 0;
 const signedParts = [
   { text: 'left', thoughtSignature: 'bGVmdA==' }, { text: 'visible', thought: true, thoughtSignature: 'dGhvdWdodA==' },
@@ -196,17 +199,50 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       for (const profile of profiles) expect(getProviderPublishedModel('unrelated', profile.id, f.provider)?.api).toBe(profile.api);
       expect(f.fetch).not.toHaveBeenCalled();
     });
+    it.each(['gemini-4-hydrogen', 'gemini-4-neon'])(`${scope}/%s: preserves XHIGH on both facades and clamps max`, async id => {
+      const f = fixture(scope, id);
+      expect(getSupportedThinkingLevels('operator', id, undefined, f.provider)).toEqual(['low', 'medium', 'high', 'xhigh']);
+      for (const stream of [false, true]) for (const thinking of ['xhigh', 'max'] as const) {
+        const reply = await f.call(stream, { thinking });
+        expect(reply.usage?.costUsd).toBeCloseTo(id === 'gemini-4-neon' ? 0.0000996 : 0.0000498, 12);
+        expect(JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body)).generationConfig).toEqual({
+          maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: 'XHIGH', includeThoughts: true },
+        });
+      }
+    });
+    it.each(['gemini-4-argon', 'gemini-4-carbon'])(`${scope}/%s: owns Gemini 4 limits, credentials, strict tools and current rates`, async id => {
+      const f = fixture(scope, id), maximum = scope === 'google' ? 32768 : 65536;
+      expect(getProviderPublishedModel('operator', id, f.provider)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: maximum,
+        capabilities: { imageInput: true, reasoning: true, toolCalls: true }, pricing: { inputPerMillion: 4, outputPerMillion: 20, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0 } });
+      expect(getSupportedThinkingLevels('operator', id, undefined, f.provider)).toEqual(['low', 'medium', 'high']);
+      const options = { tools: [{ name: 'echo', description: 'Echo', parameters: { type: 'object', properties: {} },
+        constrainedSampling: { type: 'json_schema' as const, strict: 'require' as const } }] };
+      for (const stream of [false, true]) {
+        await expect(f.call(stream, { maxTokens: maximum + 1 })).rejects.toThrow('Invalid Google output limit');
+        const result = await f.call(stream, options);
+        expect(result).toMatchObject({ model: id, api: scope === 'google' ? 'google-generative-ai' : 'google-vertex', usage: {
+          promptTokens: 8, cacheReadTokens: 4, completionTokens: 5, totalTokens: 17, costUsd: expect.closeTo(0.0001328, 12) } });
+        const [target, init] = f.fetch.mock.calls.at(-1)!;
+        expect(String(target)).not.toContain('disposable-google-key');
+        expect(new Headers(init?.headers).get(scope === 'google' ? 'x-goog-api-key' : 'authorization'))
+          .toBe(scope === 'google' ? 'disposable-google-key' : 'Bearer disposable-google-key');
+        expect(JSON.parse(String(init?.body))).toMatchObject({ generationConfig: { maxOutputTokens: maximum, thinkingConfig: { thinkingLevel: 'LOW' } },
+          toolConfig: { functionCallingConfig: { mode: 'VALIDATED' } } });
+      }
+      expect(f.fetch).toHaveBeenCalledTimes(2);
+    });
     for (const profile of profiles) it(`${scope}/${profile.id}: owns API/metadata/prices on both physical transports`, async () => {
       const f = fixture(scope, profile.id), row = getProviderPublishedModel('unrelated-label', profile.id, f.provider);
       expect(row).toMatchObject({ id: profile.id, name: profile.name, api: profile.api, contextWindow: profile.contextWindow,
         maxOutputTokens: profile.maxTokens, capabilities: { reasoning: profile.reasoning, imageInput: profile.input.includes('image'), toolCalls: true } });
-      expect(row?.pricing).toEqual(known(profile.cost) ? { inputPerMillion: profile.cost.input, outputPerMillion: profile.cost.output,
-        cacheReadPerMillion: profile.cost.cacheRead, cacheWritePerMillion: profile.cost.cacheWrite } : undefined);
+      const price = currentPrice(scope, profile);
+      expect(row?.pricing).toEqual(known(price) ? { inputPerMillion: price.input, outputPerMillion: price.output,
+        cacheReadPerMillion: price.cacheRead, cacheWritePerMillion: price.cacheWrite } : undefined);
       for (const stream of [false, true]) {
         const response = await f.call(stream, { maxTokens: 64 });
         expect(response).toMatchObject({ content: 'ok', api: profile.api, model: profile.id });
         expect(response.usage).toMatchObject({ promptTokens: 8, completionTokens: 5, cacheReadTokens: 4, totalTokens: 17 });
-        if (known(profile.cost)) expect(response.usage?.costUsd).toBeCloseTo((8 * profile.cost.input + 5 * profile.cost.output + 4 * profile.cost.cacheRead) / 1e6, 12);
+        if (known(price)) expect(response.usage?.costUsd).toBeCloseTo((8 * price.input + 5 * price.output + 4 * price.cacheRead) / 1e6, 12);
         else expect(response.usage?.costUsd).toBeUndefined();
         const [url, init] = f.fetch.mock.calls.at(-1)!;
         expect(String(url)).toContain(`/models/${encodeURIComponent(profile.id)}:${stream ? 'streamGenerateContent' : 'generateContent'}`);
@@ -234,7 +270,8 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
           maxTokens: vector.options.maxTokens, thinkingBudgets: vector.options.thinkingBudgets }, [{ ...input[0], content }]);
         expect(result).toMatchObject({ content: 'ok', model: profile.id, api: vector.api });
         const actual = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string).generationConfig;
-        expect(actual).toEqual(vector.generationConfig);
+        expect(actual).toEqual(scope === 'google-vertex' && profile.id === 'gemini-2.5-flash-lite' && vector.case === 'simple-minimal-answer64'
+          ? { maxOutputTokens: 64, thinkingConfig: { includeThoughts: true, thinkingBudget: 512 } } : vector.generationConfig);
       }
       if (scope === 'google-vertex') {
         const physical = bearerReference.rows.find(row => row.model === profile.id)!;
@@ -283,11 +320,47 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       }
       expect(f.fetch.mock.calls.length - requests).toBe(8);
     });
-    it(`${scope}: does not lend native response IDs or history shapes to derived/unknown models or public API labels`, async () => {
+    it(`${scope}: detects Gemini tool aliases without granting private replay, prices or generation defaults`, async () => {
+      const f = fixture(scope, 'gemini-4-argon');
+      const tool = { name: 'echo', description: 'Echo', parameters: { type: 'object', properties: {} },
+        constrainedSampling: { type: 'json_schema', strict: 'require' } } as const;
+      const calls = [{ id: 'foreign.call-1', name: 'echo', input: {}, thoughtSignature: 'dG9vbA==' }];
+      const history: Message[] = [{ id: 'a', role: 'assistant', timestamp: new Date(0), content: '', provider: 'foreign', toolCalls: calls },
+        { id: 'r', role: 'tool', name: 'echo', timestamp: new Date(1), content: 'result', toolCallId: calls[0].id,
+          blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,YWJj' }] }];
+      f.parts(signedParts);
+      for (const stream of [false, true]) for (const model of ['vendor-gemini-4-argon', 'host-Gemini-live-3', 'gemini-3.1-pro-preview-unreviewed']) {
+        const options = { model, tools: [tool] };
+        const reply = await f.call(stream, options, history);
+        expect(reply.toolCalls).toEqual([{ id: 'native-call', name: 'echo', input: { x: 1 } }]);
+        expect(reply.blocks).toBeUndefined(); expect(reply.usage?.costUsd).toBeUndefined();
+        const body = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body));
+        expect(body.generationConfig).toEqual({});
+        expect(body.toolConfig.functionCallingConfig.mode).toBe('VALIDATED');
+        expect(body.contents).toEqual([
+          { role: 'model', parts: [{ functionCall: { id: 'foreign_call-1', name: 'echo', args: {} } }] },
+          { role: 'user', parts: [{ functionResponse: { name: 'echo', id: 'foreign_call-1', response: { output: 'result' },
+            parts: [{ inlineData: { mimeType: 'image/png', data: 'YWJj' } }] } }] },
+        ]);
+        const disabled = { ...options, compat: { supportsStrictMode: false } };
+        const count = f.fetch.mock.calls.length;
+        await expect(f.call(stream, disabled)).rejects.toThrow('Google tool requires unsupported constrained sampling.');
+        expect(f.fetch.mock.calls).toHaveLength(count);
+      }
+      const explicit = { model: 'argon-latest', tools: [tool], compat: { supportsStrictMode: true } };
+      await f.call(false, explicit, history);
+      const body = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body));
+      expect(body.toolConfig.functionCallingConfig.mode).toBe('VALIDATED');
+      expect(body.contents[0].parts[0].functionCall).not.toHaveProperty('id');
+      expect(body.contents.at(-1).parts[1].inlineData.data).toBe('YWJj');
+      await expect(f.call(false, { ...explicit, compat: { supportsStrictMode: 'yes' } } as ChatOptions)).rejects.toThrow('Invalid Google tool policy.');
+      await expect(fixture(scope, 'vendor-gemini-4-argon', true).call(false, explicit)).rejects.toThrow('Google tool requires unsupported constrained sampling.');
+    });
+    it(`${scope}: does not lend native response IDs or history shapes to derived/non-Gemini models or public API labels`, async () => {
       const model = 'gemini-3.1-pro-preview', vector = historyReference.rows.find(row => row.scope === scope && row.model === model && row.case === 'adjacent-two-results')!;
       const messages: Message[] = structuredClone(vector.messages).map(message => ({ ...message, timestamp: new Date(0) }));
-      for (const [configured, compatible, selected] of [[model, true, model], [`${model}-unreviewed`, false, `${model}-unreviewed`],
-        [model, false, `${model}-unreviewed`]] as const) {
+      for (const [configured, compatible, selected] of [[model, true, model], ['unreviewed', false, 'unreviewed'],
+        [model, false, 'unreviewed'], [model, false, 'vendor-gemini-2.5-pro']] as const) {
         const f = fixture(scope, configured, compatible); f.provider.getModelApi = () => vector.api;
         for (const stream of [false, true]) {
           f.parts(vector.responseParts);
@@ -341,7 +414,7 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       const model = profiles.find(row => row.id === 'gemini-3.1-pro-preview')!.id;
       const parameters = { type: 'object', properties: { x: { type: 'string' } }, required: ['x'], additionalProperties: false };
       const tool = { name: 'echo', description: 'Echo', parameters, constrainedSampling: { type: 'json_schema', strict: 'require' } };
-      for (const f of [fixture(scope, model, true), fixture(scope, `${model}-unreviewed`)]) {
+      for (const f of [fixture(scope, model, true), fixture(scope, 'unreviewed'), fixture(scope, 'vendor-gemini-2.5-pro')]) {
         f.provider.getModelApi = () => scope === 'google' ? 'google-generative-ai' : 'google-vertex';
         for (const stream of [false, true]) {
           let requests = f.fetch.mock.calls.length;
@@ -371,7 +444,7 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       const f = fixture(scope, profile.id), row = getProviderPublishedModel('unrelated-label', profile.id, f.provider)!;
       row.pricing!.inputPerMillion = 999;
       for (const tier of profile.cost.tiers!) for (const above of [false, true]) for (const stream of [false, true]) {
-        const gross = tier.inputTokensAbove! + (above ? 1 : 0), price = above ? tier : profile.cost;
+        const gross = tier.inputTokensAbove! + (above ? 1 : 0), price = currentPrice(scope, profile, above ? tier : profile.cost);
         f.usage({ ...observed, promptTokenCount: gross, candidatesTokenCount: 300000, thoughtsTokenCount: 3, totalTokenCount: gross + 300003 });
         const response = await f.call(stream, { maxTokens: 64 });
         expect(response.usage?.costUsd).toBeCloseTo(((gross - 4) * price.input + 300003 * price.output + 4 * price.cacheRead) / 1e6, 12);
@@ -420,7 +493,7 @@ describe('pinned original Google/Vertex declarations and observed accounting', (
       f.usage({ promptTokenCount: 0, candidatesTokenCount: 0 });
       for (const stream of [false, true]) expect((await f.call(stream)).usage).toMatchObject({ promptTokens: 0, completionTokens: 0, totalTokens: 0, costUsd: 0 });
       const pro = profiles.find(profile => profile.id === 'gemini-2.5-pro')!;
-      const price = pro.cost.tiers?.[0] ?? pro.cost;
+      const price = currentPrice(scope, pro, pro.cost.tiers?.[0] ?? pro.cost);
       f.usage({ ...observed, promptTokenCount: 200001, totalTokenCount: 200006 });
       for (const stream of [false, true]) {
         expect((await f.call(stream, { model: pro.id })).usage?.costUsd)
@@ -459,7 +532,7 @@ describe('pinned original Google/Vertex native thinking and output policy', () =
     return levels.slice(index).find(candidate => available.includes(candidate))
       ?? levels.slice(0, index).reverse().find(candidate => available.includes(candidate))!;
   };
-  const expectedThinking = (scope: Scope, profile: Profile, requested?: ThinkingLevel) => {
+  const expectedThinking = (profile: Profile, requested?: ThinkingLevel) => {
     const selected = clamp(profile, requested ?? 'off');
     if (profile.thinkingLevelMap) return { thinkingLevel: (profile.thinkingLevelMap[selected] ?? selected).toUpperCase(),
       ...(requested !== undefined ? { includeThoughts: true } : {}) };
@@ -467,7 +540,7 @@ describe('pinned original Google/Vertex native thinking and output policy', () =
     const budgets: Record<string, readonly number[]> = {
       'gemini-2.5-pro': [128, 2048, 8192, 32768],
       'gemini-2.5-flash': [128, 2048, 8192, 24576],
-      'gemini-2.5-flash-lite': [scope === 'google' ? 512 : 128, 2048, 8192, 24576],
+      'gemini-2.5-flash-lite': [512, 2048, 8192, 24576],
     };
     return { thinkingBudget: budgets[profile.id]?.[['minimal', 'low', 'medium', 'high'].indexOf(selected)] ?? -1, includeThoughts: true };
   };
@@ -482,7 +555,7 @@ describe('pinned original Google/Vertex native thinking and output policy', () =
         await f.call(stream, options);
         const body = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body));
         expect(body.generationConfig).toMatchObject({ maxOutputTokens: 64 });
-        expect(body.generationConfig.thinkingConfig).toEqual(expectedThinking(scope, profile, thinking));
+        expect(body.generationConfig.thinkingConfig).toEqual(expectedThinking(profile, thinking));
         expect(options.maxTokens).toBe(64);
       }
       for (const stream of [false, true]) {
@@ -505,7 +578,7 @@ describe('pinned original Google/Vertex native thinking and output policy', () =
       await f.call(false, { maxTokens: profile.maxTokens, thinking: 'high' });
       const body = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body));
       expect(body.generationConfig.maxOutputTokens).toBe(profile.maxTokens);
-      expect(body.generationConfig.thinkingConfig).toEqual(expectedThinking(scope, profile, 'high'));
+      expect(body.generationConfig.thinkingConfig).toEqual(expectedThinking(profile, 'high'));
     });
     if (!profile.thinkingLevelMap) it(`${scope}/${profile.id}: consumes only valid owned numeric budgets within existing conservative bounds`, async () => {
       const f = fixture(scope, profile.id), maximum = profile.id.includes('2.5-pro') ? 32768 : profile.id.includes('2.5-flash') ? 24576 : 8192;
@@ -645,7 +718,7 @@ describe('native original Google/Vertex response authority', () => {
     it(`${scope}: refuses invalid responses or missing finishes without completing or publishing pending tools`, async () => {
       const f = fixture(scope, 'gemini-3.8-flash'), call = { functionCall: { name: 'read', args: {} } };
       const candidate = (finishReason?: string, parts: unknown = [call]) => ({ candidates: [{ content: { parts }, ...(finishReason === undefined ? {} : { finishReason }) }] });
-      for (const data of [candidate(), null, [], {}, { error: { message: 'PRIVATE-vendor-error' } }, candidate('SAFETY'), candidate('RECITATION'),
+      for (const data of [candidate(), null, [], {}, { error: { message: 'PRIVATE-vendor-error' } },
         candidate('OTHER'), candidate('MALFORMED_FUNCTION_CALL'), { candidates: [{ finishReason: 'STOP' }, { finishReason: 'STOP' }] },
         { candidates: {} }, { candidates: [{ finishReason: 'STOP', content: [] }] },
         candidate('STOP', null), candidate('STOP', {}), candidate('STOP', [{ text: 23 }]),
@@ -658,6 +731,12 @@ describe('native original Google/Vertex response authority', () => {
           expect(f.completed).toHaveLength(count); expect(f.chunks.some(([, type]) => type === 'tool_call')).toBe(false);
         }
       }
+      for (const reason of ['SAFETY', 'RECITATION']) for (const stream of [false, true]) {
+        f.fetch.mockImplementationOnce(async () => reply(candidate(reason), stream));
+        await expect(f.call(stream)).rejects.toThrow(`Google response blocked: ${reason}.`);
+      }
+      expect(f.completed).toEqual([]);
+      expect(f.chunks).toEqual([]);
       f.fetch.mockImplementationOnce(async () => reply(candidate('STOP'), true));
       expect((await f.call(true)).toolCalls).toMatchObject([{ name: 'read', input: {} }]);
       expect(f.chunks.filter(([, type]) => type === 'tool_call')).toHaveLength(1);
@@ -698,7 +777,7 @@ describe('native original Google/Vertex response authority', () => {
         { type: 'tool_call', id: 'native-call', name: 'echo', input: {}, thoughtSignature: 'dG9vbA==' },
         { type: 'text', text: '', textSignature: 'ZW1wdHk=' },
       ] });
-      for (const opaque of ['bad', 'AAAA====', '=AA=']) {
+      for (const opaque of ['bad', 'AAAA====', '=AA=', '--_\n']) {
         const message: Message = { id: 'invalid-signature', role: 'assistant', content: 'visible', timestamp: new Date(0),
           provider: response.provider, api: response.api, model: response.model,
           blocks: [{ type: 'text', text: 'visible', textSignature: opaque }, { type: 'reasoning', text: '', thinkingSignature: opaque }] };
@@ -717,7 +796,7 @@ describe('native original Google/Vertex response authority', () => {
         for (const stream of [false, true]) {
           const legacy = await adapter.call(stream);
           expect(legacy.blocks).toBeUndefined(); expect(legacy.provider).toBeUndefined();
-          expect(legacy.toolCalls).toEqual([{ id: 'gemini-2-echo', name: 'echo', input: { x: 1 } }]);
+          expect(legacy.toolCalls).toEqual([{ id: compatible ? 'gemini-2-echo' : 'native-call', name: 'echo', input: { x: 1 } }]);
         }
       }
     });
@@ -768,7 +847,9 @@ describe('native original Google/Vertex signed durability', () => {
       const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson });
       const session = await manager.create({ title: 'Google native replay' }), registry = new ExtensionRegistry();
       const provider = scope === 'google' ? 'google' : 'vertex';
-      const native = signedParts.map((part, index) => index === 0 ? { ...part, thoughtSignature: 'c2VjcmV0' } : part);
+      const urlSafeToolSignature = '--__-_8=';
+      const native = signedParts.map((part, index) => index === 0 ? { ...part, thoughtSignature: 'c2VjcmV0' }
+        : part.functionCall ? { ...part, thoughtSignature: urlSafeToolSignature } : part);
       let turn = 0, effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; return { content: 'result' }; } }));
       const now = Date.now(), clock = vi.spyOn(Date, 'now');
@@ -790,7 +871,8 @@ describe('native original Google/Vertex signed durability', () => {
         expect(bytes).not.toContain('c2VjcmV0'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const history = session.messages.filter(message => message.role === 'assistant');
         expect(history[0].timestamp.getTime()).toBeGreaterThan(history[1].timestamp.getTime());
-        const expected = signedBlocks.map((block, index) => index === 0 ? { ...block, textSignature: '[REDACTED]' } : block);
+        const expected = signedBlocks.map((block, index) => index === 0 ? { ...block, textSignature: '[REDACTED]' }
+          : block.type === 'tool_call' ? { ...block, thoughtSignature: urlSafeToolSignature } : block);
         expect(history.map(message => message.blocks)).toEqual([expected, expected.filter(block => block.type !== 'tool_call')]);
         expect(history.map(message => [message.provider, message.api, message.model])).toEqual(Array(2).fill([provider, f.provider.getModelApi(), 'gemini-3.8-flash']));
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson });
@@ -811,7 +893,7 @@ describe('native original Google/Vertex signed durability', () => {
         const projected = restarted.getEffectiveContext(clone.id).flatMap((entry): Message[] => entry.type === 'message' ? [{ ...entry, timestamp: new Date(entry.timestamp) }] : []);
         await f.call(stream, { maxTokens: 64 }, projected);
         const edited = JSON.parse(String(f.fetch.mock.calls.at(-1)![1]?.body)).contents.filter((content: { role: string }) => content.role === 'model');
-        expect(edited[0].parts).toEqual([{ functionCall: { id: 'native-call', name: 'echo', args: { x: 1 } }, thoughtSignature: 'dG9vbA==' }, { text: 'edited answer' }]);
+        expect(edited[0].parts).toEqual([{ functionCall: { id: 'native-call', name: 'echo', args: { x: 1 } }, thoughtSignature: urlSafeToolSignature }, { text: 'edited answer' }]);
         expect(edited[1].parts).toEqual(retained.filter(part => !part.functionCall));
         expect((await restarted.getRawEntries(session.id)).filter(entry => entry.type === 'message').filter(entry => entry.role === 'assistant').map(entry => entry.blocks))
           .toEqual(history.map(message => message.blocks));
@@ -859,6 +941,86 @@ describe('native original Google/Vertex signed durability', () => {
 
 describe('original Google/Vertex through the shared physical turn', () => {
   for (const scope of ['google', 'google-vertex'] as const) {
+    it(`${scope}: limits prompt ratings to known labels and keeps terminal stops out of retries`, async () => {
+      const model = 'gemini-4-argon', providerName = scope === 'google' ? 'google' : 'vertex';
+      const f = fixture(scope, model), registry = new ExtensionRegistry(), onRetryStart = vi.fn(), onProviderEvent = vi.fn();
+      const blocked = { promptFeedback: { blockReason: 'SAFETY', blockReasonMessage: 'private-prose', safetyRatings: [
+        null, { category: 'private-category', probability: 'HIGH' },
+        { category: 'HARM_CATEGORY_HARASSMENT', probability: 'HIGH', severity: 'private-severity' },
+        { category: 'HARM_CATEGORY_HARASSMENT', probability: 'LOW' },
+        { category: 'HARM_CATEGORY_HATE_SPEECH', probability: 'private-probability' },
+        ...Array(10).fill({}), { category: 'HARM_CATEGORY_JAILBREAK', probability: 'HIGH' },
+      ] } };
+      const diagnostic = 'Google prompt blocked: SAFETY. Safety ratings: HARM_CATEGORY_HARASSMENT (HIGH), HARM_CATEGORY_HATE_SPEECH';
+      const frame = (event: unknown) => new Response(`data: ${JSON.stringify(event)}\n\n`);
+      const options = { provider: f.provider, providerName, model, messages: input, tools: [], extensionRegistry: registry,
+        maxRetries: 1, retryDelayMs: 0, onRetryStart, onProviderEvent };
+      registry.virtualModels.register({ provider: 'router', id: 'auto', route: () => ({ provider: providerName, id: model }) });
+      try {
+        f.fetch.mockImplementationOnce(async () => Response.json(blocked));
+        await expect(f.call(false)).rejects.toMatchObject({ message: diagnostic });
+        for (const finishReason of [undefined, 'ESCALATION', 'PUP_LIMITED_DISABLED', 'MISSING_THOUGHT_SIGNATURE']) {
+          const event = finishReason ? { candidates: [{ finishReason, content: { parts: [
+            { functionCall: { name: 'echo', args: {} } },
+          ] } }] } : blocked;
+          const message = finishReason ? `Provider stopped with: ${finishReason}` : diagnostic;
+          f.fetch.mockImplementationOnce(async () => frame(event)).mockImplementationOnce(async () => frame(event));
+          await expect(streamProviderTurn(options)).rejects.toMatchObject({ message });
+          await expect(streamProviderTurn({ ...options, provider: registry.getVirtualProvider('router')!, providerName: 'router',
+            model: 'auto', resolveProvider: name => name === providerName ? f.provider : undefined })).rejects.toMatchObject({ message });
+        }
+        f.fetch.mockImplementationOnce(async () => frame(blocked));
+        await expect(streamProviderTurn({ ...options, provider: registry.getVirtualProvider('router')!, providerName: 'router',
+          model: 'auto', resolveProvider: name => name === providerName ? f.provider : undefined,
+          redactText: text => text.replace('HARM_CATEGORY_HARASSMENT', '[REDACTED]') })).rejects.toThrow('Google request refused.');
+        expect(f.fetch).toHaveBeenCalledTimes(10);
+        expect(onRetryStart).not.toHaveBeenCalled(); expect(onProviderEvent).not.toHaveBeenCalled();
+      } finally { await registry.shutdown(); }
+    });
+    it(`${scope}: distinguishes a blocked prompt from malformed output before or after publication`, async () => {
+      const model = 'gemini-3.8-flash', providerName = scope === 'google' ? 'google' : 'vertex';
+      const f = fixture(scope, model), registry = new ExtensionRegistry(), onRetryStart = vi.fn(), onTextDelta = vi.fn(), onProviderEvent = vi.fn();
+      const blocked = { promptFeedback: { blockReason: 'SAFETY', blockReasonMessage: 'private-test-diagnostic' } };
+      const malformed = { candidates: [{ finishReason: 'MALFORMED_RESPONSE', content: { parts: [
+        { functionCall: { id: 'unpublished', name: 'echo', args: {} } },
+      ] } }] };
+      const answer = { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'recovered' }] } }] };
+      const frame = (...events: unknown[]) => new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
+      const options = { provider: f.provider, providerName, model, messages: input, tools: [], extensionRegistry: registry,
+        cacheRetention: 'none' as const, maxRetries: 1, retryDelayMs: 0, onRetryStart, onTextDelta, onProviderEvent,
+        redactText: (text: string) => text.replace(/private-test-diagnostic/gu, '[REDACTED]') };
+      const turn = () => streamProviderTurn(options);
+      try {
+        f.fetch.mockImplementationOnce(async () => new Response(JSON.stringify(blocked), { headers: { 'Content-Type': 'application/json' } }));
+        await expect(f.call(false)).rejects.toThrow(/^Google prompt blocked: SAFETY\.$/u);
+        f.fetch.mockImplementationOnce(async () => frame(blocked));
+        await expect(turn()).rejects.toThrow(/^Google prompt blocked: SAFETY\.$/u);
+        expect(f.fetch).toHaveBeenCalledTimes(2);
+        expect(onRetryStart).not.toHaveBeenCalled();
+        expect(onProviderEvent).not.toHaveBeenCalled();
+
+        f.fetch.mockImplementationOnce(async () => frame(malformed)).mockImplementationOnce(async () => frame(answer));
+        expect(await turn()).toMatchObject({ content: 'recovered' });
+        expect(f.fetch).toHaveBeenCalledTimes(4);
+        expect(onRetryStart).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error: expect.objectContaining({ message: 'Provider stopped with: MALFORMED_RESPONSE' }) }));
+        expect(onTextDelta.mock.calls).toEqual([['recovered']]);
+        expect(onProviderEvent.mock.calls.every(([event]) => event.type !== 'tool_call')).toBe(true);
+
+        f.fetch.mockImplementationOnce(async () => frame({ candidates: [{ content: { parts: [{ text: 'prefix' }] } }] }, malformed));
+        await expect(turn()).rejects.toThrow('Provider stopped with: MALFORMED_RESPONSE');
+        expect(f.fetch).toHaveBeenCalledTimes(5);
+        expect(onRetryStart).toHaveBeenCalledTimes(1);
+        expect(onTextDelta.mock.calls).toEqual([['recovered'], ['prefix']]);
+        expect(onProviderEvent.mock.calls.every(([event]) => event.type !== 'tool_call')).toBe(true);
+
+        registry.virtualModels.register({ provider: 'router', id: 'auto', route: () => ({ provider: providerName, id: model }) });
+        f.fetch.mockImplementationOnce(async () => frame({ promptFeedback: { blockReason: 'private-test-diagnostic' } }));
+        await expect(streamProviderTurn({ ...options, provider: registry.getVirtualProvider('router')!, providerName: 'router',
+          model: 'auto', resolveProvider: name => name === providerName ? f.provider : undefined })).rejects.toThrow(/^Google prompt blocked\.$/u);
+        expect(f.fetch).toHaveBeenCalledTimes(6);
+        expect(onRetryStart).toHaveBeenCalledTimes(1);
+      } finally { await registry.shutdown(); }
+    });
     it(`${scope}: does not fill unknown unattributed cost from a legacy provider-name price`, async () => {
       const f = fixture(scope, 'gemini-2.5-pro'), registry = new ExtensionRegistry();
       const turn = () => streamProviderTurn({ provider: f.provider, providerName: 'google', model: 'gemini-2.5-pro',
@@ -869,7 +1031,7 @@ describe('original Google/Vertex through the shared physical turn', () => {
         expect(uncertain.usage).toMatchObject({ promptTokens: 8, completionTokens: 5, cacheReadTokens: 4, totalTokens: 18 });
         expect(uncertain.usage?.costUsd).toBeUndefined();
         f.usage(observed);
-        expect((await turn()).usage?.costUsd).toBeCloseTo(0.0000605, 12);
+        expect((await turn()).usage?.costUsd).toBeCloseTo(scope === 'google' ? 0.00002505 : 0.0000605, 12);
       } finally { await registry.shutdown(); }
     });
     it(`${scope}: delivers visible reasoning through the awaited shared reasoning observer`, async () => {
@@ -895,7 +1057,7 @@ describe('original Google/Vertex through the shared physical turn', () => {
         });
         const response = await streamProviderTurn({ provider, providerName: 'google', model: 'gemini-2.5-pro', messages: input, tools: [],
           extensionRegistry: registry, cacheRetention: 'none' });
-        expect(response.usage?.costUsd).toBeCloseTo(costUsd ?? 0.0000605, 12);
+        expect(response.usage?.costUsd).toBeCloseTo(costUsd ?? 0.00002505, 12);
       }
     } finally { await registry.shutdown(); }
   });

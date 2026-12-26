@@ -1,0 +1,38 @@
+progress: desktop-light: genuine live phase, snapshot and durable terminal reload
+progress: desktop-dark: genuine live phase, snapshot and durable terminal reload
+progress: mobile-light: genuine live phase, snapshot and durable terminal reload
+progress: mobile-dark: genuine live phase, snapshot and durable terminal reload
+progress: stop durably cancels, ignores real late extension updates/results and reload never resurrects running activity
+progress: Stop stays nonterminal through slow cleanup and does not send recalled or abandoned queue entries
+progress: siblings keep host IDs independent, clear content/details are authoritative, and legacy tools load no progress card
+progress: desktop-light: French leaf copy and genuine failed terminal persist after reload
+progress: desktop-dark: French leaf copy and genuine failed terminal persist after reload
+progress: mobile-light: French leaf copy and genuine failed terminal persist after reload
+progress: mobile-dark: French leaf copy and genuine failed terminal persist after reload
+progress: legacy tools leave progress JS/CSS unloaded; a genuine delayed leaf has nonblank loading and never steals focus
+progress: failed genuine leaf import shows progress/error text while product Stop remains usable
+progress: real code-mode nested progress retains specialized live and durable cards without generic promotion
+progress: ready watermark gap: actual running GET then completed readiness restores canonical transcript
+progress: real concurrent approvals at 1440px: ordered replacement, individual close, sound and cold replay
+progress: real concurrent approvals at 390px: ordered replacement, individual close, sound and cold replay
+progress: real Stop and executable rebuild revoke every pending approval and old handles cannot republish
+progress: real length: durable follow-up notice and reachable explicit compaction action
+progress: real emptylength: durable follow-up notice and reachable explicit compaction action
+progress: real provider failure retains scrubbed partial output and its adjacent error through terminal resync/reload
+progress: real loaded turns share process ownership and one live/terminal tool presentation
+progress: optional process controls are unloaded for plain replies; delayed genuine controls retain native text and focus
+progress: cached-failed genuine process controls retain native output and never disable product Stop
+progress: real automatic compaction snapshot keeps policy/cancel reachable and blocks Send after reload
+progress: owned automatic compaction veto keeps the real Web turn running
+progress: owned automatic compaction supplied keeps the real Web turn running
+progress: real active source continues independently after row copy, without a second provider request or interrupted output
+progress: native parallel batch reconnects both tools, joins before the nested parent and renders its real image
+progress: live queue all/all: recall, clear, draft/reconnect and exactly-once provider delivery
+progress: live queue all/one-at-a-time: recall, clear, draft/reconnect and exactly-once provider delivery
+progress: live queue one-at-a-time/all: recall, clear, draft/reconnect and exactly-once provider delivery
+progress: live queue one-at-a-time/one-at-a-time: recall, clear, draft/reconnect and exactly-once provider delivery
+progress: real background failure marks attention without stealing another session draft
+progress: actual HTTP length-truncated tool calls have no effects and recover through durable browser reload
+progress: actual HTTP overflow recovers once with smaller input, immutable raw history and authentic usage
+progress: actual HTTP length recovers once with smaller input, immutable raw history and authentic usage
+progress: 37/37; attempt b4fb561d-b9d7-46a1-bce8-0c72adabaa5e; image sha256:a67d52e6ef060d2973bd0146e90f0854ff84a072d178e9303554c57b9e4785df; phase/container/export exit 0

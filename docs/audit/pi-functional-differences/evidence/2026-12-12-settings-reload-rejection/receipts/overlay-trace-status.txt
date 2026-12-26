@@ -1,0 +1,3 @@
+POST /api/agent/sessions/<same-disposable-session>/commands/component-proof 200
+POST /api/plugins/reload 200
+POST /api/agent/sessions/<same-disposable-session>/commands/component-proof 409

@@ -1,0 +1,56 @@
+2026-12-24T08:12:48Z
+Original fixture file hashes from eff59465 and Playwright core 1.63.0
+fd076d86e429196b7817d47cce8a771416cf111e8ecf63efebcc7b412d77ba56  locale-original.ts
+644ec425bfa03501ce3c879914bd6e33c23ba424ef23422413b93314e25173a0  navigation-original.ts
+7537457c9a0852423a63e060aaacf7a3625382163505cc0a7363b1082f1959d3  owner-original.ts
+549070af3acabb3efcc4f55bfe6210f9f7c2fcf633cf7eaa59bfe60719969171  corelib/coreBundle.js
+Native Docker outcomes of synthetic failure controls
+496eeb02def77155cbbc9d159e9895e469a4d0c52f04234c25d2370faddbfe30  asynchronous.ts
+d2d1c61421fc09174e440b7f431f759f97a6c2f0b1b741a1013949f947518634  synchronous.ts
+asynchronous attach 1
+/qa01-entry-asynchronous sha256:eff594652fd1a3537a98b6df0d216a9647242d9d13c2ba95e4f85e9ca2469471 exited 1 false 2026-12-24T08:09:10.967873205Z 2026-12-24T08:09:28.626453352Z
+asynchronous export /app/test-results 0
+asynchronous export /tmp/result.json 0
+synchronous attach 1
+/qa01-entry-synchronous sha256:eff594652fd1a3537a98b6df0d216a9647242d9d13c2ba95e4f85e9ca2469471 exited 1 false 2026-12-24T08:09:28.994953243Z 2026-12-24T08:09:48.716933172Z
+synchronous export /app/test-results 0
+synchronous export /tmp/result.json 0
+Payloads (raw traces and reporter payloads stay local)
+1da42d55a59275ee7be5a465de0a4b06001b42459b94f30ab7994b245b96b26c  asynchronous.zip
+db4aa1b1d96fedd981ffedb2554552d457a1d6dc5dae0b6ddaa930ce1c281090  failure.zip
+b5d311222cc3ed8e6102680905082f36f7dd0c9fd3ae2b998e110e8b3b6ccfcd  passed.zip
+f8796a304d98830b157b9bc37fd7e7c1efb8c718535f3c5be517997fb492c2ee  synchronous.zip
+f5ee732d796b03ce0d81dd9c143e5fb00f9ce7393e7375cc5e9536147eed1b5c  asynchronous-result.json
+4ba405ec3baaa328827ba922618a1f245955e58b57edb3247cbb74bbf464d216  synchronous-result.json
+Read-only trace inspection:
+sha256:eff594652fd1a3537a98b6df0d216a9647242d9d13c2ba95e4f85e9ca2469471 exited 0 false
+failure FR request at 487.8 HTTP 200
+expect start 160.8 browser end 5166.8 runner end 32572.5 failed True
+assertion frame snapshot before 163.0
+After Hooks 26868.8 32595.8 failed False
+Close context 32067.4 32573.5 failed False
+Evaluate 32572.9 32573.4 failed True
+passed FR request at 527.3 HTTP 200
+expect start 202.0 browser end 687.6 runner end 714.8 failed False
+assertion frame snapshot before 205.1
+assertion frame snapshot after 713.6
+asynchronous FR request at 498.6 HTTP 200
+expect start 174.8 browser end 5177.3 runner end 5182.7 failed True
+assertion frame snapshot before 177.3
+assertion frame snapshot after 5181.2
+Evaluate 5183.1 5187.4 failed False
+After Hooks 5188.7 5423.2 failed False
+Close context 5386.8 5391.8 failed False
+6d594d621e3d8c81541e-230b50bbab7b6a85a85f failed retry 0
+synchronous FR request at 505.2 HTTP 200
+expect start 180.7 browser end 5183.8 runner end 8655.2 failed True
+assertion frame snapshot before 183.7
+assertion frame snapshot after 8652.3
+Evaluate 8655.6 8768.1 failed False
+After Hooks 8769.9 8997.9 failed False
+Close context 8968.3 8974.1 failed False
+6d594d621e3d8c81541e-230b50bbab7b6a85a85f failed retry 0
+Diagnostic evaluation: asynchronous
+{"readyState":"complete","rootLoadingElements":0,"routeLoadingElements":0,"chromeElements":1,"localeBoundaryElements":1,"dialogElements":0,"authResources":2,"sidebarModules":1,"settingsModules":1}
+Diagnostic evaluation: synchronous
+{"readyState":"complete","rootLoadingElements":0,"routeLoadingElements":0,"chromeElements":1,"localeBoundaryElements":0,"dialogElements":1,"authResources":2,"sidebarModules":1,"settingsModules":1}

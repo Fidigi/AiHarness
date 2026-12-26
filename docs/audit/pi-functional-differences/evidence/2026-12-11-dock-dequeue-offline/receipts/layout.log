@@ -1,0 +1,44 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:823:5 › native dock queue delivery fr/390 across reconnect › delivers two follow-ups in order on normal completion without sending the draft (1.5s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:823:5 › native dock queue delivery fr/390 across reconnect › delivers two follow-ups in order on normal completion without sending the draft 
+
+    Error: Offline draft bottom must stay above the original dock
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 438.890625
+    Received:    746.625
+
+      879 |               const draftBounds = (await draft.boundingBox())!;
+      880 |               const dockBounds = (await dock.boundingBox())!;
+    > 881 |               expect(draftBounds.y + draftBounds.height, 'Offline draft bottom must stay above the original dock').toBeLessThanOrEqual(dockBounds.y);
+          |                                                                                                                    ^
+      882 |               await gate(`${key}-finish-1`);
+      883 |               await expect.poll(() => calls.get(key)).toBe(2);
+      884 |               expect(wireUsers()).toEqual([initial, followUps[0]]);
+        at /app/e2e/conversation-live.spec.ts:881:116
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/attachments/canonical-failure-state-f9f25c300de05d624fda9906d7a2ef2b64570956.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-d-c49af-n-without-sending-the-draft-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:823:5 › native dock queue delivery fr/390 across reconnect › delivers two follow-ups in order on normal completion without sending the draft 

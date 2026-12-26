@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import type { TranscriptNoticeSettings } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import { getConfigurationScope, updateConfigurationScope } from '../services/api';
 import { publishNotice } from '../services/notices';
 import { cacheNoticeMessages } from './cache-notice-messages';
 import { settingsAdminMessage, type SettingsAdminMessage } from './settings-admin-messages';
 
-/** A server-global presentation preference, independent of warming authority. */
+/** Global presentation defaults; per-project overrides are stored in native scoped configuration. */
 export function CacheNoticeSettings() {
   const { locale } = useI18n();
   const text = cacheNoticeMessages(locale);
   const mounted = useRef(false);
-  const [enabled, setEnabled] = useState<boolean>();
+  const [settings, setSettings] = useState<Partial<TranscriptNoticeSettings>>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SettingsAdminMessage>();
   useEffect(() => {
@@ -18,7 +19,7 @@ export function CacheNoticeSettings() {
     let current = true;
     void getConfigurationScope('global').then(result => {
       if (!current) return;
-      if (result.success && result.data) setEnabled(result.data.values.showCacheMissNotices !== false);
+      if (result.success && result.data) setSettings(result.data.values.notices ?? {});
       else setError('readFailed');
     });
     return () => { current = false; mounted.current = false; };
@@ -27,20 +28,24 @@ export function CacheNoticeSettings() {
     <summary>{text.title}</summary>
     <p className="settings-help">{text.help}</p>
     {error && <p role="alert">{settingsAdminMessage(locale, error)}</p>}
-    <label><input type="checkbox" checked={enabled ?? true} disabled={enabled === undefined || busy}
-      onChange={async event => {
-        const next = event.target.checked;
-        setBusy(true);
-        const result = await updateConfigurationScope('global', { showCacheMissNotices: next });
-        const canonical = result.success ? result : await getConfigurationScope('global');
-        if (!mounted.current) return;
-        if (canonical.success && canonical.data) setEnabled(canonical.data.values.showCacheMissNotices !== false);
-        if (!canonical.success || !canonical.data) {
-          setEnabled(undefined);
-          setError('readbackFailed');
-        } else setError(undefined);
-        if (!result.success) publishNotice(settingsAdminMessage(locale, 'saveFailed'), { level: 'error' });
-        setBusy(false);
-      }} />{text.label}</label>
+    {(Object.keys(text.labels) as Array<keyof TranscriptNoticeSettings>).map(key => <div key={key}>
+      <label><input type="checkbox" checked={settings?.[key] === true} disabled={!settings || busy}
+        onChange={async event => {
+          const next = event.target.checked;
+          setBusy(true);
+          const result = await updateConfigurationScope('global', { notices: { [key]: next } });
+          const canonical = result.success ? result : await getConfigurationScope('global');
+          if (!mounted.current) return;
+          if (canonical.success && canonical.data) {
+            setSettings(canonical.data.values.notices ?? {});
+            setError(undefined);
+          } else {
+            setSettings(undefined);
+            setError('readbackFailed');
+          }
+          if (!result.success) publishNotice(settingsAdminMessage(locale, 'saveFailed'), { level: 'error' });
+          setBusy(false);
+        }} />{text.labels[key]}</label>
+    </div>)}
   </details>;
 }

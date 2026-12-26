@@ -1,0 +1,30 @@
+--- d6894082/e2e/mobile-keyboard.spec.ts
++++ diagnostic/e2e/mobile-keyboard.spec.ts
+@@ -144,7 +144,26 @@
+         expect(utility!.y + utility!.height).toBeLessThanOrEqual(form!.y + form!.height);
+         expect(await composer.evaluate(element => Number.parseFloat(getComputedStyle(element.closest('form')!).paddingBottom))).toBeGreaterThanOrEqual(12);
+         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
+-        await capture(page, `keyboard-collapsed-${scenario.name}.png`);
++        const measure = async (label: string) => {
++          console.log('GEOMETRY',scenario.name,label,JSON.stringify(await page.evaluate(() => {
++            const log=document.querySelector('.messages-container')!;
++            const rects=Array.from(document.querySelectorAll('.mobile-menu, .mobile-files, .message, .input-container, .composer-submit, .terminal-launcher, .attach-button')).map(el=>{
++              const {x,y,width,height}=el.getBoundingClientRect();return [el.className,x,y,width,height,getComputedStyle(el).marginBottom];
++            });
++            return {log:[log.clientHeight,log.scrollHeight,log.scrollTop],rects};
++          })));
++        };
++        await capture(page, `diagnostic-collapsed-${scenario.name}.png`);
++        await measure('current');
++        await expect(chat.locator('.message.user')).toBeInViewport({ ratio: 1 });
++        await expect(chat.locator('.message.assistant')).toBeInViewport({ ratio: 1 });
++        const style=await page.addStyleTag({content:'.messages-container > .message.assistant {margin-bottom:1.5rem!important}'});
++        try {
++          await chat.locator('.messages-container').evaluate(el=>el.scrollTop=el.scrollHeight);
++          await measure('previous margin');
++          await chat.screenshot({path:test.info().outputPath('old-margin.png'),animations:'disabled',caret:'hide'});
++        } finally { await style.evaluate(el=>el.remove()); }
++        await expect(composer).toBeFocused();
+         const accessibility = await new AxeBuilder({ page }).include('.input-container')
+           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+         expect(accessibility.violations).toEqual([]);

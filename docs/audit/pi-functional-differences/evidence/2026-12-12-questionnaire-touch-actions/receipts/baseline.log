@@ -1,0 +1,105 @@
+
+Running 4 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/320 › returns the exact browser answer through its original tool call (920ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  2 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/390 › returns the exact browser answer through its original tool call (819ms)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/1440 › returns the exact browser answer through its original tool call (1.0s)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/1440 › returns the exact browser answer through its original tool call (1.6s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/320 › returns the exact browser answer through its original tool call 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    19
+
+      776 |           await expect(control).toBeInViewport({ ratio: 1 });
+      777 |           const box = (await control.boundingBox())!;
+    > 778 |           expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+          |                                                   ^
+      779 |           expect(await control.evaluate(node => {
+      780 |             const rect = node.getBoundingClientRect();
+      781 |             return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.bottom - 2));
+        at /app/e2e/conversation-live.spec.ts:778:51
+
+    Error: page.waitForRequest: Test ended.
+
+      769 |         if (request.method() === 'POST' && pathname.startsWith(`/api/agent/sessions/${id}/interactions/`)) answers.push(pathname);
+      770 |       });
+    > 771 |       const submitted = page.waitForRequest(request => new URL(request.url()).pathname === answerPath && request.method() === 'POST');
+          |                              ^
+      772 |       if (phone) {
+      773 |         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+      774 |         const cancel = dialog.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true });
+        at /app/e2e/conversation-live.spec.ts:771:30
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/attachments/canonical-failure-state-88f9eb8144fec528f2735a92b4d90f140e5e3ead.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-t-45265-ough-its-original-tool-call-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/390 › returns the exact browser answer through its original tool call 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    19
+
+      776 |           await expect(control).toBeInViewport({ ratio: 1 });
+      777 |           const box = (await control.boundingBox())!;
+    > 778 |           expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+          |                                                   ^
+      779 |           expect(await control.evaluate(node => {
+      780 |             const rect = node.getBoundingClientRect();
+      781 |             return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.bottom - 2));
+        at /app/e2e/conversation-live.spec.ts:778:51
+
+    Error: page.waitForRequest: Test ended.
+
+      769 |         if (request.method() === 'POST' && pathname.startsWith(`/api/agent/sessions/${id}/interactions/`)) answers.push(pathname);
+      770 |       });
+    > 771 |       const submitted = page.waitForRequest(request => new URL(request.url()).pathname === answerPath && request.method() === 'POST');
+          |                              ^
+      772 |       if (phone) {
+      773 |         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+      774 |         const cancel = dialog.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true });
+        at /app/e2e/conversation-live.spec.ts:771:30
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/attachments/canonical-failure-state-13dbeaa9b85a316e20e171ca61d7d4222a300ac2.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-t-c84bb-ough-its-original-tool-call-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire fr/320 › returns the exact browser answer through its original tool call 
+    [chromium] › e2e/conversation-live.spec.ts:736:3 › native tool questionnaire en/390 › returns the exact browser answer through its original tool call 
+  2 passed (18.3s)

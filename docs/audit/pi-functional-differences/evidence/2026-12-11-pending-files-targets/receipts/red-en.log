@@ -1,0 +1,68 @@
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+[WebServer] npm notice run ai-harness@0.1.0 npx
+[WebServer] npm notice run 'vite' preview --host 0.0.0.0 --port 3080
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/workspace-asset-load.spec.ts:65:3 › delayed production JS keeps composer/Stop/palette and Cancel reachable (1.3s)
+  ✘  2 [chromium] › e2e/workspace-asset-load.spec.ts:65:3 › delayed production CSS keeps composer/Stop/palette and Cancel reachable (1.2s)
+
+
+  1) [chromium] › e2e/workspace-asset-load.spec.ts:65:3 › delayed production JS keeps composer/Stop/palette and Cancel reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+       96 |           return Math.min(box.width, box.height) >= 44
+       97 |             && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    >  98 |         })).toBe(true);
+          |             ^
+       99 |       }
+      100 |     } finally { await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp.detach(); }
+      101 |     await expect.poll(async () => (await close.boundingBox())!.height).toBe(fine);
+        at /app/e2e/workspace-asset-load.spec.ts:98:13
+
+    Error Context: test-results/workspace-asset-load-delay-4bb15-alette-and-Cancel-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-asset-load-delay-4bb15-alette-and-Cancel-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-asset-load-delay-4bb15-alette-and-Cancel-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/workspace-asset-load.spec.ts:65:3 › delayed production CSS keeps composer/Stop/palette and Cancel reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+       96 |           return Math.min(box.width, box.height) >= 44
+       97 |             && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    >  98 |         })).toBe(true);
+          |             ^
+       99 |       }
+      100 |     } finally { await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp.detach(); }
+      101 |     await expect.poll(async () => (await close.boundingBox())!.height).toBe(fine);
+        at /app/e2e/workspace-asset-load.spec.ts:98:13
+
+    Error Context: test-results/workspace-asset-load-delay-6f079-alette-and-Cancel-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-asset-load-delay-6f079-alette-and-Cancel-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-asset-load-delay-6f079-alette-and-Cancel-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/workspace-asset-load.spec.ts:65:3 › delayed production JS keeps composer/Stop/palette and Cancel reachable 
+    [chromium] › e2e/workspace-asset-load.spec.ts:65:3 › delayed production CSS keeps composer/Stop/palette and Cancel reachable 

@@ -1,0 +1,3 @@
+START native plugin-custom-panel
+END native plugin-custom-panel OBSERVED 
+AUDIT_WORKFLOWS_COMPLETE native 1/1

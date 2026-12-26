@@ -1,0 +1,29 @@
+# Read-only portable archive check; compare identities, never transfer results between attempts.
+import json, collections, gzip
+from pathlib import Path
+
+def identity(row): return row['file'], row['id'], row['name'], row['mode']
+for lane in ('api','cli'):
+    dir = Path('unit-test-results/qa01-commit-focus-portable-'+lane)
+    def load(name): return json.loads((dir/(name+'.json')).read_text())
+    report,container,export,outcomes,vitest=map(load,['accounting','container','export','outcomes','vitest'])
+    print(lane,report['attempt']['invocationId'],container,export,report['nativeDispositions'])
+    assert container['imageId']=='sha256:934c84d8e1f3e3539df372a586aaf2c3cef3c3fdb53778379765239230c70e10'
+    assert container['status']=='exited' and not container['oomKilled']
+    assert container['exitCode']==report['runnerExitCode']==export['runnerExitCode']==export['finalExitCode']==0
+    assert not export['accountingFailed'] and not export['exportFailed']
+    assert report['complete'] and not report['hasFailures'] and report['attempt']==outcomes['attempt']
+    assert not report['unreportedCases'] and not report['unreportedFiles'] and not report['unexpectedCases']
+    events=[json.loads(line) for line in (dir/'progress.jsonl').read_text().splitlines()]
+    assert events[0]['attempt']==outcomes['attempt'] and events[-1]['kind']=='run-end-observed'
+    assert events[-1]['unhandledErrors']==outcomes['unhandledErrors']==0
+    assert all(m['state']=='passed' for m in outcomes['modules'])
+    cases=outcomes['cases']
+    assert report['pairedTerminalCases']==report['plannedCases']==len(cases)==len({identity(r) for r in cases})
+    assert all(r['state']=='passed' and r['nativeDiagnostic']['retryCount']==r['nativeDiagnostic']['repeatCount']==0 for r in cases)
+    with gzip.open('return-'+lane+'-outcomes.json.gz') as old:
+        assert collections.Counter(map(identity,cases))==collections.Counter(map(identity,json.load(old)['cases']))
+    assert vitest['success'] and vitest['numPassedTests']==vitest['numTotalTests']==len(cases)
+    assert collections.Counter((r['file'],r['name']) for r in cases)==collections.Counter((m['name'],' > '.join([*t['ancestorTitles'],t['title']])) for m in vitest['testResults'] for t in m['assertionResults'] if t['status']=='passed')
+    print('same identities as 47aa870a; complete accounting/export; no retries, repeats or unhandled errors')
+    for key,count in sorted(collections.Counter(r['file'] for r in cases).items()):print(count,key)

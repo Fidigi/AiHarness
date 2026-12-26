@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/desktop-composer-dock.spec.ts:5:3 › desktop composer dock fr 960 (1.4s)
+  ✘  2 [chromium] › e2e/desktop-composer-dock.spec.ts:5:3 › desktop composer dock en 1440 (1.4s)
+
+
+  1) [chromium] › e2e/desktop-composer-dock.spec.ts:5:3 › desktop composer dock fr 960 ─────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    836
+
+      25 |     for (const control of [draft, page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })]) {
+      26 |       const box = (await control.boundingBox())!;
+    > 27 |       expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+         |                                  ^
+      28 |       await control.click({ trial: true });
+      29 |     }
+      30 |     await expect(draft).toHaveValue(text);
+        at /app/e2e/desktop-composer-dock.spec.ts:27:34
+
+    Error Context: test-results/desktop-composer-dock-desktop-composer-dock-fr-960-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/desktop-composer-dock-desktop-composer-dock-fr-960-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/desktop-composer-dock-desktop-composer-dock-fr-960-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/desktop-composer-dock.spec.ts:5:3 › desktop composer dock en 1440 ────────────
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 522
+    Received:    812.828125
+
+      25 |     for (const control of [draft, page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true })]) {
+      26 |       const box = (await control.boundingBox())!;
+    > 27 |       expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+         |                                  ^
+      28 |       await control.click({ trial: true });
+      29 |     }
+      30 |     await expect(draft).toHaveValue(text);
+        at /app/e2e/desktop-composer-dock.spec.ts:27:34
+
+    Error Context: test-results/desktop-composer-dock-desktop-composer-dock-en-1440-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/desktop-composer-dock-desktop-composer-dock-en-1440-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/desktop-composer-dock-desktop-composer-dock-en-1440-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/desktop-composer-dock.spec.ts:5:3 › desktop composer dock fr 960 ──────────────
+    [chromium] › e2e/desktop-composer-dock.spec.ts:5:3 › desktop composer dock en 1440 ─────────────

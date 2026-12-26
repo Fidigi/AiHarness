@@ -1,0 +1,2 @@
+git diff --exit-code 3a896011 3442e7b2 -- packages e2e
+exit 0; production and browser sources restored.

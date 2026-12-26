@@ -1,0 +1,38 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstdout[2m | packages/server/src/api/configuration-defaults.test.ts[2m > [22m[2mindependent new-session defaults
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+ [32m✓[39m packages/server/src/api/configuration-defaults.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 11287[2mms[22m[39m
+   [32m✓[39m independent new-session defaults [2m(11)[22m
+     [33m[2m✓[22m[39m transmits scoped numeric reasoning budgets to detached runs without accepting prompt-body overrides[33m 1461[2mms[22m[39m
+     [33m[2m✓[22m[39m resolves scoped budgets and trusted-file fallback for delegation without a prior parent run[33m 421[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-haiku-4-5 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1719[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-haiku-4-5-20251001 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1516[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-opus-4-5 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1585[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-opus-4-5-20251101 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1323[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-sonnet-4-5 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1446[2mms[22m[39m
+     [33m[2m✓[22m[39m owns detached numeric budgets for claude-sonnet-4-5-20250929 in the validated workspace, never in prompt maps or opaque cache IDs[33m 1409[2mms[22m[39m
+ [32m✓[39m packages/server/src/runtime/model-catalog.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1011[2mms[22m[39m
+   [32m✓[39m ModelCatalogService [2m(10)[22m
+     [33m[2m✓[22m[39m groups published models and augments a configured provider with live discovery[33m 311[2mms[22m[39m
+     [33m[2m✓[22m[39m joins refreshes, expires the memory cache and preserves only the same source on failure[33m 304[2mms[22m[39m
+     [33m[2m✓[22m[39m drops old discovery on replacement even when the replacement is unreachable[33m 302[2mms[22m[39m
+[90mstderr[2m | packages/web/src/components/settings-locale.test.ts[2m > [22m[2mSettings locale allocation[2m > [22m[2mkeeps bilingual placeholders complete and existing package references/overrides live
+[22m[39m[i18n] Missing fr translation: settings.providerLifecycle
+
+ [32m✓[39m packages/web/src/components/settings-locale.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 75[2mms[22m[39m
+ [32m✓[39m packages/web/src/hooks/mobileKeyboardStyles.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m33 passed[39m[22m[90m (33)[39m
+[2m   Start at [22m 17:01:43
+[2m   Duration [22m 19.33s[2m (tests 65%, transform 30%, import 5%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 5.64s[39m[2m · 30% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+

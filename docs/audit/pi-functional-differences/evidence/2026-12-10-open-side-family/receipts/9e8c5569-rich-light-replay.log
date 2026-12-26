@@ -1,0 +1,75 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop light (4.1s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop light ────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.messages-container')
+      Expected an image 1000px by 707px, received 1000px by 694px. 
+
+      Snapshot: reading-desktop-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(reading-desktop-light.png)" locator('.messages-container') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - Expected an image 1000px by 707px, received 1000px by 694px.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - Expected an image 1000px by 707px, received 1000px by 694px.
+
+
+      1253 |   await page.mouse.wheel(0, 10_000);
+      1254 |   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
+    > 1255 |   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+           |                         ^
+      1256 |     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+      1257 |   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+      1258 |   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+        at /app/e2e/conversation-live.spec.ts:1255:25
+
+    attachment #1: reading-desktop-light (image/png) ───────────────────────────────────────────────
+    Expected: e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+    Received: test-results/conversation-live-native-rich-reading-desktop-light-chromium/reading-desktop-light-actual.png
+    Diff:     test-results/conversation-live-native-rich-reading-desktop-light-chromium/reading-desktop-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-desktop-light-chromium/attachments/canonical-failure-state-cb191e3d1cedef51948a66086e4b1ec72279b181.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-desktop-light-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-desktop-light-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-desktop-light-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-desktop-light-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:1233:76 › native rich reading desktop light ─────────

@@ -24,7 +24,7 @@ function enabledModelKeys(value: unknown): string[] {
   return [...new Set(value)];
 }
 
-function withEnabledState(
+export function withEnabledState(
   providers: ProviderModelCatalog[],
   services: RuntimeServices,
   projectId?: string,

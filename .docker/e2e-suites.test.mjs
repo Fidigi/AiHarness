@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { dedicatedSpecs, suites, ciPartitions, ciBrowserPilotPartitions, runE2e } from './e2e-suites.mjs';
@@ -20,7 +21,7 @@ test('container E2E entry point and preparation inputs survive the Docker build 
     '.docker/e2e-suites.mjs', '.docker/e2e-suites.d.mts', '.docker/run-e2e.mjs',
     '.docker/e2e-artifacts.mjs', '.docker/e2e-artifacts.test.mjs',
     '.docker/baseline-artifacts.mjs', '.docker/test-fonts.test.mjs', '.docker/test-fonts.conf',
-    'playwright.config.ts', 'demo/tests/demo.test.mjs', 'demo/scripts/build.mjs',
+    'playwright.config.ts', 'e2e/fixtures/ci-case-progress.ts', 'demo/tests/demo.test.mjs', 'demo/scripts/build.mjs',
     'demo/tsconfig.json', 'scripts/run-typescript.mjs', '.github/workflows/demo-pages.yml', '.github/workflows/ci.yml',
   ]) assert.ok((await readFile(file)).length > 0, `Missing container input: ${file}`);
 });
@@ -33,7 +34,12 @@ test('every excluded development file belongs to a mandatory whole-file suite', 
     if (config === 'demo/playwright.config.ts' && source.includes("testMatch: 'demo*.spec.ts'")) owners.add('demo.spec.ts');
   }
   assert.match(await readFile('e2e/tool-progress.config.ts', 'utf8'), /npm run preview.*--port 3080/);
-  assert.match(await readFile('.docker/Dockerfile.test', 'utf8'), /ARG NODE_VERSION=24\.15\.0/);
+  const dockerfile = await readFile('.docker/Dockerfile.test', 'utf8');
+  assert.match(dockerfile, /^FROM node:\d+\.\d+\.\d+-bookworm-slim@sha256:[a-f0-9]{64} AS base$/m);
+  const snapshots = [...dockerfile.matchAll(/https:\/\/snapshot\.debian\.org\/archive\/(?:debian|debian-security)\/(\d{8}T\d{6}Z)\//g)];
+  assert.equal(snapshots.length, 3);
+  assert.equal(new Set(snapshots.map(([, date]) => date)).size, 1);
+  assert.match(dockerfile, /APT::Update::Error-Mode=any update/);
   // The pane config inherits an explicitly cleared ignore list from workspace.
   assert.deepEqual([...owners].sort(), [...dedicatedSpecs].sort());
   for (const config of ['interaction-asset-load', 'tool-progress', 'settings-locale-asset-load',
@@ -53,6 +59,7 @@ test('default executes every owning configuration with zero retries, one worker 
     assert.deepEqual(call.args.slice(0, 3), ['--no-maglev', '--no-turbofan', 'node_modules/@playwright/test/cli.js']);
     assert.ok(call.args.includes('--workers=1')); assert.ok(call.args.includes('--retries=0'));
     assert.ok(call.args.some(arg => arg.startsWith('--output=test-results/')));
+    assert.equal(call.env.AIH_E2E_CASE_PROGRESS, undefined);
   }
 });
 
@@ -149,8 +156,10 @@ test('CI partitions shard standard exactly once and conserve each whole dedicate
       for (const call of browser) {
         const standard = call.args.includes('--config=playwright.config.ts');
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--shard=')), standard ? [`--shard=${standardShard}`] : []);
+        assert.equal(call.env.AIH_E2E_CASE_PROGRESS, standard && partition.index === 1 ? '1' : undefined);
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--workers=')), ['--workers=1']);
         assert.deepEqual(call.args.filter(arg => arg.startsWith('--retries=')), ['--retries=0']);
+        assert.deepEqual(call.args.filter(arg => arg.startsWith('--update-snapshots=')), ['--update-snapshots=none']);
         const output = call.args.find(arg => arg.startsWith('--output='));
         assert.ok(output.startsWith(`--output=test-results/partition-${partition.index}/`));
         assert.ok(!seenArtifacts.has(output)); seenArtifacts.add(output);
@@ -207,7 +216,7 @@ test('CI discovery and reporter flags retain all ownership and demo preparation 
   assert.ok(policy > 0 && typecheck > policy && build > typecheck && browser > build);
 });
 
-test('GitHub resolves only default, 4, or 6 browser jobs and passes the same matrix width to the dispatcher', async t => {
+test('pull requests use six browser jobs without promoting manual comparisons or direct pushes', async t => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const directory = await mkdtemp(path.join(os.tmpdir(), 'aih-e2e-matrix-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -216,9 +225,16 @@ test('GitHub resolves only default, 4, or 6 browser jobs and passes the same mat
   assert.match(topology, /REQUESTED_BROWSER_WIDTH: \$\{\{ github\.event_name == 'workflow_dispatch'/);
   assert.match(workflow, /browser_partitions:\n[^\n]+\n        type: choice\n        default: 'default'\n        options: \['default', '4', '6'\]/);
   const script = topology.split('        run: |\n')[1];
-  for (const [request, expected] of [['', ciPartitions], ['default', ciPartitions], ['4', ciPartitions], ['6', ciBrowserPilotPartitions], ['8', null], ['6; exit 0', null]]) {
+  for (const [event, request, expected] of [
+    ['pull_request', '', ciBrowserPilotPartitions], ['push', '', ciPartitions],
+    ['workflow_dispatch', '', ciPartitions], ['workflow_dispatch', 'default', ciPartitions],
+    ['workflow_dispatch', '4', ciPartitions], ['workflow_dispatch', '6', ciBrowserPilotPartitions],
+    ['workflow_dispatch', '8', null], ['workflow_dispatch', '6; exit 0', null],
+  ]) {
     await writeFile(output, '');
-    const result = spawnSync('bash', ['-e', '-c', script], { env: { ...process.env, REQUESTED_BROWSER_WIDTH: request, GITHUB_OUTPUT: output } });
+    const result = spawnSync('bash', ['-e', '-c', script], {
+      env: { ...process.env, GITHUB_EVENT_NAME: event, REQUESTED_BROWSER_WIDTH: request, GITHUB_OUTPUT: output },
+    });
     assert.equal(result.status, expected ? 0 : 1);
     assert.equal(await readFile(output, 'utf8'), expected
       ? `count=${expected.length}\nmatrix=${JSON.stringify(expected.map(p => p.index))}\npilot_width=${['4', '6'].includes(request) ? request : ''}\n` : '');
@@ -227,6 +243,7 @@ test('GitHub resolves only default, 4, or 6 browser jobs and passes the same mat
   assert.match(job, /fail-fast: false/);
   assert.match(job, /max-parallel: \$\{\{ fromJSON\(needs\.plantuml\.outputs\.browser_count\) \}\}/);
   assert.match(job, /partition: \$\{\{ fromJSON\(needs\.plantuml\.outputs\.browser_matrix\) \}\}/);
+  assert.match(job, /name: Run isolated Playwright partition \(Docker\)\n\s+timeout-minutes: 70/);
   assert.ok(job.includes("make test-e2e E2E_ARGS='--ci-partition=${{ matrix.partition }}/${{ needs.plantuml.outputs.browser_count }}'"));
   assert.ok(job.includes('name: playwright-report-partition-${{ matrix.partition }}-attempt-${{ github.run_attempt }}'));
   assert.match(job, /if: \$\{\{ !cancelled\(\) \}\}/);
@@ -248,8 +265,23 @@ for (const kind of ['signal', 'interrupt', 'nonzero', 'success', 'spawn-error'])
         await writeFile(path.join(bin, 'npm'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
         const cli = path.join(root, 'node_modules', '@playwright', 'test', 'cli.js');
         await mkdir(path.dirname(cli), { recursive: true });
-        await writeFile(cli, kind === 'signal' || kind === 'interrupt'
-          ? `process.kill(process.pid, '${kind === 'interrupt' ? 'SIGINT' : 'SIGTERM'}');`
+        if (kind === 'signal') {
+          // A detached preview can outlive a crashed Playwright owner and block the next suite.
+          await writeFile(path.join(root, 'preview.cjs'), `
+            const server = require('node:http').createServer();
+            server.listen(0, '127.0.0.1', () => console.log(server.address().port));
+            setTimeout(() => server.close(), 15000);
+          `);
+          await writeFile(cli, `
+            const preview = require('node:child_process').spawn(process.execPath, ['preview.cjs'],
+              { detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
+            preview.stdout.once('data', port => {
+              require('node:fs').writeFileSync('preview.port', port);
+              process.kill(process.pid, 'SIGTERM');
+            });
+          `);
+        } else await writeFile(cli, kind === 'interrupt'
+          ? `process.kill(process.pid, 'SIGINT');`
           : `process.exit(${kind === 'success' ? 0 : 7});`);
       }
       const result = spawnSync(process.execPath, [path.resolve('.docker/e2e-suites.mjs'), '--config=synthetic.config.ts'], {
@@ -266,6 +298,13 @@ for (const kind of ['signal', 'interrupt', 'nonzero', 'success', 'spawn-error'])
       assert.equal(report.finished, true); assert.equal(report.attempt.contextValid, true);
       assert.ok(report.phases.every(phase => phase.state === 'finished' && Number.isFinite(phase.controllerWaitDurationMs) && phase.controllerWaitDurationMs >= 0));
       if (kind === 'spawn-error') assert.equal(report.results[0].spawnErrorCode, 'ENOENT');
+      if (kind === 'signal') {
+        const port = Number(await readFile(path.join(root, 'preview.port'), 'utf8'));
+        assert.ok(port > 0);
+        const next = createServer();
+        await new Promise((resolve, reject) => next.once('error', reject).listen(port, '127.0.0.1', resolve));
+        await new Promise(resolve => next.close(resolve));
+      }
       assert.ok(!JSON.stringify(report).includes(root));
       assert.ok(!JSON.stringify(report).includes('synthetic.config.ts'));
       assert.ok(!JSON.stringify(report).includes('PATH'));

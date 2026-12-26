@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sidebar-header-display.spec.ts:9:3 › desktop-light › keeps new chat and language within the sidebar header (640ms)
+  ✓  2 [chromium] › e2e/sidebar-header-display.spec.ts:9:3 › desktop-dark › keeps new chat and language within the sidebar header (519ms)
+  ✓  3 [chromium] › e2e/sidebar-header-display.spec.ts:9:3 › mobile-light › keeps new chat and language within the sidebar header (662ms)
+  ✓  4 [chromium] › e2e/sidebar-header-display.spec.ts:9:3 › mobile-dark › keeps new chat and language within the sidebar header (608ms)
+
+  4 passed (4.2s)

@@ -1,0 +1,111 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "removed-checkout-history",
+      "passed": false,
+      "errors": [],
+      "httpErrors": [
+        {
+          "status": 404,
+          "path": "/api/workspaces/validate"
+        }
+      ],
+      "cwd": "/audit-fixture/project-worktrees/audit-history",
+      "run": {
+        "id": "b51977b8-035a-489a-8a19-396a8affb048",
+        "sessionId": "a7eb4f2c-7aa4-46d8-afed-448327b7961a",
+        "workspaceId": "49764916fd30ac37edf9c324",
+        "cwd": "/audit-fixture/project-worktrees/audit-history",
+        "provider": "audit-loopback",
+        "model": "audit-model",
+        "phase": "prompting",
+        "extensionRequests": [],
+        "steerQueue": [],
+        "followUpQueue": [],
+        "lastSequence": 3,
+        "startedAt": "2026-12-06T10:48:53.965Z",
+        "readEpoch": "056ea29b-fc78-4f0e-8fc4-ffadf29aa3a5"
+      },
+      "session": {
+        "id": "a7eb4f2c-7aa4-46d8-afed-448327b7961a",
+        "cwd": "/audit-fixture/project-worktrees/audit-history"
+      },
+      "removal": {
+        "success": true
+      },
+      "catalogueRetainsSession": true,
+      "persisted": {
+        "id": "a7eb4f2c-7aa4-46d8-afed-448327b7961a",
+        "schemaVersion": 2,
+        "title": "Removed checkout history",
+        "activeLeafId": "aacf61c6-5a4f-42ec-adfe-0bb49617d534",
+        "agentId": "b51977b8-035a-489a-8a19-396a8affb048",
+        "cwd": "/audit-fixture/project-worktrees/audit-history",
+        "workspaceId": "49764916fd30ac37edf9c324",
+        "model": "audit-model",
+        "toolPreset": "full",
+        "autoCompaction": false,
+        "usage": {
+          "inputTokens": 40,
+          "outputTokens": 20,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 60
+        },
+        "messages": [
+          {
+            "id": "dc660548-3e8b-47b2-9d57-fb32fc190fd8",
+            "role": "user",
+            "content": "Review this disposable checkout before removal.",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "Review this disposable checkout before removal."
+              }
+            ],
+            "agentId": "b51977b8-035a-489a-8a19-396a8affb048",
+            "metadata": {
+              "queueKind": "initial"
+            },
+            "timestamp": "2026-12-06T10:48:53.970Z"
+          },
+          {
+            "id": "aacf61c6-5a4f-42ec-adfe-0bb49617d534",
+            "role": "assistant",
+            "content": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "## Worktree review\n\nThe implementation is ready for an independent review.\n\n- Keep each checkout isolated.\n- Open a side conversation for a focused question.\n\n```ts\nexport const reviewed = true;\n```"
+              }
+            ],
+            "provider": "audit-loopback",
+            "model": "audit-model",
+            "usage": {
+              "inputTokens": 40,
+              "outputTokens": 20,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 60
+            },
+            "durationMs": 10,
+            "parentMessageId": "loadout-5b94dea6-0990-4d65-891f-2ce35889c39b",
+            "timestamp": "2026-12-06T10:48:53.987Z"
+          }
+        ],
+        "createdAt": "2026-12-06T10:48:53.927Z",
+        "updatedAt": "2026-12-06T10:48:53.987Z",
+        "showCacheMissNotices": true,
+        "cacheNotices": []
+      },
+      "console": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "error": "Error: Observation timed out: removed checkout presentation\n    at wait (file:///audit/scripts/workflows-v4.mjs:14:184)\n    at async file:///audit/scripts/workflows-v4.mjs:149:2\n    at async step (file:///audit/scripts/workflows-v4.mjs:29:6)\n    at async file:///audit/scripts/workflows-v4.mjs:140:1",
+      "url": "http://127.0.0.1:3088/chat/a7eb4f2c-7aa4-46d8-afed-448327b7961a?cwd=%2Faudit-fixture%2Fproject-worktrees%2Faudit-history",
+      "text": "AiHarness\nLanguage\nEnglish\nFrançais\nWORKSPACE\nproject\nmain\nLinked directories\nmain\nfeature/a\nfeature/b\nOrganise navigation\nWorktree review\n10 · 9 minutes ago\nFiles\nChanges\n src\n README.md\n@\n Settings\nLoading…"
+    }
+  ]
+}

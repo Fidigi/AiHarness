@@ -1,0 +1,83 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 320 › reveals only the current terminal strip after narrowing (6.0s)
+  ✘  2 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 390 › reveals only the current terminal strip after narrowing (6.0s)
+  ✓  3 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 1440 › reveals only the current terminal strip after narrowing (982ms)
+  ✓  4 [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 1440 › reveals only the current terminal strip after narrowing (873ms)
+
+
+  1) [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 320 › reveals only the current terminal strip after narrowing 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add')
+    Expected: in viewport
+    Received: viewport ratio 0.02130681835114956
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add')
+        14 × locator resolved to <button class="terminal-add" aria-label="Nouveau terminal">…</button>
+           - unexpected value "viewport ratio 0.02130681835114956"
+
+
+      214 |     await expect(current).toBeInViewport({ ratio: 1 });
+      215 |     await expect(close).toBeInViewport({ ratio: 1 });
+    > 216 |     await expect(add).toBeInViewport({ ratio: 1 });
+          |                       ^
+      217 |     await add.click({ trial: true });
+      218 |     if (touch) expect(await strip.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+      219 |     await expect(input).toBeFocused();
+        at /app/e2e/terminal-controls.spec.ts:216:23
+
+    Error Context: test-results/terminal-controls-current--22b3e-minal-strip-after-narrowing-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-current--22b3e-minal-strip-after-narrowing-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-current--22b3e-minal-strip-after-narrowing-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 390 › reveals only the current terminal strip after narrowing 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add')
+    Expected: in viewport
+    Received: viewport ratio 0.02130681835114956
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add') with timeout 5000ms
+      - waiting for getByRole('region', { name: 'Terminal', exact: true }).locator('.terminal-add')
+        14 × locator resolved to <button class="terminal-add" aria-label="New terminal">…</button>
+           - unexpected value "viewport ratio 0.02130681835114956"
+
+
+      214 |     await expect(current).toBeInViewport({ ratio: 1 });
+      215 |     await expect(close).toBeInViewport({ ratio: 1 });
+    > 216 |     await expect(add).toBeInViewport({ ratio: 1 });
+          |                       ^
+      217 |     await add.click({ trial: true });
+      218 |     if (touch) expect(await strip.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+      219 |     await expect(input).toBeFocused();
+        at /app/e2e/terminal-controls.spec.ts:216:23
+
+    Error Context: test-results/terminal-controls-current--b4753-minal-strip-after-narrowing-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-current--b4753-minal-strip-after-narrowing-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-current--b4753-minal-strip-after-narrowing-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip fr 320 › reveals only the current terminal strip after narrowing 
+    [chromium] › e2e/terminal-controls.spec.ts:192:3 › current terminal strip en 390 › reveals only the current terminal strip after narrowing 
+  2 passed (16.9s)

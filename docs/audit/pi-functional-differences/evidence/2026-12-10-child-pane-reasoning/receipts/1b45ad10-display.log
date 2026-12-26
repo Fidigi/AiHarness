@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/child-pane-reasoning.spec.ts:9:3 › en-1440-light › shows and copies visible saved reasoning, separately from the reply (858ms)
+  ✓  2 [chromium] › e2e/child-pane-reasoning.spec.ts:9:3 › fr-1440-dark › shows and copies visible saved reasoning, separately from the reply (756ms)
+  ✓  3 [chromium] › e2e/child-pane-reasoning.spec.ts:9:3 › fr-320-light › shows and copies visible saved reasoning, separately from the reply (766ms)
+  ✓  4 [chromium] › e2e/child-pane-reasoning.spec.ts:9:3 › en-390-dark › shows and copies visible saved reasoning, separately from the reply (712ms)
+
+  4 passed (4.9s)

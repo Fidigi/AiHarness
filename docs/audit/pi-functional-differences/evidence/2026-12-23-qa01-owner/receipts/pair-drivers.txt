@@ -1,0 +1,6 @@
+dfdeeaa6a1bf4567ff6672e8f2b674848781d2a3168af59a73469f2ced4912f9  /tmp/aih-qa01.yT5mTK/visual/scripts/capture-v2.mjs
+7778762ed24c426b048728e6150bd3d74cba9a1fcda906dbdece05fe4d538fa9  /tmp/aih-qa01.yT5mTK/visual/scripts/card.mjs
+da4d1b2a64da6f81b48b82b26827151f23dfbe4c21bb08aaba4346f1e1c1779c  /tmp/aih-qa01.yT5mTK/visual/scripts/fixture.mjs
+8acea0d870ba9f495010b316a54c0cec0cfe7a8585009e9660b09269e042a633  /tmp/aih-qa01.yT5mTK/visual/scripts/native-extension-final.mjs
+0b23b7ced95fc83e6b307d09e451ec8045b07d29d05759e5d5d9b2c370439aa9  /tmp/aih-qa01.yT5mTK/visual/scripts/pi-extension-final.js
+6ca0ef2a1a486c5b0bd75bb65f915462280082b5dea87fec0920dd4803008122  /tmp/aih-qa01.yT5mTK/visual/scripts/plan.json

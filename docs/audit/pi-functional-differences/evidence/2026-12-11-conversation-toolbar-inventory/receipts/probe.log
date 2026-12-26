@@ -1,0 +1,69 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar fr/320 › traverses named commands and replaces the owned top panel without dispatch (30.2s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar en/390 › traverses named commands and replaces the owned top panel without dispatch (2.3s)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar en/1440 › traverses named commands and replaces the owned top panel without dispatch (1.4s)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar fr/1440 › traverses named commands and replaces the owned top panel without dispatch (30.2s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar fr/320 › traverses named commands and replaces the owned top panel without dispatch 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.tap: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Fermer le panneau de chats latéraux', exact: true })
+
+
+      184 |     await expect(commands[2]!).toHaveAttribute('aria-expanded', 'true');
+      185 |     const closeSide = side.getByRole('button', { name: fr ? 'Fermer le panneau de chats latéraux' : 'Close side chat panel', exact: true });
+    > 186 |     if (phone) await closeSide.tap(); else await closeSide.press('Enter');
+          |                                ^
+      187 |     await expect(side).toHaveCount(0);
+      188 |     await expect(commands[2]!).toHaveAttribute('aria-expanded', 'false');
+      189 |     await expect(draft).toHaveValue('Draft — à conserver');
+        at /app/e2e/keyboard-responsive.spec.ts:186:32
+
+    Error Context: test-results/keyboard-responsive-comple-c17c9--top-panel-without-dispatch-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-comple-c17c9--top-panel-without-dispatch-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-comple-c17c9--top-panel-without-dispatch-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar fr/1440 › traverses named commands and replaces the owned top panel without dispatch 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.press: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('complementary', { name: 'Chats latéraux', exact: true }).getByRole('button', { name: 'Fermer le panneau de chats latéraux', exact: true })
+
+
+      184 |     await expect(commands[2]!).toHaveAttribute('aria-expanded', 'true');
+      185 |     const closeSide = side.getByRole('button', { name: fr ? 'Fermer le panneau de chats latéraux' : 'Close side chat panel', exact: true });
+    > 186 |     if (phone) await closeSide.tap(); else await closeSide.press('Enter');
+          |                                                            ^
+      187 |     await expect(side).toHaveCount(0);
+      188 |     await expect(commands[2]!).toHaveAttribute('aria-expanded', 'false');
+      189 |     await expect(draft).toHaveValue('Draft — à conserver');
+        at /app/e2e/keyboard-responsive.spec.ts:186:60
+
+    Error Context: test-results/keyboard-responsive-comple-e4dea--top-panel-without-dispatch-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-comple-e4dea--top-panel-without-dispatch-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-comple-e4dea--top-panel-without-dispatch-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar fr/320 › traverses named commands and replaces the owned top panel without dispatch 
+    [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar fr/1440 › traverses named commands and replaces the owned top panel without dispatch 
+  2 passed (1.1m)

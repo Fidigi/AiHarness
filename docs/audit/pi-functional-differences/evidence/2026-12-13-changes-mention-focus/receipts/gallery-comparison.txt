@@ -1,0 +1,6 @@
+design-workspace-desktop-light.png: identical
+design-workspace-tablet-dark.png: identical
+design-workspace-mobile-dark.png: different
+design-workspace-mobile-light.png: identical
+design-workspace-tablet-light.png: identical
+design-workspace-desktop-dark.png: identical

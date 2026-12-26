@@ -1,0 +1,280 @@
+{
+  "platform": "pi-web",
+  "profiles": [
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [],
+      "fileRequests": [
+        {
+          "path": "/api/files/audit-fixture/project",
+          "query": "?type=list",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project",
+          "query": "?type=list",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=read&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=read&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=watch&sessionId=11111111-1111-4111-8111-111111111111&holder=mxlgfy89-qcfxmyhx",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=meta&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        }
+      ],
+      "metrics": {
+        "heading": {
+          "x": 868,
+          "y": 105,
+          "width": 541,
+          "height": 34.015625
+        },
+        "content": {
+          "x": 836,
+          "y": 71,
+          "width": 605,
+          "height": 288.171875
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "font": "25.2px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "name": "desktop-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "fileRequests": [
+        {
+          "path": "/api/files/audit-fixture/project",
+          "query": "?type=list",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project",
+          "query": "?type=list",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=read&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=read&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=watch&sessionId=11111111-1111-4111-8111-111111111111&holder=mxlgg0r7-f7foc97g",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=meta&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        }
+      ],
+      "metrics": {
+        "heading": {
+          "x": 868,
+          "y": 105,
+          "width": 541,
+          "height": 34.015625
+        },
+        "content": {
+          "x": 836,
+          "y": 71,
+          "width": 605,
+          "height": 288.171875
+        },
+        "sidebar": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "font": "25.2px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    },
+    {
+      "name": "phone-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "fileRequests": [
+        {
+          "path": "/api/files/audit-fixture/project",
+          "query": "?type=list",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project",
+          "query": "?type=list",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=read&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=read&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=watch&sessionId=11111111-1111-4111-8111-111111111111&holder=mxlgg1wn-g1wulscs",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=meta&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        }
+      ],
+      "metrics": {
+        "heading": {
+          "x": 33,
+          "y": 113,
+          "width": 325,
+          "height": 34.015625
+        },
+        "content": {
+          "x": 1,
+          "y": 79,
+          "width": 389,
+          "height": 288.171875
+        },
+        "sidebar": {
+          "x": -280,
+          "y": 0,
+          "width": 280,
+          "height": 844
+        },
+        "font": "25.2px",
+        "overflow": false,
+        "theme": "light"
+      }
+    },
+    {
+      "name": "phone-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "status": "passed",
+      "blockedExternal": [],
+      "errors": [],
+      "effects": [],
+      "rpcReads": [
+        "get_tools",
+        "get_tools"
+      ],
+      "fileRequests": [
+        {
+          "path": "/api/files/audit-fixture/project",
+          "query": "?type=list",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project",
+          "query": "?type=list",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=read&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=read&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=watch&sessionId=11111111-1111-4111-8111-111111111111&holder=mxlgg30x-5opkcwfz",
+          "method": "GET"
+        },
+        {
+          "path": "/api/files/audit-fixture/project/README.md",
+          "query": "?type=meta&sessionId=11111111-1111-4111-8111-111111111111",
+          "method": "GET"
+        }
+      ],
+      "metrics": {
+        "heading": {
+          "x": 33,
+          "y": 113,
+          "width": 325,
+          "height": 34.015625
+        },
+        "content": {
+          "x": 1,
+          "y": 79,
+          "width": 389,
+          "height": 288.171875
+        },
+        "sidebar": {
+          "x": -280,
+          "y": 0,
+          "width": 280,
+          "height": 844
+        },
+        "font": "25.2px",
+        "overflow": false,
+        "theme": "dark"
+      }
+    }
+  ],
+  "providerRequests": [],
+  "chromium": "156.0.8078.129"
+}

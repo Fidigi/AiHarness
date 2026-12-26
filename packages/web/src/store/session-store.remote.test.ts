@@ -191,6 +191,51 @@ describe('useSessionStore remote behavior', () => {
     expect(useSessionStore.getState().sessions[0]?.providerConfig?.apiKey).toBeUndefined();
   });
 
+  it('restores only notices anchored in the bounded cache and recovers older notices with their history page', async () => {
+    const workspace = { id: 'notice-cache', cwd: '/checkout', name: 'Checkout', trusted: true };
+    const timestamp = new Date().toISOString();
+    const messages = Array.from({ length: 161 }, (_, index) => ({
+      id: `reply-${index}`, role: 'assistant' as const, content: 'Saved reply', timestamp,
+    }));
+    const page = { start: 0, end: 161, total: 161, hasMoreBefore: false, hasMoreAfter: false,
+      tailMessageId: 'reply-160', revision: 1 };
+    const older = { id: 'warm-receipt', kind: 'cache_warm' as const, afterEntryId: 'reply-0', costUsd: 0.03 };
+    const tail = { id: 'cache-miss:reply-160', kind: 'cache_miss' as const, afterEntryId: 'reply-160', missedTokens: 50_000 };
+    const summary = { id: 'saved', cwd: workspace.cwd, workspaceId: workspace.id,
+      createdAt: timestamp, updatedAt: timestamp };
+    sessionCache.set(`ai-harness-session-view-v2:${workspace.id}`, JSON.stringify({
+      version: 2, workspaceId: workspace.id, cachedAt: Date.now(), activeSessionId: summary.id,
+      sessions: [{ ...summary, messages, messagePage: page, transcriptNotices: [older, tail] }],
+    }));
+    useSessionStore.setState({ workspace });
+    vi.mocked(listSessions).mockResolvedValue({ success: true, data: [{ ...summary, messages: [],
+      messagePage: { ...page, start: 161, hasMoreBefore: true } }] });
+
+    const store = useSessionStore.getState();
+    await store.hydrateSessions();
+    const session = () => useSessionStore.getState().sessions[0]!;
+    expect(session().messages.map(message => message.id)).toEqual(messages.slice(1).map(message => message.id));
+    expect(session().transcriptNotices).toEqual([tail]);
+
+    store.mergeMessagePage(summary.id, { ...page, end: 1, hasMoreAfter: true,
+      messages: messages.slice(0, 1), transcriptNotices: [older], noticeKinds: ['cache_warm', 'cache_miss'] });
+    expect(session().messages).toHaveLength(161);
+    expect(session().transcriptNotices).toEqual([tail, older]);
+  });
+
+  it('restores a parked follow-up only to a saved row in the same checkout', async () => {
+    const workspace = { id: 'checked-out', cwd: '/checkout', name: 'Checkout', trusted: true }, date = new Date();
+    const row = { id: 'saved', cwd: workspace.cwd, workspaceId: workspace.id, messages: [], createdAt: date, updatedAt: date };
+    const image = { id: 'preview', name: 'image.png', mediaType: 'image/png', size: 1, url: 'data:image/png;base64,AA==' };
+    sessionCache.set(`ai-harness-session-view-v2:${workspace.id}`, JSON.stringify({ version: 2, workspaceId: workspace.id, cachedAt: date.getTime(),
+      sessions: [row, { ...row, id: 'outside', cwd: '/elsewhere' }], activeSessionId: row.id,
+      drafts: { saved: 'Follow up here', outside: 'Not here', absent: 'No matching row' }, attachments: { saved: [image], outside: [image] } }));
+    useSessionStore.setState({ workspace }); vi.mocked(listSessions).mockResolvedValue({ success: true, data: [row] });
+    await useSessionStore.getState().hydrateSessions();
+    expect(useSessionStore.getState().drafts).toEqual({ saved: 'Follow up here' });
+    expect(useSessionStore.getState().attachments).toEqual({ saved: [expect.objectContaining({ name: 'image.png' })] });
+  });
+
   it('migrates a valid v1 remote snapshot and falls back safely when storage throws', async () => {
     const workspace = { id: 'workspace-legacy', cwd: '/legacy', name: 'Legacy', trusted: true };
     sessionCache.set('ai-harness-session-view-v1:workspace-legacy', JSON.stringify({

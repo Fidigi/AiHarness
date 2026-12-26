@@ -1,0 +1,18 @@
+# Settle an explicit history target through a language change
+
+Candidate `ff61240f5154f2578f05e89fc71e5d7b8981de1c`, [Docker image](./receipts/ff61240f-image.txt). `ChatView` no longer treats a locale update as a change in the lifetime of an explicit hash-target read. The scope-bound effect still aborts on replacement and checks the live address before publishing. The same effect now owns deduplication through its stable dependencies rather than a key that could outlive a canceled request. An Effect Event resolves any fallback label in the current locale without changing a supplied diagnostic. This change does not alter saved-scroll restoration, the history window, permissions, retry policy or the journal.
+
+The controlled fixture holds one intercepted `around` GET, limit 80, for entry 12 of a 166-entry history. It changes language at the exact same address, focuses an unsent draft and releases the response. A success reveals the exact entry; a 503 shows the literal `History refused — été`. In both outcomes there is one bounded request, no failed request event or retry, and the same route, focused composer and draft. On the baseline Web image `8e289952` the exact four-case overlay misses both target entries and both refusal messages. The [original red trace and earlier oversized attempt](../2026-12-11-anchored-history-locale/README.md) remain historical evidence.
+
+| Profile | Result | Capture |
+| --- | --- | --- |
+| FR→EN/light 320×640 | Entry 12 | [PNG](./captures/fr-to-en-light-320.png) |
+| EN→FR/dark 1440×900 | Entry 12 | [PNG](./captures/en-to-fr-dark-1440.png) |
+| EN→FR/dark 390×640 | Literal refusal | [PNG](./captures/en-to-fr-dark-390.png) |
+| FR→EN/light 1440×900 | Literal refusal | [PNG](./captures/fr-to-en-light-1440.png) |
+
+Review: the two successful anchors are in view with the unchanged draft, and the refusal does not cover the editor. The phone notice overlaps part of **Load earlier messages** in the capture; this is not a notice-layout fix. The pinned [Pi phone](../2026-12-06/pi-web/captures/mobile-light-history.png) and [desktop](../2026-12-06/pi-web/captures/desktop-dark-history.png) histories have no equivalent held locale switch. Locale timing here is intercepted Chromium evidence. The separate native controls use the emitted Server, disposable journals and loopback transports: A/B/A retires late `before` and `around` reads, the native search/branch test still restores a cold exact target, and two virtual phone history Copy cases retain the exact older text. No physical input, assistive-technology, saved-scroll locale change or whole-product claim.
+
+[Baseline overlay](./receipts/baseline.log) fails 4/4. The [first frozen build](./receipts/ff61240f-build-initial.log) stops at Core TypeScript `SIGSEGV`. The same archive [builds](./receipts/ff61240f-build.log) and [typechecks](./receipts/ff61240f-typecheck.log) separately. Exact eager gzip is [184,300 B](./receipts/ff61240f-budget.log) vs the unchanged 184,320 B cap. [4 locale cases](./receipts/ff61240f-language.log), [12 neighboring history cases](./receipts/ff61240f-history.log), [5 native cases](./receipts/ff61240f-native.log), [15 owner tests](./receipts/ff61240f-owners.log) and [14 unchanged visuals](./receipts/ff61240f-visual.log) pass. No goldens changed.
+
+Reproduce using `git archive` and the repository-pinned offline PlantUML input, `make build-test IMAGE_TEST=ai-harness:v013-ff61240f PLANTUML_OFFLINE=1`, `make typecheck`, then [run.sh](./run.sh) with the candidate short SHA and each named profile. The [checksums](./SHA256SUMS) bind captures and receipts. This resolves the bounded target-read defect; VIS-04 stays DONE, VIS-10 and QA-01 stay PARTIAL.

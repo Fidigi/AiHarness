@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { ExtensionRegistry, type ExtensionRuntimeContext } from '../extensions/extension-registry.js';
 import { SessionManager } from '../sessions/session-manager.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
-import { MockProvider, TypesafeProvider, type AiProvider } from '../providers/index.js';
+import { BasetenProvider, MockProvider, OpenCodeGoProvider, OpenCodeProvider, TypesafeProvider, type AiProvider } from '../providers/index.js';
+import { closeProviderNetworkDispatchers } from '../providers/provider-network.js';
 import { SpecializedModelError } from '../providers/specialized-models.js';
 import type { CodemodeProgress } from '../types/index.js';
 import { runToolLoop } from '../agent/tool-loop.js';
@@ -218,6 +219,47 @@ describe('bounded QuickJS codemode', () => {
     expect(provider.getConfiguredModel()).toBe('chat'); expect(JSON.stringify(result)).not.toContain('synthetic-private-key');
   });
 
+  it.each([true, false])('sends host affinity only to admitted native Zen/Go (existing session=%s)', async active => {
+    const manager = new SessionManager();
+    const id = active ? (await manager.create()).id : 'missing-codemode-session';
+    const relay = new OpenCodeProvider({ type: 'relay', apiKey: 'disposable-affinity-derived', baseUrl: 'https://derived.fixture.invalid/v1' });
+    class DerivedZen extends OpenCodeProvider {
+      override classifyQuestions(...args: Parameters<OpenCodeProvider['classifyQuestions']>) { return relay.classifyQuestions(...args); }
+    }
+    const factory = [OpenCodeGoProvider, OpenCodeProvider, OpenCodeProvider, DerivedZen, BasetenProvider] as const;
+    const names = ['go', 'zen', 'override', 'derived', 'baseten'] as const;
+    const providers = factory.map((Adapter, i) => new Adapter({ type: names[i], apiKey: `disposable-affinity-${names[i]}`,
+      baseUrl: `https://${names[i]}.fixture.invalid/v1`, ...(i === 2 ? { customHeaders: { 'X-OpenCode-Session': 'operator-affinity' } } : {}) }));
+    const requests: unknown[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const target = new URL(url), receiver = target.hostname.split('.')[0], headers = new Headers(init.headers);
+      expect(target.pathname).toBe('/v1/systemone');
+      expect(headers.get('authorization')).toBe(`Bearer disposable-affinity-${receiver}`);
+      expect(String(init.body)).not.toContain(id); expect(String(init.body)).not.toContain('guest-forgery');
+      requests.push([receiver, headers.get('x-opencode-session')]);
+      return Response.json({ answers: receiver === 'zen'
+        ? { label: { type: 'choice', choice: 'safe', confidence: 1, probabilities: { safe: 1 } } }
+        : { approved: { type: 'noul', noul: 0.75 } } });
+    });
+    try {
+      const result = await run(`
+        const label = {model:'zen::jev-1.13',input:'probe',labels:['safe']};
+        try { await models.classify({...label, sessionId:'guest-forgery'}); throw Error('accepted'); }
+        catch (error) { if (error.message === 'accepted') throw error; }
+        if ((await models.classify(label)).label !== 'safe') throw Error('missing label');
+        for (const model of ['gpt-6-luna-decision', 'override::jev-1.13', 'derived::jev-1.13', 'baseten::decision-models/baseten-bison-latest']) {
+          const result = await models.classifyQuestions({model,state:{ok:true},questions:{approved:{type:'boolean',prompt:'Ok?'}}});
+          if (result.answers.approved.value !== true) throw Error('missing answer');
+        }
+        return 'affinity-ok';
+      `, { context: { ...context, sessionManager: manager, currentSessionId: id, provider: providers[0],
+        specializedProviders: () => new Map(names.slice(1).map((name, i) => [name, providers[i + 1]!])) } });
+      expect(result.isError).toBe(false); expect(result.content).toContain('affinity-ok');
+      expect(JSON.stringify(result)).not.toContain(id);
+      expect(requests).toEqual([['zen', active ? id : null], ['go', active ? id : null], ['override', 'operator-affinity'], ['derived', null], ['baseten', null]]);
+    } finally { vi.unstubAllGlobals(); await closeProviderNetworkDispatchers(); }
+  });
+
   it.each([true, false])('accounts a retired auxiliary call once without publishing its answer into guest state (measured=%s)', async measured => {
     const provider = new MockProvider({ type: 'mock', model: 'chat' });
     const auxiliary = new TypesafeProvider({ type: 'operator-typesafe', apiKey: 'synthetic-private-key' });
@@ -265,6 +307,18 @@ describe('bounded QuickJS codemode', () => {
     expect(result.details?.usage?.costUsd).toBe(0.002); // Retain the known subtotal; the image is never silently free.
     expect(progress.map(event => event.call.state)).toEqual(['running', 'completed', 'running', 'completed', 'running', 'completed']);
     expect(new Set(progress.map(event => event.call.id)).size).toBe(3);
+  });
+
+  it('combines only measured image and reasoning subsets without counting them again', async () => {
+    const provider = new MockProvider({ type: 'mock', model: 'virtual-chat' });
+    const generate = provider.generateImages.bind(provider);
+    const splits = [{ imageOutputTokens: 0 }, { imageOutputTokens: 2, reasoningTokens: 1 }, { imageOutputTokens: 1 }, {}];
+    vi.spyOn(provider, 'generateImages').mockImplementation(async (...args) => ({ ...await generate(...args),
+      usage: { outputTokens: 3, totalTokens: 3, ...splits.shift() } }));
+    const call = 'await models.generateImages({model:"mock-image",prompt:"pixel"});';
+    const invoke = async (count: number) => (await run(call.repeat(count), { context: { ...context, provider } })).details?.usage;
+    expect(await invoke(1)).toEqual({ outputTokens: 3, totalTokens: 3, imageOutputTokens: 0 });
+    expect(await invoke(3)).toEqual({ outputTokens: 9, totalTokens: 9, imageOutputTokens: 3, reasoningTokens: 1 });
   });
 
   it('presents validated guest images under the shared output budget without duplicating model usage', async () => {

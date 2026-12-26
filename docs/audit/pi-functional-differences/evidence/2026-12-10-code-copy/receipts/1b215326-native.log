@@ -1,0 +1,194 @@
+
+Running 6 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:700:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent (3.2s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1177:76 › native rich reading desktop light (2.3s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1177:76 › native rich reading desktop dark (2.3s)
+  ✘  4 [chromium] › e2e/conversation-live.spec.ts:1177:76 › native rich reading mobile light (2.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  5 [chromium] › e2e/conversation-live.spec.ts:1177:76 › native rich reading mobile dark (2.3s)
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  6 [chromium] › e2e/conversation-live.spec.ts:1535:1 › native failed rich-reader asset retains readable text, draft and Stop without a global crash (523ms)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:700:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).getByRole('status')
+    Expected: "Could not copy this message."
+    Error: strict mode violation: getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).getByRole('status') resolved to 2 elements:
+        1) <small role="status"></small> aka getByRole('status').nth(4)
+        2) <small role="status">Could not copy this message.</small> aka getByText('Could not copy this message.')
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).getByRole('status') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Side chats' }).getByRole('log').locator('article').filter({ has: getByRole('heading', { name: 'Durable answer' }) }).getByRole('status')
+
+
+      746 |   const copy = answer.getByRole('button', { name: 'Copy message', exact: true });
+      747 |   await expect(copy).toBeVisible(); await copy.focus(); await page.keyboard.press('Enter');
+    > 748 |   await expect(answer.getByRole('status')).toHaveText('Could not copy this message.');
+          |                                            ^
+      749 |   expect(await page.evaluate(() => Reflect.get(window, '__aihSideCopy'))).toBeUndefined();
+      750 |   await page.keyboard.press('Enter'); await expect(answer.getByRole('status')).toHaveText('Message copied.');
+      751 |   const raw = history.messages.find(message => message.content.includes('## Durable answer'))?.content;
+        at /app/e2e/conversation-live.spec.ts:748:44
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/attachments/canonical-failure-state-589d9cd6622215451cfd7b7840f9773a5e0929f0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-a-side-p-5b748-ools-or-changing-the-parent-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/conversation-live.spec.ts:1177:76 › native rich reading mobile light ─────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.messages-container')
+      9202 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: reading-mobile-light.png
+
+    Call log:
+      - Expect "toHaveScreenshot(reading-mobile-light.png)" locator('.messages-container') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 9202 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 9202 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      1197 |   await page.mouse.wheel(0, 10_000);
+      1198 |   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
+    > 1199 |   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+           |                         ^
+      1200 |     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+      1201 |   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+      1202 |   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+        at /app/e2e/conversation-live.spec.ts:1199:25
+
+    attachment #1: reading-mobile-light (image/png) ────────────────────────────────────────────────
+    Expected: e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+    Received: test-results/conversation-live-native-rich-reading-mobile-light-chromium/reading-mobile-light-actual.png
+    Diff:     test-results/conversation-live-native-rich-reading-mobile-light-chromium/reading-mobile-light-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-light-chromium/attachments/canonical-failure-state-13e724fa7728a2f3e0055da926bad762002b1894.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-light-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-light-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-mobile-light-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/conversation-live.spec.ts:1177:76 › native rich reading mobile dark ──────────
+
+    Error: expect(locator).toHaveScreenshot(expected) failed
+
+    Locator: locator('.messages-container')
+      9381 pixels (ratio 0.04 of all image pixels) are different.
+
+      Snapshot: reading-mobile-dark.png
+
+    Call log:
+      - Expect "toHaveScreenshot(reading-mobile-dark.png)" locator('.messages-container') with timeout 5000ms
+        - verifying given screenshot expectation
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - 9381 pixels (ratio 0.04 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - waiting for locator('.messages-container')
+        - locator resolved to <div role="log" aria-busy="false" aria-live="polite" data-virtualized="false" aria-relevant="additions" class="messages-container" aria-label="Conversation messages">…</div>
+      - taking element screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - attempting scroll into view action
+        - waiting for element to be stable
+      - captured a stable screenshot
+      - 9381 pixels (ratio 0.04 of all image pixels) are different.
+
+
+      1197 |   await page.mouse.wheel(0, 10_000);
+      1198 |   await expect.poll(() => reading.evaluate(element => Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight))).toBeLessThan(1);
+    > 1199 |   await expect(reading).toHaveScreenshot(`reading-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { animations: 'disabled', caret: 'hide',
+           |                         ^
+      1200 |     mask: [page.locator('time'), page.locator('.process-summary')], maxDiffPixelRatio: 0.02 });
+      1201 |   expect((await new AxeBuilder({ page }).include('.messages-container').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+      1202 |   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(mobile ? 390 : 1280);
+        at /app/e2e/conversation-live.spec.ts:1199:25
+
+    attachment #1: reading-mobile-dark (image/png) ─────────────────────────────────────────────────
+    Expected: e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+    Received: test-results/conversation-live-native-rich-reading-mobile-dark-chromium/reading-mobile-dark-actual.png
+    Diff:     test-results/conversation-live-native-rich-reading-mobile-dark-chromium/reading-mobile-dark-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-dark-chromium/attachments/canonical-failure-state-451c7800d6be488151e821194e7d7470c3daf774.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-dark-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-rich-reading-mobile-dark-chromium/error-context.md
+
+    attachment #6: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-rich-reading-mobile-dark-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-rich-reading-mobile-dark-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [chromium] › e2e/conversation-live.spec.ts:700:1 › a side pane reads inherited tool output and images without dispatching tools or changing the parent 
+    [chromium] › e2e/conversation-live.spec.ts:1177:76 › native rich reading mobile light ──────────
+    [chromium] › e2e/conversation-live.spec.ts:1177:76 › native rich reading mobile dark ───────────
+  3 passed (28.6s)

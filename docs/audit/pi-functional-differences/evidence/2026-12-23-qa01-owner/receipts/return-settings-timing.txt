@@ -1,0 +1,45 @@
+node --no-maglev --no-turbofan node_modules/@playwright/test/cli.js test e2e/settings-drafts.spec.ts --grep "Settings close protects credential and scoped-default drafts" --workers=1 --retries=0 --reporter=list --update-snapshots=none --trace on
+==> drafts.state <==
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false 2026-12-23T10:25:15.225426927Z 2026-12-23T10:25:54.335919992Z
+
+==> drafts.log <==
+[WebServer] npm notice run @ai-harness/core@0.1.0 build
+[WebServer] npm notice run node ../../scripts/run-typescript.mjs
+[WebServer] npm notice run @ai-harness/server@0.1.0 start
+[WebServer] npm notice run tsx src/index.ts --port 3099
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/settings-drafts.spec.ts:14:13 › Settings close protects credential and scoped-default drafts: 1280px en (7.1s)
+  ✓  2 [chromium] › e2e/settings-drafts.spec.ts:14:13 › Settings close protects credential and scoped-default drafts: 1280px fr (7.1s)
+  ✓  3 [chromium] › e2e/settings-drafts.spec.ts:14:13 › Settings close protects credential and scoped-default drafts: 390px en (7.6s)
+  ✓  4 [chromium] › e2e/settings-drafts.spec.ts:14:13 › Settings close protects credential and scoped-default drafts: 390px fr (8.0s)
+
+  4 passed (37.8s)
+
+==> drafts-timing.txt <==
+db4aa1b1d96fedd981ffedb2554552d457a1d6dc5dae0b6ddaa930ce1c281090  /tmp/aih-qa01-owner.KQyxou/work/test-results/standard/settings-drafts-Settings-c-77cbe-ped-default-drafts-390px-fr-chromium/trace.zip
+visit 1 from navigation start, ms; expect start 212.0 browser after 1057.2 runner after 1070.9 failed False
+visit 2 from navigation start, ms; expect start 160.8 browser after 5166.8 runner after 32572.5 failed True
+last screencast 487.7
+last frame snapshot 163.0
+After Hooks 26868.8 32595.8 
+Close context 32067.4 32573.5 
+Evaluate 32572.9 32573.4 Error: page.evaluate: Target page, context or browser has been closed
+b776f69d0fb04340226817d4dfbf93745453d0052d681e9a5a3b8d5aedfb53df  /tmp/aih-qa01-owners.7raLko/drafts-results/settings-drafts-Settings-c-0a558-ped-default-drafts-390px-en-chromium/trace.zip
+visit 1 from navigation start, ms; expect start 232.0 browser after 1071.5 runner after 1084.1 failed False
+visit 2 from navigation start, ms; expect start 168.7 browser after 998.5 runner after 1011.2 failed False
+visit 3 from navigation start, ms; expect start 177.1 browser after 1009.5 runner after 1021.2 failed False
+f3a4c66db1ae6ff10b19bdfb684099b654e84e70d9e359164239dea0eabe1571  /tmp/aih-qa01-owners.7raLko/drafts-results/settings-drafts-Settings-c-2d575-ed-default-drafts-1280px-en-chromium/trace.zip
+visit 1 from navigation start, ms; expect start 249.9 browser after 1098.2 runner after 1111.9 failed False
+visit 2 from navigation start, ms; expect start 184.5 browser after 1017.7 runner after 1028.5 failed False
+visit 3 from navigation start, ms; expect start 175.3 browser after 1007.7 runner after 1018.9 failed False
+b5d311222cc3ed8e6102680905082f36f7dd0c9fd3ae2b998e110e8b3b6ccfcd  /tmp/aih-qa01-owners.7raLko/drafts-results/settings-drafts-Settings-c-77cbe-ped-default-drafts-390px-fr-chromium/trace.zip
+visit 1 from navigation start, ms; expect start 241.5 browser after 1082.4 runner after 1095.7 failed False
+visit 2 from navigation start, ms; expect start 202.0 browser after 687.6 runner after 714.8 failed False
+visit 3 from navigation start, ms; expect start 186.7 browser after 1196.9 runner after 1210.1 failed False
+d35037602f2a7beac198a41022b3eccb3a4f44e0ab2aff79bcdea4458b2f4923  /tmp/aih-qa01-owners.7raLko/drafts-results/settings-drafts-Settings-c-9ef91-ed-default-drafts-1280px-fr-chromium/trace.zip
+visit 1 from navigation start, ms; expect start 236.7 browser after 1079.2 runner after 1092.5 failed False
+visit 2 from navigation start, ms; expect start 176.7 browser after 1012.3 runner after 1023.7 failed False
+visit 3 from navigation start, ms; expect start 173.0 browser after 1020.0 runner after 1032.1 failed False
+0a1cbc8d77e6ade5c927d842ea21fff3a206592b2d6b2ae99bdecceb57fa5d8d  timeline.py

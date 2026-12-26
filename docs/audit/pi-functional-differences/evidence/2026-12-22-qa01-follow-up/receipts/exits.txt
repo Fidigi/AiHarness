@@ -1,0 +1,16 @@
+at-close.exit: 0
+at-key.exit: 1
+at.exit: 1
+fresh-browser.exit: 0
+fresh-owners.exit: 0
+fresh-test-accessibility.exit: 2
+fresh-test-parity.exit: 2
+fresh-typecheck.exit: 0
+hook.exit: 0
+images.exit: 1
+native-parallel-runs-targeted-stop.exit: 0
+pi-plugin-plugin-custom-panel.exit: 0
+pi-plugin-plugin-tool-questionnaire.exit: 0
+pi-web-parallel-runs-targeted-stop.exit: 0
+pty.exit: 0
+shared.exit: 0

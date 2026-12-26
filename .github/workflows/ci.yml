@@ -43,6 +43,7 @@ permissions:
 env:
   PLANTUML_OFFLINE: '1'
   COVERAGE_CONTEXT: ${{ github.sha }}:${{ github.run_id }}:${{ github.run_attempt }}
+  CI_PHASE_TIMING: ${{ !inputs.reproducibility && '1' || '' }}
   PERF_TIMING: ${{ (inputs.performance || (inputs.unit_partitions && inputs.unit_partitions != 'default') || (inputs.browser_partitions && inputs.browser_partitions != 'default')) && '1' || '' }}
 
 jobs:
@@ -82,7 +83,10 @@ jobs:
           REQUESTED_BROWSER_WIDTH: ${{ github.event_name == 'workflow_dispatch' && inputs.browser_partitions || '' }}
         run: |
           case "$REQUESTED_BROWSER_WIDTH" in
-            ''|default) width=4; pilot_width='' ;;
+            ''|default)
+              width=4; pilot_width=''
+              if [[ "${GITHUB_EVENT_NAME:-}" == 'pull_request' ]]; then width=6; fi
+              ;;
             4|6) width="$REQUESTED_BROWSER_WIDTH"; pilot_width="$width" ;;
             *) echo 'Invalid browser partition experiment width.' >&2; exit 1 ;;
           esac
@@ -162,9 +166,9 @@ jobs:
           name: plantuml-input-attempt-${{ github.run_attempt }}
           path: build-inputs/
 
-      - name: Record comparison runner profile
-        if: ${{ needs.plantuml.outputs.comparison == 'true' }}
-        run: docker info --format '{"docker":{{json .ServerVersion}},"os":{{json .OperatingSystem}},"arch":{{json .Architecture}},"cpus":{{json .NCPU}},"memoryBytes":{{json .MemTotal}}}'
+      - name: Record test runner profile
+        timeout-minutes: 1
+        run: docker info --format '{"docker":{{json .ServerVersion}},"kernel":{{json .KernelVersion}},"os":{{json .OperatingSystem}},"arch":{{json .Architecture}},"cpus":{{json .NCPU}},"memoryBytes":{{json .MemTotal}}}'
 
       - name: Run isolated Vitest partition (Docker)
         timeout-minutes: 70
@@ -225,9 +229,9 @@ jobs:
           name: plantuml-input-attempt-${{ github.run_attempt }}
           path: build-inputs/
 
-      - name: Record comparison runner profile
-        if: ${{ needs.plantuml.outputs.comparison == 'true' }}
-        run: docker info --format '{"docker":{{json .ServerVersion}},"os":{{json .OperatingSystem}},"arch":{{json .Architecture}},"cpus":{{json .NCPU}},"memoryBytes":{{json .MemTotal}}}'
+      - name: Record test runner profile
+        timeout-minutes: 1
+        run: docker info --format '{"docker":{{json .ServerVersion}},"kernel":{{json .KernelVersion}},"os":{{json .OperatingSystem}},"arch":{{json .Architecture}},"cpus":{{json .NCPU}},"memoryBytes":{{json .MemTotal}}}'
 
       - name: Run isolated Playwright partition (Docker)
         timeout-minutes: 70

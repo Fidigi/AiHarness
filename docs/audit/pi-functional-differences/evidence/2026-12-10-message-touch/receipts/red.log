@@ -1,0 +1,42 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✘  1 [chromium] › e2e/conversation-live.spec.ts:1337:1 › native history search, branch and cold anchor restoration preserve the source journal (2.2s)
+
+
+  1) [chromium] › e2e/conversation-live.spec.ts:1337:1 › native history search, branch and cold anchor restoration preserve the source journal 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      1356 |       await expect(control).toBeInViewport({ ratio: 1 });
+      1357 |       const box = (await control.boundingBox())!;
+    > 1358 |       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+           |                                               ^
+      1359 |       await control.click({ trial: true });
+      1360 |     }
+      1361 |     await edit.click();
+        at /app/e2e/conversation-live.spec.ts:1358:47
+
+    attachment #1: canonical-failure-state (application/json) ──────────────────────────────────────
+    test-results/conversation-live-native-h-c68c3-preserve-the-source-journal-chromium/attachments/canonical-failure-state-54dd161a431f0b1cd9fa51054aa1a5a63cb704e0.json
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/conversation-live-native-h-c68c3-preserve-the-source-journal-chromium/error-context.md
+
+    Error Context: test-results/conversation-live-native-h-c68c3-preserve-the-source-journal-chromium/error-context.md
+
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conversation-live-native-h-c68c3-preserve-the-source-journal-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conversation-live-native-h-c68c3-preserve-the-source-journal-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/conversation-live.spec.ts:1337:1 › native history search, branch and cold anchor restoration preserve the source journal 

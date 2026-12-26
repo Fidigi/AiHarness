@@ -17,6 +17,13 @@ import { closeProviderNetworkDispatchers } from './provider-network.js';
 
 const reference = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/mistral-continuation-reference.json', import.meta.url), 'utf8'));
 const models: string[] = reference.rows.map((row: { model: string }) => row.model);
+// Overlay new-request estimates for the four refreshed rate tables, never the archived receipts.
+const refreshedCosts = new Map([
+  ['magistral-medium-latest', (6 * 1.5 + 2 * 7.5 + 4 * 0.15) / 1e6],
+  ['ministral-3b-latest', (6 * 0.1 + 2 * 0.1 + 4 * 0.01) / 1e6],
+  ['ministral-8b-latest', (6 * 0.15 + 2 * 0.15 + 4 * 0.015) / 1e6],
+  ['voxtral-small-2507', (6 * 0.1 + 2 * 0.3 + 4 * 0.01) / 1e6],
+]);
 afterEach(async () => { vi.unstubAllGlobals(); await closeProviderNetworkDispatchers(); });
 
 function fixture(events: unknown[]) {
@@ -48,7 +55,7 @@ describe('independently bound native Mistral continuation', () => {
       expect(answer).toMatchObject({ provider: 'mistral', api: 'mistral-conversations', model, content: 'leftright!', reasoning: 'firstsecondtail' });
       expect(answer.blocks).toEqual(row.expectedBlocks); expect(answer.toolCalls).toEqual(row.expectedToolCalls);
       expect(answer.usage).toMatchObject({ promptTokens: 6, completionTokens: 2, cacheReadTokens: 4, totalTokens: 12 });
-      expect(answer.usage?.costUsd).toBeCloseTo(row.expectedUsage.cost.total, 12); // Existing zero-table accounting is retained, not a free-service claim.
+      expect(answer.usage?.costUsd).toBeCloseTo(refreshedCosts.get(model) ?? row.expectedUsage.cost.total, 12); // Existing zero-table accounting is retained, not a free-service claim.
       expect(calls.at(-1)!.body).toEqual(row.expectedInitialBody);
       for (const projection of row.cases) {
         const messages = history(projection.messages), before = structuredClone(messages);
@@ -125,7 +132,7 @@ describe('independently bound native Mistral continuation', () => {
       else await provider.streamChat([user], async () => { await Promise.resolve(); provider.setConfiguredModel('unknown-after-send'); }, value => { result = value; }, error => { throw error; }, options);
       expect(reads).toBe(1); expect(selected).toBe(changing ? 'unknown-after-read' : row.model);
       expect(result).toMatchObject({ provider: 'operator-mistral', api: 'mistral-conversations', model: row.model, blocks: row.expectedBlocks });
-      expect(result!.usage?.costUsd).toBeCloseTo(row.expectedUsage.cost.total, 12); expect(calls.at(-1)!.body).toEqual(row.expectedInitialBody);
+      expect(result!.usage?.costUsd).toBeCloseTo(refreshedCosts.get(row.model)!, 12); expect(calls.at(-1)!.body).toEqual(row.expectedInitialBody);
       const source: Message = { ...user, role: 'assistant', content: result!.content, blocks: result!.blocks, toolCalls: result!.toolCalls, provider: result!.provider, api: result!.api, model: result!.model };
       await provider.chat([user, source, { ...user, role: 'tool', name: 'echo', toolCallId: row.expectedToolCalls[0].id, content: 'result' }, { ...user, content: 'continue' }], { ...row.options, model: row.model, tools: reference.tools, systemPrompt: 'owned Mistral reference system' });
       expect(calls.at(-1)!.body).toEqual(row.cases[0].expectedBody);

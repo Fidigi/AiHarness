@@ -1,0 +1,71 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (5.9s)
+  ✘  2 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (5.9s)
+  ✓  3 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (972ms)
+  ✓  4 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (921ms)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      85 |         const box = element.getBoundingClientRect();
+      86 |         return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    > 87 |       })).toBe(true);
+         |           ^
+      88 |     }
+      89 |     if (touch) await latest.tap(); else await latest.press('Enter');
+      90 |     await expect(page).toHaveURL(/\/chat\/map-targets\?cwd=%2Fworkspace$/);
+        at /app/e2e/sessions.spec.ts:87:11
+
+    Error Context: test-results/sessions-Conversation-map--d39bd-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--d39bd-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--d39bd-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      85 |         const box = element.getBoundingClientRect();
+      86 |         return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    > 87 |       })).toBe(true);
+         |           ^
+      88 |     }
+      89 |     if (touch) await latest.tap(); else await latest.press('Enter');
+      90 |     await expect(page).toHaveURL(/\/chat\/map-targets\?cwd=%2Fworkspace$/);
+        at /app/e2e/sessions.spec.ts:87:11
+
+    Error Context: test-results/sessions-Conversation-map--d3830-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--d3830-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--d3830-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable 
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable 
+  2 passed (16.8s)

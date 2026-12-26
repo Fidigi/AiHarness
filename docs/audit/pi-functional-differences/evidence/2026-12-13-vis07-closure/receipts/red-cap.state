@@ -1,0 +1,1 @@
+image=sha256:21e2a11c9c2c3796f351dc856bf8162fe74aa598ac7f42ded4b258b9c4959fc8 network=aih-vis05-family-vis07-red-cap state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-13T19:52:12.391252351Z","FinishedAt":"2026-12-13T19:53:04.160646705Z"}

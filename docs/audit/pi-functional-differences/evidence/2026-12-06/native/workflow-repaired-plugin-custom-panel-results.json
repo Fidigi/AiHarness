@@ -1,0 +1,15 @@
+{
+  "platform": "native",
+  "browser": "156.0.8078.114",
+  "steps": [
+    {
+      "name": "plugin-custom-panel",
+      "passed": true,
+      "errors": [],
+      "httpErrors": [],
+      "hostKind": "blocking headless terminal component",
+      "frames": 0,
+      "providerCalls": 0
+    }
+  ]
+}

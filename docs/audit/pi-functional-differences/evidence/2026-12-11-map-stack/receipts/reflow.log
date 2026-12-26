@@ -1,0 +1,66 @@
+c8a23f72a8684411e4b7d4c4cf6b3d1ad0c7c0946aa2a7612825f39c2ac9526c
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 1440 light › keeps exact history navigation and footer actions independently reachable (1.1s)
+  ✓  2 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 1440 dark › keeps exact history navigation and footer actions independently reachable (852ms)
+  ✘  3 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable (959ms)
+  ✘  4 [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable (959ms)
+
+
+  1) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1338
+    Received: 1379
+
+      74 |       const scrollTop = await log.evaluate(element => element.scrollTop);
+      75 |       await entry.scrollIntoViewIfNeeded();
+    > 76 |       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
+         |                                                                ^
+      77 |     }
+      78 |     for (const action of [close, latest, download, entry]) {
+      79 |       await expect(action).toBeInViewport({ ratio: 1 });
+        at /app/e2e/sessions.spec.ts:76:64
+
+    Error Context: test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--6ec53-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1281
+    Received: 1340
+
+      74 |       const scrollTop = await log.evaluate(element => element.scrollTop);
+      75 |       await entry.scrollIntoViewIfNeeded();
+    > 76 |       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
+         |                                                                ^
+      77 |     }
+      78 |     for (const action of [close, latest, download, entry]) {
+      79 |       await expect(action).toBeInViewport({ ratio: 1 });
+        at /app/e2e/sessions.spec.ts:76:64
+
+    Error Context: test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/sessions-Conversation-map--cca96-ons-independently-reachable-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets fr 320 light › keeps exact history navigation and footer actions independently reachable 
+    [chromium] › e2e/sessions.spec.ts:49:3 › Conversation map targets en 390 dark › keeps exact history navigation and footer actions independently reachable 
+  2 passed (6.8s)

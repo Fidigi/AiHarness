@@ -3,7 +3,8 @@ import vercel from './data/vercel-ai-gateway.json' with { type: 'json' };
 import type { Message, ModelPricing, ProviderConfig } from '../types/index.js';
 import type { ChatOptions, ChatResponse } from './index.js';
 import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel, type PublishedThinkingLevel } from './model-metadata.js';
-import { numericContextTokens } from './anthropic-thinking.js';
+import { CLOUDFLARE_PHONE } from './cloudflare-completions-metadata.js';
+import { contextOutputLimit, numericContextTokens } from './anthropic-thinking.js';
 import { copyThinkingBudgets } from './thinking-budgets.js';
 import { ProviderOutputBudgetError, type PreparedNativeOutputBudget } from './provider-output-budget.js';
 
@@ -14,6 +15,7 @@ export interface AiGatewayProfile {
   readonly id: string; readonly name: string; readonly api: AiGatewayApi; readonly type: 'chat' | 'classifier';
   readonly reasoning: boolean; readonly contextWindow: number; readonly maxOutputTokens?: number;
   readonly declaredInput: readonly ('text' | 'image')[];
+  readonly chatOnly?: true;
   readonly thinkingLevelMap?: Readonly<Partial<Record<PublishedThinkingLevel, string | null>>>;
   readonly compat: Readonly<Record<string, unknown>>;
   readonly pricing?: Readonly<Required<ModelPricing>>;
@@ -25,18 +27,80 @@ type Raw = { id: string; name: string; api: AiGatewayApi; type: 'chat' | 'classi
   cost: RawCost; contextWindow: number; maxTokens?: number; compat?: Record<string, unknown>; thinkingLevelMap?: AiGatewayProfile['thinkingLevelMap']; inputLimits?: AiGatewayProfile['declaredInputLimits'] };
 function freeze<T>(value: T): T { if (value && typeof value === 'object') { for (const child of Object.values(value)) freeze(child); Object.freeze(value); } return value; }
 const price = (cost: RawCost): Required<ModelPricing> => ({ inputPerMillion: cost.input, outputPerMillion: cost.output, cacheReadPerMillion: cost.cacheRead, cacheWritePerMillion: cost.cacheWrite });
+const mandatoryAdaptive = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'anthropic/claude-opus-5.5',
+  'anthropic/claude-opus-5.5-fast', 'anthropic/claude-opus-5.5-batch', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-sonnet-5.5-batch']);
+
 function profiles(data: unknown): readonly AiGatewayProfile[] {
   return freeze(Object.values(data as Record<string, Record<string, Raw>>).flatMap(rows => Object.values(rows)).map(row => ({ id: row.id, name: row.name, api: row.api, type: row.type,
     reasoning: row.reasoning === true, contextWindow: row.contextWindow, ...(row.maxTokens === undefined ? {} : { maxOutputTokens: row.maxTokens }),
-    declaredInput: [...row.input], ...(row.thinkingLevelMap ? { thinkingLevelMap: { ...row.thinkingLevelMap } } : {}), compat: { ...row.compat },
+    declaredInput: [...row.input], ...(row.thinkingLevelMap ? { thinkingLevelMap: { ...row.thinkingLevelMap,
+      ...(mandatoryAdaptive.has(row.id) ? { off: null } : {}) } } : {}), compat: { ...row.compat },
+    ...(newVercelChats.has(row.id) || row.id === phone.id ? { chatOnly: true as const } : {}),
     ...(Object.values(price(row.cost)).some(value => value > 0) ? { pricing: price(row.cost) } : {}),
     pricingTiers: (row.cost.tiers ?? []).map(tier => ({ inputTokensAbove: tier.inputTokensAbove, ...price(tier) })),
     ...(row.inputLimits ? { declaredInputLimits: structuredClone(row.inputLimits) } : {}) })));
 }
-const cf = profiles(cloudflare), vc = profiles(vercel);
+// Append the five released text-only System One profiles without rewriting the pinned gateway snapshot.
+function classifier(id: string, name: string, contextWindow: number, input: number): Raw {
+  return { id, name, contextWindow, api: 'typesafe-system-one', type: 'classifier', input: ['text'],
+    cost: { input, output: 0, cacheRead: 0, cacheWrite: 0 } };
+}
+const additions = [
+  classifier('baseten/bison-1', 'Bison-1', 131072, 0.1),
+  classifier('baseten/groundhog-1', 'Groundhog-1', 131072, 0.035),
+  classifier('liquid/d1.3-ultra', 'Liquid d1.3 Ultra', 65536, 0.042),
+  classifier('nace-ai/drex-max-v1.2', 'Drex Max v1.2', 262144, 0.04),
+  classifier('subquadratic/subq-snap-1.2', 'SubQ Snap 1.2', 393216, 0.04),
+];
+export const vercelSplitUsageClassifiers = Object.freeze(additions.map(row => row.id));
+// Overlay the released Messages delta without editing either archived JSON snapshot.
+const archived = vercel['anthropic-messages'];
+function message(id: string, name: string, contextWindow: number, maxTokens: number, vision: boolean,
+  input: number, output: number, cacheRead: number, cacheWrite = 0): Raw {
+  const adaptive = mandatoryAdaptive.has(id);
+  return { id, name, api: 'anthropic-messages', type: 'chat', contextWindow, maxTokens, input: vision ? ['text', 'image'] : ['text'],
+    reasoning: id !== 'scaledown/toolcall', cost: { input, output, cacheRead, cacheWrite },
+    compat: { allowEmptySignature: true, ...(adaptive ? { forceAdaptiveThinking: true, supportsTemperature: false } : {}) },
+    ...(adaptive ? { thinkingLevelMap: { xhigh: 'xhigh', max: 'max' } } : {}),
+    ...(vision ? { inputLimits: { images: { resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 } } } } : {}) };
+}
+const updates = [
+  message('alibaba/qwen3.8-27b', 'Qwen3.8 27B', 262144, 262144, true, 0.06, 1.96, 0.059),
+  message('amazon/ergo-1.0', 'Ergo 1.0', 1048576, 131072, false, 1, 3, 0.03, 1.25),
+  message('anthropic/claude-opus-5.5-batch', 'Claude Opus 5.5 (Batch)', 1000000, 128000, true, 2, 10, 0.1, 2.5),
+  message('anthropic/claude-sonnet-5.5-batch', 'Claude Sonnet 5.5 (Batch)', 1000000, 128000, true, 1, 5, 0.05, 1.25),
+  message('deepseek/deepseek-v4-pro-0813', 'DeepSeek V4 Pro 0813', 1048600, 1048600, false, 1.32, 3.96, 0.132),
+  message('deepseek/deepseek-v4.1-flash-1017-ultrafast', 'DeepSeek V4.1 Flash 1017 Ultrafast', 1048576, 1048576, true, 1.2, 4.8, 0.024),
+  message('google/gemini-4-argon', 'Gemini 4 Argon', 1000000, 1000000, true, 4, 20, 0.2),
+  message('google/gemini-4-carbon', 'Gemini 4 Carbon', 1000000, 1000000, true, 4, 20, 0.2),
+  message('google/gemini-4-neon-fast', 'Gemini 4 Neon (Fast)', 1000000, 1000000, true, 5.4, 27, 0.27),
+  message('google/gemma-4-26b-a4b-it', 'Gemma 4 26B A4B IT', 262144, 131072, true, 0.15, 0.6, 0.015),
+  message('humansand/ampersand-v0.1', 'Ampersand v0.1', 1000000, 32768, false, 1, 5.2, 0.2),
+  message('minimax/minimax-m2.7', 'MiniMax M2.7', 204800, 131072, false, 0.3, 1.2, 0.06),
+  message('particle/particle-1', 'Particle-1', 1048576, 1048576, true, 0.125, 0.5, 0.015),
+  message('recursive/flint-v1.1', 'Flint v1.1', 262144, 262144, false, 0, 0, 0),
+  message('reflection/beam', 'Beam 1.0', 1048576, 131072, false, 0.125, 0.4, 0.015),
+  message('reflection/beam-contributor', 'Beam 1.0 Contributor', 1048576, 131072, false, 0, 0, 0),
+  message('sakana/namazu', 'Sakana Namazu', 256000, 256000, true, 1.9, 6, 0.3),
+  message('scaledown/toolcall', 'Toolcall', 1000000, 4096, false, 0, 0, 0),
+  message('stepfun/step-5', 'Step 5', 1000000, 64000, true, 1, 2.7, 0.1),
+  message('subquadratic/subq-savant-1.4', 'SubQ Savant 1.4', 4194304, 4194304, true, 0.1, 0.5, 0.01),
+  message('tencent/hy4-flash', 'Hy4 Flash', 1024000, 64000, true, 0.07, 0.281, 0.003),
+  message('thinkingmachines/inkling-2-mini', 'Inkling 2 Mini', 1048576, 1000000, true, 0.075, 0.3, 0.015),
+  message('zai/glm-5.4', 'GLM 5.4', 1048576, 262144, true, 1.4, 4.4, 0.14),
+];
+const newVercelChats = new Set(updates.filter(row => !Object.hasOwn(archived, `chat:${row.id}`)).map(row => row.id));
+const messages = { ...archived, ...Object.fromEntries(updates.map(row => [`chat:${row.id}`, row])) };
+const sonnet = cloudflare['anthropic-messages']['chat:claude-sonnet-5-5'];
+const phone: Raw = { id: `workers-ai/${CLOUDFLARE_PHONE}`, name: 'PhoneLLM Mini Alpha 2', type: 'chat', api: 'openai-completions',
+  input: ['text'], contextWindow: 262140, maxTokens: 262140, cost: { input: 0.06, output: 0.24, cacheRead: 0, cacheWrite: 0 },
+  compat: { supportsStore: false, supportsReasoningEffort: false, maxTokensField: 'max_tokens', supportsLongCacheRetention: false, sendSessionAffinityHeaders: true } };
+const cf = profiles({ ...cloudflare, additions: [phone], 'anthropic-messages': { ...cloudflare['anthropic-messages'],
+  'chat:claude-sonnet-5-5': { ...sonnet, cost: { ...sonnet.cost, cacheRead: 0.1 } } } });
+const vc = profiles({ ...vercel, 'anthropic-messages': messages, additions });
 export const CLOUDFLARE_AI_GATEWAY_MODELS = Object.freeze(cf.filter(model => model.type === 'chat'));
 export const VERCEL_AI_GATEWAY_MODELS = Object.freeze(vc.filter(model => model.type === 'chat'));
-export const VERCEL_AI_GATEWAY_CLASSIFIER_MODELS = Object.freeze(vc.filter(model => model.type === 'classifier').map(model => ({ id: model.id, name: model.name,
+export const VERCEL_AI_GATEWAY_CLASSIFIER_MODELS = Object.freeze(vc.filter(model => model.type === 'classifier').map(model => Object.freeze({ id: model.id, name: model.name,
   type: 'classifier' as const, api: 'typesafe-system-one' as const, contextWindow: model.contextWindow, ...(model.pricing ? { pricing: model.pricing } : {}), imageInput: model.declaredInput.includes('image') })));
 export function gatewayModels(gateway: AiGatewayId): readonly AiGatewayProfile[] { return gateway === 'cloudflare-ai-gateway' ? cf : vc; }
 export function gatewayProfile(gateway: AiGatewayId, model: string): AiGatewayProfile {
@@ -68,7 +132,7 @@ export function gatewayEndpoint(gateway: AiGatewayId, base: string, api: AiGatew
 }
 export function gatewayThinking(profile: AiGatewayProfile, options?: ChatOptions): PublishedThinkingLevel {
   const requested = options?.thinking ?? 'off'; if (!PUBLISHED_THINKING_LEVELS.includes(requested)) throw new Error('Invalid gateway thinking level.');
-  if (!profile.reasoning || requested === 'off') return 'off';
+  if (!profile.reasoning || options?.thinking === undefined || (requested === 'off' && !mandatoryAdaptive.has(profile.id))) return 'off';
   return clampPublishedThinkingLevel(requested, PUBLISHED_THINKING_LEVELS.filter(level => profile.thinkingLevelMap?.[level] !== null
     && (!['xhigh', 'max'].includes(level) || profile.thinkingLevelMap?.[level] !== undefined)));
 }
@@ -76,6 +140,7 @@ const defaults = { minimal: 1024, low: 2048, medium: 8192, high: 16384 } as cons
 export function gatewayOutput(profile: AiGatewayProfile, options: ChatOptions = {}, messages: readonly Message[] = []): { maximum: number; budget?: number } {
   if (!profile.maxOutputTokens || profile.type !== 'chat') throw new Error('Gateway chat model is not supported.');
   if (options.maxTokens !== undefined && (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1 || options.maxTokens > profile.maxOutputTokens)) throw new Error('Invalid gateway output limit.');
+  if (profile.id === phone.id) return { maximum: contextOutputLimit(profile.contextWindow, messages, options) };
   const available = Math.max(1, profile.contextWindow - numericContextTokens(messages, options) - 4096);
   let maximum = Math.min(options.maxTokens ?? profile.maxOutputTokens, available), budget: number | undefined;
   const level = gatewayThinking(profile, options);
@@ -126,7 +191,10 @@ export function prepareGatewayCompletion(body: Record<string, unknown>, profile:
   body.max_tokens = gatewayOutput(profile, options, messages).maximum;
   if (profile.compat.thinkingFormat === 'deepseek') body.thinking = { type: level === 'off' ? 'disabled' : 'enabled' };
   if (body.stream) body.stream_options = { include_usage: true };
-  if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) tool.function.strict = false;
+  if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) {
+    if (profile.id === phone.id) delete tool.function.strict;
+    else tool.function.strict = false;
+  }
   if (Array.isArray(body.messages)) for (const message of body.messages) if (record(message) && message.role === 'developer') message.role = 'system';
   return body;
 }

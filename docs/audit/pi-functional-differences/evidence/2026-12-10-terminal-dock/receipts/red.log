@@ -1,0 +1,74 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/terminal-controls.spec.ts:136:1 › optional denied storage and genuine peer storage events do not restart a terminal (5.8s)
+  ✘  2 [chromium] › e2e/terminal-controls.spec.ts:166:1 › aligns the open terminal with chat on both sides of the sidebar breakpoint (4.9s)
+
+
+  1) [chromium] › e2e/terminal-controls.spec.ts:136:1 › optional denied storage and genuine peer storage events do not restart a terminal 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: 'Open workspace terminal', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: 'Open workspace terminal', exact: true }) with timeout 5000ms
+      - waiting for getByRole('button', { name: 'Open workspace terminal', exact: true })
+        14 × locator resolved to <button class="terminal-launcher" aria-label="Open workspace terminal">…</button>
+           - unexpected value "inactive"
+
+
+      149 |   await panel.getByRole('button', { name: 'Hide terminal', exact: true }).press('Enter');
+      150 |   const launcher = page.getByRole('button', { name: 'Open workspace terminal', exact: true });
+    > 151 |   await expect(launcher).toBeFocused();
+          |                          ^
+      152 |   await launcher.press('Enter');
+      153 |   await expect(panel.getByLabel('Terminal theme', { exact: true })).toHaveValue('light');
+      154 |   await panel.locator('.xterm').evaluate(node => node.setAttribute('data-owned-terminal', 'peer-witness'));
+        at /app/e2e/terminal-controls.spec.ts:151:26
+
+    Error Context: test-results/terminal-controls-optional-a6861-s-do-not-restart-a-terminal-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-optional-a6861-s-do-not-restart-a-terminal-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-optional-a6861-s-do-not-restart-a-terminal-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/terminal-controls.spec.ts:166:1 › aligns the open terminal with chat on both sides of the sidebar breakpoint 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 20
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      171 |     await page.setViewportSize({ width, height: 900 });
+      172 |     const chat = page.locator('.main-content');
+    > 173 |     await expect.poll(async () => (await panel.boundingBox())!.x - (await chat.boundingBox())!.x).toBe(0);
+          |                                                                                                   ^
+      174 |   }
+      175 | });
+      176 |
+        at /app/e2e/terminal-controls.spec.ts:173:99
+
+    Error Context: test-results/terminal-controls-aligns-t-c754c-s-of-the-sidebar-breakpoint-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/terminal-controls-aligns-t-c754c-s-of-the-sidebar-breakpoint-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/terminal-controls-aligns-t-c754c-s-of-the-sidebar-breakpoint-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/terminal-controls.spec.ts:136:1 › optional denied storage and genuine peer storage events do not restart a terminal 
+    [chromium] › e2e/terminal-controls.spec.ts:166:1 › aligns the open terminal with chat on both sides of the sidebar breakpoint 

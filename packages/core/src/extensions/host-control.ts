@@ -4,6 +4,7 @@ import { bindExtensionHostSelection, type ExtensionHostSelection } from './host-
 import { bindExtensionHostActivity, type ExtensionHostActivity } from './host-activity.js';
 import { bindExtensionHostContext, type ExtensionHostContext } from './host-context.js';
 import { bindExtensionHostSession, type ExtensionHostSession } from './host-session.js';
+import type { ExtensionHostUsage } from './host-usage.js';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { ownMessageBlocks, type InputMessageBlock } from '../sessions/message-blocks.js';
@@ -33,6 +34,8 @@ export interface ExtensionHostControl {
   readonly theme?: ExtensionHostTheme;
   /** Host supplies this only for user-initiated extension commands, never model/tool contexts. */
   readonly session?: ExtensionHostSession;
+  /** Explicit user command only; report work not already accounted by the host. */
+  readonly recordExternalUsage?: ExtensionHostUsage;
   /** Explicit normal MCP admission/refresh, never a model turn or a connection-success promise. */
   refreshMcp?(options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
   send(message: ExtensionHostMessage, options?: ExtensionHostActionOptions): Promise<ExtensionHostActionResult>;
@@ -103,15 +106,16 @@ export function bindExtensionHostControl(host: ExtensionHostControl, scope: Exte
   const captured = Object.freeze({ sessionId: scope.sessionId, cwd: scope.cwd });
   const same = host.scope.sessionId === captured.sessionId && host.scope.cwd === captured.cwd;
   const signal = (options?: ExtensionHostActionOptions) => options?.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
-  const theme = host.theme;
-  const themeAction = <T extends ExtensionHostActionResult>(act: (options: ExtensionHostActionOptions) => Promise<T>, options?: ExtensionHostActionOptions) =>
+  const { theme, recordExternalUsage } = host;
+  const ownedAction = <T extends ExtensionHostActionResult>(act: (options: ExtensionHostActionOptions) => Promise<T>, options?: ExtensionHostActionOptions) =>
     lifetime.aborted ? Promise.resolve({status:'cancelled' as const})
       : same ? act({signal:signal(options)}) : Promise.resolve({status:'refused' as const});
   return Object.freeze({ scope: captured,
     ...(theme ? {theme:Object.freeze({
-      read:(options?:ExtensionHostActionOptions)=>themeAction(owned=>theme.read(owned),options),
-      select:(name:string,options?:ExtensionHostActionOptions)=>themeAction(owned=>theme.select(name,owned),options),
+      read:(options?:ExtensionHostActionOptions)=>ownedAction(owned=>theme.read(owned),options),
+      select:(name:string,options?:ExtensionHostActionOptions)=>ownedAction(owned=>theme.select(name,owned),options),
     })} : {}),
+    ...(recordExternalUsage ? {recordExternalUsage: ((receipt, options) => ownedAction(owned => recordExternalUsage(receipt, owned),options)) as ExtensionHostUsage} : {}),
     ...(host.refreshMcp?{refreshMcp:(options?:ExtensionHostActionOptions)=>lifetime.aborted?Promise.resolve<ExtensionHostActionResult>({status:'cancelled'}):same?host.refreshMcp!({signal:signal(options)}):Promise.resolve<ExtensionHostActionResult>({status:'refused'})}:{}),
     ...(host.selection ? {selection:bindExtensionHostSelection(host.selection,captured,lifetime,host.scope)} : {}),
     ...(host.activity ? {activity:bindExtensionHostActivity(host.activity,captured,lifetime,host.scope)} : {}),

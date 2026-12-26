@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/side-route-focus-display.spec.ts:11:3 › desktop-light › focus follows a closing side deep link unless the user has moved it (774ms)
+  ✓  2 [chromium] › e2e/side-route-focus-display.spec.ts:11:3 › desktop-dark › focus follows a closing side deep link unless the user has moved it (697ms)
+  ✓  3 [chromium] › e2e/side-route-focus-display.spec.ts:11:3 › mobile-light › focus follows a closing side deep link unless the user has moved it (629ms)
+  ✓  4 [chromium] › e2e/side-route-focus-display.spec.ts:11:3 › mobile-dark › focus follows a closing side deep link unless the user has moved it (733ms)
+  ✓  5 [chromium] › e2e/side-route-focus-display.spec.ts:11:3 › desktop-forced › focus follows a closing side deep link unless the user has moved it (705ms)
+
+  5 passed (5.4s)

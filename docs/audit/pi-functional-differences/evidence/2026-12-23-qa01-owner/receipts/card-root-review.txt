@@ -1,0 +1,94 @@
+Original command ledger
+2026-12-23T07:21:10Z verified work and browser; focused browser failed 6/7 worker SIGSEGV; waiting for previous 074cf5ec Root
+2026-12-23T07:56:56Z start full-e2e
+2026-12-23T10:33:55Z exit full-e2e 2
+2026-12-23T10:33:56Z start parity
+2026-12-23T10:50:41Z exit parity 2
+2026-12-23T10:50:42Z start root
+2026-12-23T11:57:22Z exit root 2
+
+SHA-256 of original log and uncompressed reports
+d02b2fe468733c1421a550dc9e58393dd4250e87f03dde8e3e158aa3e625fed6  root.log
+9257b363d392a17d8fa4be485b1b1bd18659d83d302ae6145437e72e37a01faa  381479fd/accounting.json
+b3f46149fe379b96221c08177348821e9696b0ce950ef478b191b76a8c465735  381479fd/container.json
+681cb720a44413e48d810d6473e2c2411c444c7d6479b031e8e54e8d38ce8a42  381479fd/export.json
+6da06ca2b16711cb25e2597e2b62546172eff56049eb963a1b8d449da8fdd40c  381479fd/outcomes.json
+3273dd890728370484ded48084ed039c844746a0e04e16ac5ea2b55cbd8f4e4b  381479fd/progress.jsonl
+724d6f3ff7465139acad266b5d0743e6dd9b05f92ee806690d0a01282ee1af35  381479fd/vitest.json
+41cab4106087ed24338bc00593ecf7180182012b136a9a84089a5545282267eb  074cf5ec/accounting.json
+4c6669f04e53b860f261e994c88b5985816d99b47685829ba9766d0382d5dd79  074cf5ec/container.json
+681cb720a44413e48d810d6473e2c2411c444c7d6479b031e8e54e8d38ce8a42  074cf5ec/export.json
+8f583b7d9245bdc5e871f28d929346959eb5ea6373e2c0e522fa85ae7095f1f0  074cf5ec/outcomes.json
+c5403950afdf27e2e85a9078ba6b118d48d43ba9169d1f9e99a22f633b1bc622  074cf5ec/progress.jsonl
+e97e27ebeb53781ec5d60174c9216fd2275b59c30bf97a127ad870661b165f43  074cf5ec/vitest.json
+97da6ac04b391c756f6e979f66ba26dfac7a47f4217e9290848b802969d6fc4e  d6894082/accounting.json
+7b89872b61e02ccbbf4f08d0fc1c20eb5eac3350c4c387ce3fc5db7bbfbd0302  d6894082/container.json
+1b9e3143054340bca6c11605504d4c2007e9d45c0acf219287489adcc3169ed9  d6894082/export.json
+027cc1753e400b22f439406b7955082254447d0a6f6edc13bae7ef005adcc681  d6894082/outcomes.json
+604d73b48b019ebff5ea484a40b78cb3af617004a2e5103b34a085e80f11076b  d6894082/progress.jsonl
+b8584e1eb19a5306346f21fa12a54b62bce26749ce47b9d319f76c9ac72c0235  d6894082/vitest.json
+
+Report comparison only (image, exit, OOM)
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false
+python3 pair.py 381479fd 074cf5ec d6894082 (Root reports)
+381479fd sha256:381479fd263c6120ec976eb176ff9c8ab8fc830b12d813ad7b03ec2c86275a94 0d5af576-7809-4275-ba94-ff43718fe8a8
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 2 failed modules 6
+Vitest success False modules {'passed': 700, 'pending': 2, 'failed': 6}
+pending module /app/tests/functional-parity/installed-executable.test.ts observed events [('collected', None, None)]
+pending module /app/packages/server/src/api/http-compaction-lifecycle.test.ts observed events [('collected', None, None)]
+unique collected identities 12938 terminal {'passed': 12420, 'failed': 7} unreported 511 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12420 7 0
+/app/packages/cli/src/cli/anthropic-thinking-process.test.ts {'passed': 117, 'failed': 1}
+/app/packages/cli/src/cli/copilot-interactive-process.test.ts {'passed': 18, 'failed': 1}
+/app/packages/cli/src/cli/module-entry-process.test.ts {'passed': 84, 'failed': 2}
+/app/packages/cli/src/cli/startup-credential-arity-process.test.ts {'passed': 24, 'failed': 1}
+/app/packages/cli/src/cli/summary-transcript-process.test.ts {'passed': 39, 'failed': 1}
+/app/packages/core/src/plugins/plugin-service.test.ts {'passed': 39, 'failed': 1}
+/app/packages/server/src/api/http-compaction-lifecycle.test.ts {'pending': 29}
+/app/tests/functional-parity/installed-executable.test.ts {'pending': 482}
+074cf5ec sha256:074cf5ece20098b6f2e6184c55a2287572684eef8fd54e4d961446f81076f57e 0d80be7b-84b9-46a4-b831-607b668d6c3b
+container exit 1 oomKilled False final 1 accounting complete False export failed False
+unreported files [] unhandled 2 failed modules 6
+Vitest success False modules {'passed': 700, 'failed': 6, 'pending': 2}
+pending module /app/packages/core/src/tools/codemode-intrinsics.test.ts observed events [('collected', None, None)]
+pending module /app/packages/server/src/api/native-dialects-http.test.ts observed events [('collected', None, None)]
+unique collected identities 12938 terminal {'passed': 12908, 'failed': 9} unreported 21 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12908 9 1
+/app/packages/cli/src/cli/anthropic-thinking-process.test.ts {'failed': 2, 'passed': 116}
+/app/packages/cli/src/cli/invocation.test.ts {'passed': 20, 'failed': 1}
+/app/packages/cli/src/cli/module-entry-process.test.ts {'passed': 84, 'failed': 2}
+/app/packages/cli/src/cli/moonshot-process.test.ts {'passed': 17, 'failed': 1}
+/app/packages/cli/src/cli/summary-transcript-process.test.ts {'passed': 39, 'failed': 1}
+/app/packages/core/src/tools/codemode-intrinsics.test.ts {'passed': 44, 'pending': 16}
+/app/packages/server/src/api/native-dialects-http.test.ts {'passed': 1, 'pending': 5}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 480, 'failed': 2}
+d6894082 sha256:d68940821dd08530c40edfde018bc26901434711c2b3c168dc5c9ff153aa9b63 298d105b-196f-4577-bfa3-16bb3d6454f5
+container exit 1 oomKilled False final 1 accounting complete True export failed False
+unreported files [] unhandled 0 failed modules 2
+Vitest success False modules {'passed': 706, 'failed': 2}
+unique collected identities 12938 terminal {'passed': 12936, 'failed': 2} unreported 0 repeat/retry counts zero for reported cases
+Vitest total, passed, failed, pending: 12938 12936 2 0
+/app/packages/cli/src/cli/terminal-interactions-process.test.ts {'passed': 3, 'failed': 1}
+/app/tests/functional-parity/installed-executable.test.ts {'passed': 481, 'failed': 1}
+file/id/full name/mode: common 12938 union 12938
+states by invocation in column order: 381479fd 074cf5ec d6894082
+passed failed passed 992669333_0_0 emitted built-in Anthropic reasoning selection > print: claude-sonnet-4-6/minimal reaches the actual built-in payload
+failed passed passed 992669333_0_59 emitted built-in Anthropic reasoning selection > rpc: claude-sonnet-5-5/low reaches the actual built-in payload
+passed failed passed 992669333_0_71 emitted built-in Anthropic reasoning selection > minimax/MiniMax-M2.7-highspeed/rpc: emitted default-key-only full native lifecycle
+failed passed passed -331212645_4 native Copilot private-r-history-rpc owns login, inference, withdrawal and its selected lifetime
+passed failed passed 1540592504_0_1 CLI invocation contract > prints help/version and rejects unknown options before startup
+passed failed passed -676219019_0_15 actual emitted module-entry resolution > json: settings main, contributed startup
+passed failed passed -676219019_0_70 actual emitted module-entry resolution > rpc: direct suffixless entry to .ts with exact-source deduplication
+failed passed passed -676219019_0_73 actual emitted module-entry resolution > rpc: direct .cjs entry to .cts with exact-source deduplication
+failed passed passed -676219019_0_83 actual emitted module-entry resolution > rpc refuses project main metadata and preserves explicit module selection under automatic suppression
+passed failed passed -1738851829_0_10 emitted CLI Moonshot composition > MoonshotCnProvider print/high/native=false conserves physical effort, windows and C provenance
+failed passed passed -386036529_0_22 definitive CLI credential authority after contributed-option arity > regular/genuine=true: actual initial turns and post-reload input keep the definitive authority
+failed passed passed -1482179127_30 fullscreen/ordinary preserves useful summary context, not reasoning/replay/private data
+passed failed passed -1482179127_38 server-auto/supplied preserves useful summary context, not reasoning/replay/private data
+passed passed failed -1486664118_2 native terminal lifecycle (regular, release-notes)
+failed passed passed -133690544_1_27 PluginService > executes real bun package and Git dependencies with host identity, build rollback and cancellation
+pending failed passed 989839312_16 dispatches mixed Cloudflare C/S through one installed SDK without changing native classifier accounting
+pending failed passed 989839312_4 binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choice, scalar generation, grammar, tool images and output boundaries through installed declarations and runtime
+pending passed failed 989839312_6 routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing
+state transitions {('passed', 'passed', 'passed'): 12391, ('pending', 'passed', 'passed'): 508, ('passed', 'pending', 'passed'): 21, ('pending', 'failed', 'passed'): 2, ('passed', 'failed', 'passed'): 7, ('failed', 'passed', 'passed'): 7, ('pending', 'passed', 'failed'): 1, ('passed', 'passed', 'failed'): 1}

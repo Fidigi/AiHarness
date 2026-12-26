@@ -1,0 +1,6 @@
+docker inspect -f '{{.State.ExitCode}}' aih-visible-side-dock-b982e710-focused
+0
+docker cp aih-visible-side-dock-b982e710-focused:/app/test-results /tmp/aih-visible-side-dock.whZZMr/b982e710-focused
+docker inspect -f '{{.State.ExitCode}}' aih-visible-side-dock-b982e710-neighbors
+0
+docker cp aih-visible-side-dock-b982e710-neighbors:/app/test-results /tmp/aih-visible-side-dock.whZZMr/b982e710-neighbors

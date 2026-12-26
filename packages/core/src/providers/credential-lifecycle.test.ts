@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { EncryptedCredentialStore } from '../security/credential-store.js';
-import { ProviderCredentialService } from './credentials.js';
+import { ProviderCredentialService, subscriptionToolWitness } from './credentials.js';
 
 const roots: string[] = [];
 const original = { accessToken: 'original-access', refreshToken: 'original-refresh', expiresAt: 100_000 };
@@ -84,6 +84,50 @@ it.each(['logout', 'identical-relogin'] as const)('independent store writers def
 const copilotOriginal = { ...original, subscription: { provider: 'github-copilot' as const, availableModelIds: ['old-model'] } };
 const copilotAccess = 'tid=refreshed-copilot;proxy-ep=proxy.business.githubcopilot.com';
 const copilotResolve = { env: {}, subscriptionProvider: 'github-copilot' as const };
+const codexToken = (ending: string) => 'e30.' + Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'synthetic-lineage' } })).toString('base64url') + '.' + ending;
+const codexOriginal = { ...original, accessToken: codexToken('YQ'), subscription: { provider: 'openai-codex' as const, accountId: 'synthetic-lineage' } };
+const witness = (credential: Parameters<typeof subscriptionToolWitness>[0], session = 'native-test-session') => subscriptionToolWitness(credential, session);
+
+it.each([codexOriginal, copilotOriginal])('keeps a private $subscription.provider tool witness across refresh and reload, but not replacement', async value => {
+  const { service, reopen, store } = await fixture(true, value);
+  const options = { env: {}, subscriptionProvider: value.subscription.provider, now: 0 };
+  const before = (await service.resolve('openai', options))!.credential;
+  const mark = witness(before);
+  expect(mark).toMatch(/^[a-f0-9]{64}$/u);
+  expect(witness(before, 'another-session')).not.toBe(mark);
+  expect(witness(structuredClone(before))).toBeUndefined();
+  expect(witness(service.readStoredCredential('openai'))).toBeUndefined();
+  expect(before).toEqual({ version: 1, type: 'oauth', ...value });
+  if (before.type !== 'oauth') throw new Error('Expected OAuth fixture');
+  before.accessToken = 'unbound-replacement';
+  expect(witness(before)).toBeUndefined();
+  const raw = JSON.parse(store.get('provider:openai')!);
+  expect(raw.toolReplayGrant).toEqual(expect.any(String));
+  expect(JSON.stringify(before)).not.toContain(raw.toolReplayGrant);
+  expect(JSON.stringify(service.list())).not.toContain(raw.toolReplayGrant);
+  const fetcher = vi.fn(async (url: string | URL | Request) => new Response(JSON.stringify(value === codexOriginal
+    ? { access_token: codexToken('Yg'), refresh_token: 'fixture-rotated-token', expires_in: 3600 }
+    : String(url).endsWith('/models') ? { data: [{ id: 'listed', model_picker_enabled: true }] } : { token: copilotAccess, expires_at: 2000 })));
+  const refreshed = (await service.resolve('openai', { ...options, now: 200_000, fetcher }))!.credential;
+  expect(witness(refreshed)).toBe(mark);
+  const cold = reopen(); await cold.load();
+  expect(witness((await cold.resolve('openai', options))!.credential)).toBe(mark);
+  await cold.delete('openai');
+  const publish = await cold.prepareOAuthLogin('openai'); await publish(value); // even an identical grant payload is a new local admission
+  expect(witness((await cold.resolve('openai', options))!.credential)).not.toBe(mark);
+  expect(witness((await cold.resolve('openai', options))!.credential)).toMatch(/^[a-f0-9]{64}$/u);
+});
+
+it('does not backfill a tool witness when reading or refreshing an older native credential', async () => {
+  const { service, store, reopen } = await fixture(true, copilotOriginal);
+  const legacy = { version: 1, type: 'oauth', ...copilotOriginal };
+  await store.set('provider:openai', JSON.stringify(legacy));
+  expect(witness((await service.resolve('openai', { ...copilotResolve, now: 0 }))!.credential)).toBeUndefined();
+  const fetcher = vi.fn(async (url: string | URL | Request) => Response.json(String(url).endsWith('/models') ? { data: [] } : { token: copilotAccess, expires_at: 2000 }));
+  expect(witness((await service.resolve('openai', { ...copilotResolve, now: 200_000, fetcher }))!.credential)).toBeUndefined();
+  const cold = reopen(); await cold.load();
+  expect(witness((await cold.resolve('openai', { ...copilotResolve, now: 0 }))!.credential)).toBeUndefined();
+});
 
 for (const persistent of [false, true]) {
   it(`preserves Copilot issuer/catalogue in ${persistent ? 'encrypted' : 'memory'} storage without exposing them in descriptors`, async () => {
@@ -107,11 +151,11 @@ for (const persistent of [false, true]) {
       fetcher: (async (url, init) => {
         calls.push({ url: String(url), method: init?.method, authorization: new Headers(init?.headers).get('authorization') });
         return new Response(JSON.stringify(calls.length === 1 ? { token: copilotAccess, expires_at: 2000 }
-          : { data: [{ id: 'new-model', model_picker_enabled: true }] }));
+          : { data: [{ id: 'new-model', model_picker_enabled: true }, { id: 'microsoft-decision-1', capabilities: { type: 'decisions' } }] }));
       }) as typeof fetch,
     });
     const expected = { version: 1, type: 'oauth', accessToken: copilotAccess, refreshToken: original.refreshToken,
-      expiresAt: 1_700_000, subscription: { provider: 'github-copilot', availableModelIds: ['new-model'] } };
+      expiresAt: 1_700_000, subscription: { provider: 'github-copilot', availableModelIds: ['new-model'], availableClassifierModelIds: ['microsoft-decision-1'] } };
     expect(result?.credential).toEqual(expected);
     expect(calls).toEqual([
       { url: 'https://api.github.com/copilot_internal/v2/token', method: 'GET', authorization: `Bearer ${original.refreshToken}` },

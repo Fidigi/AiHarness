@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard fr › keeps the editor above the terminal when the visual viewport shrinks (1.9s)
+  ✓  2 [chromium] › e2e/mobile-keyboard.spec.ts:433:3 › dock keyboard en › keeps the editor above the terminal when the visual viewport shrinks (1.8s)
+
+  2 passed (5.8s)

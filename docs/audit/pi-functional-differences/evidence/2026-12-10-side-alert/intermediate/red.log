@@ -1,0 +1,118 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/side-alert.spec.ts:8:3 › desktop-light › keeps the editor reachable beside a long side failure (618ms)
+  ✘  2 [chromium] › e2e/side-alert.spec.ts:8:3 › desktop-dark › keeps the editor reachable beside a long side failure (637ms)
+  ✘  3 [chromium] › e2e/side-alert.spec.ts:8:3 › mobile-light › keeps the editor reachable beside a long side failure (709ms)
+  ✘  4 [chromium] › e2e/side-alert.spec.ts:8:3 › mobile-dark › keeps the editor reachable beside a long side failure (710ms)
+
+
+  1) [chromium] › e2e/side-alert.spec.ts:8:3 › desktop-light › keeps the editor reachable beside a long side failure 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 112
+    Received:    903
+
+      63 |     const area = await alert.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight,
+      64 |       fits: element.scrollWidth <= element.clientWidth, scrolls: element.scrollHeight > element.clientHeight }));
+    > 65 |     expect(area.width).toBeGreaterThan(0); expect(area.height).toBeLessThanOrEqual(112);
+         |                                                                ^
+      66 |     expect(area.fits).toBe(true); expect(area.scrolls).toBe(true);
+      67 |     await expect(draft).toBeInViewport({ ratio: 1 }); await expect(draft).toHaveValue(value);
+      68 |     await pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click({ trial: true });
+        at /app/e2e/side-alert.spec.ts:65:64
+
+    Error Context: test-results/side-alert-desktop-light-k-cc1cc--beside-a-long-side-failure-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-alert-desktop-light-k-cc1cc--beside-a-long-side-failure-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-alert-desktop-light-k-cc1cc--beside-a-long-side-failure-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/side-alert.spec.ts:8:3 › desktop-dark › keeps the editor reachable beside a long side failure 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 112
+    Received:    903
+
+      63 |     const area = await alert.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight,
+      64 |       fits: element.scrollWidth <= element.clientWidth, scrolls: element.scrollHeight > element.clientHeight }));
+    > 65 |     expect(area.width).toBeGreaterThan(0); expect(area.height).toBeLessThanOrEqual(112);
+         |                                                                ^
+      66 |     expect(area.fits).toBe(true); expect(area.scrolls).toBe(true);
+      67 |     await expect(draft).toBeInViewport({ ratio: 1 }); await expect(draft).toHaveValue(value);
+      68 |     await pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click({ trial: true });
+        at /app/e2e/side-alert.spec.ts:65:64
+
+    Error Context: test-results/side-alert-desktop-dark-ke-bd912--beside-a-long-side-failure-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-alert-desktop-dark-ke-bd912--beside-a-long-side-failure-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-alert-desktop-dark-ke-bd912--beside-a-long-side-failure-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/side-alert.spec.ts:8:3 › mobile-light › keeps the editor reachable beside a long side failure 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 112
+    Received:    1191
+
+      63 |     const area = await alert.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight,
+      64 |       fits: element.scrollWidth <= element.clientWidth, scrolls: element.scrollHeight > element.clientHeight }));
+    > 65 |     expect(area.width).toBeGreaterThan(0); expect(area.height).toBeLessThanOrEqual(112);
+         |                                                                ^
+      66 |     expect(area.fits).toBe(true); expect(area.scrolls).toBe(true);
+      67 |     await expect(draft).toBeInViewport({ ratio: 1 }); await expect(draft).toHaveValue(value);
+      68 |     await pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click({ trial: true });
+        at /app/e2e/side-alert.spec.ts:65:64
+
+    Error Context: test-results/side-alert-mobile-light-ke-192bd--beside-a-long-side-failure-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-alert-mobile-light-ke-192bd--beside-a-long-side-failure-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-alert-mobile-light-ke-192bd--beside-a-long-side-failure-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/side-alert.spec.ts:8:3 › mobile-dark › keeps the editor reachable beside a long side failure 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 112
+    Received:    1191
+
+      63 |     const area = await alert.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight,
+      64 |       fits: element.scrollWidth <= element.clientWidth, scrolls: element.scrollHeight > element.clientHeight }));
+    > 65 |     expect(area.width).toBeGreaterThan(0); expect(area.height).toBeLessThanOrEqual(112);
+         |                                                                ^
+      66 |     expect(area.fits).toBe(true); expect(area.scrolls).toBe(true);
+      67 |     await expect(draft).toBeInViewport({ ratio: 1 }); await expect(draft).toHaveValue(value);
+      68 |     await pane.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click({ trial: true });
+        at /app/e2e/side-alert.spec.ts:65:64
+
+    Error Context: test-results/side-alert-mobile-dark-kee-8ae5d--beside-a-long-side-failure-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/side-alert-mobile-dark-kee-8ae5d--beside-a-long-side-failure-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/side-alert-mobile-dark-kee-8ae5d--beside-a-long-side-failure-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/side-alert.spec.ts:8:3 › desktop-light › keeps the editor reachable beside a long side failure 
+    [chromium] › e2e/side-alert.spec.ts:8:3 › desktop-dark › keeps the editor reachable beside a long side failure 
+    [chromium] › e2e/side-alert.spec.ts:8:3 › mobile-light › keeps the editor reachable beside a long side failure 
+    [chromium] › e2e/side-alert.spec.ts:8:3 › mobile-dark › keeps the editor reachable beside a long side failure 

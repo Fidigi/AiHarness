@@ -1,0 +1,9 @@
+eb73d8725df7793776d62ad775155fc4443124641f57cb91fa267051b086eee1
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:562:1 › side draft survives visiting another conversation and returning to the parent (5.9s)
+
+  1 passed (18.3s)

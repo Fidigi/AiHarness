@@ -1,0 +1,179 @@
+2026-12-23T21:51:07Z
+Negative controls, source fixture prior to diagnostics
+copilot-code
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c exit=1 oom=false 2026-12-23T21:45:18.968942977Z
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+17 !== 0
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:403:78
+  code: 'ERR_ASSERTION',
+  actual: 17,
+copilot-term
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c exit=1 oom=false 2026-12-23T21:45:23.597286639Z
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+null !== 0
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:403:78 {
+  code: 'ERR_ASSERTION',
+  actual: null,
+summary-code
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c exit=1 oom=false 2026-12-23T21:45:34.312176928Z
+Error: New summary fixture observation deadline exceeded.
+    at async file:///app/packages/cli/src/cli/fixtures/summary-transcript-probe.mjs:135:48
+summary-term
+sha256:f97935115bf7063fefe7e093c6b94d5ae723e9caae4098a9e6ffc3d145efa40c exit=1 oom=false 2026-12-23T21:45:44.991313414Z
+Error: New summary fixture observation deadline exceeded.
+    at async file:///app/packages/cli/src/cli/fixtures/summary-transcript-probe.mjs:135:48
+First revised fixture. For copilot-code the resumed child died before reaching the injected logout. Child channel content omitted.
+copilot-code
+sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753 exit=1 oom=false 2026-12-23T21:48:00.219684359Z
+AssertionError [ERR_ASSERTION]: {"code":null,"signal":"SIGSEGV" [channels omitted]
+null !== 0
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:322:84 {
+  code: 'ERR_ASSERTION',
+  actual: null,
+copilot-term
+sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753 exit=1 oom=false 2026-12-23T21:48:04.848671644Z
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++   code: null,
++   signal: 'SIGTERM'
+-   code: 0,
+-   signal: null
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:404:14
+  code: 'ERR_ASSERTION',
+  actual: { code: null, signal: 'SIGTERM' },
+summary-code
+sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753 exit=1 oom=false 2026-12-23T21:48:15.59981071Z
+Error: New summary fixture observation deadline exceeded. PTY exit: {"exitCode":17,"signal":0}
+    at async file:///app/packages/cli/src/cli/fixtures/summary-transcript-probe.mjs:139:48
+summary-term
+sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753 exit=1 oom=false 2026-12-23T21:48:26.315461609Z
+Error: New summary fixture observation deadline exceeded. PTY exit: {"exitCode":0,"signal":15}
+    at async file:///app/packages/cli/src/cli/fixtures/summary-transcript-probe.mjs:139:48
+Sentinel check on the resumed process, before restricting success assertion payloads:
+sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753 exit=1 oom=false 2026-12-23T21:49:50.605706576Z
+channel marker disclosed
+    at file:///app/packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs:322:84
+  actual: null,
+Raw control hashes
+c21f87dc8b16e0ce4e29628071fbec22dd21765613dbc86cbebb6f366189dc7e  before/copilot-code.log
+78b11b3259ea3a4d88900854c22844e69652c2f495fd63bb7c7ef77eafb8fd3e  before/copilot-term.log
+daf79c46b157d495d88c4e243dcc6d66146e9e52e113442e258e34f601ad3d95  before/summary-code.log
+daf79c46b157d495d88c4e243dcc6d66146e9e52e113442e258e34f601ad3d95  before/summary-term.log
+6aa8e2dc9e635a35e2b00036a47d02155acd88fb5ae5621704bd6e5377a3d014  after/copilot-code.log
+afda53a490c1ae64a8bc5338a6b86ab051e14e9c82205141163eff4381a1f01d  after/copilot-term.log
+e13b486d09b3560c99b039e0f719b061a6836946ecf25776fa34cd0ac763e010  after/summary-code.log
+b21c4fce6c46ae7697594f485f3224ce005a72e97192fd1b8dee2504a2be892a  after/summary-term.log
+8772aa113c136096e60f5b788dac5835a7430164cf924e3ed9a52ffa3d08ddcd  first-channel.log
+sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753
+c20e5c2c71f35c795b43e417e0aad01afa27ff8be0bebd84ac5449a36b80eaaf  inputs.sha256
+27c52f2e98db3cefba9163cd0ed0ee935b6502b44c11e0becb19b219d8493ba9  dist.sha256
+619c619
+< ca39316f4de3a8ddcb8032cdca5714046578ba8087f8aade16d201728bab84ed  packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs
+---
+> fb6428584b2fa74262779d5da69858fe956d7831fc7f299ec86b41358c5235e0  packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs
+652c652
+< 53470b858ddd2a1b8be1b05a93a76380f83cd37296d11d58495595a41b1a1903  packages/cli/src/cli/fixtures/summary-transcript-probe.mjs
+---
+> 7cab6cf5bcb8792881696095432e2e6016863ad57f0098579a1de75a351dc307  packages/cli/src/cli/fixtures/summary-transcript-probe.mjs
+2026-12-23T21:46:40Z start types
+2026-12-23T21:48:22Z exit types 0
+2026-12-23T21:48:23Z start cli
+2026-12-23T21:48:38Z exit cli 0
+2026-12-23T21:48:39Z start installed
+2026-12-23T21:48:50Z exit installed 2
+8eb36deaba7961bf73e25df93d8dcff7b3a34cd1681a4b6b12bf1cc7394f0879  types.log
+29db88961c60c77487088595d4b4b3cfca8348f51d80db823bc259c9e423dd14  cli.log
+dda5128a976d9f025d673f4b4199b4b8e1484523686fc04c4d39fdcaa90558dd  installed.log
+First candidate cli
+dfc83e629e649db3bb34423fb7b77aadc0d06a73fdd6156898fde21ffee8d35a  accounting.json
+06ef173698e0ff7f354d9e8ae716312a9005a94e4fda2417e77c927276e75de0  container.json
+47483a3321d36d8414221ea60dbda60878bd9c355a7c0a19bae37e3b024fdb2b  export.json
+d37f23d20b030ac1daa15f5fa2f60962c55dd3537004306209b5775175e098d2  outcomes.json
+f11ca6fc71bf61a5eac249a9467a4f1f7a293e2abb6069bf65109087841d19de  progress.jsonl
+de1127c1036e29604c5b27700a750ca111d77fa6523bb7f6b873ae145fdc9caf  vitest.json
+==> container.json <==
+{"imageId":"sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753","status":"exited","exitCode":0,"oomKilled":false,"startedAt":"2026-12-23T21:48:23.894803023Z","finishedAt":"2026-12-23T21:48:38.423950396Z"}
+
+==> export.json <==
+{"runnerExitCode":0,"finalExitCode":0,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "cab63127-08a0-4643-9c62-e513f803ab47",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 0,
+  "complete": true,
+  "hasFailures": false,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/packages/cli/src/cli/copilot-interactive-process.test.ts",
+    "/app/packages/cli/src/cli/summary-transcript-process.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 59,
+  "knownCases": 59,
+  "pairedTerminalCases": 59,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "skipped": 54,
+    "passed": 5
+  },
+  "unhandledErrors": 0,
+  "failedModules": 0,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}
+First candidate installed
+8486eab6defd91ec6823beadd297d583307b1fdf011a487392c1542464fbb18a  accounting.json
+9df0e426e497f81b626a2aecbf29e1636032dba9fc2a52ad6af35b9131c69fd1  container.json
+1b9e3143054340bca6c11605504d4c2007e9d45c0acf219287489adcc3169ed9  export.json
+490c215288bb636d991fefdf0142db3125b3948d10a3ccae483827bafd11cea2  outcomes.json
+f7f7fa4101cc496c2ccf287da90428a00082cba735a17b2b33f21433072acb35  progress.jsonl
+6f226eab51d3b3a72f680dc3765b06e3cb47d4cf0540e6e3ebe243d690731c99  vitest.json
+==> container.json <==
+{"imageId":"sha256:f86a95b59540a41711a710e5b84bf215a38121afdc0171864f0dd0d7ad706753","status":"exited","exitCode":1,"oomKilled":false,"startedAt":"2026-12-23T21:48:40.166989138Z","finishedAt":"2026-12-23T21:48:50.07881005Z"}
+
+==> export.json <==
+{"runnerExitCode":1,"finalExitCode":1,"report":"copied","outcomes":"copied","progress":"copied","accounting":"copied","accountingFailed":false,"exportFailed":false}
+{
+  "version": 1,
+  "kind": "unit",
+  "attempt": {
+    "invocationId": "d321b1cb-26bb-4b1f-a149-3df53023e70b",
+    "contextValid": true,
+    "context": null
+  },
+  "runnerExitCode": 1,
+  "complete": true,
+  "hasFailures": true,
+  "timingsComplete": true,
+  "plannedFiles": [
+    "/app/tests/functional-parity/installed-executable.test.ts"
+  ],
+  "unreportedFiles": [],
+  "catalogAuthority": "observed-native-collection",
+  "independentPrebodyCensus": false,
+  "plannedCases": 482,
+  "knownCases": 482,
+  "pairedTerminalCases": 482,
+  "unreportedCases": [],
+  "unexpectedCases": [],
+  "nativeDispositions": {
+    "skipped": 482
+  },
+  "unhandledErrors": 0,
+  "failedModules": 1,
+  "bodyEntryProven": false,
+  "skippedAuthority": "native-terminal-disposition-not-body-entry"
+}
+ FAIL  tests/functional-parity/installed-executable.test.ts [ tests/functional-parity/installed-executable.test.ts ]
+AssertionError: npm run build --prefix packages/core
+[TypeScript] compiler failed (code=null, signal=SIGABRT, spawnFailed=false).
+ Test Files  1 failed (1)
+      Tests  482 skipped (482)
+make: *** [Makefile:151: test] Error 1

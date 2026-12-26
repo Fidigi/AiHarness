@@ -1,0 +1,17 @@
+
+Running 12 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/chat.spec.ts:103:3 › Conversation detached agent › saves reasoning during streaming without stopping or queueing a new prompt (667ms)
+  ✓   2 [chromium] › e2e/chat.spec.ts:120:3 › Conversation detached agent › rend l’héritage explicite, persiste les surcharges puis restaure la portée projet (1.7s)
+  ✓   3 [chromium] › e2e/chat.spec.ts:191:3 › Conversation detached agent › verrouille et signale les réglages imposés par l’environnement serveur (413ms)
+  ✓   4 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 1440 (2.7s)
+  ✓   5 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 390 (2.2s)
+  ✓   6 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › aligns the desktop composer with the reading column without stretching the model selector (434ms)
+  ✓   7 [chromium] › e2e/keyboard-responsive.spec.ts:89:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (1.5s)
+  ✓   8 [chromium] › e2e/keyboard-responsive.spec.ts:159:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (688ms)
+  ✓   9 [chromium] › e2e/keyboard-responsive.spec.ts:199:3 › layout mobile-narrow sans débordement (1.9s)
+  ✓  10 [chromium] › e2e/keyboard-responsive.spec.ts:199:3 › layout mobile sans débordement (1.8s)
+  ✓  11 [chromium] › e2e/keyboard-responsive.spec.ts:199:3 › layout tablet sans débordement (850ms)
+  ✓  12 [chromium] › e2e/keyboard-responsive.spec.ts:199:3 › layout desktop sans débordement (767ms)
+
+  12 passed (18.0s)

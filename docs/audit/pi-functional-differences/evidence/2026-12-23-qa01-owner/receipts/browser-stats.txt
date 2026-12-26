@@ -1,0 +1,70 @@
+demo
+  "stats": {
+    "startTime": "2026-12-22T22:36:13.773Z",
+    "duration": 2815.328,
+    "expected": 0,
+    "skipped": 7,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
+interactions
+  "stats": {
+    "startTime": "2026-12-22T22:30:23.198Z",
+    "duration": 69291.034,
+    "expected": 70,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
+linked
+  "stats": {
+    "startTime": "2026-12-22T22:32:35.012Z",
+    "duration": 189703.953,
+    "expected": 45,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
+locale
+  "stats": {
+    "startTime": "2026-12-22T22:31:35.097Z",
+    "duration": 33056.11,
+    "expected": 11,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
+pane
+  "stats": {
+    "startTime": "2026-12-22T22:32:29.167Z",
+    "duration": 5481.85,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
+title
+  "stats": {
+    "startTime": "2026-12-22T22:35:52.033Z",
+    "duration": 2623.319,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
+workspace
+  "stats": {
+    "startTime": "2026-12-22T22:32:09.695Z",
+    "duration": 18027.173000000003,
+    "expected": 17,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target fr 320 › focuses the existing model field without editing the session or sending the draft (781ms)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target en 390 › focuses the existing model field without editing the session or sending the draft (586ms)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target en 1440 › focuses the existing model field without editing the session or sending the draft (545ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:577:3 › composer model target fr 1440 › focuses the existing model field without editing the session or sending the draft (544ms)
+
+  4 passed (4.7s)

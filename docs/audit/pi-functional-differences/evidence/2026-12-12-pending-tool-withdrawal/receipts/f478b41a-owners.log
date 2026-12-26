@@ -1,0 +1,25 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+ [32m✓[39m packages/core/src/extensions/extension-registry.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m packages/core/src/agent/runtime-interaction-queue.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 579[2mms[22m[39m
+   [33m[2m✓[22m[39m queue churn releases request storage while exposing inherited completed-run retention[33m 422[2mms[22m[39m
+[90mstdout[2m | packages/server/src/api/interaction-queue-http.test.ts[2m > [22m[2mordered interaction queue HTTP
+[22m[39m[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+ [32m✓[39m packages/server/src/api/interaction-queue-http.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 705[2mms[22m[39m
+ [32m✓[39m packages/core/src/agent/runtime-interaction-process.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 674[2mms[22m[39m
+   [32m✓[39m public built Core interaction queue in disposable Node process [2m(2)[22m
+     [33m[2m✓[22m[39m settles concurrent requests and durable results (stop=false)[33m 398[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m44 passed[39m[22m[90m (44)[39m
+[2m   Start at [22m 19:57:12
+[2m   Duration [22m 6.78s[2m (transform 58%, tests 31%, import 11%)[22m
+
+[2m  Transform [22m [33mtransforming modules took 3.79s[39m[2m · 58% of tracked time, re-done on every run[22m
+[2m            [22m [2mpersist transforms across runs with [22m[33mfsModuleCache: true[39m
+[2m            [22m [2mon CI this only helps when the cache directory is persisted between runs[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#caching-between-reruns[22m
+

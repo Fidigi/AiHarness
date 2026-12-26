@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Keep the Make unit and parity containers on the same isolated network as E2E.
+if [[ $1 == create && $2 == --init && $3 == --name && $4 == aiharness-test-*-qa01-commit-focus-* ]]; then
+  shift
+  exec /usr/bin/docker create --network qa01-a-isolated "$@"
+fi
+exec /usr/bin/docker "$@"

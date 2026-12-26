@@ -1,0 +1,85 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-959-light › keeps the normal reader and terminal usable without dismissing either (1.6s)
+  ✓  2 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-959-dark › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✓  3 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-320-light › keeps the normal reader and terminal usable without dismissing either (1.5s)
+  ✓  4 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-390-dark › keeps the normal reader and terminal usable without dismissing either (1.4s)
+  ✘  5 [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-844-light › keeps the normal reader and terminal usable without dismissing either (6.3s)
+  ✘  6 [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either (6.4s)
+
+
+  1) [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-844-light › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  locator('.workspace-panel.panel-open').getByRole('button', { name: 'README.md', exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0.7329545617103577
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" locator('.workspace-panel.panel-open').getByRole('button', { name: 'README.md', exact: true }) with timeout 5000ms
+      - waiting for locator('.workspace-panel.panel-open').getByRole('button', { name: 'README.md', exact: true })
+        14 × locator resolved to <button class="file-name" title="README.md" aria-current="true">…</button>
+           - unexpected value "viewport ratio 0.7329545617103577"
+
+
+      43 |       expect(g.terminal.x + g.terminal.width).toBeLessThanOrEqual(g.files.x);
+      44 |       expect(g.terminal.y).toBe(g.files.y);
+    > 45 |       await expect(files.getByRole('button', { name: path, exact: true })).toBeInViewport({ ratio: 1 });
+         |                                                                            ^
+      46 |       await expect(files.getByText(`# ${title}`, { exact: true })).toBeInViewport({ ratio: 1 });
+      47 |       await terminal.getByRole('button', { name: fr ? 'Nouveau terminal' : 'New terminal', exact: true }).click({ trial: true });
+      48 |       await files.getByText('- Keep unrelated work intact.', { exact: true }).evaluate(line => line.scrollIntoView({ block: 'center', inline: 'nearest' }));
+        at /app/e2e/landscape-dock.spec.ts:45:76
+
+    Error Context: test-results/landscape-dock-fr-844-ligh-d0d8b-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/landscape-dock-fr-844-ligh-d0d8b-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/landscape-dock-fr-844-ligh-d0d8b-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either 
+
+    Error: expect(locator).toBeInViewport() failed
+
+    Locator:  locator('.workspace-panel.panel-open').getByRole('button', { name: 'README.md', exact: true })
+    Expected: in viewport
+    Received: viewport ratio 0.7329545617103577
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeInViewport" locator('.workspace-panel.panel-open').getByRole('button', { name: 'README.md', exact: true }) with timeout 5000ms
+      - waiting for locator('.workspace-panel.panel-open').getByRole('button', { name: 'README.md', exact: true })
+        13 × locator resolved to <button class="file-name" title="README.md" aria-current="true">…</button>
+           - unexpected value "viewport ratio 0.7329545617103577"
+
+
+      43 |       expect(g.terminal.x + g.terminal.width).toBeLessThanOrEqual(g.files.x);
+      44 |       expect(g.terminal.y).toBe(g.files.y);
+    > 45 |       await expect(files.getByRole('button', { name: path, exact: true })).toBeInViewport({ ratio: 1 });
+         |                                                                            ^
+      46 |       await expect(files.getByText(`# ${title}`, { exact: true })).toBeInViewport({ ratio: 1 });
+      47 |       await terminal.getByRole('button', { name: fr ? 'Nouveau terminal' : 'New terminal', exact: true }).click({ trial: true });
+      48 |       await files.getByText('- Keep unrelated work intact.', { exact: true }).evaluate(line => line.scrollIntoView({ block: 'center', inline: 'nearest' }));
+        at /app/e2e/landscape-dock.spec.ts:45:76
+
+    Error Context: test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/landscape-dock-en-932-dark-731b9-e-without-dismissing-either-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/landscape-dock.spec.ts:10:3 › fr-844-light › keeps the normal reader and terminal usable without dismissing either 
+    [chromium] › e2e/landscape-dock.spec.ts:10:3 › en-932-dark › keeps the normal reader and terminal usable without dismissing either 
+  4 passed (21.0s)

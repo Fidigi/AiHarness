@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar fr/320 › traverses named commands and replaces the owned top panel without dispatch (2.4s)
+  ✓  2 [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar en/390 › traverses named commands and replaces the owned top panel without dispatch (2.2s)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar en/1440 › traverses named commands and replaces the owned top panel without dispatch (1.4s)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:95:3 › complete conversation toolbar fr/1440 › traverses named commands and replaces the owned top panel without dispatch (1.4s)
+
+  4 passed (9.4s)

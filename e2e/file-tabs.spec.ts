@@ -3,6 +3,36 @@ import { installMockApi, mockSession } from './fixtures/mock-api';
 
 // Frontend-only admission/lifetime controls; real parsing/storage is covered in
 // file-previews-live.spec.ts and the owning HTTP/parser tests.
+test.describe('phone reader', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('uses the viewport and returns to the exact explorer row without another read', async ({ page }, testInfo) => {
+    const api = await installMockApi(page, { sessions: [mockSession('phone-reader', 'Phone reader')], workspaceFiles: [
+      { path: 'review.md', content: '# Review notes', language: 'markdown' },
+    ] });
+    await page.goto('/chat/phone-reader?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await draft.fill('Keep this draft');
+    await page.getByRole('button', { name: 'Workspace explorer', exact: true }).tap();
+    const tree = page.getByRole('region', { name: 'Workspace explorer', exact: true });
+    const row = tree.getByRole('button', { name: 'review.md', exact: true });
+    await row.tap();
+    const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+    const back = reader.getByRole('button', { name: 'Back to files', exact: true });
+    await expect(reader).toBeVisible();
+    await expect(tree).toBeHidden();
+    await expect(back).toBeFocused();
+    expect(await reader.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+    await expect(reader.getByText('Review notes', { exact: false }).last()).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath('phone-reader.png'), animations: 'disabled', caret: 'hide' });
+    await back.press('Escape');
+    await expect(reader).toBeHidden();
+    await expect(row).toBeFocused();
+    await expect(draft).toHaveValue('Keep this draft');
+    await expect(page).toHaveURL(/\/chat\/phone-reader\?cwd=%2Fworkspace$/);
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
+  });
+});
+
 test('file tabs are bounded, keyboard navigable and distinguish identical basenames', async ({ page }) => {
   const api = await installMockApi(page, { sessions: [mockSession('file-tabs', 'File tabs')], workspaceFiles: [
     ...Array.from({ length: 9 }, (_, index) => ({ path: `file-${index + 1}.csv`, content: index ? 'name,value\ncurrent,data' : Array(501).fill('too many rows').join('\n') })),
@@ -43,11 +73,135 @@ test('file tabs are bounded, keyboard navigable and distinguish identical basena
   await expect(panel.getByRole('tab', { name: 'right/same.csv', exact: true })).toBeVisible();
   await expect(explorer.locator('button.file-name[title="right/same.csv"]')).toHaveAttribute('aria-current', 'true');
   await expect(panel.locator('.viewer-path')).toHaveText('right/same.csv');
+  const active = panel.getByRole('tab', { name: 'right/same.csv', selected: true, exact: true });
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(explorer.locator('button.file-name[title="right/same.csv"]')).toBeFocused();
+  const stillReads = api.requests.filter(request => request.path === '/api/files/content').length;
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect(active).toBeInViewport({ ratio: 1 });
+  expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(stillReads);
   await panel.getByRole('tab', { name: 'left/same.csv', exact: true }).click();
   await expect(explorer.locator('button.file-name[title="left/same.csv"]')).toHaveAttribute('aria-current', 'true');
   await expect(explorer.locator('button.file-name[title="right/same.csv"]')).not.toHaveAttribute('aria-current', 'true');
   await expect(panel.locator('.viewer-path')).toHaveText('left/same.csv');
 });
+
+for (const [locale, theme, width] of [
+  ['en', 'dark', 1440], ['fr', 'light', 390], ['fr', 'light', 1440], ['en', 'dark', 320],
+] as const) test(
+  `forced colors distinguish file selection from keyboard focus (${locale}/${width})`, async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: theme, forcedColors: 'active' });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: true, theme }));
+    }, { locale, theme });
+    const api = await installMockApi(page, { sessions: [mockSession('forced-file-tabs', 'File tabs')], workspaceFiles: [
+      { path: 'first.txt', content: 'First source — été', gitStatus: 'modified', diff: '@@ -1 +1 @@\n-old\n+First change' },
+      { path: 'second.txt', content: 'Second source — été', gitStatus: 'modified', diff: '@@ -1 +1 @@\n-old\n+Second change' },
+    ] });
+    await page.goto('/chat/forced-file-tabs?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
+    await draft.fill('Draft — été');
+    const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+    if (!await explorer.isVisible()) await page.keyboard.press('Control+Shift+F');
+    const panel = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader', exact: true });
+    for (const file of ['first.txt', 'second.txt']) {
+      await explorer.locator(`button.file-name[title="${file}"]`).click();
+      await expect(panel.locator('.viewer-path')).toHaveText(file);
+    }
+    const first = panel.getByRole('tab', { name: 'first.txt', exact: true });
+    const second = panel.getByRole('tab', { name: 'second.txt', exact: true });
+    const close = panel.getByRole('button', { name: `${fr ? 'Fermer le fichier' : 'Close file'} second.txt`, exact: true });
+    await second.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS('outline-style', 'solid');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await page.screenshot({ path: testInfo.outputPath('selection-and-focus.png'), animations: 'disabled', caret: 'hide' });
+    await expect(second).toHaveCSS('border-bottom-width', '3px');
+    await expect(first).toHaveCSS('border-bottom-width', '0px');
+    const firstRow = explorer.locator('button.file-name[title="first.txt"]');
+    const secondRow = explorer.locator('button.file-name[title="second.txt"]');
+    const reads = api.requests.filter(request => request.path === '/api/files/content').length;
+    await firstRow.focus();
+    await expect(firstRow).toBeFocused();
+    await expect(firstRow).toHaveCSS('outline-style', 'solid');
+    await expect(firstRow).not.toHaveAttribute('aria-current');
+    await expect(secondRow).toHaveAttribute('aria-current', 'true');
+    await expect(panel.locator('.viewer-path')).toHaveText('second.txt');
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(reads);
+    await page.screenshot({ path: testInfo.outputPath('current-file-row.png'), animations: 'disabled', caret: 'hide' });
+    await expect(secondRow).toHaveCSS('border-inline-start-width', '3px');
+    await expect(firstRow).toHaveCSS('border-inline-start-width', '0px');
+    await close.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(second).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(first).toHaveCSS('border-bottom-width', '3px');
+    await expect(second).toHaveCSS('border-bottom-width', '0px');
+    await expect(panel.getByRole('tabpanel', { name: 'first.txt', exact: true })).toContainText('First source — été');
+    await expect(firstRow).toHaveAttribute('aria-current', 'true');
+    await expect(firstRow).toHaveCSS('border-inline-start-width', '3px');
+    await expect(secondRow).toHaveCSS('border-inline-start-width', '0px');
+    await page.keyboard.press('Delete');
+    await expect(first).toHaveCount(0);
+    await expect(second).toBeFocused();
+    await expect(second).toHaveCSS('border-bottom-width', '3px');
+    await expect(panel.getByRole('tabpanel', { name: 'second.txt', exact: true })).toContainText('Second source — été');
+    const source = panel.getByRole('button', { name: 'Source', exact: true });
+    const preview = panel.getByRole('button', { name: fr ? 'Aperçu' : 'Preview', exact: true });
+    const files = explorer.getByRole('button', { name: fr ? 'Fichiers' : 'Files', exact: true });
+    const changes = explorer.getByRole('button', { name: fr ? 'Modifications (2)' : 'Changes (2)', exact: true });
+    for (const [active, next] of [[source, preview], [files, changes]]) {
+      await active.focus();
+      await page.keyboard.press('Tab');
+      await expect(next).toBeFocused();
+      await expect(active).toHaveAttribute('aria-pressed', 'true');
+      await page.screenshot({ path: testInfo.outputPath(active === source ? 'reader-mode.png' : 'explorer-mode.png'), animations: 'disabled', caret: 'hide' });
+      await expect(active).toHaveCSS('border-bottom-width', '2px');
+      await expect(next).toHaveCSS('border-bottom-width', '0px');
+      await page.keyboard.press('Space');
+      await expect(next).toBeFocused();
+      await expect(next).toHaveAttribute('aria-pressed', 'true');
+      await expect(next).toHaveCSS('border-bottom-width', '2px');
+      await expect(active).toHaveCSS('border-bottom-width', '0px');
+    }
+    const firstChange = explorer.locator('.change-row > button:first-child').filter({ hasText: 'first.txt' });
+    const secondChange = explorer.locator('.change-row > button:first-child').filter({ hasText: 'second.txt' });
+    const diffs: string[] = [];
+    await page.route('**/api/files/git/diff?*', route => {
+      diffs.push(new URL(route.request().url()).searchParams.get('path') ?? '');
+      return route.fallback();
+    });
+    await secondChange.press('Enter');
+    await expect(panel.locator('.diff-view .added')).toHaveText('+Second change');
+    await expect(secondChange).toHaveAttribute('aria-current', 'true');
+    await expect(secondChange).toHaveCSS('border-inline-start-width', '3px');
+    await firstChange.focus();
+    await expect(firstChange).toBeFocused();
+    await expect(firstChange).not.toHaveAttribute('aria-current');
+    await expect(firstChange).toHaveCSS('outline-style', 'solid');
+    await expect(secondChange).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath('current-change-row.png'), animations: 'disabled', caret: 'hide' });
+    await page.keyboard.press('Tab');
+    const mention = explorer.getByRole('button', { name: `${fr ? 'Mentionner' : 'Mention'} first.txt`, exact: true });
+    await expect(mention).toBeFocused();
+    await expect(secondChange).toHaveAttribute('aria-current', 'true');
+    await expect(panel.locator('.diff-view .added')).toHaveText('+Second change');
+    expect(diffs).toEqual(['second.txt']);
+    await source.press('Enter');
+    await expect(panel.locator('.source-view')).toContainText('Second source — été');
+    await expect(draft).toHaveValue('Draft — été');
+    await expect(page).toHaveURL(/\/chat\/forced-file-tabs\?cwd=%2Fworkspace$/);
+    expect(api.requests.filter(request => request.path === '/api/agent/runs'
+      || (request.path.startsWith('/api/files') && request.method !== 'GET'))).toEqual([]);
+  });
 
 for (const scene of [
   { name: 'desktop', width: 1280, height: 900 },
@@ -111,10 +265,15 @@ for (const scene of [
   await panel.getByRole('button', { name: 'Maximize file viewer', exact: true }).click();
   for (const file of ['second.md', 'first.md']) {
     await expect(panel.locator('.file-viewer > header')).toContainText(file);
-    await panel.locator('.file-viewer > header').getByRole('button', { name: 'Close', exact: true }).click();
+    await panel.getByRole('button', { name: `Close file ${file}`, exact: true }).press('Enter');
   }
   await expect(panel.getByRole('tab')).toHaveCount(0);
   await expect(tree).toBeVisible();
+  await expect(explorer.locator('.file-toolbar')).toBeVisible();
+  await expect(explorer.getByRole('button', { name: 'Files', exact: true })).toBeFocused();
+  await explorer.getByRole('button', { name: 'first.md', exact: true }).press('Enter');
+  await expect(panel.getByRole('dialog')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Maximize file viewer', exact: true })).toBeVisible();
   await expect(explorer.locator('.file-toolbar')).toBeVisible();
 });
 

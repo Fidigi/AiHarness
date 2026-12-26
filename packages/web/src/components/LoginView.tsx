@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { loginWeb } from '../services/api';
 import { useI18n } from '../hooks/useI18n';
+import './login.css';
 
 function LoginView({ onLogin, basicAuthAvailable }: { onLogin: () => void; basicAuthAvailable: boolean }) {
   const { t } = useI18n();

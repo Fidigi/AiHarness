@@ -1,0 +1,29 @@
+# Compare native terminal identities, not result strings copied across invocations.
+from collections import Counter
+from pathlib import PurePosixPath
+import gzip, json, zipfile
+
+def key(r):return r['file'],r['id'],r['name'],r['mode']
+with gzip.open('root.json.gz') as f: historical={key(r):r['state'] for r in json.load(f)['cases']}
+with open('inventory.json') as f: inventory=json.load(f)['artifacts']
+rows={}
+for artifact in inventory:
+    if not artifact['name'].startswith('unit-results-partition-'):continue
+    with zipfile.ZipFile('artifact-'+str(artifact['id'])+'.zip') as z:
+        prefix,={PurePosixPath(n).parts[0] for n in z.namelist()};assert prefix.isdigit()
+        report=json.loads(z.read(prefix+'/outcomes.json'))
+    assert report['attempt']['context']=={'source':'300af39a5b922492d74177f2b18de6647e711d3b','runId':'51551661944','runAttempt':'1'}
+    for r in report['cases']:
+        id=key(r);assert id not in rows;rows[id]=r['state']
+assert len(rows)==len(historical)==12938
+print('0387dc55 local Root / 51551661944 hosted push: common exact identities',len(set(rows)&set(historical)))
+print(dict(Counter((s,rows.get(k,'unmatched')) for k,s in historical.items())))
+name=lambda k: (k[0],k[2],k[3])
+a=Counter(map(name,rows)); b=Counter(map(name,historical))
+print('file/name/mode multisets equal',a==b)
+missing=set(rows)-set(historical)
+reduced=lambda k: (k[0], k[1], k[3])
+assert {reduced(k) for k in missing}=={reduced(k) for k in set(historical)-set(rows)}
+assert all('class ' in k[2] and '\\n' not in k[0] and 'cov_' in k[2] for k in missing)
+print('unmatched names with instrumented constructor text',len(missing),dict(Counter(k[0] for k in missing)))
+print('file/ID/mode matched, full names not normalized')

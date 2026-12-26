@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:823:5 › native dock queue delivery fr/390 across reconnect › delivers two follow-ups in order on normal completion without sending the draft (2.7s)
+
+  1 passed (13.2s)

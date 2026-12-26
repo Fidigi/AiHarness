@@ -1,0 +1,81 @@
+2026-12-23T12:04:20Z
+First candidate, two non-admissions: no typecheck/test results
+dc8ba9dc31cde8563a27ed400986233e14c07ef6463151bca5546d6e7dabea03  inputs.sha256
+976cd83df148a8e940da4128c8ab07ad64123790910b70c3ddd78e32caba9c0c  test.log
+33a32cab973f5dafb8df30e3a6094978caa90c19a9e478895a1a4a9066aa5efd  types.log
+==> test.exit <==
+2
+
+==> types.exit <==
+2
+654c654
+< 089fae306f6f7a442bc2fc2135496f72a68a00f89ddca6c88f5e148fd02a46b7  packages/cli/src/cli/fixtures/terminal-interactions.mjs
+---
+> 724740b3adfe8c90e0e47b0c7e1ef3da593596936bc6963e91affedcc750c9b7  packages/cli/src/cli/fixtures/terminal-interactions.mjs
+test.log
+#22 15.37 ℹ tests 130
+#22 15.37 ℹ pass 129
+#22 15.37 test at .docker/unit-inventory.test.mjs:129:1
+#22 15.37   AssertionError [ERR_ASSERTION]: {"code":null,"signal":"SIGSEGV","killed":false}
+#22 15.37       at TestContext.<anonymous> (file:///app/.docker/unit-inventory.test.mjs:148:14)
+make: *** [Makefile:150: test] Error 1
+types.log
+#22 14.95 ℹ tests 130
+#22 14.95 ℹ pass 129
+#22 14.95 test at .docker/unit-inventory.test.mjs:129:1
+#22 14.95   AssertionError [ERR_ASSERTION]: {"code":null,"signal":"SIGSEGV","killed":false}
+#22 14.95       at TestContext.<anonymous> (file:///app/.docker/unit-inventory.test.mjs:148:14)
+make: *** [Makefile:138: typecheck] Error 1
+Diagnostic on 47aa870a: eight alternating pairs, not the failed builds. Each collector must exit 1.
+sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c 0 false 2026-12-23T12:02:39.999980297Z 2026-12-23T12:02:44.61936181Z
+{"sample":1,"loss":false,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 1 import-error (330.16812ms)
+{"sample":1,"loss":true,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 1 worker-loss (274.904828ms)
+{"sample":2,"loss":true,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 2 worker-loss (275.76892ms)
+{"sample":2,"loss":false,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 2 import-error (288.409117ms)
+{"sample":3,"loss":false,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 3 import-error (279.77851ms)
+{"sample":3,"loss":true,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 3 worker-loss (289.278874ms)
+{"sample":4,"loss":true,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 4 worker-loss (279.675369ms)
+{"sample":4,"loss":false,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 4 import-error (278.901758ms)
+{"sample":5,"loss":false,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 5 import-error (287.436876ms)
+{"sample":5,"loss":true,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 5 worker-loss (274.885669ms)
+{"sample":6,"loss":true,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 6 worker-loss (274.683208ms)
+{"sample":6,"loss":false,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 6 import-error (265.891356ms)
+{"sample":7,"loss":false,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 7 import-error (269.433945ms)
+{"sample":7,"loss":true,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 7 worker-loss (272.925285ms)
+{"sample":8,"loss":true,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 8 worker-loss (270.528708ms)
+{"sample":8,"loss":false,"code":1,"signal":null,"killed":false,"inventory":true}
+✔ native collection failures 8 import-error (267.041577ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4516.714463
+Deliberate SIGTERM: import-before = before Vitest import; loss-after = after writing the discovery file on worker loss.
+Original
+import-before sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c exit=1 oom=false 2026-12-23T12:03:23.759239829Z
+  AssertionError [ERR_ASSERTION]: {"code":null,"signal":"SIGTERM","killed":false}
+loss-after sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c exit=1 oom=false 2026-12-23T12:03:24.697259443Z
+  AssertionError [ERR_ASSERTION]: {"code":null,"signal":"SIGTERM","killed":false}
+With scenario and inventory diagnostics
+import-before sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c exit=1 oom=false 2026-12-23T12:03:40.517591536Z
+  AssertionError [ERR_ASSERTION]: {"scenario":"import-error","inventoryPresent":false,"code":null,"signal":"SIGTERM","killed":false}
+loss-after sha256:47aa870adf0cd649fc89184ab2610866a8bce9919786d346284f3e4a6525ac7c exit=1 oom=false 2026-12-23T12:03:41.426245474Z
+  AssertionError [ERR_ASSERTION]: {"scenario":"worker-loss","inventoryPresent":true,"code":null,"signal":"SIGTERM","killed":false}

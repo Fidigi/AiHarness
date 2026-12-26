@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 1440 (2.8s)
+  ✓  2 [chromium] › e2e/files.spec.ts:326:3 › compact file layout preserves reader, options and upload policy: 390 (2.2s)
+  ✓  3 [chromium] › e2e/keyboard-responsive.spec.ts:70:1 › keeps chat controls reachable when the desktop file reader narrows the conversation (996ms)
+  ✓  4 [chromium] › e2e/keyboard-responsive.spec.ts:105:3 › Short landscape workspace › keeps Stop, reading and the attached multiline draft usable in a short landscape run (661ms)
+  ✓  5 [chromium] › e2e/keyboard-responsive.spec.ts:145:3 › layout mobile-narrow sans débordement (1.9s)
+  ✓  6 [chromium] › e2e/keyboard-responsive.spec.ts:145:3 › layout mobile sans débordement (1.8s)
+  ✓  7 [chromium] › e2e/keyboard-responsive.spec.ts:145:3 › layout tablet sans débordement (860ms)
+  ✓  8 [chromium] › e2e/keyboard-responsive.spec.ts:145:3 › layout desktop sans débordement (712ms)
+
+  8 passed (14.1s)

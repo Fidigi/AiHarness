@@ -1,0 +1,65 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/message-touch.spec.ts:9:3 › en-1440-light › keeps named message utilities reachable without disturbing the reading column (850ms)
+  ✓  2 [chromium] › e2e/message-touch.spec.ts:9:3 › fr-1440-dark › keeps named message utilities reachable without disturbing the reading column (737ms)
+  ✘  3 [chromium] › e2e/message-touch.spec.ts:9:3 › fr-320-light › keeps named message utilities reachable without disturbing the reading column (662ms)
+  ✘  4 [chromium] › e2e/message-touch.spec.ts:9:3 › en-390-dark › keeps named message utilities reachable without disturbing the reading column (811ms)
+
+
+  1) [chromium] › e2e/message-touch.spec.ts:9:3 › fr-320-light › keeps named message utilities reachable without disturbing the reading column 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      38 |       if (mobile) {
+      39 |         const box = (await control.boundingBox())!;
+    > 40 |         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+         |                                                 ^
+      41 |       }
+      42 |     }
+      43 |     const copy = answer.getByRole('button', { name: fr ? 'Copier' : 'Copy', exact: true });
+        at /app/e2e/message-touch.spec.ts:40:49
+
+    Error Context: test-results/message-touch-fr-320-light-e0ce3-sturbing-the-reading-column-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/message-touch-fr-320-light-e0ce3-sturbing-the-reading-column-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/message-touch-fr-320-light-e0ce3-sturbing-the-reading-column-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/message-touch.spec.ts:9:3 › en-390-dark › keeps named message utilities reachable without disturbing the reading column 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    36
+
+      38 |       if (mobile) {
+      39 |         const box = (await control.boundingBox())!;
+    > 40 |         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+         |                                                 ^
+      41 |       }
+      42 |     }
+      43 |     const copy = answer.getByRole('button', { name: fr ? 'Copier' : 'Copy', exact: true });
+        at /app/e2e/message-touch.spec.ts:40:49
+
+    Error Context: test-results/message-touch-en-390-dark--5d84c-sturbing-the-reading-column-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/message-touch-en-390-dark--5d84c-sturbing-the-reading-column-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/message-touch-en-390-dark--5d84c-sturbing-the-reading-column-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/message-touch.spec.ts:9:3 › fr-320-light › keeps named message utilities reachable without disturbing the reading column 
+    [chromium] › e2e/message-touch.spec.ts:9:3 › en-390-dark › keeps named message utilities reachable without disturbing the reading column 
+  2 passed (5.6s)

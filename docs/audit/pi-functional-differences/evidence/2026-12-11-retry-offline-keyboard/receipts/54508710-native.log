@@ -1,0 +1,12 @@
+
+Running 5 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:1639:59 › native offline/reconnect during model preserves draft, focus and exactly-once history (959ms)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:1639:59 › native offline/reconnect during tool preserves draft, focus and exactly-once history (1.5s)
+  ✓  3 [chromium] › e2e/conversation-live.spec.ts:1639:59 › native offline/reconnect during dialog preserves draft, focus and exactly-once history (876ms)
+  ✓  4 [chromium] › e2e/conversation-live.spec.ts:1639:59 › native offline/reconnect during retry preserves draft, focus and exactly-once history (1.5s)
+  ✓  5 [chromium] › e2e/conversation-live.spec.ts:1678:1 › native composer uses the Server default of three agent retries and accounts only the successful reply (4.4s)
+
+  5 passed (1.4m)

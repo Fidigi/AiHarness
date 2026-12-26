@@ -1,0 +1,1 @@
+image=sha256:5f8df3a3b366a8150fae512683327e9b8c2659d0113d80f2f62bd3b656ab271c network=aih-vis05-family-ses06-red state={"Status":"exited","Running":false,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":0,"ExitCode":1,"Error":"","StartedAt":"2026-12-15T06:37:43.288890919Z","FinishedAt":"2026-12-15T06:38:11.419780661Z"}

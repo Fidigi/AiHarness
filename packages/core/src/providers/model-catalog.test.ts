@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MockProvider, MistralProvider, OpenAiProvider, OpenAiMixedProvider, OpenRouterProvider, CloudflareWorkersAiMixedProvider, OpenAiResponsesProvider, AzureResponsesProvider,
+import { MockProvider, MistralProvider, LocalProvider, OpenAiProvider, OpenAiMixedProvider, OpenRouterProvider, CloudflareWorkersAiMixedProvider, OpenAiResponsesProvider, AzureResponsesProvider,
   AnthropicProvider, GeminiProvider, VertexGeminiProvider, BedrockProvider, type AiProvider } from './index.js';
 import {
   buildProviderModelCatalog,
@@ -14,6 +14,7 @@ import {
 } from './model-catalog.js';
 import type { ModelIdentity } from './model-catalog.js';
 import type { PublishedModelMetadata } from './model-metadata.js';
+import { getProviderPublishedModel } from './provider-model-metadata.js';
 
 const models: ModelIdentity[] = [
   { provider: 'openai', id: 'shared', name: 'Shared OpenAI', available: false },
@@ -25,6 +26,82 @@ const models: ModelIdentity[] = [
 ];
 
 describe('shared model catalogue and resolution', () => {
+  it('lists only selectable llama.cpp chat models and uses runtime, configured, cached and trained contexts in order', async () => {
+    const baseUrl = 'http://127.0.0.1:49123/v1', apiKey = 'synthetic-llama-inference';
+    const provider = new LocalProvider({ type: 'local', baseUrl, apiKey, model: 'ready', llamaCppRouter: true });
+    const providers = new Map([['local', provider]]);
+    const rows = [
+      { id: 'ready', status: { value: 'loaded', args: ['--ctx-size', '8192'] }, meta: { n_ctx: 12288 }, context_length: 32768 },
+      { id: 'sleeping', status: { value: 'sleeping', args: ['-ctx', '0', '-c', '4096'] }, context_length: 32768 },
+      { id: 'trained', status: { value: 'unloaded' }, context_length: 65536, architecture: { input_modalities: ['text', 'image'] } },
+      { id: 'unknown-window', status: { value: 'unloaded', args: ['--ctx-size', './private/path'] } },
+      { id: 'failed', status: { value: 'unloaded', failed: true } },
+      { id: 'pending', status: { value: 'loading' } },
+      { id: 'decision-only', status: { value: 'loaded' }, architecture: { output_modalities: ['decisions'] } },
+    ];
+    let autoload: boolean | undefined;
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      expect(init?.redirect).toBe('manual');
+      expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${apiKey}`);
+      const target = new URL(String(url));
+      expect(target.search).toBe('');
+      if (target.pathname === '/models') return Response.json({ data: rows });
+      if (target.pathname === '/props') return autoload === undefined ? new Response(null, { status: 503 }) : Response.json({ models_autoload: autoload });
+      throw new Error('Unexpected llama.cpp request');
+    });
+    const available = async (discover = true) => flattenModelCatalog(await collectProviderModelCatalog(providers, { discover, retries: 0 }))
+      .filter(model => model.available).map(model => [model.id, model.contextWindow]);
+    try {
+      expect(await available(false)).toContainEqual(['ready', undefined]);
+      expect(request).not.toHaveBeenCalled();
+      expect(await available()).toEqual([['ready', 12288], ['sleeping', 4096]]);
+      autoload = true;
+      expect(await available()).toEqual([['ready', 12288], ['sleeping', 4096], ['trained', 65536], ['unknown-window', 128000]]);
+      expect(getProviderPublishedModel('local', 'trained', provider)).toMatchObject({ contextWindow: 65536, maxOutputTokens: 65536, capabilities: { imageInput: true } });
+      rows[0] = { id: 'ready', status: { value: 'sleeping', args: [] }, context_length: 32768 };
+      expect(await available()).toContainEqual(['ready', 12288]);
+      const count = request.mock.calls.length;
+      expect(await available(false)).toContainEqual(['trained', 65536]);
+      expect(request).toHaveBeenCalledTimes(count);
+      autoload = false;
+      expect(await available()).toEqual([['ready', 12288], ['sleeping', 4096]]);
+      expect(request.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual(Array(4).fill(['/models', '/props']).flat());
+      expect(JSON.stringify(provider.getPublishedModels?.())).not.toMatch(/private\/path|synthetic-llama/);
+      // The Server can replace network settings on this exact provider after startup.
+      (provider as unknown as { config: { httpProxy?: string } }).config.httpProxy = 'http://proxy.invalid:8080';
+      expect(await provider.refreshLlamaCppModels()).toBeUndefined();
+      expect(provider.getPublishedModels()).toBeUndefined();
+      expect(request).toHaveBeenCalledTimes(8);
+    } finally { request.mockRestore(); }
+  });
+
+  it('keeps generic and single-model local inference compatible without following or masking bad router replies', async () => {
+    const config = { type: 'local', baseUrl: 'http://127.0.0.1:49123/v1' };
+    let mode = 'single';
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async url => {
+      if (new URL(String(url)).pathname === '/v1/models') return Response.json({ data: [{ id: 'generic-chat' }] });
+      if (mode === 'single') return Response.json({ data: [{ id: 'single-model' }] });
+      if (mode === 'missing') return new Response(null, { status: 404 });
+      if (mode === 'redirect') return new Response(null, { status: 302, headers: { location: 'http://untrusted.invalid/models' } });
+      return new Response(' '.repeat(512 * 1024 + 1));
+    });
+    try {
+      for (const adapter of [new LocalProvider(config), new LocalProvider({ ...config, baseUrl: 'http://not-loopback.invalid/v1', llamaCppRouter: true })]) {
+        expect(await adapter.getAvailableModels()).toEqual(['generic-chat']);
+        expect(fetch.mock.calls.splice(0).map(([url]) => new URL(String(url)).pathname)).toEqual(['/v1/models']);
+      }
+      const router = new LocalProvider({ ...config, llamaCppRouter: true });
+      for (mode of ['single', 'missing']) {
+        expect(await router.getAvailableModels()).toEqual(['generic-chat']);
+        expect(router.isModelDiscoveryAuthoritative()).toBe(false);
+        expect(fetch.mock.calls.splice(0).map(([url]) => new URL(String(url)).pathname)).toEqual(['/models', '/v1/models']);
+      }
+      for (mode of ['redirect', 'oversized']) {
+        await expect(router.getAvailableModels()).rejects.toThrow(/catalogue is unavailable|exceeded the output limit/);
+        expect(fetch.mock.calls.splice(0).map(([url]) => new URL(String(url)).pathname)).toEqual(['/models']);
+      }
+    } finally { fetch.mockRestore(); }
+  });
   it('publishes native R metadata offline without borrowing the operator alias catalogue or adding D conversations', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network request'));
     try {
@@ -32,11 +109,16 @@ describe('shared model catalogue and resolution', () => {
       const collect = () => collectProviderModelCatalog(new Map([['mistral', provider]]), { discover: false });
       const entries = flattenModelCatalog(await collect());
       expect(entries).toHaveLength(44); expect(new Set(entries.map(model => model.id)).size).toBe(44);
+      for (const id of ['gpt-4', 'gpt-4-turbo', 'gpt-4.1-nano', 'gpt-4o-2024-05-13', 'gpt-5-chat-latest', 'gpt-5.3-codex-spark', 'o1', 'o1-pro', 'o3-mini', 'o4-mini']) {
+        expect(entries.some(model => model.id === id)).toBe(false);
+        expect(getProviderPublishedModel('mistral', id, provider)).toMatchObject({ id, api: 'openai-responses' });
+      }
       expect(entries.every(model => model.api === 'openai-responses' && model.source === 'published')).toBe(true);
       expect(entries.find(model => model.id === 'gpt-6-luna')).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 } });
-      expect(entries.find(model => model.id === 'o3-mini')?.capabilities.imageInput).toBe(false);
-      expect(entries.filter(model => model.capabilities.imageInput)).toHaveLength(42); expect(entries.filter(model => model.capabilities.reasoning)).toHaveLength(32);
+      expect(entries.filter(model => model.capabilities.imageInput)).toHaveLength(44); expect(entries.filter(model => model.capabilities.reasoning)).toHaveLength(37);
+      provider.setConfiguredModel('o3-mini');
+      expect(flattenModelCatalog(await collect())).toContainEqual(expect.objectContaining({ id: 'o3-mini', api: 'openai-responses', contextWindow: 200000 }));
       entries[0]!.name = 'mutated'; entries[0]!.capabilities.imageInput = !entries[0]!.capabilities.imageInput;
       expect(flattenModelCatalog(await collect())[0]).not.toMatchObject({ name: 'mutated' });
       const legacy = flattenModelCatalog(await collectProviderModelCatalog(new Map([['operator-openai', new OpenAiProvider({ type: 'operator-openai', apiKey: 'fixture-private', model: 'gpt-6-luna' })]]), { discover: false }));
@@ -45,12 +127,12 @@ describe('shared model catalogue and resolution', () => {
     } finally { fetch.mockRestore(); }
   });
   it.each([
-    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'fixture-private' }), count: 393, images: 273, reasoning: 314,
+    { kind: 'OpenRouter', create: () => new OpenRouterProvider({ type: 'mistral', apiKey: 'fixture-private' }), count: 405, images: 287, reasoning: 332,
       id: 'anthropic/claude-sonnet-4.6', name: 'Anthropic: Claude Sonnet 4.6', api: 'anthropic-messages', contextWindow: 1000000, maxOutputTokens: 128000,
-      pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 }, specialized: 83 },
-    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'fixture-private', accountId: 'explicit' }), count: 18, images: 7, reasoning: 14,
+      pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 }, specialized: 98 },
+    { kind: 'Cloudflare', create: () => new CloudflareWorkersAiMixedProvider({ type: 'mistral', apiKey: 'fixture-private', accountId: 'explicit' }), count: 11, images: 4, reasoning: 6,
       id: '@cf/google/gemma-4-26b-a4b-it', name: 'Gemma 4 26B A4B IT', api: 'openai-completions', contextWindow: 256000, maxOutputTokens: 16384,
-      pricing: { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 }, specialized: 4 },
+      pricing: { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 }, specialized: 6 },
   ])('publishes $kind conversation profiles offline without foreign alias or specialized-model expansion', async scenario => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network request'));
     try {
@@ -64,7 +146,7 @@ describe('shared model catalogue and resolution', () => {
       expect(models.find(model => model.id === scenario.id)?.pricing).toEqual(scenario.pricing);
       expect(models.every(model => !model.pricing || !('tiers' in model.pricing))).toBe(true);
       if (scenario.kind === 'OpenRouter') {
-        expect(models.filter(model => model.pricing === undefined)).toHaveLength(21);
+        expect(models.filter(model => model.pricing === undefined)).toHaveLength(24);
         expect(models.find(model => model.id === 'openrouter/auto')?.pricing).toBeUndefined();
         expect(models.find(model => model.id === 'google/gemini-3-pro-image')?.api).toBe('openai-completions');
       }

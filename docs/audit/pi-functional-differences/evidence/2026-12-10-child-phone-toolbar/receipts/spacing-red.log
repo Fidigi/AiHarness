@@ -1,0 +1,62 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/child-phone-toolbar.spec.ts:9:3 › fr-320-light › keeps the active child checkout and independent Stop visible (650ms)
+  ✘  2 [chromium] › e2e/child-phone-toolbar.spec.ts:9:3 › en-390-dark › keeps the active child checkout and independent Stop visible (633ms)
+
+
+  1) [chromium] › e2e/child-phone-toolbar.spec.ts:9:3 › fr-320-light › keeps the active child checkout and independent Stop visible 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 53.59375
+    Received:    52
+
+      27 |       const stopBox = (await stop.boundingBox())!, backBox = (await back.boundingBox())!;
+      28 |       expect(stopBox.height).toBeGreaterThanOrEqual(44);
+    > 29 |       expect(backBox.y).toBeGreaterThanOrEqual(await page.locator('.mobile-menu').evaluate(menu => menu.getBoundingClientRect().bottom));
+         |                         ^
+      30 |     }
+      31 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      32 |     await page.mouse.move(1, 150);
+        at /app/e2e/child-phone-toolbar.spec.ts:29:25
+
+    Error Context: test-results/child-phone-toolbar-fr-320-f14db-nd-independent-Stop-visible-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/child-phone-toolbar-fr-320-f14db-nd-independent-Stop-visible-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/child-phone-toolbar-fr-320-f14db-nd-independent-Stop-visible-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/child-phone-toolbar.spec.ts:9:3 › en-390-dark › keeps the active child checkout and independent Stop visible 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 44
+    Received:    29.78125
+
+      26 |     if (mobile) {
+      27 |       const stopBox = (await stop.boundingBox())!, backBox = (await back.boundingBox())!;
+    > 28 |       expect(stopBox.height).toBeGreaterThanOrEqual(44);
+         |                              ^
+      29 |       expect(backBox.y).toBeGreaterThanOrEqual(await page.locator('.mobile-menu').evaluate(menu => menu.getBoundingClientRect().bottom));
+      30 |     }
+      31 |     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        at /app/e2e/child-phone-toolbar.spec.ts:28:30
+
+    Error Context: test-results/child-phone-toolbar-en-390-bf7a3-nd-independent-Stop-visible-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/child-phone-toolbar-en-390-bf7a3-nd-independent-Stop-visible-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/child-phone-toolbar-en-390-bf7a3-nd-independent-Stop-visible-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › e2e/child-phone-toolbar.spec.ts:9:3 › fr-320-light › keeps the active child checkout and independent Stop visible 
+    [chromium] › e2e/child-phone-toolbar.spec.ts:9:3 › en-390-dark › keeps the active child checkout and independent Stop visible 

@@ -1,0 +1,12 @@
+23:39:08.275787 - SPEECH OUTPUT: 'escape ' {'established': False}
+23:39:08.842922 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+23:39:08.992642 - SPEECH OUTPUT: 'escape ' {'established': False}
+23:39:09.032328 - SPEECH OUTPUT: 'collapsed'{'established': False}
+23:39:18.307503 - SPEECH OUTPUT: 'escape ' {'established': False}
+23:39:18.888282 - SPEECH OUTPUT: 'notes.md page tab.'{'established': False}
+23:39:19.029132 - SPEECH OUTPUT: 'escape ' {'established': False}
+23:39:23.383575 - SPEECH OUTPUT: 'escape ' {'established': False}
+23:39:31.916104 - SPEECH OUTPUT: 'escape ' {'established': False}
+23:39:36.665083 - SPEECH OUTPUT: 'escape ' {'established': False}
+23:39:42.879311 - SPEECH OUTPUT: 'escape ' {'established': False}
+23:39:44.206732 - SPEECH OUTPUT: 'escape ' {'established': False}

@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/chat.spec.ts:555:3 › Conversation detached agent › préremplit la session courante ou un nouveau chat depuis le texte sélectionné (807ms)
+  ✓  2 [chromium] › e2e/chat.spec.ts:865:3 › Conversation detached agent › rend Markdown, tableau, raisonnement, outils et HTML comme texte sûr (1.0s)
+
+  2 passed (3.9s)

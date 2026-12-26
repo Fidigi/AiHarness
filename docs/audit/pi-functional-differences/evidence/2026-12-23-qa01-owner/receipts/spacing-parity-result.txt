@@ -1,0 +1,28 @@
+24c8884990673f9ae410f0b1d99e3776214259da0cffa86ef09f6e5fa07f7af7  accounting.json
+6ce351572282868d45550c8adcf4d88a693fe111a702417518cb6868f564fe75  container.json
+1b9e3143054340bca6c11605504d4c2007e9d45c0acf219287489adcc3169ed9  export.json
+682b10cbac3b740841537775bd98b3974814893efba0f21247e9f67acca5faff  outcomes.json
+b43ed69df26f08e21902e21f6f4bf922a70e2fb316ebeb4eb9c915b33c7c8c31  vitest.json
+4a67ad5fab48b82ff1546f1b6cabd8b789b63d770c50546d9af7ddddad70f0d7  progress.jsonl
+2
+[22m[39m[installed-process] Native child termination. {
+  code: [1mnull[22m,
+  signal: [32m'SIGSEGV'[39m,
+  testName: [32m'CLI-RUN-01 genuine locally packed installed executable > retains private continuation with an extension-default-only key through the installed PATH-bin (minimax/rpc/MiniMax-M2.7-highspeed)'[39m
+}
+--
+[22m[39m[installed-process] Native child termination. {
+  code: [1mnull[22m,
+  signal: [32m'SIGSEGV'[39m,
+  testName: [32m'CLI-RUN-01 genuine locally packed installed executable > preserves public summary transcripts through installed packages (sdk-auto/private)'[39m
+}
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m530 passed[39m[22m[90m (532)[39m
+[2m   Start at [22m 06:35:34
+[2m   Duration [22m 941.87s[2m (tests 100%)[22m
+
+JSON report written to /app/test-results/unit/vitest.json
+make: *** [Makefile:212: test-parity] Error 1

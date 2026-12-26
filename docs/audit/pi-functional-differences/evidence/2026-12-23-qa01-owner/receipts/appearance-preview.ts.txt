@@ -1,0 +1,70 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from './fixtures/test-budget';
+import { installMockApi } from './fixtures/mock-api';
+
+// Temporary presentation only. Route each change through the real native select.
+for (const [width, locale, theme] of [[1440,'en','light'],[1440,'en','dark'],[390,'en','light'],[390,'en','dark'],[320,'fr','dark']] as const) {
+  const name = `${width}-${locale}-${theme}`;
+  test(`appearance preview ${name}`,async ({ page },info) => {
+    await page.setViewportSize({width,height:width===1440?900:844});
+    await page.addInitScript(({theme,locale})=>{
+      localStorage.setItem('ai-harness-locale',locale);
+      localStorage.setItem('ai-harness-preferences-v4',JSON.stringify({version:4,theme}));
+    },{theme,locale});
+    await installMockApi(page);
+    await page.goto('/settings#appearance');
+    const dialog=page.locator('.settings-dialog');
+    const picker=page.locator('#appearance select');
+    await expect(picker).toBeVisible();
+    await page.evaluate(()=>document.fonts.ready);
+    const before=await picker.boundingBox();
+    await dialog.screenshot({path:info.outputPath(`${name}-before.png`),animations:'disabled'});
+    await page.addStyleTag({content:`
+      #appearance .theme-options { border:0; margin:.75rem 0 0; padding:0; min-width:0; }
+      #appearance .theme-options legend { color:var(--text-secondary); padding:0; margin-bottom:.55rem; }
+      #appearance .theme-options > div { display:flex; flex-wrap:wrap; gap:9px; }
+      #appearance .theme-options label { position:relative; flex:1 1 74px; display:flex; align-items:center; justify-content:center; min-height:46px; cursor:pointer; padding:4px; font-size:.84rem; font-weight:600; border-radius:8px; border:1px solid var(--border-control); color:#f0f2f5; }
+      #appearance .theme-options label:first-child { flex-basis:100%; background:var(--surface-input); color:var(--text-primary); }
+      #appearance .theme-options label:first-child::before { content:''; width:24px; height:12px; background:linear-gradient(to right,#fff 50%,#202327 50%); border:1px solid var(--border-control); border-radius:4px; }
+      #appearance .theme-options label:has(:checked) { outline:2px solid var(--focus-ring); outline-offset:2px; }
+      #appearance .theme-options input { position:absolute; inset:0; margin:0; opacity:0; width:100%; height:100%; cursor:pointer; }
+      #appearance .theme-options input:not(:checked) + span { display:none; }
+      #appearance .theme-options label:has(:focus-visible) { text-decoration:underline 2px; text-underline-offset:3px; }
+    `});
+    await picker.evaluate((select: HTMLSelectElement)=>{
+      const label=select.closest('label')!;
+      const group=document.createElement('fieldset'), legend=document.createElement('legend'), choices=document.createElement('div');
+      group.className='theme-options';legend.textContent=label.firstChild!.textContent;group.append(legend,choices);
+      const colors={light:'#fff',dark:'#202327',mist:'#20313b',rose:'#392439',pine:'#1d342b'};
+      for(const o of select.options){
+        const box=document.createElement('label'),check=document.createElement('span'),radio=document.createElement('input');
+        radio.name='theme-preview';radio.type='radio';radio.value=o.value;radio.checked=o.selected;
+        if(o.value!=='system')box.style.background=colors[o.value as keyof typeof colors];
+        if(o.value==='light')box.style.color='#202630';
+        check.setAttribute('aria-hidden','true');check.textContent='✓';
+        radio.onchange=()=>{select.value=radio.value;select.dispatchEvent(new Event('change',{bubbles:true}));};
+        box.append(radio,check,o.textContent!);choices.append(box);
+      }
+      label.style.display='none';label.before(group);
+    });
+    const radios=dialog.getByRole('radio');
+    await expect(radios).toHaveCount(6);
+    const checked=dialog.getByRole('radio',{checked:true});
+    await expect(checked).toHaveValue(theme);
+    const geometry=await radios.evaluateAll(els=>els.map(el=>{const box=el.getBoundingClientRect();return [box.width,box.height];}));
+    console.log('GEOMETRY',JSON.stringify({name,before,geometry}));
+    expect(geometry.every(([w,h])=>w>=44 && h>=44)).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    await dialog.screenshot({path:info.outputPath(`${name}-proposal.png`),animations:'disabled'});
+    const result=await new AxeBuilder({page}).include('#appearance').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(result.violations).toEqual([]);
+    await checked.focus();await page.keyboard.press('ArrowRight');
+    const next=theme==='light'?'dark':'mist';
+    await expect(checked).toHaveValue(next);await expect(checked).toBeFocused();
+    await expect(page.locator('html')).toHaveAttribute('data-theme',next);
+    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ai-harness-preferences-v4')!).theme)).toBe(next);
+    await page.keyboard.press('ArrowLeft');await expect(checked).toHaveValue(theme);
+    await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+    await page.keyboard.press('Tab');await expect(page.locator('#appearance input[type=range]').first()).toBeFocused();
+  });
+}

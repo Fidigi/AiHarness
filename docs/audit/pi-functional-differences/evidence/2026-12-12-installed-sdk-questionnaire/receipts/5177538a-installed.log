@@ -1,0 +1,20 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.3 [39m[90m/app[39m
+
+[90mstdout[2m | tests/functional-parity/installed-executable.test.ts
+[22m[39m[installed-fixture-phase] {"phase":"setup","elapsedMs":47755.226812,"executionBudgetMs":110000,"hookBudgetMs":120000}
+
+[90mstdout[2m | tests/functional-parity/installed-executable.test.ts
+[22m[39m[installed-fixture-phase] {"phase":"cleanup","elapsedMs":255.47833199999877}
+
+ [32m✓[39m tests/functional-parity/installed-executable.test.ts [2m([22m[2m460 tests[22m[2m | [22m[33m457 skipped[39m[2m)[22m[33m 59177[2mms[22m[39m
+   [32m✓[39m CLI-RUN-01 genuine locally packed installed executable [2m(421)[22m
+     [33m[2m✓[22m[39m enforces the Core API 2 utility removal in installed declarations and runtime[33m 1922[2mms[22m[39m
+     [33m[2m✓[22m[39m reserves installed Core startup and withdraws SDK pending prompts with owned declarations[33m 2236[2mms[22m[39m
+     [33m[2m✓[22m[39m answers an authored tool questionnaire through the installed public SDK[33m 7002[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m3 passed[39m[22m[2m | [22m[33m457 skipped[39m[90m (460)[39m
+[2m   Start at [22m 19:38:47
+[2m   Duration [22m 63.07s[2m (tests 94%, transform 5%, import 1%)[22m
+

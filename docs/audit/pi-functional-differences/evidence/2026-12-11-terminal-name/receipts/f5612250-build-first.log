@@ -1,0 +1,119 @@
+bash .docker/prepare-plantuml.sh
+plantuml.jar: OK
+[1;33m[BUILD] Construction de l'image de test...[0m 
+docker build -f .docker/Dockerfile.test \
+	-t ai-harness:v013-f5612250 \
+	--target test-runner \
+	.
+#1 [internal] load build definition from Dockerfile.test
+#1 sha256:ea77018be2716a16660bfd41980fcaa06291c389d6e30511ee4caa2c86a0f8c4
+#1 transferring dockerfile: 3.37kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.15.0-bookworm-slim
+#2 sha256:474e51bc321101a059fc1d1d1b7416f0256fa6ceaf2fc5ea158c8d4309f5ab95
+#2 DONE 0.4s
+
+#3 [internal] load .dockerignore
+#3 sha256:f3bfd6d7210b62bacb8cbf14213c0e289f63d0f693b774d2c91bc9b2397f17f3
+#3 transferring context: 2.48kB done
+#3 DONE 0.0s
+
+#5 [base  1/19] FROM docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+#5 sha256:d7dc2c1a700a6b001b77996e757322ee31ca4909e052bc2c66d1d0f71b81bed4
+#5 resolve docker.io/library/node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 sha256:783aad4cd49a357fbb13f6a3120dbd52e8aa02ece0abea396add236f30177767
+#6 transferring context: 194.65MB 0.4s done
+#6 DONE 0.4s
+
+#8 [base 12/19] COPY packages/cli/package.json packages/cli/
+#8 sha256:c4cf04c8a6b0d030f2dd80f3679382f3d5cac1db7abe6254bf969c99279cce73
+#8 CACHED
+
+#15 [base  7/19] COPY build-inputs/plantuml.jar /tmp/plantuml.jar
+#15 sha256:8a8c42c324c0260ca589ccf0e5c79855bd959eca475bae08366995ea8d615d9f
+#15 CACHED
+
+#4 [base  6/19] COPY .docker/install-plantuml.mjs .docker/plantuml.sha256 .docker/plantuml-sandbox.c /tmp/
+#4 sha256:d686b4cc468272dc6451ca5415f9c42f6dd72d435067297d438a467857478c37
+#4 CACHED
+
+#23 [base 10/19] COPY package.json package-lock.json .npmrc ./
+#23 sha256:effcf5694bca19cac862cf40c0644a7e4a6a08082561d29cbcab37039d63c1b0
+#23 CACHED
+
+#17 [base 13/19] COPY packages/web/package.json packages/web/
+#17 sha256:d93a28f0520c56317e2a1a3b6b8d013cdddd4d482549d5059c4245d7204d6c3c
+#17 CACHED
+
+#21 [base 11/19] COPY packages/core/package.json packages/core/
+#21 sha256:5447dc340a87b89f0efffec53843c6dd36174f428be3c6ed7654a0bc53b9f137
+#21 CACHED
+
+#11 [base  2/19] RUN npm install --global npm@12.1.0
+#11 sha256:a072c845a7e874e563d9d994d8a539c30590639196a9e0791aec2dc885476c22
+#11 CACHED
+
+#9 [base  4/19] RUN apt-get update && apt-get install -y --no-install-recommends     chromium     fonts-liberation     fonts-noto-cjk     fonts-noto-color-emoji     libasound2     libatk-bridge2.0-0     libatk1.0-0     libc6     libcairo2     libcups2     libdbus-1-3     libexpat1     libfontconfig1     libgbm1     libgcc1     libglib2.0-0     libgtk-3-0     libnspr4     libnss3     libpango-1.0-0     libpangocairo-1.0-0     libstdc++6     libx11-xcb1     libxcb1     libxcomposite1     libxdamage1     libxfixes3     libxi6     libxrandr2     libxrender1     libxss1     libxtst6     ca-certificates     g++     graphviz     libseccomp-dev     openjdk-17-jre-headless     git     make     python3     wget     && rm -rf /var/lib/apt/lists/*
+#9 sha256:5dc98fb4e3fcc65730fb1e8fb850295c6599d13f9f1739abdc49fe2ecec9071b
+#9 CACHED
+
+#20 [base  3/19] RUN npm install --global pnpm@10.23.0 bun@1.3.3 --allow-scripts=bun
+#20 sha256:bc3a49734971d9ee11d94c6b1a5b917b63b4ffb29d145db4812d665929b8c437
+#20 CACHED
+
+#12 [base  9/19] WORKDIR /app
+#12 sha256:69764676acb48230bd059bb0bd4dcff7a3ebe7212259518694c539d728ffb465
+#12 CACHED
+
+#18 [base  8/19] RUN mkdir -p /usr/local/libexec     && cc -std=c11 -Wall -Wextra -Werror -O2 /tmp/plantuml-sandbox.c -lseccomp -o /usr/local/libexec/ai-harness-plantuml     && node /tmp/install-plantuml.mjs --staged     && rm /tmp/install-plantuml.mjs /tmp/plantuml-sandbox.c /tmp/plantuml.jar /tmp/plantuml.sha256
+#18 sha256:2134de712c713bd4fea75f0f41ad7b1fa1a010261d63f538448722d976833849
+#18 CACHED
+
+#14 [base 14/19] COPY packages/server/package.json packages/server/
+#14 sha256:e5f77b1a2ef0a3a3a0b038054fb9557e30b461587ce2c5968ad87667e485f05b
+#14 CACHED
+
+#16 [base  5/19] COPY .docker/test-fonts.conf /etc/fonts/local.conf
+#16 sha256:e6289ff08ceb5ceb662bc293745c32268d197afa8afbb54eb3e180ecb30aa1d5
+#16 CACHED
+
+#13 [base 15/19] RUN npm ci
+#13 sha256:93a6bd7a59c390577397e80ca3dbdc533ec37f1495302575ffe77668cbfae23f
+#13 CACHED
+
+#7 [base 16/19] COPY . .
+#7 sha256:0c2298f4bf724338b8f912ccb3273547ec27b19393c5061c248822a972c380bb
+#7 DONE 0.3s
+
+#10 [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web
+#10 sha256:f83b5c8f24089d34414ab22a350232e0b770800d5437a8ae117826b7097e902c
+#10 0.237 npm notice run @ai-harness/core@0.1.0 build
+#10 0.237 npm notice run node ../../scripts/run-typescript.mjs
+#10 17.83 npm notice run @ai-harness/cli@0.1.0 build
+#10 17.83 npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+#10 21.75 ✅ CLI assets copied successfully
+#10 21.83 npm notice run @ai-harness/server@0.1.0 build
+#10 21.83 npm notice run node ../../scripts/run-typescript.mjs && node scripts/copy-assets.mjs
+#10 27.73 ✅ ai-harness-web executable prepared
+#10 27.81 npm notice run @ai-harness/web@0.1.0 build
+#10 27.81 npm notice run node scripts/build.mjs
+#10 47.61 vite v8.3.1 building client environment for production...
+#10 47.61 transforming...
+#10 57.07 [Web build] Vite failed (code=null, signal=SIGSEGV, spawnFailed=false).
+#10 57.08 npm error Lifecycle script `build` failed with error:
+#10 57.08 npm error code 1
+#10 57.08 npm error path /app/packages/web
+#10 57.08 npm error workspace @ai-harness/web@0.1.0
+#10 57.08 npm error location /app/packages/web
+#10 57.08 npm error command failed
+#10 57.08 npm error command sh -c node scripts/build.mjs
+#10 ERROR: process "/bin/sh -c npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web" did not complete successfully: exit code: 1
+------
+ > [base 17/19] RUN npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web:
+------
+process "/bin/sh -c npm run build --workspace @ai-harness/core     && npm run build --workspace @ai-harness/cli     && npm run build --workspace @ai-harness/server     && npm run build --workspace @ai-harness/web" did not complete successfully: exit code: 1
+make: *** [Makefile:87: build-test] Error 1

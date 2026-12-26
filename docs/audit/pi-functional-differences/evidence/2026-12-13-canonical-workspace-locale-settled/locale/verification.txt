@@ -1,0 +1,12 @@
+locale: Settings entry failure evidence stays value-free while auth is pending
+locale: Pending Sidebar leaves chat Stop and Settings drafts usable
+locale: Settings entry failure evidence stays value-free while settings is pending
+locale: closed Settings fetches no feature copy; opening and reopening register real dictionaries once
+locale: delayed actual Settings copy (en) has translated loading/close and palette; completion renders no transient English
+locale: failed actual Settings copy (en) is visible, closable and does not mount business controls on reopen
+locale: delayed actual Settings copy (fr) has translated loading/close and palette; completion renders no transient English
+locale: failed actual Settings copy (fr) is visible, closable and does not mount business controls on reopen
+locale: late locale resolution after close cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat
+locale: late locale resolution after session cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat
+locale: late locale resolution after workspace cannot mount/navigate/focus stale Settings; actual run Stop stays available in chat
+locale: 11/11; attempt f0a87761-831c-4fec-a86e-0a5f7472388a; image sha256:2bbc51bd4645e1e0b8da7c9502495cd6bbd5bf593abc519db3f30c03d80fa086; phase/container/export exit 0

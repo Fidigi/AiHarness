@@ -1,0 +1,39 @@
+276060e6239231e8c5596670b0545d95242b0625f4b3da7b047b6dd84ea204d9  inputs.sha256
+==> image.txt <==
+sha256:ffa866fb6f270a93e43d1861a7890fa208870fed031b8fd7a0291460b1d4e425
+
+==> types.exit <==
+0
+
+==> architecture.exit <==
+0
+
+==> budget.txt <==
+Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+184276
+
+==> image-hashes.txt <==
+beca347e4803665ba3a8657946407f3a0fc3616c554afb7418477dc8e5c6047b  packages/web/src/components/MarkdownContent.css
+b2f0f9b4de0efe4dde2ce5dcd4c68f245e946e58d4a873359e301d94abf812b1  e2e/conversation-live.spec.ts
+5599460ff1b3099f082a14a3cf4ff81cbef32c85a75685b425dd6dd3f6838573  e2e/markdown.spec.ts
+36393034f5240847c3fd3feacbe88ff877454d17056978514a77796f7f543b4f  e2e/conversation-live.spec.ts-snapshots/reading-mobile-light-chromium-linux.png
+ff00b666166f3fb4af6d2891dd10dd056c44a7ec28b0548da3d7978953c71f45  e2e/conversation-live.spec.ts-snapshots/reading-mobile-dark-chromium-linux.png
+57b19a09540a2cec3f7ec9762af713b532c7f8a574efcf91388b7de467b15a93  e2e/conversation-live.spec.ts-snapshots/reading-desktop-light-chromium-linux.png
+105a035ddfd4c87d989ba5059558de240ba9f39df0503d71893cf3d817649f02  e2e/conversation-live.spec.ts-snapshots/reading-desktop-dark-chromium-linux.png
+==> reading/paired-ledger.txt <==
+native-mobile-light capture 0
+native-mobile-dark capture 0
+native-desktop-light capture 0
+native-desktop-dark capture 0
+
+==> reading/pair-native.image <==
+sha256:ffa866fb6f270a93e43d1861a7890fa208870fed031b8fd7a0291460b1d4e425
+92a109f5ec98c9293c71a2e968d1aff48d157c0543eaa8e1cc5887cb3a69b55c  reading/native-desktop-dark-results/captures-native-desktop-dark/desktop-dark-history.png
+d6c67189cfb5534605a4a79c6e8c9bd2bdfa5566e267607b6dc7e244301004ee  reading/native-desktop-light-results/captures-native-desktop-light/desktop-light-history.png
+bbe1219fc3d0b8b3a5f0c3c7bc43e119410a8bfefd1ae2d503eb196d9a792104  reading/native-mobile-dark-results/captures-native-mobile-dark/mobile-dark-history.png
+03b27f7270aa638e30a6fae2c9d887c21559abb89e1d206177ea47bfd5d06856  reading/native-mobile-light-results/captures-native-mobile-light/mobile-light-history.png
+ef4bf9f465fd1a09cab462610ba5b97f278049182a3d1bc0e378d8a85643854a  reading/metrics.jsonl
+ef4bf9f465fd1a09cab462610ba5b97f278049182a3d1bc0e378d8a85643854a  ../reading/metrics.jsonl
+All recorded table and code measurements unchanged.
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  packages/core/src/sdk/README.md
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  build-inputs/plantuml.jar

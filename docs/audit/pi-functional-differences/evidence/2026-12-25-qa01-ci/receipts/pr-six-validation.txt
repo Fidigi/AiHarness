@@ -1,0 +1,42 @@
+2026-12-25T02:55:30Z start build/typecheck
+2026-12-25T02:57:12Z build/typecheck Make=0
+2026-12-25T02:57:12Z start workflow lint
+2026-12-25T02:57:12Z workflow lint Docker=0
+2026-12-25T02:57:12Z start PR-width Progress-only partition
+2026-12-25T03:15:35Z Progress-only Make=0
+b6aa2d76c01947495f8afa076f0941f637ca944d9ffa2d844ef55b054e906e9e  /tmp/aih-qa01-pr-six.cRPx9k/inputs.sha256
+71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e  /tmp/aih-qa01-pr-six.cRPx9k/work/build-inputs/plantuml.jar
+0c4cb677b3103414eab90a4c05d74a61fc91c23a956fb2673a293dd6f3f82a60  /tmp/aih-qa01-pr-six.cRPx9k/work/packages/core/src/sdk/README.md
+43ee7bb2c99da8ec5c5b5fbc697780433ebe84ad9c18cd97508526e7b252ce21  /tmp/aih-qa01-pr-six.cRPx9k/work/.github/workflows/ci.yml
+==> /tmp/aih-qa01-pr-six.cRPx9k/candidate.image <==
+sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d
+
+==> /tmp/aih-qa01-pr-six.cRPx9k/workflow.state <==
+sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9 exited 0 false
+
+==> /tmp/aih-qa01-pr-six.cRPx9k/routing-red.state <==
+sha256:87c2ec48ba371e6bcc32b556eadbb18f11358ef2f65c97417d0deffa85e878ad exited 1 false
+#10 47.47 Bundle budgets OK: entry 140 KiB gzip; eager 180 KiB gzip; 54 JS chunks.
+#19 0.967 ℹ tests 10
+#19 0.967 ℹ pass 10
+#22 11.24 ✔ CI partitions shard standard exactly once and conserve each whole dedicated owner at both widths (1.666424ms)
+#22 11.24 ✔ pull requests use six browser jobs without promoting manual comparisons or direct pushes (22.767149ms)
+#22 13.88 ℹ tests 130
+#22 13.88 ℹ pass 130
+ℹ tests 2
+ℹ fail 2
+  undefined !== '1'
+  + 'count=4\nmatrix=[1,2,3,4]\npilot_width=\n'
+  - 'count=6\nmatrix=[1,2,3,4,5,6]\npilot_width=\n'
+    actual: 'count=4\nmatrix=[1,2,3,4]\npilot_width=\n',
+    expected: 'count=6\nmatrix=[1,2,3,4,5,6]\npilot_width=\n',
+Emitted Web: 151 files identical to the previous image.
+535cd3897760b724b9c845c6c164d514d3eede6a1561a61d67e15c4fd198fb08  /tmp/aih-qa01-pr-six.cRPx9k/previous-web.sha256
+535cd3897760b724b9c845c6c164d514d3eede6a1561a61d67e15c4fd198fb08  /tmp/aih-qa01-pr-six.cRPx9k/candidate-web.sha256
+{"partition":{"index":6,"total":6},"owner":["progress"],"passed":37,"unexpected":0,"flaky":0,"skipped":0,"retries":0,"durationMs":1044783.686,"attempt":"740c759e-5a81-4294-a9dd-a2ce977e10bb","image":"sha256:3ee219a0d07a412f2f22a66ca06dfecfcb9cc387462488488be885e79a80061d","retired":"2026-12-25T03:15:35.314748499Z","exportFailed":false}
+276e925d39531fb74889e1185586e2d363f547ec3c0700381dcfe5496d9b5e9a  /tmp/aih-qa01-pr-six.cRPx9k/work/test-results/e2e-suites.json
+af337b0d4590b9cc6ee4a098dfa2ce73ce59566caeea12b86c06d91e80827496  /tmp/aih-qa01-pr-six.cRPx9k/work/test-results/e2e-accounting.json
+c1343af4ffce3d5a814427392c7c6e36a0fcbdad3d67c8ea1c5a88ab9690eda6  /tmp/aih-qa01-pr-six.cRPx9k/work/test-results/e2e-export.json
+8e5cef83ad558443c9ebcb419ab16263b950c324af9e9332bfa8bf3eb98bab36  /tmp/aih-qa01-pr-six.cRPx9k/work/test-results/e2e-container.json
+5e53a41aa9b7ae551836373e930800f73ff2499b15c5ae250da20b996ce92f15  /tmp/aih-qa01-pr-six.cRPx9k/work/test-results/partition-6/progress/report.json
+c0ae83d19aada21095b78a53714911f98e410afea5abd3a05e9bbc988dd4d04f  /tmp/aih-qa01-pr-six.cRPx9k/work/playwright-report/partition-6/progress/index.html

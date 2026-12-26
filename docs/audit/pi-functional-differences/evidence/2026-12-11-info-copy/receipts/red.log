@@ -1,0 +1,146 @@
+
+Running 4 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation (5.9s)
+  ✘  2 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 390 › closes the named session panel without disturbing the conversation (5.9s)
+  ✘  3 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 1440 › closes the named session panel without disturbing the conversation (5.7s)
+  ✘  4 [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 1440 › closes the named session panel without disturbing the conversation (5.7s)
+
+
+  1) [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first().getByRole('status')
+    Expected: "Copie impossible."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first().getByRole('status') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first().getByRole('status')
+
+
+      208 |     await copyId.press('Enter');
+      209 |     const status = id.getByRole('status');
+    > 210 |     await expect(status).toHaveText(fr ? 'Copie impossible.' : 'Could not copy.');
+          |                          ^
+      211 |     await expect(copyId).toBeFocused();
+      212 |     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+      213 |     await page.screenshot({ path: testInfo.outputPath('information-copy-refused.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/keyboard-responsive.spec.ts:210:26
+
+    Error Context: test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-afba7-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 390 › closes the named session panel without disturbing the conversation 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first().getByRole('status')
+    Expected: "Could not copy."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first().getByRole('status') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first().getByRole('status')
+
+
+      208 |     await copyId.press('Enter');
+      209 |     const status = id.getByRole('status');
+    > 210 |     await expect(status).toHaveText(fr ? 'Copie impossible.' : 'Could not copy.');
+          |                          ^
+      211 |     await expect(copyId).toBeFocused();
+      212 |     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+      213 |     await page.screenshot({ path: testInfo.outputPath('information-copy-refused.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/keyboard-responsive.spec.ts:210:26
+
+    Error Context: test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-f55b9-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 1440 › closes the named session panel without disturbing the conversation 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first().getByRole('status')
+    Expected: "Could not copy."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first().getByRole('status') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Information', exact: true }).locator('dd').first().getByRole('status')
+
+
+      208 |     await copyId.press('Enter');
+      209 |     const status = id.getByRole('status');
+    > 210 |     await expect(status).toHaveText(fr ? 'Copie impossible.' : 'Could not copy.');
+          |                          ^
+      211 |     await expect(copyId).toBeFocused();
+      212 |     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+      213 |     await page.screenshot({ path: testInfo.outputPath('information-copy-refused.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/keyboard-responsive.spec.ts:210:26
+
+    Error Context: test-results/keyboard-responsive-inform-a9e89-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-a9e89-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-a9e89-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 1440 › closes the named session panel without disturbing the conversation 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first().getByRole('status')
+    Expected: "Copie impossible."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first().getByRole('status') with timeout 5000ms
+      - waiting for getByRole('complementary', { name: 'Informations', exact: true }).locator('dd').first().getByRole('status')
+
+
+      208 |     await copyId.press('Enter');
+      209 |     const status = id.getByRole('status');
+    > 210 |     await expect(status).toHaveText(fr ? 'Copie impossible.' : 'Could not copy.');
+          |                          ^
+      211 |     await expect(copyId).toBeFocused();
+      212 |     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+      213 |     await page.screenshot({ path: testInfo.outputPath('information-copy-refused.png'), animations: 'disabled', caret: 'hide' });
+        at /app/e2e/keyboard-responsive.spec.ts:210:26
+
+    Error Context: test-results/keyboard-responsive-inform-98b30-disturbing-the-conversation-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/keyboard-responsive-inform-98b30-disturbing-the-conversation-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/keyboard-responsive-inform-98b30-disturbing-the-conversation-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 320 › closes the named session panel without disturbing the conversation 
+    [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 390 › closes the named session panel without disturbing the conversation 
+    [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target en 1440 › closes the named session panel without disturbing the conversation 
+    [chromium] › e2e/keyboard-responsive.spec.ts:146:3 › information close target fr 1440 › closes the named session panel without disturbing the conversation 

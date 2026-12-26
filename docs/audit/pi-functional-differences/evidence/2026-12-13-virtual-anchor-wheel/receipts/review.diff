@@ -1,0 +1,24 @@
+--- e2e/sessions.spec.ts
++++ e2e/sessions.spec.ts
+@@ -742 +742,6 @@
+-  test('restaure la position de lecture virtualisée après navigation et rechargement', async ({ page }) => {
++  test('restaure la position de lecture virtualisée après navigation et rechargement', async ({ page }, testInfo) => {
++    const fr = process.env.AIH_MAP_LOCALE === 'fr';
++    await page.addInitScript(fr => {
++      localStorage.setItem('ai-harness-locale', fr ? 'fr' : 'en');
++      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: fr ? 'dark' : 'light' }));
++    }, fr);
+@@ -749 +754 @@
+-    const conversation = page.getByRole('log', { name: 'Conversation messages' });
++    const conversation = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages' });
+@@ -769,0 +775 @@
++    console.log('selected by wheel', JSON.stringify({ initialTop, measured: anchor, saved: await savedScroll() }));
+@@ -771 +777 @@
+-    await page.getByRole('button', { name: 'Next conversation' }).click();
++    await page.getByRole('button', { name: fr ? 'Conversation suivante' : 'Next conversation' }).click();
+@@ -774 +780 @@
+-    await page.getByRole('button', { name: 'Previous conversation' }).click();
++    await page.getByRole('button', { name: fr ? 'Conversation précédente' : 'Previous conversation' }).click();
+@@ -785,0 +792,2 @@
++    console.log('after reload', JSON.stringify({ id: anchor!.id, drift: await anchorDrift(), address: page.url() }));
++    await page.screenshot({ path: testInfo.outputPath('restored-anchor.png'), animations: 'disabled', caret: 'hide' });

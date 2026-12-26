@@ -1,0 +1,18 @@
+# Read only canonical module durations from the prior completed CI attempt.
+from pathlib import Path
+import hashlib, json, zipfile
+
+inventory=json.loads(Path('/tmp/review/inventory.json').read_bytes())['artifacts']
+for shard in range(1,5):
+    a,=[v for v in inventory if v['name']==f'unit-results-partition-{shard}-attempt-1']
+    p=Path(f'/tmp/review/artifact-{a["id"]}.zip')
+    with p.open('rb') as f: assert 'sha256:'+hashlib.file_digest(f,'sha256').hexdigest()==a['digest']
+    with zipfile.ZipFile(p) as z:
+        raw,=[n for n in z.namelist() if n.endswith('/outcomes.json')]
+        o=json.loads(z.read(raw)); counts={}
+        for r in o['cases']: counts[r['file']]=counts.get(r['file'],0)+1
+        for m in o['modules']:
+            duration=m['nativeDiagnostic']['duration']
+            assert isinstance(duration,(int,float)) and duration>=0
+            row={'moduleId':m['file'],'original':shard,'durationMs':duration,'cases':counts[m['file']]}
+            print(json.dumps(row,separators=(',',':')))

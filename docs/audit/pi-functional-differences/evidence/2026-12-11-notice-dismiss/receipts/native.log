@@ -1,0 +1,10 @@
+
+Running 2 tests using 1 worker
+
+[Server] AiHarness application configured for http://127.0.0.1:0
+[Server] Providers: openai=✗, anthropic=✗, google=✗, azure=✗, vertex=✗, bedrock=✗, local=✗, github-copilot=✗, openai-codex=✗, mock=✓
+
+  ✓  1 [chromium] › e2e/conversation-live.spec.ts:385:1 › parallel worktrees: reopening B and stopping its run keeps A streaming and its draft intact (6.5s)
+  ✓  2 [chromium] › e2e/conversation-live.spec.ts:725:1 › native phone command Stop cancels only the explicit shell command even without its styles (989ms)
+
+  2 passed (1.3m)
