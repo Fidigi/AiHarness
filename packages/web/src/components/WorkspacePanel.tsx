@@ -124,9 +124,9 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
 }
 
 function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: publishHosts, familyTab, selectFamilyTab,
-  showExplorer = true, extensionPanels = false }: {
+  showExplorer = true, extensionPanels = false, drawerMode }: {
   isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null;
-  showExplorer?: boolean; extensionPanels?: boolean;
+  showExplorer?: boolean; extensionPanels?: boolean; drawerMode?: 'sessions' | 'files';
   tabsRef?: (hosts: WorkspaceTabHosts | undefined) => void;
   familyTab?: FamilyTab; selectFamilyTab?: (tab: FamilyTab) => void;
 }) {
@@ -229,6 +229,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const [viewerExpanded, setViewerExpanded] = useState(false);
   const [phone, setPhone] = useState(() => window.matchMedia?.(phoneLayout).matches ?? false);
   const [showPhoneReader, setShowPhoneReader] = useState(false);
+  const [drawerReader, setDrawerReader] = useState(false);
+  useEffect(() => { if (drawerMode !== 'files') setDrawerReader(false); }, [drawerMode]);
   useEffect(() => {
     const media = window.matchMedia?.(phoneLayout);
     const resize = () => setPhone(media?.matches ?? false);
@@ -252,16 +254,22 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const hasFiles = openedFiles.length > 0 && workspaceOperationTrusted;
   const hasExtensions = extensionPanels && workspaceOperationTrusted;
   const hasReader = hasFiles || hasExtensions;
-  const expanded = viewerExpanded && hasFiles && !collapsed;
-  const shared = hasExtensions || (sharedTabs && hasFiles && !expanded);
+  const drawerReading = drawerMode === 'files' && drawerReader && hasFiles && !collapsed;
+  const expanded = isOpen && viewerExpanded && hasFiles && !collapsed && (!drawerMode || drawerReading);
+  const shared = isOpen && (hasExtensions || (sharedTabs && hasFiles && !expanded));
   const familyVisible = shared && Boolean(familyTab) && (familyTab !== 'extension' || hasExtensions);
-  const phoneReading = phone && showPhoneReader && hasFiles && !collapsed;
+  const phoneReading = isOpen && (drawerMode ? drawerReading : phone && showPhoneReader && hasFiles && !collapsed);
+  const panelVisible = isOpen && (!drawerMode || drawerReading);
   const backToFiles = () => {
     returnFocus.current = true;
+    setDrawerReader(false);
     setShowPhoneReader(false);
     setViewerExpanded(false);
   };
-  useEscapeLayer(phoneReading && !expanded, 'navigation', () => {
+  const readerModal = expanded || drawerReading;
+  useFocusTrap(readerModal, readerSurface, () => expanded ? setViewerExpanded(false) : backToFiles(), maximizeButton,
+    () => !drawerReading || window.innerWidth <= 640);
+  useEscapeLayer(phoneReading && !readerModal, 'navigation', () => {
     if (!readerSurface.current?.contains(document.activeElement)) return false;
     backToFiles();
     return true;
@@ -283,7 +291,6 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       extension: extensionTabs.current!, pane: familyPane.current! });
     return () => publishHosts(undefined);
   }, [shared, collapsed, hasExtensions, publishHosts]);
-  useFocusTrap(expanded, readerSurface, () => setViewerExpanded(false), maximizeButton);
   useLayoutEffect(() => {
     if (collapsed) expandButton.current?.focus({ preventScroll: true });
     else if (focusAfterExpand.current) {
@@ -484,7 +491,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     const previous = tabsRef.current.find(file => file.path === filePath);
     if (!previous && tabsRef.current.length >= 8) { setError(copy.limit); return; }
     const revealReader = () => {
-      phoneFocus.current = !readerBack.current && (window.matchMedia?.(phoneLayout).matches ?? false);
+      phoneFocus.current = !readerBack.current && (drawerMode === 'files' || (window.matchMedia?.(phoneLayout).matches ?? false));
+      if (drawerMode === 'files') setDrawerReader(true);
       setShowPhoneReader(true);
     };
     // A symbolic link may need the still-focused explorer row to open its own dialog.
@@ -560,6 +568,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     publishTabs(remaining);
     if (!remaining.length) {
       setViewerExpanded(false);
+      setDrawerReader(false);
       setShowPhoneReader(false);
     }
     if (activePath === filePath) {
@@ -743,7 +752,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     className={explorerHost || hasExtensions ? 'workspace-explorer collapsed' : 'workspace-panel collapsed panel-open'}>
     <button ref={expandButton} onClick={() => { focusAfterExpand.current = true; setCollapsed(false); }} aria-label={t('files.expand')}><Icon name="chevron-down" /> <span className="collapsed-label">{t('files.files')}</span></button>
   </section>;
-  if (closed && !hasExtensions) return explorerHost ? createPortal(closed, explorerHost) : closed;
+  if (closed && !hasExtensions) return !showExplorer ? null : explorerHost ? createPortal(closed, explorerHost) : closed;
 
   const explorer = closed || <section ref={explorerRef} className="workspace-explorer" role="region" aria-label={t('files.explorer')} hidden={expanded || phoneReading}>
       <header ref={controlsRef} onBlurCapture={event => {
@@ -776,6 +785,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           {publishHosts && workspaceOperationTrusted && openedFiles.length > 0 && <button className="open-workspace-tabs" onClick={() => {
             optionsButton.current?.focus({ preventScroll: true });
             setPopup(undefined); setSharedTabs(true); setShowPhoneReader(true); selectFamilyTab?.(undefined);
+            if (drawerMode === 'files') setDrawerReader(true);
             window.dispatchEvent(new CustomEvent('aih-open-terminal', { detail: { workspaceTabs: true } }));
           }}>{locale.startsWith('fr') ? 'Ouvrir le terminal dans les onglets' : 'Open terminal in workspace tabs'}</button>}
           <button onClick={() => { setPopup(undefined); setLinkedDirectoryRequest(undefined); setCollapsed(true); }}>{t('files.collapse')}</button>
@@ -879,12 +889,13 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
         setManagement(undefined); setRefreshVersion(value => value + 1); void refresh();
       }} />}
     {showExplorer && explorerHost && createPortal(explorer, explorerHost)}
-    <div ref={panelRef} className={`workspace-panel ${isOpen ? 'panel-open' : ''} ${hasReader && (!phone || phoneReading) ? 'viewer-open' : ''} ${phoneReading ? 'phone-reading' : ''} ${expanded ? 'viewer-expanded' : ''} ${explorerHost ? 'split' : ''} ${explorerHost && !hasReader ? 'reader-empty' : ''}`}
+    <div ref={panelRef} hidden={!panelVisible}
+      className={panelVisible ? `workspace-panel panel-open ${hasReader && (!phone || phoneReading) ? 'viewer-open' : ''} ${phoneReading ? 'phone-reading' : ''} ${drawerReading ? 'drawer-reading' : ''} ${expanded ? 'viewer-expanded' : ''} ${explorerHost ? 'split' : ''} ${explorerHost && !hasReader ? 'reader-empty' : ''}` : undefined}
       style={hasReader ? { flexBasis: `${visibleViewerWidth}px`, width: `${visibleViewerWidth}px` } : undefined}>
       {showExplorer && !explorerHost && explorer}
       <aside className="workspace-reader" aria-label={copy.reader} hidden={!hasReader || (phone && !phoneReading)}>
-      <div ref={readerSurface} className="reader-surface" role={expanded ? 'dialog' : undefined}
-        aria-modal={expanded || undefined} aria-label={expanded ? copy.reader : undefined} tabIndex={expanded ? -1 : undefined}>
+      <div ref={readerSurface} className="reader-surface" role={readerModal ? 'dialog' : undefined}
+        aria-modal={readerModal || undefined} aria-label={readerModal ? copy.reader : undefined} tabIndex={readerModal ? -1 : undefined}>
       {selected && !expanded && <div className="panel-resizer" role="separator" aria-orientation="vertical"
         tabIndex={0} aria-valuemin={300} aria-valuemax={viewerMaxWidth} aria-valuenow={visibleViewerWidth}
         aria-label={t('files.resize')} onPointerDown={beginResize} onDoubleClick={() => resizeViewer()} onKeyDown={event => {

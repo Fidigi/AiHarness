@@ -10,6 +10,7 @@ export type FamilyTab = 'side' | 'child' | 'extension' | undefined;
 
 type PanelProps = {
   isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null;
+  drawerMode?: 'sessions' | 'files';
   tabsRef?: (hosts: WorkspaceTabHosts | undefined) => void;
   familyTab?: FamilyTab; selectFamilyTab?: (tab: FamilyTab) => void;
   showExplorer?: boolean; extensionPanels?: boolean;
@@ -82,7 +83,8 @@ export default function WorkspacePanelBoundary({ placementReady, ...props }: Pan
     return () => { current = false; };
   }, [placementReady]);
 
-  if (Panel) return <Panel {...props} isOpen />;
+  if (Panel) return <Panel {...props} />;
+  if (props.isOpen === false && !explorerHost) return null;
   const copy = workspacePanelMessages(locale);
   // This is deliberately non-modal: no Suspense of the app, focus trap, DOM
   // state mutation or prompt/Stop/palette replacement during a network wait.

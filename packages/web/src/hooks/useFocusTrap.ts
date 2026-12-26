@@ -22,9 +22,12 @@ export function useFocusTrap(
   container: RefObject<HTMLElement | null>,
   onEscape: () => void,
   restoreFocus?: RefObject<HTMLElement | null>,
+  shouldRestore?: () => boolean,
 ): void {
   const escapeHandler = useRef(onEscape);
   escapeHandler.current = onEscape;
+  const restorePolicy = useRef(shouldRestore);
+  restorePolicy.current = shouldRestore;
   const invocation = useRef<{ dialog: HTMLElement | null; target: HTMLElement | undefined } | null>(null);
   const cancelRestore = useRef<(() => void) | undefined>(undefined);
 
@@ -33,6 +36,7 @@ export function useFocusTrap(
     // A new modal lifetime (including StrictMode replay) retires the old return.
     cancelRestore.current?.();
     const ownedDialog = container.current;
+    const canRestore = restorePolicy.current;
     const releaseEscape = registerEscapeLayer({ document, kind: 'modal',
       element: () => container.current === ownedDialog ? ownedDialog : null,
       close: () => escapeHandler.current() });
@@ -85,7 +89,7 @@ export function useFocusTrap(
       // Closing may already have committed a newer explicit destination. Never
       // return over that focus, or over a focusin between cleanup and the frame.
       const currentFocus = document.activeElement;
-      if (currentFocus !== document.body && !ownedDialog?.contains(currentFocus)) return;
+      if (canRestore?.() === false || (currentFocus !== document.body && !ownedDialog?.contains(currentFocus))) return;
       let cancelled = false;
       const cancel = () => {
         cancelled = true;

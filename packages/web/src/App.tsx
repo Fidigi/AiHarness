@@ -32,6 +32,9 @@ function App() {
   const [width, setWidth] = useState(() => window.innerWidth);
   const isNarrow = width < 960, isPhone = width <= 640;
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [drawerFilesView, setDrawerFilesView] = useState<string>();
+  const [drawerTab, setDrawerTab] = useState<'sessions' | 'files'>('sessions');
+  const drawerMode = isPhone && sidebarOpen ? drawerTab : undefined;
   const [checkoutFocusAt, setCheckoutFocusAt] = useState<string>();
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
   const [sidebarVisible, setSidebarVisible] = useState(() => readPreferences().sidebarVisible);
@@ -70,6 +73,10 @@ function App() {
   }, [filesView, filesMount, filesScope, location.key]);
   const closingFiles = isNarrow && typeof files === 'object' && files.view === filesView;
   const filesMounted = filesOpen || closingFiles;
+  // The drawer can park this same explorer after returning to Sessions or chat.
+  const drawerOwnsFiles = drawerFilesView === filesView;
+  const filesInRail = isPhone ? drawerMode === 'files' || Boolean(drawerMode && drawerOwnsFiles) : sidebarVisible;
+  const showFilesPane = filesMounted || drawerMode === 'files';
   const [extensionView, setExtensionView] = useState<string>();
   const extensionPanels = !isNarrow && extensionView === filesView;
   const setRun = useSessionStore(state => state.setRun);
@@ -109,7 +116,17 @@ function App() {
   useEffect(() => {
     const update = () => {
       setWidth(window.innerWidth);
-      if (window.innerWidth > 640) setSidebarOpen(false);
+      if (window.innerWidth > 640) {
+        // If the drawer owns a visible reader, keep it in the layout when the drawer retires.
+        const reader = document.querySelector('.workspace-panel.drawer-reading');
+        if (reader) {
+          if (document.activeElement?.matches('.reader-back')) {
+            reader.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+          }
+          setFilesOpen(true);
+        }
+        setSidebarOpen(false);
+      }
     };
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
@@ -203,7 +220,10 @@ function App() {
   useEffect(() => {
     const requestTerminal = (event: Event) => {
       if (workspace) {
-        if (!(event as CustomEvent).detail?.workspaceTabs && window.innerWidth < 960) setFilesOpen(false);
+        if (!(event as CustomEvent).detail?.workspaceTabs && window.innerWidth < 960) {
+          setFilesOpen(false);
+          setSidebarOpen(false);
+        }
         setTerminalWorkspaceId(workspace.id);
       }
     };
@@ -275,6 +295,8 @@ function App() {
 
   useEffect(() => {
     setSidebarOpen(false);
+    setDrawerTab('sessions');
+    setDrawerFilesView(undefined);
     setPaletteOpen(false);
   }, [location.pathname]);
 
@@ -313,7 +335,8 @@ function App() {
 
   const chooseDraftCheckout = () => {
     setCheckoutFocusAt(location.key);
-    if (isPhone) setSidebarOpen(true); else setSidebarVisible(true);
+    if (isPhone) { setDrawerTab('sessions'); setSidebarOpen(true); }
+    else setSidebarVisible(true);
   };
   const terminalControl = !workspace ? null : terminalWorkspaceId === workspace.id
     ? <span ref={setTerminalLauncherHost} style={{ display: 'contents' }} />
@@ -337,7 +360,11 @@ function App() {
       {(isPhone || sidebarVisible) && <Suspense fallback={<p className={`sidebar ${sidebarOpen ? 'open' : ''}`} role="status">{t('common.loading')}…</p>}>
         <Sidebar isOpen={sidebarOpen} modal={isPhone && sidebarOpen}
           takeCheckoutFocus={checkoutFocusAt === location.key ? () => setCheckoutFocusAt(undefined) : undefined}
-          inactive={isPhone && !sidebarOpen} onRequestClose={() => setSidebarOpen(false)} explorerHostRef={setExplorerHost} />
+          inactive={isPhone && !sidebarOpen} onRequestClose={() => setSidebarOpen(false)} explorerHostRef={setExplorerHost}
+          drawerMode={drawerMode} onDrawerTab={tab => {
+            setDrawerTab(tab);
+            if (tab === 'files') setDrawerFilesView(filesView);
+          }} />
       </Suspense>}
       <main className="main-content" tabIndex={-1}>
         {(location.pathname === '/new' || unavailable && location.pathname.startsWith('/chat/'))
@@ -357,13 +384,15 @@ function App() {
         </Routes>
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && (filesMounted || extensionPanels) && <WorkspacePanelBoundary key={filesMount}
-        placementReady={!filesMounted || isPhone || !sidebarVisible || explorerHost !== null} explorerHost={isPhone ? null : explorerHost}
-        tabsRef={setWorkspaceTabs} familyTab={familyTab} selectFamilyTab={selectFamilyTab} showExplorer={filesMounted}
-        extensionPanels={extensionPanels} onRequestClose={() => {
-        setFilesOpen(false);
-        setPreferences({ filesOpen: false });
-      }} />}
+      {!location.pathname.startsWith('/settings') && workspace && (showFilesPane || drawerOwnsFiles || extensionPanels) && <WorkspacePanelBoundary key={filesMount}
+        isOpen={showFilesPane || extensionPanels} drawerMode={drawerMode} placementReady={!showFilesPane || !filesInRail || explorerHost !== null}
+        explorerHost={filesInRail ? explorerHost : null} tabsRef={setWorkspaceTabs} familyTab={familyTab} selectFamilyTab={selectFamilyTab}
+        showExplorer={showFilesPane || Boolean(drawerMode && drawerOwnsFiles)} extensionPanels={extensionPanels} onRequestClose={() => {
+          if (drawerMode === 'files') {
+            explorerHost?.closest('.sidebar')?.querySelector<HTMLButtonElement>('.sidebar-views button')?.focus();
+            setDrawerTab('sessions');
+          } else { setFilesOpen(false); setPreferences({ filesOpen: false }); }
+        }} />}
       {!location.pathname.startsWith('/settings') && workspace && terminalWorkspaceId === workspace.id
         && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost} tabsHost={workspaceTabs?.terminal}
           hideFocusTarget={isNarrow && filesMounted ? mobileFiles : undefined} /></Suspense>}

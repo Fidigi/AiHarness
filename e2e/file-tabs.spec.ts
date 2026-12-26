@@ -5,6 +5,84 @@ import { installMockApi, mockSession } from './fixtures/mock-api';
 // file-previews-live.spec.ts and the owning HTTP/parser tests.
 test.describe('phone reader', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('drawer Sessions and Files share one reader without losing an active conversation', async ({ page }) => {
+    const api = await installMockApi(page, {
+      sessions: [mockSession('drawer-files', 'Drawer review')], holdAgentRun: true,
+      workspaceFiles: [{ path: 'review.md', content: '# Synthetic drawer notes', language: 'markdown' }],
+    });
+    await page.goto('/chat/drawer-files?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await draft.fill('Hold this review');
+    await page.getByRole('button', { name: 'Send', exact: true }).tap();
+    const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+    await expect(stop).toBeVisible();
+    await draft.fill('Keep the unsent note');
+    const navigation = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+    const drawer = page.getByRole('dialog', { name: 'Main navigation' });
+    const sessions = drawer.getByRole('button', { name: 'Conversation navigation' });
+    const files = drawer.getByRole('button', { name: 'Files navigation' });
+    const tree = drawer.getByRole('region', { name: 'Workspace explorer', exact: true });
+    const search = tree.getByRole('searchbox');
+    const row = tree.getByRole('button', { name: 'review.md', exact: true });
+    const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+    const back = reader.getByRole('button', { name: 'Back to files', exact: true });
+    await navigation.press('Enter');
+    await expect(sessions).toHaveAttribute('aria-pressed', 'true');
+    await files.press('Enter');
+    await expect(files).toBeFocused();
+    await expect(drawer.getByRole('navigation', { name: 'Conversations' })).toBeHidden();
+    await search.fill('review');
+    await row.press('Enter');
+    await expect(back).toBeFocused();
+    await expect(drawer).toBeHidden();
+    await expect(reader.locator('.viewer-path')).toHaveText('review.md');
+    expect(await reader.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+    await back.press('Escape');
+    await expect(reader).toBeHidden();
+    await expect(row).toBeFocused();
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    await sessions.press('Enter');
+    await expect(tree).toBeHidden();
+    await expect(drawer.getByRole('link', { name: /Drawer review/ })).toBeVisible();
+    await files.press('Enter');
+    await expect(search).toHaveValue('review');
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    await page.keyboard.press('Escape');
+    await expect(navigation).toBeFocused();
+    await expect(page.getByRole('region', { name: 'Workspace explorer' })).toBeHidden();
+    await expect(draft).toHaveValue('Keep the unsent note');
+    await expect(stop).toBeVisible();
+    await navigation.press('Enter');
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    await expect(search).toHaveValue('review');
+    await expect(page.locator('.workspace-explorer')).toHaveCount(1);
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
+    await row.press('Enter');
+    const source = reader.getByRole('button', { name: 'Source', exact: true });
+    await expect(reader.locator('.viewer-path')).toHaveText('review.md');
+    await source.focus();
+    for (const width of [820, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(reader.locator('.viewer-path')).toHaveText('review.md');
+      await expect(source).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      if (width === 820) {
+        await expect(draft).toHaveValue('Keep the unsent note');
+        await expect(stop).toBeVisible();
+      }
+    }
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(2);
+    await back.press('Enter');
+    await navigation.press('Enter');
+    await row.press('Enter');
+    await expect(back).toBeFocused();
+    await page.setViewportSize({ width: 820, height: 844 });
+    await expect(reader.getByRole('tab', { name: 'review.md', exact: true })).toBeFocused();
+    await expect(draft).toHaveValue('Keep the unsent note');
+    expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(1);
+    expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+  });
+
   test('uses the viewport and returns to the exact explorer row without another read', async ({ page }, testInfo) => {
     const api = await installMockApi(page, { sessions: [mockSession('phone-reader', 'Phone reader')], workspaceFiles: [
       { path: 'review.md', content: '# Review notes', language: 'markdown' },

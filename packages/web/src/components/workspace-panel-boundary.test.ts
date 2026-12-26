@@ -33,13 +33,16 @@ describe('workspace pane load boundary', () => {
     expect(gate).toContain('window.location.reload()');
     expect(gate).not.toMatch(/<Suspense|\.focus\(|document\.|session-store|useFocusTrap|autoFocus|AbortController/);
   });
-  it('starts only for an open Files view or its owned extension panel and keeps the scoped mount key', () => {
+  it('keeps a parked drawer view scoped without rendering its fallback over chat', () => {
+    const html = renderToStaticMarkup(createElement(I18nProvider, null,
+      createElement(WorkspacePanelBoundary, { isOpen: false, onRequestClose() {}, placementReady: true })));
+    expect(html).not.toContain('workspace-panel-loading');
     const app = source('../App.tsx');
     const entry = source('../index.tsx');
     expect(app).not.toContain("from './components/WorkspacePanel'");
-    expect(app).toContain('&& workspace && (filesMounted || extensionPanels) && <WorkspacePanelBoundary key={filesMount}');
-    expect(app).toContain('placementReady={!filesMounted || isNarrow || !sidebarVisible || explorerHost !== null}');
-    expect(app).toContain('showExplorer={filesMounted}');
+    expect(app).toContain('drawerFilesView === filesView');
+    expect(app).toContain('&& workspace && (showFilesPane || drawerOwnsFiles || extensionPanels) && <WorkspacePanelBoundary key={filesMount}');
+    expect(app).toContain('placementReady={!showFilesPane || !filesInRail || explorerHost !== null}');
     expect(app).toContain('workspace?.id, workspace?.cwd, activeSessionId, location.pathname');
     expect(app).toContain('extensionView === filesView');
     expect(entry).not.toContain('workspace-panel.css');

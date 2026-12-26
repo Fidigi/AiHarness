@@ -48,6 +48,8 @@ interface SidebarProps {
   takeCheckoutFocus?: () => void;
   onRequestClose?: () => void;
   explorerHostRef?: Ref<HTMLDivElement>;
+  drawerMode?: 'sessions' | 'files';
+  onDrawerTab?: (tab: 'sessions' | 'files') => void;
   /** Host presentation hook only; default native context menus remain intact. */
   onSessionContextMenu?: SessionContextMenuHook;
 }
@@ -85,7 +87,8 @@ function operationTrusted(workspace: WorkspaceDescriptor): boolean {
   return workspace.operationTrusted ?? workspace.trusted;
 }
 
-function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, onRequestClose, onSessionContextMenu, explorerHostRef }: SidebarProps) {
+function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, onRequestClose, onSessionContextMenu, explorerHostRef,
+  drawerMode, onDrawerTab }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const linkedDirectoryNavigation = JSON.stringify([location.key, location.pathname, location.search, location.hash]);
@@ -104,7 +107,14 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const { t, locale } = useI18n();
   const fr = locale.startsWith('fr');
   const [navigationMode, setNavigationMode] = useState<'stacked' | 'sessions' | 'files'>('stacked');
-  const mode = modal || inactive ? 'stacked' : navigationMode;
+  const mode = drawerMode ?? (inactive ? 'stacked' : navigationMode);
+  const selectView = (tab: 'sessions' | 'files') => {
+    if (drawerMode) onDrawerTab?.(tab);
+    else {
+      if (tab === 'files') window.dispatchEvent(new Event('aih-show-files'));
+      setNavigationMode(tab);
+    }
+  };
   const feedback = workspaceFeedback(locale);
   const linkMessages = sessionLinkMessages(locale);
   const actionsLabel = locale.startsWith('fr') ? 'Actions de l’espace de travail' : 'Workspace actions';
@@ -484,10 +494,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       <div className="sidebar-header">
         {mode === 'stacked' ? <h1>AiHarness</h1> : <div className="sidebar-views" role="group" aria-label={t('sidebar.label')}>
           <button type="button" aria-pressed={mode === 'sessions'} aria-label={fr ? 'Navigation des conversations' : 'Conversation navigation'}
-            onClick={() => setNavigationMode('sessions')}><Icon name="conversation" /></button>
-          <button type="button" aria-pressed={mode === 'files'} aria-label={fr ? 'Navigation des fichiers' : 'Files navigation'} onClick={() => {
-            window.dispatchEvent(new Event('aih-show-files')); setNavigationMode('files');
-          }}><Icon name="folder" /></button>
+            onClick={() => selectView('sessions')}><Icon name="conversation" /></button>
+          <button type="button" aria-pressed={mode === 'files'} disabled={!workspace} aria-label={fr ? 'Navigation des fichiers' : 'Files navigation'}
+            onClick={() => selectView('files')}><Icon name="folder" /></button>
         </div>}
         <div className="sidebar-header-actions">
           <button type="button" onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" /></button>

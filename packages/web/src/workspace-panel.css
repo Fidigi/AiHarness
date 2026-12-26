@@ -206,9 +206,8 @@
 }
 @media (max-width: 640px) {
   .workspace-panel.panel-open { left: 0; width: 100vw !important; }
-}
-@media (max-width: 640px) and (orientation: portrait) and (pointer: coarse) {
   .workspace-panel.panel-open.phone-reading:not(.viewer-expanded) { top: 0; z-index: 47; border-inline-start: 0; }
+  .app:has(> .workspace-panel.drawer-reading) > :is(.sidebar, .mobile-backdrop),
   .app:has(> .workspace-panel.phone-reading) > :is(main, .mobile-menu, .mobile-files) { display: none; }
   .app:has(> .workspace-panel.phone-reading) > .pwa-status { grid-row: 2; }
   .open-file-tabs > .reader-back { display: inline-flex; align-items: center; gap: .25rem; flex-basis: auto; padding-inline: .5rem; }

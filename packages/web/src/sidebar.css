@@ -7,7 +7,7 @@
 .sidebar-header button:hover { background: var(--surface-hover); }
 .sidebar-header button:is([aria-expanded='true'], [aria-pressed='true']) { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 @media (pointer: coarse) { .sidebar-header button { width: 44px; } }
-@media (max-width: 640px) { .sidebar-header { padding-inline-start: calc(var(--shell-bar-height) + .35rem); } }
+@media (max-width: 640px) { .sidebar-header { padding-inline-start: var(--shell-bar-height); } }
 @media (pointer: coarse) { .sidebar-footer select, .sidebar-footer button { min-height: 44px; } }
 .sidebar-nav { flex: 1; overflow-y: auto; padding: 0.5rem; }
 .sidebar-nav ul { list-style: none; }
