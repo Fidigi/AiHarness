@@ -4,7 +4,7 @@ This is the canonical navigation and validation guide for repository work. Read 
 
 ## 1. Working Rules
 
-1. Read the nearest `AGENTS.md` and this file before editing.
+1. Before editing, read the nearest `AGENTS.md`. For changes under `docs/ai/`, use the [local documentation maintenance rules](./AGENTS.md).
 2. Run `git status --short` first. The working tree may contain unrelated user changes; preserve them and never reset, overwrite, or reformat them accidentally.
 3. Read the implementation, its tests, and the relevant documentation before making a change. Do not infer current behavior from filenames or the changelog alone.
 4. Keep changes in the owning package. Move shared contracts and reusable behavior into `@ai-harness/core`; do not create reverse dependencies from `core` to an interface package.

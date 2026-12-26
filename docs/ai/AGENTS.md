@@ -28,7 +28,7 @@ Use this topic structure where applicable:
 
 ## 2. Verify Before Editing
 
-1. Read `project-map.md` and the complete target document.
+1. Read the complete target document. Consult the relevant sections of [`project-map.md`](./project-map.md) for source locations and validation requirements.
 2. Inspect the owning implementation and colocated tests; never infer behavior from filenames or changelog notes.
 3. Update only the owning domain. Link to a related topic instead of copying its content.
 4. Update `index.md` and `project-map.md` when topics, package boundaries, entry points, persistence formats, or validation commands change.

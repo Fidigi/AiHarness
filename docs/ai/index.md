@@ -1,6 +1,12 @@
 # AI Agent Documentation — AiHarness
 
-Read [`project-map.md`](./project-map.md) first for package ownership, runtime flows, repository authority and Docker validation. Load only the relevant domain afterward. Code/tests and current configuration take precedence over documentary descriptions or historical qualification notes.
+Choose a starting point for the task:
+
+- **Look up a topic:** use [Files by Domain](#files-by-domain) to find the overview or focused topic you need.
+- **Change code:** read [`project-map.md`](./project-map.md) for package ownership, runtime flows, and Docker validation, then open the relevant topic.
+- **Edit `docs/ai/`:** read [`AGENTS.md`](./AGENTS.md) first for local documentation rules, then consult the relevant sections of the project map.
+
+Code, tests, and current configuration take precedence over documentary descriptions and historical qualification notes.
 
 ## Files by Domain
 
@@ -162,11 +168,7 @@ Paths below are relative to the repository root. Pair the domain above with the 
 
 ## Documentation Maintenance
 
-1. Read [`AGENTS.md`](./AGENTS.md) and [`acceptance/AGENTS.md`](./acceptance/AGENTS.md).
-2. Select the relevant [workflow](./workflows/validate-document.md); verify claims against owning implementation and tests before editing.
-3. Update the owning domain, not duplicated feature summaries in navigation.
-4. Recalculate changed topic counts, run `make lint-docs` and `git diff --check`.
-5. If runtime/build behavior changes, run the Docker validation required by the project map.
+Follow the [documentation validation checklist](./AGENTS.md#validation-checklist) before finishing a change.
 
 The [documentation audit from 2026-10-02](../audit/documentation/AUDIT-1.md) is a pinned historical snapshot, not a current inventory or a blanket guarantee that later documentation remains up to date. Historical test counts/failure receipts in technical topics do not replace validation of the current checkout; the retired comparison audit/evidence tree is no longer available in this tree.
 
