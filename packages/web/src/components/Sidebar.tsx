@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
 import type { GitWorktree, WorkspaceDescriptor } from '@ai-harness/core';
 import { useSidebarOrganisation } from '../hooks/useSidebarOrganisation';
 import { organisedSessions, organisationMessages, sidebarFamilyId } from './sidebar-organisation';
@@ -39,6 +39,7 @@ import SessionRowCopyMenu from './SessionRowCopyMenu';
 import SessionRowStatus from './SessionRowStatus';
 import ProjectLibrary, { type LibraryView } from './ProjectLibrary';
 import WorktreeForm from './WorktreeForm';
+import { SidebarSeparator, useSidebarSize } from './SidebarSizeControls';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -140,6 +141,36 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const searchHint = locale.startsWith('fr') ? 'Séparez les termes par des espaces ; utilisez des guillemets pour une expression exacte.'
     : 'Separate terms with spaces; use double quotes for an exact phrase.';
   const sidebarRef = useRef<HTMLElement>(null);
+  const column = useRef<HTMLDivElement>(null);
+  const [railWidth, saveRailWidth] = useSidebarSize('ai-harness-sidebar-width');
+  const [filesHeight, saveFilesHeight] = useSidebarSize('ai-harness-sidebar-files-height');
+  const [railMax, setRailMax] = useState(480);
+  const [columnHeight, setColumnHeight] = useState(0);
+  const width = Math.max(180, Math.min(railWidth ?? 260, railMax));
+  const filesMax = Math.max(44, columnHeight - 120);
+  const filesMin = Math.min(220, filesMax);
+  const height = Math.max(filesMin, Math.min(filesHeight ?? Math.round(columnHeight * .45), filesMax));
+  useLayoutEffect(() => {
+    const app = sidebarRef.current?.parentElement;
+    if (!app || !column.current) return;
+    const resize = () => {
+      const split = app.querySelector(':scope > .workspace-panel.viewer-open:not(.viewer-expanded)') && window.innerWidth >= 960;
+      setRailMax(Math.max(180, Math.min(480, window.innerWidth - (split ? 720 : 360))));
+      setColumnHeight(column.current?.clientHeight ?? 0);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(column.current);
+    const main = app.querySelector('main.main-content');
+    if (main) observer.observe(main);
+    resize();
+    window.addEventListener('resize', resize);
+    return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
+  }, []);
+  useLayoutEffect(() => {
+    const app = sidebarRef.current?.parentElement;
+    app?.style.setProperty('--sidebar-width', `${width}px`);
+    return () => { app?.style.removeProperty('--sidebar-width'); };
+  }, [width]);
   const checkoutSelect = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     if (!inactive && takeCheckoutFocus) { checkoutSelect.current?.focus(); takeCheckoutFocus(); }
@@ -439,6 +470,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
         </div>
       </div>
 
+      <div className="sidebar-column" ref={column}>
+      <div className="sidebar-sessions">
       <section className="workspace-selector">
         <span className="workspace-label">{t('workspace.label')}</span>
         <div className="workspace-control">
@@ -631,7 +664,15 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
           }} />
       </nav>
 
-      <div className="sidebar-files-slot" ref={explorerHostRef} />
+      </div>
+      <div className="sidebar-files-section" style={{ height }}>
+        <SidebarSeparator axis="y" label={locale.startsWith('fr') ? 'Redimensionner la section Fichiers' : 'Resize Files section'}
+          min={filesMin} max={filesMax} size={height} change={saveFilesHeight} />
+        <div className="sidebar-files-slot" ref={explorerHostRef} />
+      </div>
+      </div>
+      <SidebarSeparator axis="x" label={locale.startsWith('fr') ? 'Redimensionner la navigation' : 'Resize navigation'}
+        min={180} max={railMax} size={width} change={saveRailWidth} />
       <div className="sidebar-footer">
         <button onClick={() => navigate(`/settings${query}`)}><Icon name="settings" /> {t('common.settings')}</button>
       </div>

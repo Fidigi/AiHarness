@@ -150,7 +150,7 @@
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 
 @media (max-width: 959px) {
-  .chat-toolbar { flex-wrap: nowrap; padding-left: 3.4rem; padding-right: 3.55rem; }
+  .chat-toolbar { flex-wrap: nowrap; padding-right: 3.55rem; }
   .chat-toolbar-actions { flex: 0 0 auto; gap: .35rem; }
   .stop-button { white-space: nowrap; }
   .status-center { top: 9rem; }
@@ -198,6 +198,7 @@
 }
 
 @media (max-width: 640px) {
+  .chat-toolbar { padding-left: 3.4rem; }
   .messages-container > .message:has(+ div:empty:last-child) { margin-bottom: 0; }
   :is(.mobile-menu, .mobile-files, .composer-controls .attach-button, .composer-controls .terminal-launcher, .composer-model input, .composer-controls .queue-mode):not([aria-expanded="true"], :hover, :focus) {
     border-color: transparent; background: transparent; color: var(--text-secondary);

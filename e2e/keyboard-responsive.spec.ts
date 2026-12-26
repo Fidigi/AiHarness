@@ -117,6 +117,76 @@ test('reflows the French composer placeholder and an unchanged draft at the actu
   await expect(input).toHaveValue(text); await expect.poll(clipped).toBeLessThanOrEqual(2);
 });
 
+test('sizes the stacked navigation and keeps its search and selection across tablet reflow', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await installMockApi(page, {
+    sessions: [mockSession('rail-split', 'Navigation review')],
+    workspaceFiles: [{ path: 'README.md', content: '# Synthetic layout review' }],
+  });
+  await page.goto('/chat/rail-split');
+  const rail = page.getByRole('complementary', { name: 'Main navigation' });
+  const width = rail.getByRole('separator', { name: 'Resize navigation' });
+  const height = rail.getByRole('separator', { name: 'Resize Files section' });
+  const explorer = rail.getByRole('region', { name: 'Workspace explorer' });
+  const search = explorer.getByRole('searchbox');
+  const row = explorer.getByRole('button', { name: 'README.md', exact: true });
+  const editor = page.getByRole('complementary', { name: 'File reader' });
+  await expect(width).toHaveAttribute('aria-valuenow', '260');
+  await width.press('Home');
+  await expect(width).toHaveAttribute('aria-valuenow', '180');
+  await width.press('End');
+  await expect(width).toHaveAttribute('aria-valuenow', '480');
+  await width.press('Enter');
+  await expect(width).toHaveAttribute('aria-valuenow', '260');
+  await width.press('Shift+ArrowRight');
+  await expect(width).toHaveAttribute('aria-valuenow', '292');
+  const drag = async (target: typeof width, x: number, y: number) => {
+    const box = (await target.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + x, box.y + box.height / 2 + y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await drag(width, 28, 0);
+  await expect(width).toHaveAttribute('aria-valuenow', '320');
+  await expect(rail).toHaveCSS('width', '320px');
+  const initialHeight = Number(await height.getAttribute('aria-valuenow'));
+  const maxHeight = Number(await height.getAttribute('aria-valuemax'));
+  await height.press('End');
+  await expect(height).toHaveAttribute('aria-valuenow', String(maxHeight));
+  await height.press('Home');
+  await expect(height).toHaveAttribute('aria-valuenow', '220');
+  await height.press('Enter');
+  await expect(height).toHaveAttribute('aria-valuenow', String(initialHeight));
+  await height.press('ArrowUp');
+  await drag(height, 0, -40);
+  const preferred = String(initialHeight + 52);
+  await expect(height).toHaveAttribute('aria-valuenow', preferred);
+  await search.fill('README');
+  await row.click();
+  await expect(editor.locator('.file-viewer > header')).toContainText('README.md');
+  const source = editor.getByRole('button', { name: 'Source', exact: true });
+  await source.focus();
+  for (const [w, h] of [[960, 900], [820, 390], [641, 900], [1440, 900]]) {
+    await page.setViewportSize({ width: w!, height: h! });
+    await expect(rail).toHaveCSS('position', 'relative');
+    await expect(source).toBeFocused();
+    await expect(search).toHaveValue('README');
+    await expect(editor.locator('.file-viewer > header')).toContainText('README.md');
+    if (w === 960) await expect(width).toHaveAttribute('aria-valuenow', '240');
+    if (w === 820) await expect.poll(async () => Number(await height.getAttribute('aria-valuenow'))).toBeLessThan(Number(preferred));
+  }
+  await expect(width).toHaveAttribute('aria-valuenow', '320');
+  await expect(height).toHaveAttribute('aria-valuenow', preferred);
+  await page.reload();
+  await expect(width).toHaveAttribute('aria-valuenow', '320');
+  await expect(height).toHaveAttribute('aria-valuenow', preferred);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Toggle navigation' }).click();
+  await expect(page.getByRole('dialog', { name: 'Main navigation' })).toHaveCSS('width', '280px');
+  await expect(width).toBeHidden();
+});
+
 test('aligns the desktop composer with the reading column without stretching the model selector', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const api = await installMockApi(page, { sessions: [mockSession('aligned-composer', 'Review', [

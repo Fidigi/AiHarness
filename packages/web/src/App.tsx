@@ -29,7 +29,8 @@ const Sidebar = lazy(() => import('./components/Sidebar'));
 const TerminalPanel = lazy(() => import('./components/TerminalPanel'));
 
 function App() {
-  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia?.('(max-width: 959px)').matches ?? false);
+  const [width, setWidth] = useState(() => window.innerWidth);
+  const isNarrow = width < 960, isPhone = width <= 640;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [checkoutFocusAt, setCheckoutFocusAt] = useState<string>();
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
@@ -106,14 +107,12 @@ function App() {
   }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
-    const media = window.matchMedia?.('(max-width: 959px)');
     const update = () => {
-      const narrow = media?.matches ?? false;
-      setIsNarrow(narrow);
-      if (!narrow) setSidebarOpen(false);
+      setWidth(window.innerWidth);
+      if (window.innerWidth > 640) setSidebarOpen(false);
     };
-    media?.addEventListener('change', update);
-    return () => media?.removeEventListener('change', update);
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
   }, []);
 
   useEffect(() => {
@@ -245,7 +244,7 @@ function App() {
       } else if (matchesShortcut(event, binding.focusPrompt)) {
         if (!currentEscapeModal(document)) window.dispatchEvent(new CustomEvent('aih-focus-prompt'));
       } else if (matchesShortcut(event, binding.toggleSidebar)) {
-        if (isNarrow) setSidebarOpen(value => !value);
+        if (isPhone) setSidebarOpen(value => !value);
         else {
           setSidebarVisible(!sidebarVisible);
           setPreferences({ sidebarVisible: !sidebarVisible });
@@ -270,7 +269,7 @@ function App() {
       window.removeEventListener('aih-files-toggle', toggleFiles);
       window.removeEventListener('aih-show-files', showFiles);
     };
-  }, [filesOpen, isNarrow, navigate, preferences.keybindings, setPreferences, sidebarVisible, workspace?.cwd]);
+  }, [filesOpen, isPhone, navigate, preferences.keybindings, setPreferences, sidebarVisible, workspace?.cwd]);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -312,7 +311,7 @@ function App() {
 
   const chooseDraftCheckout = () => {
     setCheckoutFocusAt(location.key);
-    if (isNarrow) setSidebarOpen(true); else setSidebarVisible(true);
+    if (isPhone) setSidebarOpen(true); else setSidebarVisible(true);
   };
   const terminalControl = !workspace ? null : terminalWorkspaceId === workspace.id
     ? <span ref={setTerminalLauncherHost} style={{ display: 'contents' }} />
@@ -333,10 +332,10 @@ function App() {
       }}
         aria-expanded={filesOpen} aria-label={t('files.explorer')}><Icon name="folder" /></button>}
       {sidebarOpen && <button className="mobile-backdrop" aria-label={t('common.close')} onClick={() => setSidebarOpen(false)} />}
-      {(isNarrow || sidebarVisible) && <Suspense fallback={<p className={`sidebar ${sidebarOpen ? 'open' : ''}`} role="status">{t('common.loading')}…</p>}>
-        <Sidebar isOpen={sidebarOpen} modal={isNarrow && sidebarOpen}
+      {(isPhone || sidebarVisible) && <Suspense fallback={<p className={`sidebar ${sidebarOpen ? 'open' : ''}`} role="status">{t('common.loading')}…</p>}>
+        <Sidebar isOpen={sidebarOpen} modal={isPhone && sidebarOpen}
           takeCheckoutFocus={checkoutFocusAt === location.key ? () => setCheckoutFocusAt(undefined) : undefined}
-          inactive={isNarrow && !sidebarOpen} onRequestClose={() => setSidebarOpen(false)} explorerHostRef={setExplorerHost} />
+          inactive={isPhone && !sidebarOpen} onRequestClose={() => setSidebarOpen(false)} explorerHostRef={setExplorerHost} />
       </Suspense>}
       <main className="main-content" tabIndex={-1}>
         <Routes>
@@ -355,7 +354,7 @@ function App() {
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
       {!location.pathname.startsWith('/settings') && workspace && (filesMounted || extensionPanels) && <WorkspacePanelBoundary key={filesMount}
-        placementReady={!filesMounted || isNarrow || !sidebarVisible || explorerHost !== null} explorerHost={isNarrow ? null : explorerHost}
+        placementReady={!filesMounted || isPhone || !sidebarVisible || explorerHost !== null} explorerHost={isPhone ? null : explorerHost}
         tabsRef={setWorkspaceTabs} familyTab={familyTab} selectFamilyTab={selectFamilyTab} showExplorer={filesMounted}
         extensionPanels={extensionPanels} onRequestClose={() => {
         setFilesOpen(false);
