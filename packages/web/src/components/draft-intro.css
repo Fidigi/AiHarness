@@ -1,0 +1,8 @@
+.draft-intro { display: none; }
+@media (min-height: 550px) {
+  .chat-view[data-empty] .draft-intro { display: grid; gap: .75rem; margin-block-end: .25rem; }
+}
+.draft-intro h2 { display: flex; align-items: center; gap: .65rem; font-size: 1.25em; font-weight: 600; }
+.draft-intro-context { display: flex; gap: .75rem; color: var(--text-secondary); font-size: .85em; }
+.draft-intro-context span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.draft-intro-context .ui-icon { width: 14px; height: 14px; }

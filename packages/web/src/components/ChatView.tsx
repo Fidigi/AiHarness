@@ -113,6 +113,7 @@ const ConversationActions = lazy(() => import('./ConversationActions').catch(() 
   return <span role="alert">{t('chat.actionsUnavailable')}</span>;
 } })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
+const ChatLanding = lazy(() => import('./ChatLanding'));
 const TerminalComponentSurface = lazy(() => import('./TerminalComponentSurface'));
 const ExtensionWidgets = lazy<(props: { rows: ExtensionWidget[] }) => ReactNode>(() => import('./TerminalComponentSurface')
   .then(({ ExtensionWidgets }) => ({ default: ExtensionWidgets }), () => ({ default: () => null })));
@@ -2139,25 +2140,9 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
   );
 
   if (!currentSession) {
-    if (id && sessionUnavailable) {
-      const fallback = sessions.find(session => session.id !== id);
-      return <div className="chat-empty" role="alert">
-        {terminalControl}
-        <h2>{t('chat.sessionUnavailable')}</h2>
-        <p>{sessionUnavailable}</p>
-        <button onClick={() => fallback ? navigateToSession(fallback.id) : navigate(`/?cwd=${encodeURIComponent(workspace?.cwd ?? '')}`)}>
-          {fallback ? t('chat.openAvailableSession') : t('chat.returnToConversations')}
-        </button>
-      </div>;
-    }
-    if (id) return <div className="chat-empty" role="status">{terminalControl}{t('common.loading')}…</div>;
-    return (
-      <div className="chat-empty">
-        {terminalControl}
-        <h2>{t('chat.welcome')}</h2>
-        <p>{t('chat.selectOrCreate')}</p>
-      </div>
-    );
+    const loading = <div className="chat-empty" role="status">{terminalControl}{t('common.loading')}…</div>;
+    if (id && !sessionUnavailable) return loading;
+    return <Suspense fallback={loading}><ChatLanding terminalControl={terminalControl} unavailable={id ? sessionUnavailable : undefined} /></Suspense>;
   }
 
   const messageArticle = (message: Message) => {
@@ -2433,6 +2418,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
             void attachImages(files);
           }
         }}>
+        {emptyConversation && currentSession.draft && <Suspense fallback={null}><ChatLanding draft /></Suspense>}
         {!nearBottom && (
           <button type="button" className="scroll-bottom" onClick={scrollToBottom} aria-label={t('chat.backToBottom')}>
             <Icon name="arrow-down" /> {t('chat.backToBottom')}{unseenMessages ? ` (${unseenMessages})` : ''}

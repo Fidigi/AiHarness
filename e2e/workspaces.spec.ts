@@ -278,6 +278,10 @@ test.describe('Workspaces et worktrees', () => {
     await expect(worktree.locator('option[value="/workspace-locked"]')).toHaveText('feature/locked · Locked');
     await page.getByRole('button', { name: 'New chat' }).click();
     const composer = page.getByPlaceholder(/Type your message/);
+    const intro = page.locator('.draft-intro');
+    const introHeading = intro.getByRole('heading', { name: 'AiHarness', exact: true });
+    await expect(introHeading).toBeVisible();
+    await expect(intro).toContainText('main');
     await composer.fill('Draft for the linked checkout');
     await page.locator('input[type=file][accept="image/*"]').setInputFiles({
       name: 'checkout.svg', mimeType: 'image/svg+xml',
@@ -291,6 +295,7 @@ test.describe('Workspaces et worktrees', () => {
     await expect(worktree).toBeFocused();
     await worktree.selectOption('/workspace-existing');
     await expect(page).toHaveURL(/\?cwd=%2Fworkspace-existing$/);
+    await expect(intro).toContainText('feature/existing');
     await expect(composer).toHaveValue('Draft for the linked checkout');
     await expect(preview).toHaveAttribute('src', image!);
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/sessions')).toBe(false);
@@ -308,7 +313,12 @@ test.describe('Workspaces et worktrees', () => {
       .toMatchObject({ cwd: '/workspace-existing', path: '/workspace-new', branch: 'feature/new', createBranch: true });
 
     const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(introHeading).toBeHidden();
+    await expect(composer).toHaveValue('Draft for the linked checkout');
     await page.setViewportSize({ width: 390, height: 844 });
+    await expect(introHeading).toBeVisible();
+    await expect(intro).toContainText('feature/new');
     const files = page.locator('.mobile-files');
     if (await files.getAttribute('aria-expanded') === 'true') await files.click();
     await expect(files).toHaveAttribute('aria-expanded', 'false');

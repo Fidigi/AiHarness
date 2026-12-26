@@ -28,6 +28,7 @@ This is an implementation guide, not a standalone component library. Styles rema
 
 - Use quiet canvas/panel/raised/input surfaces to distinguish regions; use borders and spacing before adding decorative cards or saturated fills.
 - Keep the main content readable and routine utilities compact. Group secondary operations in existing named disclosures/options surfaces rather than adding another permanent action row.
+- In a new, empty draft, place the AiHarness identity and current workspace/branch above the same composer. Suppress this introduction on short viewports or with the mobile keyboard open; keep checkout selection in the existing composer controls.
 - Keep explicit text for Save, Stop, deletion, authentication and consent where an icon alone is ambiguous. Not every action should become icon-only.
 - Preserve the explorer on the left below conversations and the reader beside the main content at desktop widths. Narrow layouts use the existing combined/overlay fallback, not a second file-state owner.
 - Settings uses a large centered desktop dialog and full-screen mobile presentation. Top-level categories retain icons **and labels**, followed by contextual navigation and detail; narrow layouts use the existing category picker and overview/Back flows.
@@ -82,12 +83,11 @@ Shared low-specificity CSS gives icon controls 28px minimum dimensions, or 36px 
 
 ## Associated Tests
 
-Existing coverage already exercises these boundaries; this documentation change adds no tests or runtime behavior.
-
 | Test | Relevant evidence |
 |---|---|
 | `e2e/accessibility.spec.ts` | Major-surface axe checks, named/decorative SVG controls, measured targets; EN/FR keyboard hints, contrast, mode states, active/disabled feedback and chat-column fit |
 | `e2e/visual.spec.ts` | Owning responsive Light/Dark visual comparisons, including explorer/reader and Settings surfaces |
+| `e2e/workspaces.spec.ts` | Draft identity follows checkout changes and short viewports without losing the unsent draft or attachment |
 | `e2e/settings-navigation.spec.ts`, `e2e/settings.spec.ts` | Contextual desktop/mobile navigation, keyboard/focus, theme radio selection and persistence, forced colors, field containment, checkbox-label geometry and scoped form behavior |
 | `e2e/settings-drafts.spec.ts` | Keep/Discard presentation and focus, retained private drafts and no implicit writes |
 | `packages/web/src/store/preferences.test.ts` | Validated appearance preferences and persistence |
