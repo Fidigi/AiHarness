@@ -220,9 +220,12 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const [searchResult, setSearchResult] = useState<{
     scope: string; query: string; revision: number; files: string[]; failed: boolean; limited: boolean;
   }>();
-  const [viewerWidth, setViewerWidth] = useState(520);
-  const [viewerMaxWidth, setViewerMaxWidth] = useState(() => Math.max(360, Math.min(1200, window.innerWidth * .65)));
-  const visibleViewerWidth = Math.min(viewerWidth, viewerMaxWidth);
+  const [viewerWidth, setViewerWidth] = useState(() => {
+    try { return Number(localStorage.getItem('ai-harness-reader-width')) || undefined; }
+    catch { return undefined; }
+  });
+  const [{ defaultWidth, maxWidth: viewerMaxWidth }, setViewerBounds] = useState({ defaultWidth: 360, maxWidth: 360 });
+  const visibleViewerWidth = Math.max(300, Math.min(viewerWidth ?? defaultWidth, viewerMaxWidth));
   const [viewerExpanded, setViewerExpanded] = useState(false);
   const [phone, setPhone] = useState(() => window.matchMedia?.(phoneLayout).matches ?? false);
   const [showPhoneReader, setShowPhoneReader] = useState(false);
@@ -689,19 +692,36 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     return [...groups.entries()].sort(([left], [right]) => left.localeCompare(right));
   }, [changes]);
 
-  useEffect(() => {
-    const resize = () => setViewerMaxWidth(Math.max(360, Math.min(1200, window.innerWidth * .65,
-      window.innerWidth - (explorerHost?.closest('.sidebar')?.getBoundingClientRect().width ?? 0) - 240)));
+  useLayoutEffect(() => {
+    const rail = explorerHost?.closest('.sidebar');
+    const resize = () => setViewerBounds({
+      defaultWidth: Math.max(360, Math.min(640, Math.round(window.innerWidth * .42))),
+      maxWidth: Math.max(300, Math.min(1200, window.innerWidth - Math.ceil(rail?.getBoundingClientRect().width ?? 0) - 420)),
+    });
     resize();
+    const observer = new ResizeObserver(resize);
+    if (rail) observer.observe(rail);
     window.addEventListener('resize', resize);
-    return () => window.removeEventListener('resize', resize);
+    return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
   }, [explorerHost]);
 
-  const resizeViewer = (width: number) => setViewerWidth(Math.max(360, Math.min(viewerMaxWidth, width)));
+  const resizeViewer = (width?: number) => {
+    const next = width === undefined ? undefined : Math.max(300, Math.min(viewerMaxWidth, width));
+    setViewerWidth(next);
+    try {
+      if (next === undefined) localStorage.removeItem('ai-harness-reader-width');
+      else localStorage.setItem('ai-harness-reader-width', String(next));
+    } catch { /* Leave the in-memory preference available. */ }
+  };
   const beginResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !event.isPrimary) return;
     event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
     resizeCleanupRef.current?.();
-    const move = (pointer: PointerEvent) => resizeViewer(window.innerWidth - pointer.clientX);
+    const { clientX, pointerId } = event;
+    const move = (pointer: PointerEvent) => {
+      if (pointer.pointerId === pointerId) resizeViewer(visibleViewerWidth + clientX - pointer.clientX);
+    };
     const finish = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', finish);
@@ -866,12 +886,13 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       <div ref={readerSurface} className="reader-surface" role={expanded ? 'dialog' : undefined}
         aria-modal={expanded || undefined} aria-label={expanded ? copy.reader : undefined} tabIndex={expanded ? -1 : undefined}>
       {selected && !expanded && <div className="panel-resizer" role="separator" aria-orientation="vertical"
-        tabIndex={0} aria-valuemin={360} aria-valuemax={viewerMaxWidth} aria-valuenow={visibleViewerWidth}
-        aria-label={t('files.resize')} onPointerDown={beginResize} onKeyDown={event => {
-          const width = event.key === 'ArrowLeft' ? visibleViewerWidth + 20
-            : event.key === 'ArrowRight' ? visibleViewerWidth - 20
-              : event.key === 'Home' ? 360 : event.key === 'End' ? viewerMaxWidth : undefined;
-          if (width === undefined) return;
+        tabIndex={0} aria-valuemin={300} aria-valuemax={viewerMaxWidth} aria-valuenow={visibleViewerWidth}
+        aria-label={t('files.resize')} onPointerDown={beginResize} onDoubleClick={() => resizeViewer()} onKeyDown={event => {
+          const step = event.shiftKey ? 32 : 12;
+          const width = event.key === 'ArrowLeft' ? visibleViewerWidth + step
+            : event.key === 'ArrowRight' ? visibleViewerWidth - step
+              : event.key === 'Home' ? 300 : event.key === 'End' ? viewerMaxWidth : undefined;
+          if (width === undefined && event.key !== 'Enter') return;
           event.preventDefault(); resizeViewer(width);
         }} />}
       {(expanded || phoneReading) && error && <p className="panel-error" role="alert">{error}</p>}

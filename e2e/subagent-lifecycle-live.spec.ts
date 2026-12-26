@@ -208,7 +208,7 @@ for (const [locale, theme, width, files, height, shared] of [
         const resize = reader.getByRole('separator');
         const initialWidth = Number(await resize.getAttribute('aria-valuenow'));
         await resize.press('ArrowLeft');
-        await expect(resize).toHaveAttribute('aria-valuenow', String(initialWidth + 20));
+        await expect(resize).toHaveAttribute('aria-valuenow', String(initialWidth + 12));
         await expect(pane.getByText('CHILD_RESULT_é😀', { exact: true })).toBeInViewport({ ratio: 1 });
         await expect(draft).toBeInViewport({ ratio: 1 });
         await draft.click({ trial: true });

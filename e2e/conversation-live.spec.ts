@@ -2902,7 +2902,7 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
           const resize = reader.getByRole('separator', { name: 'Resize file panel' });
           const before = Number(await resize.getAttribute('aria-valuenow'));
           await resize.press('ArrowLeft');
-          await expect(resize).toHaveAttribute('aria-valuenow', String(before + 20));
+          await expect(resize).toHaveAttribute('aria-valuenow', String(before + 12));
           await expect(page.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
           await page.screenshot({ path: testInfo.outputPath('workspace-tabs-desktop.png'), animations: 'disabled', caret: 'hide' });
         }

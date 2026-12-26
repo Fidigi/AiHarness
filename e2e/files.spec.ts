@@ -81,7 +81,7 @@ test.describe('Explorer, Git et viewer', () => {
     await expect(resizer).toBeFocused();
     const width = Number(await resizer.getAttribute('aria-valuenow'));
     await resizer.press('ArrowLeft');
-    await expect(resizer).toHaveAttribute('aria-valuenow', String(width + 20));
+    await expect(resizer).toHaveAttribute('aria-valuenow', String(width + 12));
     await resizer.press('ArrowRight');
     await expect(resizer).toHaveAttribute('aria-valuenow', String(width));
     await reader.getByRole('button', { name: 'Maximize file viewer' }).click();
@@ -112,6 +112,72 @@ test.describe('Explorer, Git et viewer', () => {
     await mention.press('Enter');
     await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue('@uploaded.txt ');
   });
+});
+
+test('retains the right pane width and active review through split and overlay reflow', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const api = await installMockApi(page, {
+    sessions: [mockSession('pane-reflow', 'Panel review')],
+    workspaceFiles: [{ path: 'README.md', content: '# Synthetic layout review' }],
+    stream: [{ type: 'error', content: 'End of synthetic review' }],
+  });
+  const gate = Promise.withResolvers<void>();
+  await page.route('**/api/agent/sessions/pane-reflow/events?*', async route => {
+    if (api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')) await gate.promise;
+    await route.fallback();
+  });
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const editor = page.getByRole('complementary', { name: 'File reader' });
+  const source = editor.getByRole('button', { name: 'Source', exact: true });
+  const handle = editor.getByRole('separator', { name: 'Resize file panel' });
+  const openFile = () => page.locator('.workspace-explorer .file-name').getByText('README.md', { exact: true }).click();
+  try {
+    await page.goto('/chat/pane-reflow');
+    await draft.fill('Start synthetic review');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const log = page.getByRole('log');
+    await expect(log).toHaveAttribute('aria-busy', 'true');
+    await draft.fill('Keep this draft');
+    await openFile();
+    await expect(editor.locator('.file-viewer > header')).toContainText('README.md');
+    await expect(handle).toHaveAttribute('aria-valuenow', '605');
+    await handle.press('Home');
+    await expect(handle).toHaveAttribute('aria-valuenow', '300');
+    await handle.press('End');
+    await expect(handle).toHaveAttribute('aria-valuenow', '760');
+    await handle.press('Enter');
+    await expect(handle).toHaveAttribute('aria-valuenow', '605');
+    await handle.press('Shift+ArrowLeft');
+    await expect(handle).toHaveAttribute('aria-valuenow', '637');
+    const box = (await handle.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 37, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await expect(handle).toHaveAttribute('aria-valuenow', '600');
+    await source.focus();
+    for (const width of [960, 820, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(editor.locator('.file-viewer > header')).toContainText('README.md');
+      await expect(source).toBeFocused();
+      await expect(draft).toHaveValue('Keep this draft');
+      await expect(log).toHaveAttribute('aria-busy', 'true');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      if (width === 960) await expect(handle).toHaveAttribute('aria-valuenow', '300');
+      if (width < 960) await expect(handle).toBeHidden();
+    }
+    await expect(handle).toHaveAttribute('aria-valuenow', '600');
+    await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
+    gate.resolve();
+    await expect(log).not.toHaveAttribute('aria-busy', 'true');
+    expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+    expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+    await page.reload();
+    await openFile();
+    await expect(handle).toHaveAttribute('aria-valuenow', '600');
+    await handle.dblclick();
+    await expect(handle).toHaveAttribute('aria-valuenow', '605');
+  } finally { gate.resolve(); }
 });
 
 test('nested disclosures refresh canonical rows and retire older expansion responses', async ({ page }) => {
@@ -962,9 +1028,13 @@ for (const sample of ['missing', 'low-contrast'] as const) {
 for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 'system-dark']) {
   test(`reader semantic colors and text contrast: ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme.endsWith('dark') ? 'dark' : 'light' });
-    await page.addInitScript(theme => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
-      version: 4, theme: theme.startsWith('system-') ? 'system' : theme, filesOpen: true,
-    })), theme);
+    await page.addInitScript(theme => {
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
+        version: 4, theme: theme.startsWith('system-') ? 'system' : theme, filesOpen: true,
+      }));
+      // Compare palette snapshots at a fixed width, independently of the default split.
+      localStorage.setItem('ai-harness-reader-width', '520');
+    }, theme);
     await installMockApi(page, { sessions: [mockSession('reader-colors', 'Reader colors', [
       { role: 'assistant', content: '[Selected source](file:example.ts#L1)' },
     ])], workspaceFiles: [
