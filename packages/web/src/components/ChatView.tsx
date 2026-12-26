@@ -84,6 +84,8 @@ registerFeatureLocaleMessages({
 interface ChatViewProps {
   onStreamingUpdate?: (content: string) => void;
   terminalControl?: ReactNode;
+  navigationControl?: ReactNode;
+  filesControl?: ReactNode;
   chooseDraftCheckout?: () => void;
   workspaceTabs?: WorkspaceTabHosts;
   familyTab?: FamilyTab;
@@ -251,7 +253,7 @@ function historyGapMessageIds(session: StoredSession | undefined): Set<string> {
   return gaps;
 }
 
-function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, workspaceTabs, familyTab, selectFamilyTab,
+function ChatView({ onStreamingUpdate, terminalControl, navigationControl, filesControl, chooseDraftCheckout, workspaceTabs, familyTab, selectFamilyTab,
   extensionScope, setExtensionView }: ChatViewProps) {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -2141,8 +2143,12 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
 
   if (!currentSession) {
     const loading = <div className="chat-empty" role="status">{terminalControl}{t('common.loading')}…</div>;
-    if (id && !sessionUnavailable) return loading;
-    return <Suspense fallback={loading}><ChatLanding terminalControl={terminalControl} unavailable={id ? sessionUnavailable : undefined} /></Suspense>;
+    return <>
+      <header className="chat-toolbar">{navigationControl}{filesControl}</header>
+      {id && !sessionUnavailable ? loading : <Suspense fallback={loading}>
+        <ChatLanding terminalControl={terminalControl} unavailable={id ? sessionUnavailable : undefined} />
+      </Suspense>}
+    </>;
   }
 
   const messageArticle = (message: Message) => {
@@ -2201,7 +2207,8 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
         '--mobile-keyboard-top': `${mobileKeyboard.viewportOffsetTop}px`,
       } as CSSProperties : undefined}>
       <header ref={toolbar} className="chat-toolbar">
-        <div>
+        {navigationControl}
+        <div className="chat-toolbar-title">
           <strong>{currentSession.title || t('sidebar.untitled')}</strong>
           <small>{workspace?.cwd}</small>
           {currentSession.activeNavigationLabel && <small>{currentSession.activeNavigationLabel}</small>}
@@ -2229,6 +2236,7 @@ function ChatView({ onStreamingUpdate, terminalControl, chooseDraftCheckout, wor
             <span>{stopLabel}</span><span className="stop-compact">{t(busyCompacting ? 'common.cancel' : 'chat.stop')}</span>
           </button>}
         </div>
+        {filesControl}
       </header>
 
       {retry && (

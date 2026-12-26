@@ -7,7 +7,6 @@ import { flushSync } from 'react-dom';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import ChatView from './components/ChatView';
 import { Icon } from './components/Icon';
-import IconControlHints from './components/IconControlHints';
 import WorkspacePanelBoundary, { type FamilyTab, type WorkspaceTabHosts } from './components/WorkspacePanelBoundary';
 import PwaStatus from './components/PwaStatus';
 import CommandPaletteBoundary from './components/CommandPaletteBoundary';
@@ -27,6 +26,7 @@ const LoginView = lazy(() => import('./components/LoginView'));
 const SettingsView = lazy(() => import('./components/SettingsView'));
 const Sidebar = lazy(() => import('./components/Sidebar'));
 const TerminalPanel = lazy(() => import('./components/TerminalPanel'));
+const IconControlHints = lazy(() => import('./components/IconControlHints'));
 
 function App() {
   const [width, setWidth] = useState(() => window.innerWidth);
@@ -35,7 +35,7 @@ function App() {
   const [checkoutFocusAt, setCheckoutFocusAt] = useState<string>();
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
   const [sidebarVisible, setSidebarVisible] = useState(() => readPreferences().sidebarVisible);
-  const [files, setFilesOpen] = useState<boolean | { view: string }>(() => !window.matchMedia?.('(max-width: 959px)').matches && readPreferences().filesOpen);
+  const [files, setFilesOpen] = useState<boolean | { view: string }>(() => !isNarrow && readPreferences().filesOpen);
   const filesOpen = files === true;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteModal, setPaletteModal] = useState(false);
@@ -203,7 +203,7 @@ function App() {
   useEffect(() => {
     const requestTerminal = (event: Event) => {
       if (workspace) {
-        if (!(event as CustomEvent).detail?.workspaceTabs && window.matchMedia?.('(max-width: 959px)').matches) setFilesOpen(false);
+        if (!(event as CustomEvent).detail?.workspaceTabs && window.innerWidth < 960) setFilesOpen(false);
         setTerminalWorkspaceId(workspace.id);
       }
     };
@@ -225,12 +225,20 @@ function App() {
     };
   }, [location.pathname, workspace?.id]);
 
+  const toggleSidebar = () => {
+    if (isPhone) setSidebarOpen(value => !value);
+    else {
+      setSidebarVisible(!sidebarVisible);
+      setPreferences({ sidebarVisible: !sidebarVisible });
+    }
+  };
+  const toggleFiles = () => {
+    setFilesOpen(!filesOpen);
+    setPreferences({ filesOpen: !filesOpen });
+  };
+
   // Register before the bootstrap DOM is observable, not in a later passive task.
   useLayoutEffect(() => {
-    const toggleFiles = () => {
-      setFilesOpen(!filesOpen);
-      setPreferences({ filesOpen: !filesOpen });
-    };
     const shortcuts = (event: KeyboardEvent) => {
       if (event.key === 'Escape' || keyboardComposing(event, document)
         || event.target instanceof Element && event.target.closest('[data-shortcut-capture]')) return;
@@ -243,13 +251,7 @@ function App() {
         }
       } else if (matchesShortcut(event, binding.focusPrompt)) {
         if (!currentEscapeModal(document)) window.dispatchEvent(new CustomEvent('aih-focus-prompt'));
-      } else if (matchesShortcut(event, binding.toggleSidebar)) {
-        if (isPhone) setSidebarOpen(value => !value);
-        else {
-          setSidebarVisible(!sidebarVisible);
-          setPreferences({ sidebarVisible: !sidebarVisible });
-        }
-      }
+      } else if (matchesShortcut(event, binding.toggleSidebar)) toggleSidebar();
       else if (matchesShortcut(event, binding.toggleFiles)) toggleFiles();
       else if (matchesShortcut(event, binding.toggleTerminal)) window.dispatchEvent(new CustomEvent('aih-toggle-terminal'));
       else if (matchesShortcut(event, binding.openSettings)) navigate('/settings');
@@ -318,19 +320,19 @@ function App() {
     : <button type="button" className="terminal-launcher" onClick={() => window.dispatchEvent(new Event('aih-open-terminal'))}
       aria-label={t('terminal.open')}><Icon name="terminal" /></button>;
 
-  const chat = <ChatView terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout}
+  const navigationControl = <button type="button" className="mobile-menu" onClick={toggleSidebar}
+    aria-expanded={isPhone ? sidebarOpen : sidebarVisible} aria-label={t('sidebar.toggle')}><Icon name="menu" /></button>;
+  const filesControl = <button type="button" ref={mobileFiles} className="mobile-files" onClick={toggleFiles}
+    aria-expanded={filesOpen} aria-label={t('files.explorer')}><Icon name="folder" /></button>;
+  const unavailable = workspaceUnavailable && !workspace;
+  const chat = <ChatView navigationControl={!isPhone && navigationControl} filesControl={filesControl}
+    terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout}
     workspaceTabs={(filesMounted || extensionPanels) && filesMount === before.mount ? workspaceTabs : undefined}
     familyTab={familyTab} selectFamilyTab={selectFamilyTab}
     extensionScope={isNarrow ? undefined : filesView} setExtensionView={setExtensionView} />;
   return (
     <div className={`app ${sidebarVisible ? '' : 'sidebar-hidden'}`} inert={!!settingsModal || undefined}>
-      <button className="mobile-menu" onClick={() => setSidebarOpen(open => !open)}
-        aria-expanded={sidebarOpen} aria-label={t('sidebar.toggle')}><Icon name="menu" /></button>
-      {!location.pathname.startsWith('/settings') && <button ref={mobileFiles} className="mobile-files" onClick={() => {
-        setFilesOpen(!filesOpen);
-        setPreferences({ filesOpen: !filesOpen });
-      }}
-        aria-expanded={filesOpen} aria-label={t('files.explorer')}><Icon name="folder" /></button>}
+      {isPhone && !location.pathname.startsWith('/settings') && navigationControl}
       {sidebarOpen && <button className="mobile-backdrop" aria-label={t('common.close')} onClick={() => setSidebarOpen(false)} />}
       {(isPhone || sidebarVisible) && <Suspense fallback={<p className={`sidebar ${sidebarOpen ? 'open' : ''}`} role="status">{t('common.loading')}…</p>}>
         <Sidebar isOpen={sidebarOpen} modal={isPhone && sidebarOpen}
@@ -338,11 +340,13 @@ function App() {
           inactive={isPhone && !sidebarOpen} onRequestClose={() => setSidebarOpen(false)} explorerHostRef={setExplorerHost} />
       </Suspense>}
       <main className="main-content" tabIndex={-1}>
+        {(location.pathname === '/new' || unavailable && location.pathname.startsWith('/chat/'))
+          && <header className="chat-toolbar">{!isPhone && navigationControl}{filesControl}</header>}
         <Routes>
           <Route path="/" element={chat} />
           <Route path="/new" element={<p role="status">{t(workspaceUnavailable || !new URLSearchParams(location.search).get('cwd') ||
             (workspace && new URLSearchParams(location.search).get('cwd') !== workspace.cwd) ? 'chat.sessionUnavailable' : 'common.loading')}</p>} />
-          <Route path="/chat/:id" element={workspaceUnavailable && !workspace
+          <Route path="/chat/:id" element={unavailable
             ? missingCheckout && missingCheckout === new URLSearchParams(location.search).get('cwd')
               ? <Suspense fallback={<p role="status">{t('common.loading')}…</p>}><CheckoutHistory key={JSON.stringify([location.key, location.hash])} cwd={missingCheckout} /></Suspense>
               : <p role="alert">{t('chat.sessionUnavailable')}</p>
@@ -368,7 +372,7 @@ function App() {
       <SubagentMonitor />
       <StatusCenter container={settingsModal} />
       <PwaStatus />
-      <IconControlHints />
+      <Suspense fallback={null}><IconControlHints /></Suspense>
     </div>
   );
 }

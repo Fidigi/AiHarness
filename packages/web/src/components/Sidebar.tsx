@@ -464,10 +464,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       aria-hidden={inactive || undefined} inert={inactive || undefined}>
       <div className="sidebar-header">
         <h1>AiHarness</h1>
-        <div className="sidebar-actions">
-          <LanguageSelector />
-          <button onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" /></button>
-        </div>
+        <button onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" /></button>
       </div>
 
       <div className="sidebar-column" ref={column}>
@@ -674,6 +671,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       <SidebarSeparator axis="x" label={locale.startsWith('fr') ? 'Redimensionner la navigation' : 'Resize navigation'}
         min={180} max={railMax} size={width} change={saveRailWidth} />
       <div className="sidebar-footer">
+        <LanguageSelector />
         <button onClick={() => navigate(`/settings${query}`)}><Icon name="settings" /> {t('common.settings')}</button>
       </div>
 

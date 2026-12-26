@@ -187,6 +187,44 @@ test('sizes the stacked navigation and keeps its search and selection across tab
   await expect(width).toBeHidden();
 });
 
+test('uses a compact shell strip with reachable navigation, Files and overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await installMockApi(page, {
+    sessions: [mockSession('shell-strip', 'Compact toolbar')],
+    workspaceFiles: [{ path: 'README.md', content: '# Synthetic layout review' }],
+  });
+  await page.goto('/chat/shell-strip');
+  const toolbar = page.locator('.chat-toolbar');
+  const nav = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+  const files = toolbar.getByRole('button', { name: 'Workspace explorer', exact: true });
+  const drawer = page.locator('.sidebar');
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const more = toolbar.getByRole('button', { name: 'More conversation actions', exact: true });
+  await expect(nav).toHaveAttribute('aria-expanded', 'true');
+  await expect(toolbar).toHaveCSS('min-height', '36px');
+  await draft.fill('Keep this draft');
+  await nav.press('Enter');
+  await expect(drawer).toHaveCount(0);
+  await expect(nav).toBeFocused();
+  await nav.press('Enter');
+  await expect(drawer).toBeVisible();
+  await expect(files).toHaveAttribute('aria-expanded', 'true');
+  await files.press('Enter');
+  await expect(page.getByRole('region', { name: 'Workspace explorer' })).toHaveCount(0);
+  await files.press('Enter');
+  await expect(page.getByRole('region', { name: 'Workspace explorer' })).toBeVisible();
+  await draft.focus();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(draft).toBeFocused();
+  await expect(toolbar).toHaveCSS('min-height', '44px');
+  await more.press('Enter');
+  await expect(toolbar.getByRole('button', { name: 'Information', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await expect(files).toBeInViewport({ ratio: 1 });
+  await expect(draft).toHaveValue('Keep this draft');
+});
+
 test('aligns the desktop composer with the reading column without stretching the model selector', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const api = await installMockApi(page, { sessions: [mockSession('aligned-composer', 'Review', [
@@ -1540,7 +1578,7 @@ for (const viewport of [
       await nav.click();
       const header = page.locator('.sidebar-header');
       const add = header.getByRole('button', { name: 'New chat', exact: true });
-      const language = header.getByRole('combobox', { name: 'Language', exact: true });
+      const language = page.locator('.sidebar-footer').getByRole('combobox', { name: 'Language', exact: true });
       await expect(add).toBeInViewport({ ratio: 1 }); await expect(language).toBeInViewport({ ratio: 1 });
       await expect.poll(() => header.evaluate(el => {
         const box = el.getBoundingClientRect();
@@ -1583,10 +1621,12 @@ for (const viewport of [
       await expect(page.locator('.sidebar-files-slot .workspace-explorer')).toBeVisible();
       const [sidebar, chat] = await Promise.all([header.boundingBox(), page.locator('.chat-toolbar').boundingBox()]);
       expect(Math.abs(sidebar!.y + sidebar!.height - chat!.y - chat!.height)).toBeLessThanOrEqual(1);
-      const language = header.getByRole('combobox', { name: 'Language', exact: true });
+      const footer = page.locator('.sidebar-footer');
+      const language = footer.getByRole('combobox', { name: 'Language', exact: true });
       const add = header.getByRole('button', { name: 'New chat', exact: true });
       await expect(language).toBeInViewport({ ratio: 1 });
-      await language.focus(); await page.keyboard.press('Tab'); await expect(add).toBeFocused();
+      await language.focus(); await page.keyboard.press('Tab');
+      await expect(footer.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
       await add.click({ trial: true });
     }
 

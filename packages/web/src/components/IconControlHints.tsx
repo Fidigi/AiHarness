@@ -10,7 +10,10 @@ function iconControl(target: EventTarget | null): HTMLElement | null {
 
 /** Visual copies of existing names; never a focus target or an Escape owner. */
 export default function IconControlHints() {
-  const [focused, setFocused] = useState<HTMLElement | null>(null);
+  const [focused, setFocused] = useState(() => {
+    const control = iconControl(document.activeElement);
+    return control?.matches(':focus-visible') ? control : null;
+  });
   const [hovered, setHovered] = useState<HTMLElement | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const hint = useRef<HTMLDivElement>(null);

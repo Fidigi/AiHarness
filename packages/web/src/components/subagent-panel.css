@@ -8,14 +8,12 @@
 .side-chat-panel > header .side-family-host .subagent-toggle-label { display: none; }
 .side-chat-panel > header .subagent-switcher { position: static; }
 .side-chat-panel > header .side-family-host .subagent-panel { inset-inline: .65rem; max-height: min(60dvh, calc(var(--mobile-keyboard-height, 100dvh) - 8rem)); }
-@media (min-width: 960px) {
-  @container conversation-toolbar (max-width: 21rem) {
-    .subagent-toggle .subagent-toggle-label { display: none; }
-    .subagent-toggle .subagent-toggle-mobile { display: inline; }
-    .chat-toolbar .subagent-switcher { position: static; }
-    .subagent-switcher > .subagent-panel { top: 100%; inset-inline: .5rem; width: auto; }
-    .subagent-panel > header strong { white-space: normal; overflow-wrap: anywhere; }
-  }
+@container conversation-toolbar (max-width: 35rem) {
+  .subagent-toggle .subagent-toggle-label { display: none; }
+  .subagent-toggle .subagent-toggle-mobile { display: inline; }
+  .chat-toolbar .subagent-switcher { position: static; }
+  .chat-toolbar .subagent-switcher > .subagent-panel { position: absolute; top: 100%; inset-inline: .5rem; width: auto; }
+  .subagent-panel > header strong { white-space: normal; overflow-wrap: anywhere; }
 }
 .subagent-toggle, .subagent-parent-link { position: relative; min-height: 2rem; padding: .42rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
 .subagent-toggle { display: inline-flex; align-items: center; gap: .35rem; }
@@ -67,37 +65,20 @@
   .subagent-panel { position: fixed; top: 4.2rem; right: .6rem; left: .6rem; width: auto; max-height: calc(100dvh - 5rem); }
 }
 @media (max-width: 640px) {
+  .chat-toolbar .subagent-toggle { padding: .2rem .25rem; gap: .2rem; }
   .chat-toolbar .subagent-toggle:not(.attention, [aria-expanded="true"], :hover, :focus) {
     border-color: transparent; background: transparent; color: var(--text-secondary);
   }
 }
 @media (max-width: 480px) {
-  .chat-toolbar:has(.subagent-parent-link) { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; padding: .25rem .55rem; }
-  .chat-toolbar:has(.subagent-parent-link) > div:first-child { display: grid; align-content: center; min-height: 48px; margin-inline: 2.85rem; }
-  .chat-toolbar:has(.subagent-parent-link) .chat-toolbar-actions { flex-wrap: wrap; }
-  .chat-toolbar:has(.subagent-parent-link) .stop-button { margin-inline-start: auto; }
-  @media (pointer: coarse) { .chat-toolbar:has(.subagent-parent-link) .stop-button { min-width: 44px; min-height: 44px; } }
+  .chat-toolbar .subagent-parent-link { min-width: 44px; padding-inline: .2rem; }
   .subagent-parent-link > span:first-child { display: none; }
   .subagent-parent-compact { display: inline; }
-  .subagent-switcher:has(.subagent-parent-link), .chat-toolbar:has(.subagent-parent-link) .conversation-actions { position: static; }
-  .subagent-switcher:has(.subagent-parent-link) > .subagent-panel,
-  .chat-toolbar:has(.subagent-parent-link) .conversation-actions-list[data-open='true'] { position: absolute; top: 100%; max-height: calc(100dvh - 8rem); }
 }
 @media (max-width: 400px) and (orientation: portrait) {
   .main-content:has(> .child-history-panel) > .chat-view:not([data-mobile-keyboard='true']):has(.chat-toolbar .subagent-panel) {
     overflow: visible;
     & .chat-toolbar .saved-children :is(strong, small) { white-space: normal; }
   }
-  .chat-view:not([data-mobile-keyboard='true']) .chat-toolbar:has(.subagent-toggle):not(:has(.subagent-parent-link)) {
-    position: relative; flex-direction: column-reverse; align-items: stretch; gap: .2rem; padding: .48rem .55rem .25rem;
-    & > div:first-child { margin-inline: .25rem; }
-    & .chat-toolbar-actions { min-height: 48px; margin-inline: 2.85rem; }
-    & .stop-button { margin-inline-start: auto; }
-    & small { max-width: 100%; }
-    & :is(.subagent-switcher, .conversation-actions) { position: static; }
-    & :is(.subagent-panel, .conversation-actions-list[data-open='true']) { position: absolute; top: calc(100% + 1px); max-height: calc(100dvh - 8rem); }
-  }
-  @media (pointer: coarse) {
-    .chat-toolbar:has(.subagent-toggle) .stop-button { min-width: 44px; min-height: 44px; }
-  }
+
 }
