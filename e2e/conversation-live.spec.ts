@@ -515,6 +515,7 @@ test('a thousand saved conversations reveal the selected checkout row without fe
     const nav = page.locator('.sidebar-nav'), active = nav.locator('[aria-current="page"]');
     await expect(nav.locator('a.session-main')).toHaveCount(40); await expect(active).toContainText('Large library 137');
     await expect(active).toBeInViewport();
+    await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
     const search = page.getByRole('searchbox', { name: 'Search conversations' }); await search.fill('needle "Selective catalogue"');
     const hit = page.locator('.search-results').getByRole('link', { name: /Large library 137/ });
     await expect(hit).toHaveAttribute('href', `/chat/${selected}?cwd=${encodeURIComponent(checkout)}#${entry}`);
@@ -567,6 +568,7 @@ test('project library follows exact checkout links and creates only a local proj
   const opened = await projectTab;
   try { await expect.poll(() => new URL(opened.url()).searchParams.get('cwd')).toBe(other); } finally { await opened.close(); }
   await expect(composer).toHaveValue('Draft stays in the source checkout'); await organise.click();
+  await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
   const search = page.getByRole('searchbox', { name: 'Search conversations', exact: true });
   const scoped = page.waitForResponse(r => r.url().includes('/api/sessions/search?') && new URL(r.url()).searchParams.get('scope') === 'project');
   await search.fill('destination Library'); expect((await scoped).ok()).toBe(true);
@@ -1009,6 +1011,7 @@ longJourneyTest('parallel worktrees: reopening B and stopping its run keeps A st
         if (url.pathname === `/api/sessions/${older.id}/messages`) reads.push(Object.fromEntries(url.searchParams));
         if (request.method() === 'POST' && ['/api/sessions', '/api/agent/runs', '/api/subagents/runs', '/api/sessions/ui-state'].includes(url.pathname)) detourDispatches.push(url.pathname);
       });
+      await tab.getByRole('button', { name: 'Rechercher dans les conversations', exact: true }).click();
       const search = tab.getByRole('searchbox', { name: 'Rechercher dans les conversations', exact: true });
       await search.fill(`"${needle}"`);
       const hit = tab.locator('.search-results .session-search-link');
@@ -4046,6 +4049,7 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     await expect(panel.getByRole('log')).toContainText('Canonical side reply.');
     await panel.getByRole('button', { name: 'Close side chat panel', exact: true }).click();
     await openNavigation(page);
+    await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
     await page.getByRole('searchbox', { name: 'Search conversations', exact: true }).fill(`"Canonical side reply" ${sideKey}`);
     const result = page.locator('.search-results .session-search-link');
     await expect(result.locator('mark')).toHaveText('Canonical side reply');
@@ -4510,6 +4514,7 @@ test('native history search, branch and cold anchor restoration preserve the sou
   const { source, target, file, original } = await seedHistory();
   await page.goto(`${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`);
   await openNavigation(page);
+  await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search conversations', exact: true }).fill('UNIQUE_READING_TARGET');
   await page.locator('.search-results .session-search-link').click();
   const row = page.locator(`[id="${target.id}"]`); await expect(row).toBeVisible();

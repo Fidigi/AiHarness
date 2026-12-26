@@ -119,7 +119,8 @@ test('reflows the French composer placeholder and an unchanged draft at the actu
 
 test('sizes the stacked navigation and keeps its search and selection across tablet reflow', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await installMockApi(page, {
+  const api = await installMockApi(page, {
+    holdAgentRun: true,
     sessions: [mockSession('rail-split', 'Navigation review')],
     workspaceFiles: [{ path: 'README.md', content: '# Synthetic layout review' }],
   });
@@ -178,6 +179,44 @@ test('sizes the stacked navigation and keeps its search and selection across tab
   }
   await expect(width).toHaveAttribute('aria-valuenow', '320');
   await expect(height).toHaveAttribute('aria-valuenow', preferred);
+  const searchTrigger = rail.getByRole('button', { name: 'Search conversations', exact: true });
+  const sessionSearch = rail.getByRole('searchbox', { name: 'Search conversations', exact: true });
+  await expect(sessionSearch).toBeHidden();
+  await searchTrigger.press('Enter');
+  await expect(sessionSearch).toBeFocused();
+  await sessionSearch.fill('Navigation');
+  await page.keyboard.press('Escape');
+  await expect(searchTrigger).toBeFocused();
+  await expect(sessionSearch).toBeHidden();
+  const recent = rail.getByRole('button', { name: 'Recent conversations', exact: true });
+  await recent.press('Enter');
+  await expect(recent).toHaveAttribute('aria-pressed', 'true');
+  await recent.press('Enter');
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await draft.fill('Review the three navigation modes');
+  await page.getByRole('button', { name: 'Send', exact: true }).press('Enter');
+  const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+  await expect(stop).toBeVisible();
+  await draft.fill('Keep this unsent note');
+  const mode = rail.getByRole('button', { name: 'Tabbed navigation', exact: true });
+  await mode.press('Enter');
+  await expect(mode).toBeFocused();
+  await expect(explorer).toBeHidden();
+  await rail.getByRole('button', { name: 'Files navigation', exact: true }).press('Enter');
+  await expect(height).toBeHidden();
+  await expect(search).toHaveValue('README');
+  await expect(editor.locator('.file-viewer > header')).toContainText('README.md');
+  await rail.getByRole('button', { name: 'Conversation navigation', exact: true }).press('Enter');
+  await searchTrigger.press('Enter');
+  await expect(sessionSearch).toHaveValue('Navigation');
+  await mode.press('Enter');
+  await expect(height).toHaveAttribute('aria-valuenow', preferred);
+  await expect(draft).toHaveValue('Keep this unsent note');
+  await expect(page.getByRole('log')).toHaveAttribute('aria-busy', 'true');
+  expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+  expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+  await stop.press('Enter');
+  await expect(stop).toBeHidden();
   await page.reload();
   await expect(width).toHaveAttribute('aria-valuenow', '320');
   await expect(height).toHaveAttribute('aria-valuenow', preferred);

@@ -374,6 +374,7 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
       const afterRoot = await readBack();
       expect(afterRoot.revision).toBe(rearchived.state.revision);
       expect(afterRoot.families.map((item:{id:string})=>item.id)).toEqual([second]);
+      await sidebar.getByRole('button',{name:fr?'Rechercher dans les conversations':'Search conversations',exact:true}).click();
       await sidebar.getByRole('button',{name:fr?'Actualiser les conversations':'Refresh conversations',exact:true}).click();
       await expect(row(first)).toHaveCount(0);
       await recent.click();

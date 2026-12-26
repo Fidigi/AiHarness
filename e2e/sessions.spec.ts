@@ -28,6 +28,7 @@ for (const [locale, width, theme] of [
     });
     await page.goto('/chat/search-targets?cwd=%2Fworkspace');
     if (touch) await page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true }).tap();
+    await page.getByRole('button', { name: fr ? 'Rechercher dans les conversations' : 'Search conversations', exact: true }).press('Enter');
     const row = page.locator('.session-search');
     const search = row.getByRole('searchbox');
     const refresh = row.getByRole('button', { name: fr ? 'Actualiser les conversations' : 'Refresh conversations', exact: true });
@@ -495,6 +496,7 @@ test.describe('Sessions', () => {
     // A user collapse applies to this selection, not the next search destination.
     const currentGroup = nav.locator('.library-project:has([aria-current="page"])');
     await currentGroup.locator('header > button[aria-expanded]').click(); await expect(active).toHaveCount(0);
+    await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
     const search = page.getByRole('searchbox', { name: 'Search conversations' }); await search.fill('Conversation 70');
     await page.locator('.search-results').getByRole('link', { name: /Conversation 70/ }).click();
     await search.fill(''); await expect(active).toContainText('Conversation 70'); await expect(active).toBeInViewport();
@@ -592,6 +594,7 @@ test.describe('Sessions', () => {
     await expect(activeSession.locator('small')).toContainText('0 ·');
 
     const before = api.requests.filter(request => request.method === 'GET' && request.path === '/api/sessions').length;
+    await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
     await page.locator('.session-search').getByRole('button', { name: 'Refresh conversations', exact: true }).click();
     await expect.poll(() => api.requests.filter(request => request.method === 'GET' && request.path === '/api/sessions').length).toBeGreaterThan(before);
     await expect(activeSession).toContainText('Conversation 140');
@@ -698,6 +701,7 @@ test.describe('Sessions', () => {
       await route.fulfill({ json: { truncated: false, results: [{ sessionId: 'stale', title: 'Retired result', cwd: '/old', updatedAt: '2025-01-01T00:00:00Z' }] } });
     });
     await page.goto('/');
+    await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
     const search = page.getByRole('searchbox', { name: 'Search conversations' }), results = page.locator('.search-results');
     const started = page.waitForRequest(r => new URL(r.url()).searchParams.get('q') === 'retired-query');
     const retired = page.waitForEvent('requestfailed', { predicate: r => new URL(r.url()).searchParams.get('q') === 'retired-query' });

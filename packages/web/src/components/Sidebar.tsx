@@ -102,6 +102,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const renameLocal = useSessionStore(state => state.renameSession);
   const activeSessionId = useSessionStore(state => state.activeSessionId);
   const { t, locale } = useI18n();
+  const fr = locale.startsWith('fr');
+  const [navigationMode, setNavigationMode] = useState<'stacked' | 'sessions' | 'files'>('stacked');
+  const mode = modal || inactive ? 'stacked' : navigationMode;
   const feedback = workspaceFeedback(locale);
   const linkMessages = sessionLinkMessages(locale);
   const actionsLabel = locale.startsWith('fr') ? 'Actions de l’espace de travail' : 'Workspace actions';
@@ -133,6 +136,16 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const [worktreeOpen, setWorktreeOpen] = useState(false);
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceDescriptor>();
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const searchPanel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (searchOpen) searchPanel.current?.querySelector('input')?.focus();
+  }, [searchOpen]);
+  useEscapeLayer(searchOpen && !inactive && mode !== 'files', 'menu', () => {
+    setSearchOpen(false);
+    searchTrigger.current?.focus();
+  }, searchPanel);
   const [scope, setScope] = useState<'project' | 'all'>('project');
   const searchScope = workspace ? scope : 'all';
   const dirty = useSessionStore(s => Object.values(s.drafts).some(Boolean) || Object.values(s.attachments).some(items => items.length > 0));
@@ -173,8 +186,10 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   }, [width]);
   const checkoutSelect = useRef<HTMLSelectElement>(null);
   useEffect(() => {
-    if (!inactive && takeCheckoutFocus) { checkoutSelect.current?.focus(); takeCheckoutFocus(); }
-  }, [inactive, takeCheckoutFocus]);
+    if (inactive || !takeCheckoutFocus) return;
+    if (mode === 'files') { setNavigationMode('sessions'); return; }
+    checkoutSelect.current?.focus(); takeCheckoutFocus();
+  }, [inactive, mode, takeCheckoutFocus]);
   const trustDialogRef = useRef<HTMLElement>(null);
   const pickerDialogRef = useRef<HTMLElement>(null);
   const createFolderDialogRef = useRef<HTMLElement>(null);
@@ -190,6 +205,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   const organisationPanel = useRef<HTMLDetailsElement>(null);
   const [manageFamilies, setManageFamilies] = useState(false);
   const [libraryView, setLibraryView] = useState<LibraryView>('project');
+  const chooseLibraryView = (view: LibraryView) => {
+    setLibraryView(view); setSelectedFamilies([]); setRenaming(undefined);
+  };
   const [libraryRefresh, setLibraryRefresh] = useState(0);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>([]);
   useEffect(() => { setSelectedFamilies([]); }, [workspace?.cwd, organisation.state?.revision]);
@@ -226,6 +244,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   }, []);
 
   useEffect(() => {
+    if (!searchOpen || mode === 'files') return;
     if (search.trim().length < 2) {
       setSearchResults([]);
       setSearchStatus('idle');
@@ -245,7 +264,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [search, workspace?.cwd, searchScope]);
+  }, [search, searchOpen, mode, workspace?.cwd, searchScope]);
 
   useEffect(() => {
     if (!workspace?.git || !operationTrusted(workspace)) {
@@ -463,12 +482,28 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       {...(modal ? { role: 'dialog', 'aria-modal': true, tabIndex: -1 } : {})}
       aria-hidden={inactive || undefined} inert={inactive || undefined}>
       <div className="sidebar-header">
-        <h1>AiHarness</h1>
-        <button onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" /></button>
+        {mode === 'stacked' ? <h1>AiHarness</h1> : <div className="sidebar-views" role="group" aria-label={t('sidebar.label')}>
+          <button type="button" aria-pressed={mode === 'sessions'} aria-label={fr ? 'Navigation des conversations' : 'Conversation navigation'}
+            onClick={() => setNavigationMode('sessions')}><Icon name="conversation" /></button>
+          <button type="button" aria-pressed={mode === 'files'} aria-label={fr ? 'Navigation des fichiers' : 'Files navigation'} onClick={() => {
+            window.dispatchEvent(new Event('aih-show-files')); setNavigationMode('files');
+          }}><Icon name="folder" /></button>
+        </div>}
+        <div className="sidebar-header-actions">
+          <button type="button" onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" /></button>
+          {mode !== 'files' && <>
+            <button type="button" ref={searchTrigger} aria-expanded={searchOpen} aria-controls="session-search-panel"
+              aria-label={t('session.search')} onClick={() => setSearchOpen(!searchOpen)}><Icon name="search" /></button>
+            <button type="button" aria-pressed={libraryView === 'recent'} aria-label={fr ? 'Conversations récentes' : 'Recent conversations'}
+              onClick={() => chooseLibraryView(libraryView === 'recent' ? 'project' : 'recent')}><Icon name="clock" /></button>
+          </>}
+          {!modal && !inactive && <button type="button" aria-label={fr ? 'Navigation par onglets' : 'Tabbed navigation'} aria-pressed={mode !== 'stacked'}
+            onClick={() => setNavigationMode(mode === 'stacked' ? 'sessions' : 'stacked')}><Icon name="panels" /></button>}
+        </div>
       </div>
 
-      <div className="sidebar-column" ref={column}>
-      <div className="sidebar-sessions">
+      <div className="sidebar-column" data-mode={mode} ref={column}>
+      <div className="sidebar-sessions" hidden={mode === 'files'}>
       <section className="workspace-selector">
         <span className="workspace-label">{t('workspace.label')}</span>
         <div className="workspace-control">
@@ -535,12 +570,12 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
 
       {error && <div className="sidebar-error" role="alert">{error}</div>}
 
-      <div className="session-search">
+      <div id="session-search-panel" className="session-search" ref={searchPanel} hidden={!searchOpen}>
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
           placeholder={t('session.search')} aria-label={t('session.search')} title={searchHint} />
         <button onClick={() => { void hydrateSessions(); void organisation.refresh(); setLibraryRefresh(n => n + 1); }} aria-label={locale.startsWith('fr') ? 'Actualiser les conversations' : 'Refresh conversations'}><Icon name="refresh" /></button>
       </div>
-      {search.trim().length >= 2 && (
+      {searchOpen && search.trim().length >= 2 && (
         <div className="search-results" aria-live="polite">
           <select aria-label={locale.startsWith('fr') ? 'Périmètre de recherche' : 'Search scope'} value={searchScope}
             onChange={event => setScope(event.target.value === 'all' ? 'all' : 'project')}>
@@ -576,7 +611,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
         <summary>{organisationCopy.title}</summary>
         <div className="session-library-views">
           {(['project','recent','archive'] as const).map((view,index) => <button type="button" key={view}
-            aria-pressed={libraryView===view} onClick={() => { setLibraryView(view); setSelectedFamilies([]); setRenaming(undefined); }}>
+            aria-pressed={libraryView===view} onClick={() => chooseLibraryView(view)}>
             {[organisationCopy.projectsView, organisationCopy.recentView, organisationCopy.archiveView][index]}
           </button>)}
         </div>
@@ -662,7 +697,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       </nav>
 
       </div>
-      <div className="sidebar-files-section" style={{ height }}>
+      <div className="sidebar-files-section" hidden={mode === 'sessions'} style={{ height }}>
         <SidebarSeparator axis="y" label={locale.startsWith('fr') ? 'Redimensionner la section Fichiers' : 'Resize Files section'}
           min={filesMin} max={filesMax} size={height} change={saveFilesHeight} />
         <div className="sidebar-files-slot" ref={explorerHostRef} />

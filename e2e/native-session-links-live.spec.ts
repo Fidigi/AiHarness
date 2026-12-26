@@ -127,6 +127,7 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
         expect(page.url()).toBe(original); await expect(input).toHaveValue('NATIVE_UNSENT_DRAFT');
       } finally { await popup.close(); }
     } else if (activation === 'search') {
+      await page.getByRole('button', { name: /^(Search conversations|Rechercher dans les conversations)$/ }).click();
       await page.getByRole('searchbox', { name: /^(Search conversations|Rechercher dans les conversations)$/ }).fill('NATIVE_TARGET_PUBLIC_BODY');
       const searchLink = page.locator('.search-results .session-search-link'); await expect(searchLink).toHaveCount(1);
       const searchDestination = new URL((await searchLink.getAttribute('href'))!, page.url());

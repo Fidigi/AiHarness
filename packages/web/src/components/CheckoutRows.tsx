@@ -18,22 +18,22 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
   useEffect(() => {
     if (inactive || !last || page !== home || index < 0) return;
     const row = list.current?.querySelector<HTMLElement>('li.active .session-main');
-    const nav = list.current?.closest('nav.sidebar-nav');
-    if (!row || !nav) return;
+    const scrollport = list.current?.closest('.sidebar-sessions');
+    if (!row || !scrollport) return;
     if (focusSelection.current) { row.focus({ preventScroll: true }); focusSelection.current = false; }
     // The lazy Files slot can shrink the list after the initial deep-link reveal.
     let previousHeight = 0;
     const reveal = () => {
-      const item = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
+      const item = row.getBoundingClientRect(), box = scrollport.getBoundingClientRect();
       const wasVisible = !previousHeight || (item.bottom > box.top && item.top < box.top + previousHeight);
       previousHeight = box.height;
       if (!wasVisible) return; // Don't pull a manually scrolled list back to the selection.
-      if (item.top < box.top) nav.scrollTop += item.top - box.top;
-      else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom;
+      if (item.top < box.top) scrollport.scrollTop += item.top - box.top;
+      else if (item.bottom > box.bottom) scrollport.scrollTop += item.bottom - box.bottom;
     };
     reveal();
     const resize = new ResizeObserver(reveal);
-    resize.observe(nav);
+    resize.observe(scrollport);
     return () => resize.disconnect();
   }, [inactive, last, page, home, index, selected]);
   const start = page * size;
