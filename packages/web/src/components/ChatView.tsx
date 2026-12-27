@@ -5,7 +5,7 @@ import type { CSSProperties, Dispatch, FormEvent, KeyboardEvent, ReactNode, SetS
 import { parseShellCommandInput } from '@ai-harness/core/shell-input';
 import type { AgentEvent, AgentRunSnapshot, AgentStateSnapshot, ManualCompactionQueue, TerminalComponentInput, TerminalComponentSnapshot, EffectiveConfiguration, Message, ModelCatalog, ProviderType, Session, SessionQuotePreview } from '@ai-harness/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import type { AgentCapabilities, CommandSnapshot, ExtensionWidget, PaletteItem, SessionInfo } from '../services/api';
+import type { AgentCapabilities, CommandSnapshot, ExtensionWidget, PaletteItem } from '../services/api';
 import type { DraftAttachment, StoredSession } from '../store/session-store';
 import { restoreWhileOwned } from './scroll-restoration';
 import { unseenMessagesAfter } from './history-reading';
@@ -53,7 +53,6 @@ import {
   getEffectiveConfiguration,
   getPaletteResource,
   getSession,
-  getSessionInfo,
   type AgentStateResponse,
   getSessionMessages,
   getSessionTree,
@@ -107,7 +106,6 @@ const PromptInspection = lazy(() => import('./PromptInspection').catch(() => ({ 
 const SessionRead = lazy(() => import('./SessionRead').catch(() => ({ default: () => null })));
 const SideChatPanel = lazy(() => import('./SideChatPanel'));
 const ChildHistoryPanel = lazy(() => import('./SubagentPanel').then(module => ({ default: module.ChildHistoryPanel })));
-const SessionInfoPanel = lazy(() => import('./SessionInfoPanel'));
 const SessionBranchesPanel = lazy(() => import('./SessionHistory'));
 const ConversationMinimap = lazy(() => import('./ConversationMinimap'));
 const ConversationActions = lazy(() => import('./ConversationActions').catch(() => ({ default: () => {
@@ -330,7 +328,6 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const closeTop = () => { ++topRequest.current; setTop(undefined); };
   const dismissTop = () => { closeTop(); if (topInvoker.current?.isConnected) topInvoker.current.focus(); };
   const [branches, setBranches] = useState<Array<{ id: string; title?: string; parentId?: string; depth: number }>>([]);
-  const [info, setInfo] = useState<SessionInfo>();
   const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string; focusOnOpen?: boolean }>();
   const [preview, setPreview] = useState<{ view: string | WorkspaceTabHosts; child: string }>();
   const [sideMember, setSideMember] = useState<{ view: string; id: string }>();
@@ -2032,18 +2029,12 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       setBranches([]);
       const result = await getSessionTree(currentSession.branchId || currentSession.id);
       if (owns() && result.success && result.data) setBranches(result.data);
-    } else if (kind === 'context') {
+    } else if (kind === 'context' || kind === 'tools') {
       setCapabilities(undefined);
       const result = await getAgentCapabilities(currentSession.id);
       if (!owns()) return;
       if (result.success && result.data) setCapabilities(result.data);
       else { closeTop(); setNotice(result.error || t('chat.capabilitiesFailed')); }
-    } else if (kind === 'info') {
-      setInfo(undefined);
-      const result = await getSessionInfo(currentSession.id);
-      if (!owns()) return;
-      if (result.success && result.data) setInfo(result.data);
-      else { closeTop(); setNotice(result.error || t('session.infoFailed')); }
     }
   };
 
@@ -2228,7 +2219,8 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
               if (workspaceTabs) selectFamilyTab?.('child');
             } : undefined} /></Suspense>}
           {!currentSession.draft && <Suspense fallback={null}><ConversationActions key={configurationKey} active={activeTop}
-            toggle={kind => void openTop(kind)} closeTop={closeTop} navigation={sessions.length > 1}
+            session={currentSession} branch={workspace?.git?.branch} busy={active || starting || busyCompacting}
+            toggle={kind => void openTop(kind)} closeTop={closeTop} dismissTop={dismissTop} navigation={sessions.length > 1}
             previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
             side={canOpenSide ? () => showSide(!sideVisible) : undefined}
             sideOpen={sideVisible} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
@@ -2301,12 +2293,10 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
         </SessionBranchesPanel></Suspense>
       )}
 
-      {activeTop === 'context' && (!capabilities?.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (
-        <Suspense fallback={null}><PromptInspection capabilities={capabilities} displayToolName={displayToolName} /></Suspense>
+      {(activeTop === 'context' || activeTop === 'tools') && (!capabilities?.promptInspection || capabilities.promptInspection.sessionId === currentSession.id) && (
+        <Suspense fallback={null}><PromptInspection capabilities={capabilities} displayToolName={displayToolName}
+          toolsOnly={activeTop === 'tools'} close={dismissTop} /></Suspense>
       )}
-
-      {activeTop === 'info' && info && <Suspense fallback={null}><SessionInfoPanel info={info} branch={workspace?.git?.branch}
-        close={dismissTop} t={t} /></Suspense>}
 
       <div className="messages-region">
       {activeTop === 'map' && <Suspense fallback={null}>

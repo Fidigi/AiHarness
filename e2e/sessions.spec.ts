@@ -947,6 +947,7 @@ test.describe('Sessions', () => {
     session.messages[1]!.blocks = [{ type: 'tool_call', id: 'call-1', name: 'read', input: {} }];
     session.messages[2]!.blocks = [{ type: 'tool_result', toolCallId: 'call-1', content: 'Résultat' }];
     session.gitBranch = 'feature/info';
+    session.metadata = { estimatedContextTokens: 2_000 };
     session.model = 'mock-model';
     session.providerConfig = { type: 'mock', contextWindowTokens: 8_000 };
     session.usage = {
@@ -968,7 +969,7 @@ test.describe('Sessions', () => {
     await expect(info).toContainText('feature/info');
     await expect(info).toContainText('mock / mock-model');
     await expect(info).toContainText('1 / 1 calls / results');
-    await expect(info).toContainText('2000 / 8000 (25.0%)');
+    await expect(info).toContainText('≈2000 / 8000 (25.0%)');
     await expect(info).toContainText('500 / 100 · 50.0%');
     await expect(info.getByRole('link', { name: 'Download full history' })).toHaveAttribute('href', '/api/sessions/diagnostics/export?format=json');
   });

@@ -1,6 +1,7 @@
 import type { AgentCapabilities } from '../services/api';
 import { useI18n } from '../hooks/useI18n';
 import './prompt-inspection.css';
+import { Icon } from './Icon';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 
 registerFeatureLocaleMessages({
@@ -24,15 +25,18 @@ registerFeatureLocaleMessages({
   },
 });
 
-export default function CapabilitiesPanel({ capabilities, displayToolName }: { capabilities?: AgentCapabilities; displayToolName: (name: string) => string }) {
-  const { t } = useI18n();
-  if (!capabilities) return <section className="capabilities-panel" role="status">{t('common.loading')}…</section>;
-  return <section className="capabilities-panel" aria-label={t('chat.context')} tabIndex={0}>
-    <details open>
+export default function CapabilitiesPanel({ capabilities, displayToolName, toolsOnly, close }: {
+  capabilities?: AgentCapabilities; displayToolName: (name: string) => string; toolsOnly: boolean; close: () => void;
+}) {
+  const { t } = useI18n(), name = t(toolsOnly ? 'chat.tools' : 'chat.context');
+  return <section className="capabilities-panel" aria-label={name} tabIndex={0}>
+    <header><strong>{name}</strong><button type="button" onClick={close} aria-label={t('common.close')}><Icon name="close" /></button></header>
+    {!capabilities ? <p role="status">{t('common.loading')}…</p> : <>
+    {!toolsOnly && <details open>
       <summary>{t('chat.systemPrompt')}</summary>
       {capabilities.promptInspection ? <PromptInspection inspection={capabilities.promptInspection} />
         : <pre>{capabilities.systemPrompt || t('chat.systemPromptEmpty')}</pre>}
-    </details>
+    </details>}
     <details open>
       <summary>{t('chat.activeTools', { count: capabilities.tools.length })}</summary>
       {capabilities.tools.map(tool => <details key={tool.name} className="tool-definition">
@@ -41,6 +45,7 @@ export default function CapabilitiesPanel({ capabilities, displayToolName }: { c
         <pre>{JSON.stringify(tool.parameters, null, 2)}</pre>
       </details>)}
     </details>
+    </>}
   </section>;
 }
 

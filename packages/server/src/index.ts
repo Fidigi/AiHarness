@@ -1151,6 +1151,7 @@ export function createApp(config?: ServerConfig): express.Application {
       },
       usage,
       contextWindowTokens,
+      estimatedContextTokens: sm.estimateContextTokens(session.id),
       contextUsedTokens,
       contextUtilization: contextWindowTokens && contextUsedTokens !== undefined
         ? Math.min(1, contextUsedTokens / contextWindowTokens)

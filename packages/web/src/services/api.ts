@@ -776,6 +776,7 @@ export interface SessionInfo {
   counts: Record<'user' | 'assistant' | 'tool' | 'toolCalls' | 'toolResults' | 'system' | 'commands' | 'total', number>;
   usage?: { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number; totalTokens?: number; costUsd?: number };
   contextWindowTokens?: number;
+  estimatedContextTokens?: number;
   contextUsedTokens?: number;
   contextUtilization?: number;
   cacheHitRate?: number;
@@ -783,9 +784,9 @@ export interface SessionInfo {
   provider?: string;
 }
 
-export async function getSessionInfo(sessionId: string): Promise<ApiResponse<SessionInfo>> {
+export async function getSessionInfo(sessionId: string, signal?: AbortSignal): Promise<ApiResponse<SessionInfo>> {
   try {
-    const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/info`);
+    const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/info`, { signal });
     const data = await response.json().catch(() => ({})) as SessionInfo & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };

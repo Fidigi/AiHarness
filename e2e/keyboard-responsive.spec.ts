@@ -721,8 +721,8 @@ for (const [locale, theme, width, height] of [
     const family = toolbar.getByRole('button', { name: new RegExp(`^${familyName} · `) });
     const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
     const actions = toolbar.getByRole('navigation', { name: fr ? 'Actions de conversation' : 'Conversation actions', includeHidden: true });
-    const labels = fr ? ['Conversation précédente', 'Conversation suivante', 'Chats latéraux', 'Branches', 'Contexte', 'Informations', 'Carte de la conversation']
-      : ['Previous conversation', 'Next conversation', 'Side chats', 'Branches', 'Context', 'Information', 'Conversation map'];
+    const labels = fr ? ['Conversation précédente', 'Conversation suivante', 'Chats latéraux', 'Branches', 'Contexte', 'Outils', 'Informations', 'Carte de la conversation']
+      : ['Previous conversation', 'Next conversation', 'Side chats', 'Branches', 'Context', 'Tools', 'Information', 'Conversation map'];
     const commands = labels.map(name => actions.getByRole('button', { name, exact: true, includeHidden: true }));
     await family.focus();
     if (phone) {
@@ -731,7 +731,7 @@ for (const [locale, theme, width, height] of [
       await page.keyboard.press('Enter');
       await expect(more).toHaveAttribute('aria-expanded', 'true');
     }
-    await expect(actions.getByRole('button')).toHaveCount(7);
+    await expect(actions.getByRole('button')).toHaveCount(8);
     for (const [index, control] of commands.entries()) {
       await page.keyboard.press('Tab');
       await expect(control, labels[index]).toBeFocused();
@@ -753,6 +753,7 @@ for (const [locale, theme, width, height] of [
     const activate = async (control: typeof family) => {
       if (phone) {
         await more.tap();
+        await control.scrollIntoViewIfNeeded();
         expect(await control.evaluate(element => {
           const box = element.getBoundingClientRect();
           return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
@@ -763,12 +764,13 @@ for (const [locale, theme, width, height] of [
     };
     const branches = page.getByRole('navigation', { name: labels[3], exact: true });
     const context = page.getByRole('region', { name: labels[4], exact: true });
-    const info = page.getByRole('complementary', { name: labels[5], exact: true });
-    const map = page.getByRole('complementary', { name: labels[6], exact: true });
+    const tools = page.getByRole('region', { name: labels[5], exact: true });
+    const info = page.getByRole('complementary', { name: labels[6], exact: true });
+    const map = page.getByRole('complementary', { name: labels[7], exact: true });
     const familyPanel = page.getByRole('complementary', { name: familyName, exact: true });
-    const panels = [branches, context, info, map, familyPanel];
+    const panels = [branches, context, tools, info, map, familyPanel];
     for (const [index, panel] of panels.entries()) {
-      if (index === 4) {
+      if (panel === familyPanel) {
         if (phone) await family.tap(); else await family.press('Enter');
         await expect(family).toHaveAttribute('aria-expanded', 'true');
       } else {
@@ -831,7 +833,7 @@ for (const [locale, theme, width, height, touch] of [
     const infoName = fr ? 'Informations' : 'Information';
     const button = actions.getByRole('button', { name: infoName, exact: true });
     await expect(button).toBeVisible();
-    await expect(actions.getByRole('button')).toHaveCount(7);
+    await expect(actions.getByRole('button')).toHaveCount(8);
     await page.mouse.move(0, height - 1);
     await page.screenshot({ path: testInfo.outputPath('wide-toolbar.png'), animations: 'disabled', caret: 'hide' });
     const targets = await actions.getByRole('button').evaluateAll(elements => elements.map(element => {
@@ -1008,13 +1010,13 @@ for (const [locale, theme, width, height] of [
     } finally { releaseRead(); }
     const panel = page.locator('.capabilities-panel');
     await expect(loading).toBeHidden();
-    const promptText = panel.locator(':scope > details:first-child pre');
+    const promptText = panel.locator(':scope > details:first-of-type pre');
     await expect(promptText).toBeVisible();
     expect(await promptText.textContent()).toBe(prompt);
     const promptOverflow = await promptText.evaluate(element => element.scrollWidth - element.clientWidth);
     await page.screenshot({ path: testInfo.outputPath('context-prompt.png'), animations: 'disabled', caret: 'hide' });
     expect(promptOverflow).toBe(0);
-    await panel.locator(':scope > details:first-child > summary').click();
+    await panel.locator(':scope > details:first-of-type > summary').click();
     const definition = panel.locator('.tool-definition');
     const summary = definition.locator('summary');
     await expect(summary).toHaveText('read');
@@ -1035,13 +1037,14 @@ for (const [locale, theme, width, height] of [
     expect(await schema.textContent()).toBe(JSON.stringify(parameters, null, 2));
     if (!touch) {
       await expect(summary).toBeFocused();
-      for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Tab');
+      for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+Tab');
       await page.screenshot({ path: testInfo.outputPath('context-keyboard.png'), animations: 'disabled', caret: 'hide' });
       await expect(panel).toBeFocused();
       await expect(panel).toHaveAccessibleName(fr ? 'Contexte' : 'Context');
       const top = await panel.evaluate(element => element.scrollTop);
       await page.keyboard.press('End');
       await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(top);
+      await expect.poll(() => panel.evaluate(element => Math.abs(element.scrollHeight - element.clientHeight - element.scrollTop))).toBeLessThanOrEqual(1);
     }
     const geometry = await schema.evaluate((element, { marker, touch }) => {
       const text = element.firstChild!;

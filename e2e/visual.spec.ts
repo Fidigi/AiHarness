@@ -237,6 +237,7 @@ test.describe('Régression visuelle des informations de session', () => {
         { type: 'tool_result', toolCallId: 'visual-tool', content: 'done' },
       ];
       session.gitBranch = 'feature/visual';
+      session.metadata = { estimatedContextTokens: 2_000 };
       session.model = 'mock-model';
       session.providerConfig = { type: 'mock', contextWindowTokens: 8_000 };
       session.usage = {
@@ -247,6 +248,7 @@ test.describe('Régression visuelle des informations de session', () => {
 
       await page.goto('/chat/visual-info');
       if (scenario.width > 959) await expect(page.locator('.sidebar-files-slot').getByRole('region', { name: 'Workspace explorer' })).toBeVisible();
+      if (scenario.name.startsWith('tablet')) await expect(page.locator('.sidebar .workspace-button')).toBeVisible();
       const actions = scenario.width <= 959
         ? page.getByRole('navigation', { name: 'Conversation actions' })
         : page.locator('.chat-toolbar-actions');

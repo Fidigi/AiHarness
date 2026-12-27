@@ -1777,6 +1777,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         usage: session.usage,
         contextWindowTokens,
         contextUsedTokens,
+        estimatedContextTokens: session.metadata?.estimatedContextTokens,
         contextUtilization: contextWindowTokens && contextUsedTokens !== undefined
           ? Math.min(1, contextUsedTokens / contextWindowTokens) : undefined,
         cacheHitRate: inputTokens > 0 ? Math.min(1, (session.usage?.cacheReadTokens ?? 0) / inputTokens) : undefined,

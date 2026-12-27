@@ -2096,6 +2096,8 @@ describe('combined Web server', () => {
       counts: { user: 3, toolCalls: 0, toolResults: 0, total: 3 },
       usage: { inputTokens: 100, outputTokens: 20, cacheReadTokens: 40, cacheWriteTokens: 5, totalTokens: 120, costUsd: 0.004 },
       cacheHitRate: 0.4,
+      contextUsedTokens: 120,
+      estimatedContextTokens: 22,
       cwd: webRoot,
     });
     const exported = await fetch(`${baseUrl}/api/sessions/${created.id}/export?format=markdown`);

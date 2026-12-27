@@ -3,11 +3,13 @@ import type { TranslationFunction } from '../i18n/types';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import { Icon } from './Icon';
-import './session-info-panel.css';
+import { estimatedContext, knownNumber } from './toolbar-usage';
 
 registerFeatureLocaleMessages({
-  en: { 'session.copyField': 'Copy: {field}', 'session.fieldCopied': 'Copied.', 'session.fieldCopyFailed': 'Could not copy.' },
-  fr: { 'session.copyField': 'Copier : {field}', 'session.fieldCopied': 'Copié.', 'session.fieldCopyFailed': 'Copie impossible.' },
+  en: { 'session.copyField': 'Copy: {field}', 'session.fieldCopied': 'Copied.', 'session.fieldCopyFailed': 'Could not copy.',
+    'session.contextEstimate': 'Estimated context (used / window)' },
+  fr: { 'session.copyField': 'Copier : {field}', 'session.fieldCopied': 'Copié.', 'session.fieldCopyFailed': 'Copie impossible.',
+    'session.contextEstimate': 'Contexte estimé (utilisé / fenêtre)' },
 });
 
 function CopyField({ field, value, t }: { field: string; value: string; t: TranslationFunction }) {
@@ -28,6 +30,8 @@ function formatDuration(durationMs: number): string {
 export default function SessionInfoPanel({ info, branch, close, t }: {
   info: SessionInfo; branch?: string; close: () => void; t: TranslationFunction;
 }) {
+  const context = estimatedContext(info);
+  const value = (count?: number) => knownNumber(count) ? count : '—';
   return <aside className="session-info" aria-label={t('session.info')}>
     <button className="info-close" onClick={close} aria-label={t('common.close')}><Icon name="close" /></button>
     <dl>
@@ -39,10 +43,10 @@ export default function SessionInfoPanel({ info, branch, close, t }: {
       <dt>{t('session.duration')}</dt><dd>{formatDuration(info.durationMs)}</dd>
       <dt>{t('session.messages')}</dt><dd>{info.counts.total} ({info.counts.user} {t('session.users')} / {info.counts.assistant} {t('session.assistants')})</dd>
       <dt>{t('session.tools')}</dt><dd>{info.counts.toolCalls} / {info.counts.toolResults} {t('session.callsAndResults')}</dd>
-      <dt>{t('session.tokens')}</dt><dd>{info.usage?.totalTokens ?? '—'} ({info.usage?.inputTokens ?? 0} / {info.usage?.outputTokens ?? 0})</dd>
-      <dt>{t('session.contextWindow')}</dt><dd>{info.contextUsedTokens ?? '—'} / {info.contextWindowTokens ?? '—'}{info.contextUtilization === undefined ? '' : ` (${(info.contextUtilization * 100).toFixed(1)}%)`}</dd>
-      <dt>{t('session.cache')}</dt><dd>{info.usage?.cacheReadTokens ?? 0} / {info.usage?.cacheWriteTokens ?? 0}{info.cacheHitRate === undefined ? '' : ` · ${(info.cacheHitRate * 100).toFixed(1)}%`}</dd>
-      <dt>{t('session.cost')}</dt><dd>{info.usage?.costUsd === undefined ? '—' : `$${info.usage.costUsd.toFixed(6)}`}</dd>
+      <dt>{t('session.tokens')}</dt><dd>{value(info.usage?.totalTokens)} ({value(info.usage?.inputTokens)} / {value(info.usage?.outputTokens)})</dd>
+      <dt>{t('session.contextEstimate')}</dt><dd>{knownNumber(info.estimatedContextTokens) ? `≈${info.estimatedContextTokens}` : '—'} / {value(info.contextWindowTokens)}{context ? ` (${context.percent.toFixed(1)}%)` : ''}</dd>
+      <dt>{t('session.cache')}</dt><dd>{value(info.usage?.cacheReadTokens)} / {value(info.usage?.cacheWriteTokens)}{info.cacheHitRate === undefined ? '' : ` · ${(info.cacheHitRate * 100).toFixed(1)}%`}</dd>
+      <dt>{t('session.cost')}</dt><dd>{knownNumber(info.usage?.costUsd) ? `$${info.usage.costUsd.toFixed(6)}` : '—'}</dd>
     </dl>
     <a href={`/api/sessions/${encodeURIComponent(info.id)}/export?format=json`} download>{t('session.export')}</a>
   </aside>;
