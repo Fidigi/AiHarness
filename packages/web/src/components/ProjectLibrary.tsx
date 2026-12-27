@@ -120,12 +120,16 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
   const render = (row: LocatedRow) => {
     if (row.local) return renderLocal(row.local);
     const { checkout } = row;
-    return <li key={row.id}><div className="session-row"><SessionLink className="session-main" sessionId={row.id} cwd={checkout.cwd} reloadDocument
-      target={dirty ? '_blank' : undefined} rel={dirty ? 'noopener noreferrer' : undefined}>
-      <span className="session-title"><span className="session-title-text">{row.title || t('sidebar.untitled')}</span></span>
-      {row.running ? <SessionRowStatus state="running" /> : view !== 'project' || pinned(row) ? <small>{checkout.projectName}</small> : dirty && <Icon name="external-link" />}
+    const title = row.title || t('sidebar.untitled');
+    return <li key={row.id}><div className="session-row"><SessionLink className="session-main" title={`${title} · ${checkout.cwd}`}
+      sessionId={row.id} cwd={checkout.cwd} reloadDocument target={dirty ? '_blank' : undefined} rel={dirty ? 'noopener noreferrer' : undefined}>
+      <span className="session-title-text">{title}</span>
+      <span className="session-meta">
+        {row.running ? <SessionRowStatus state="running" /> : view !== 'project' || pinned(row) ? <small>{checkout.projectName}</small> : null}
+        {dirty && <Icon name="external-link" />}
+      </span>
     </SessionLink><div className="session-actions">
-      <SessionRowMenu inactive={inactive} resetKey={dirty} title={row.title || t('sidebar.untitled')}>{dismiss => <>
+      <SessionRowMenu inactive={inactive} resetKey={dirty} title={title}>{dismiss => <>
         {!dirty && <SessionLink reloadDocument role="menuitem" sessionId={row.id} cwd={checkout.cwd} onClick={dismiss}>
           <Icon name="conversation" /> {fr ? 'Ouvrir la conversation' : 'Open conversation'}</SessionLink>}
         <SessionLink reloadDocument role="menuitem" sessionId={row.id} cwd={checkout.cwd} target="_blank" rel="noopener noreferrer" onClick={dismiss}>

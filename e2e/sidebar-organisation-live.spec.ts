@@ -412,6 +412,7 @@ test('visible transcript reads clear an older badge in a second browser, never a
     provider.streamChat = async (...args) => {
       const gate = replies.get(args[0].at(-1)?.content ?? '');
       if (gate) await gate.promise;
+      if (args[0].at(-1)?.content === 'Synthetic sidebar failure') throw new Error('Rejected by sidebar fixture');
       return original(...args);
     };
     const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd,
@@ -458,6 +459,7 @@ test('visible transcript reads clear an older badge in a second browser, never a
     await expect(log).toBeVisible();
     const row = page.locator('.sidebar-nav li').filter({ hasText: 'Shared transcript' });
     const unread = row.getByLabel('Unread activity', { exact: true });
+    const meta = row.locator('.session-meta');
     const receipt = async () => (await (await page.request.get(`${base}/api/sessions/ui-state`)).json()).reads?.find((read: { sessionId: string }) => read.sessionId === source);
     const syncOtherBrowser = async () => {
       const refreshed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/sessions/ui-state');
@@ -467,9 +469,11 @@ test('visible transcript reads clear an older badge in a second browser, never a
     const finish = async (input: string) => {
       const started = await page.request.post(`${base}/api/agent/runs`, { data: { sessionId: source, cwd, provider: 'mock', input, toolPreset: 'chat-only' } });
       expect(started.status()).toBe(202);
-      await expect(row.getByLabel('Agent running', { exact: true })).toBeVisible();
+      await expect(meta.getByLabel('Agent running', { exact: true })).toBeVisible();
+      await expect(meta.locator('small')).toHaveClass('visually-hidden');
       replies.get(input)!.resolve();
       await expect(unread).toBeVisible();
+      await expect(meta.getByLabel('Unread activity', { exact: true })).toBeVisible();
       await expect(log.locator('.message.assistant')).toHaveCount(input.startsWith('First') ? 1 : 2);
     };
 
@@ -497,6 +501,13 @@ test('visible transcript reads clear an older badge in a second browser, never a
     expect(second.sequence).toBeGreaterThan(first.sequence);
     await syncOtherBrowser();
     await expect(unread).toHaveCount(0);
+    await expect(meta.locator('small')).not.toHaveClass('visually-hidden');
+    const failed = await page.request.post(`${base}/api/agent/runs`, { data: {
+      sessionId: source, cwd, provider: 'mock', input: 'Synthetic sidebar failure', toolPreset: 'chat-only',
+    } });
+    expect(failed.status()).toBe(202);
+    await expect(meta.getByLabel('Needs attention', { exact: true })).toBeVisible();
+    await expect(meta.getByLabel('Agent running', { exact: true })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/chat/${other}`));
   } finally {
     deliver.resolve();

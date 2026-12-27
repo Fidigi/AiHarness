@@ -653,16 +653,21 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
           view={libraryView} local={localRows} runningLocal={runningLocal} dirty={dirty} create={handleCreate} renderLocal={session => {
             const run = runs[session.id];
             const active = session.id === selectedSessionId;
+            const family = familyState.get(sidebarFamilyId(session));
+            const title = session.title || t('sidebar.untitled');
+            const metadata = `${session.messagePage?.total ?? session.messages.length} · ${relativeDate(session.updatedAt, locale)}`;
+            const running = run && !['completed', 'failed', 'stopped'].includes(run.phase);
+            const unread = session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id));
             const contents = <>
-              <span className="session-title">
-                {familyState.get(sidebarFamilyId(session))?.pinned && <span aria-label={organisationCopy.pinned}>★</span>}
-                {familyState.get(sidebarFamilyId(session))?.archived && <span aria-label={organisationCopy.archived}>▤</span>}
-                {run && !['completed', 'failed', 'stopped'].includes(run.phase) && <SessionRowStatus state="running" />}
+              <span className="session-title-text">{title}</span>
+              <span className="session-meta">
+                {family?.pinned && <span aria-label={organisationCopy.pinned}>★</span>}
+                {family?.archived && <span aria-label={organisationCopy.archived}>▤</span>}
                 {session.attention && <SessionRowStatus state="attention" />}
-                {session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id)) && <SessionRowStatus state="unread" />}
-                <span className="session-title-text">{session.title || t('sidebar.untitled')}</span>
+                {running && <SessionRowStatus state="running" />}
+                {unread && <SessionRowStatus state="unread" />}
+                <small className={running || unread || session.attention ? 'visually-hidden' : undefined}>{metadata}</small>
               </span>
-              <small>{session.messagePage?.total ?? session.messages.length} · {relativeDate(session.updatedAt, locale)}</small>
             </>;
             return (
               <li key={session.id} className={active ? 'active' : ''}>
@@ -689,9 +694,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                         const id = sidebarFamilyId(session);
                         setSelectedFamilies(current => event.target.checked ? [...current, id] : current.filter(item => item !== id));
                       }} />}
-                    {session.draft ? <button className="session-main" onClick={() => {
+                    {session.draft ? <button className="session-main" title={`${title} · ${metadata}`} onClick={() => {
                       onRequestClose?.(); navigate(sessionLinkTo(session.id, session.cwd || workspace?.cwd));
-                    }}>{contents}</button> : <SessionLink className="session-main" sessionId={session.id} cwd={session.cwd || workspace?.cwd}
+                    }}>{contents}</button> : <SessionLink className="session-main" title={`${title} · ${metadata}`} sessionId={session.id} cwd={session.cwd || workspace?.cwd}
                       aria-current={active ? 'page' : undefined} onClick={closeOnPlainLink} onSessionContextMenu={onSessionContextMenu}>
                       {contents}
                     </SessionLink>}

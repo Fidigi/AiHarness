@@ -14,15 +14,22 @@ for (const scenario of [
     const { invoker, item } = await openMenu(f, page); await expect(item).toBeFocused();
     const menu = page.getByRole('menu', { name: menuName });
     const origin = await menu.evaluate(element => { const rect = element.getBoundingClientRect(); return [rect.x, rect.y]; });
-    expect(origin).toEqual(origin.map(value => Math.round(value)));
+    if (scenario.width > 640) expect(origin).toEqual(origin.map(value => Math.round(value)));
     const beforeCapture = await page.evaluate(() => ({ now: Date.now(), perf: performance.now() }));
     expect(beforeCapture.now).toBe(f.presentationTime);
     await expect(menu).toHaveScreenshot(`row-copy-menu-${scenario.locale}-${scenario.theme}-${scenario.width}.png`);
     const afterCapture = await page.evaluate(() => ({ now: Date.now(), perf: performance.now() }));
     expect(afterCapture.now).toBe(f.presentationTime); expect(afterCapture.perf).toBeGreaterThan(beforeCapture.perf);
     // Screenshot animation finishing must not conceal an origin captured mid-slide.
-    expect(await menu.evaluate(element => element.getBoundingClientRect().right))
-      .toBeCloseTo(await invoker.evaluate(element => element.getBoundingClientRect().right), 0);
+    if (scenario.width > 640) {
+      expect(await menu.evaluate(element => element.getBoundingClientRect().right))
+        .toBeCloseTo(await invoker.evaluate(element => element.getBoundingClientRect().right), 0);
+    } else {
+      const box = (await menu.boundingBox())!;
+      expect(box.x).toBe(0);
+      expect(box.width).toBe(scenario.width);
+      expect(box.y + box.height).toBeCloseTo(page.viewportSize()!.height, 0);
+    }
     const accessibility = await new AxeBuilder({ page }).include('.sidebar').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(accessibility.violations).toEqual([]);
     await page.keyboard.press('Escape'); await expect(item).not.toBeVisible(); await expect(invoker).toBeFocused();
@@ -69,7 +76,7 @@ test('real canonical child/empty saved/draft rows refuse UI intent without a clo
       await row.getByRole('link', { name: new RegExp(title) }).first().focus(); await row.getByRole('button', { name: menuName }).click();
       await expect(page.getByRole('menuitem', { name: action })).toBeDisabled(); await page.keyboard.press('Escape');
     }
-    await page.locator('.sidebar-header .sidebar-actions > button').click(); await openNavigation(page);
+    await page.locator('.sidebar-header').getByRole('button', { name: 'New chat', exact: true }).click(); await openNavigation(page);
     const draft = page.locator('.sidebar-nav button.session-main'); await expect(draft).toHaveCount(1); await draft.focus();
     await draft.locator('..').getByRole('button', { name: menuName }).click(); await expect(page.getByRole('menuitem', { name: action })).toBeDisabled();
     expect(f.mutations.filter(item => item.pathname.endsWith('/clone'))).toEqual([]); expect(f.quota).toEqual([]);

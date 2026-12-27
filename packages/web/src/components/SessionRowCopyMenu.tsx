@@ -77,14 +77,15 @@ export default function SessionRowCopyMenu({ session, inactive, onRequestClose, 
         <Icon name="copy" /> {pending ? copy.pending : copy.action}
       </button>
       {!eligible && <p>{copy.unavailable}</p>}
-      {!session.draft && <SessionLink className="session-new-tab" role="menuitem" sessionId={session.id} cwd={session.cwd || workspace?.cwd}
-        target="_blank" rel="noopener noreferrer" aria-label={sessionLinkMessages(locale).sessionTab} onClick={dismiss}>
-        <Icon name="external-link" /> {sessionLinkMessages(locale).sessionTab}</SessionLink>}
       <button role="menuitem" aria-label={t('session.rename')} onClick={() => { dismiss(); rename(); }}><Icon name="edit" /> {t('session.rename')}</button>
       {!session.draft && <button role="menuitem" disabled={generating} onClick={() => { dismiss(); autoName(); }}><Icon name="bot" /> {t('session.autoName')}</button>}
       {!session.draft && <button role="menuitem" disabled={!organiseFamily} onClick={() => { dismiss(); organiseFamily?.(); }}>
         <Icon name="branch" /> {locale.startsWith('fr') ? 'Organiser cette famille' : 'Organise this family'}</button>}
-      <button role="menuitem" aria-label={t('session.delete')} onClick={() => { dismiss(); remove(); }}><Icon name="trash" /> {t('session.delete')}</button>
+      {!session.draft && <SessionLink className="session-new-tab" role="menuitem" sessionId={session.id} cwd={session.cwd || workspace?.cwd}
+        target="_blank" rel="noopener noreferrer" aria-label={sessionLinkMessages(locale).sessionTab} onClick={dismiss}>
+        <Icon name="external-link" /> {sessionLinkMessages(locale).sessionTab}</SessionLink>}
+      <button role="menuitem" className="session-row-menu-danger" aria-label={t('session.delete')}
+        onClick={() => { dismiss(); remove(); }}><Icon name="trash" /> {t('session.delete')}</button>
       {error && <p role="alert">{error}</p>}
     </>}</SessionRowMenu>;
 }

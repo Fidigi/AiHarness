@@ -971,7 +971,7 @@ export AI_HARNESS_DATA_DIR="$HOME/.ai-harness"
 
 ### Conversations and Detached Agent
 
-In the sidebar, **Organise navigation** lets you select conversation families to pin, archive or unarchive them, and rename or reorder project display entries. Archiving never deletes a session or stops an agent; the selected conversation and families with active work or attention remain visible. **Include archived** reveals the other hidden families.
+In the sidebar, **Organise navigation** lets you select conversation families to pin, archive or unarchive them, and rename or reorder project display entries. Archiving never deletes a session or stops an agent; the selected conversation and families with active work or attention remain visible. Choose **Archived** to see those families again, or **Recent** to browse the library by date. The **Conversation actions** button opens a menu beside the row on desktop and a sheet on phones. Dismiss it with **Cancel** on phones or `Escape` without changing the selected conversation.
 
 - **+** creates a workspace-bound local draft; it is persisted only on first send;
 - draft text, images and settings survive internal navigation and a full reload within the bounded per-tab cache;

@@ -2,6 +2,84 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 
+for (const [locale, width] of [['en', 1440], ['fr', 320]] as const) test.describe(`Conversation row menu ${locale}/${width}`, () => {
+  const phone = width === 320;
+  test.use({ viewport: { width, height: phone ? 640 : 900 }, hasTouch: phone, isMobile: phone, reducedMotion: 'reduce' });
+
+  test('anchors on desktop or opens a phone sheet without leaking dismissal', async ({ page }) => {
+    const title = 'Conversation with a deliberately long title — dossier Orchid and repeated workspace details';
+    const names = phone ? { rail: 'Navigation principale', nav: 'Afficher ou masquer la navigation', composer: 'Zone de rédaction',
+      menu: 'Actions de conversation', send: 'Envoyer', stop: 'Arrêter le modèle', cancel: 'Annuler' }
+      : { rail: 'Main navigation', nav: 'Toggle navigation', composer: 'Message composer', menu: 'Conversation actions',
+        send: 'Send', stop: 'Stop model', cancel: 'Cancel' };
+    await page.addInitScript(locale => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false }));
+    }, locale);
+    const api = await installMockApi(page, { sessions: [mockSession('long-menu-title', title)], holdAgentRun: true });
+    await page.goto('/chat/long-menu-title?cwd=%2Fworkspace');
+    const composer = page.getByRole('textbox', { name: names.composer, exact: true });
+    await composer.fill('Hold this conversation');
+    await page.getByRole('button', { name: names.send, exact: true }).press('Enter');
+    const stop = page.getByRole('button', { name: names.stop, exact: true });
+    await expect(stop).toBeVisible();
+    await composer.fill('Keep this unsent draft');
+    const nav = page.getByRole('button', { name: names.nav, exact: true });
+    if (phone) await nav.tap();
+    const rail = page.getByRole(phone ? 'dialog' : 'complementary', { name: names.rail, exact: true });
+    const row = rail.locator('.sidebar-nav li.active');
+    await expect(row.locator('.session-title-text')).toHaveText(title);
+    const trigger = row.getByRole('button', { name: names.menu, exact: true });
+    const menu = rail.getByRole('menu', { name: names.menu, exact: true });
+    await row.getByRole('link').focus();
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+    await trigger.press('Enter');
+    await expect(menu).toBeVisible();
+    const box = (await menu.boundingBox())!;
+    if (phone) {
+      expect(box.x).toBe(0);
+      expect(box.width).toBe(width);
+      expect(box.y + box.height).toBe(640);
+      await expect(menu.getByText(title, { exact: true })).toBeVisible();
+      const cancel = menu.getByRole('menuitem', { name: names.cancel, exact: true });
+      await page.keyboard.press('End'); await expect(cancel).toBeFocused();
+      for (const item of await menu.getByRole('menuitem').all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.touchscreen.tap(309, 70); // Over the outer drawer backdrop, not the sheet.
+      await expect(menu).toBeHidden(); await expect(rail).toBeVisible(); await expect(trigger).toBeFocused();
+      await trigger.tap(); await expect(menu).toBeVisible();
+      await cancel.tap(); await expect(menu).toBeHidden(); await expect(trigger).toBeFocused();
+      await trigger.tap(); await expect(menu).toBeVisible();
+    } else {
+      const anchor = (await trigger.boundingBox())!;
+      expect(Math.abs(box.x + box.width - anchor.x - anchor.width)).toBeLessThan(2);
+      expect(box.y).toBeGreaterThanOrEqual(anchor.y + anchor.height);
+      await expect(menu.getByRole('menuitem', { name: names.cancel, exact: true })).toBeHidden();
+    }
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden(); await expect(trigger).toBeFocused();
+    if (phone) {
+      await expect(rail).toBeVisible();
+      // Exercise Escape before the queued popover toggle event, not only after focus has moved.
+      const early = await trigger.evaluate(button => {
+        button.click();
+        const layer = document.getElementById(button.getAttribute('popovertarget')!)!;
+        const opened = layer.matches(':popover-open');
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        return { opened, closed: !layer.matches(':popover-open') };
+      });
+      expect(early).toEqual({ opened: true, closed: true });
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press('Escape'); await expect(nav).toBeFocused();
+    }
+    await expect(composer).toHaveValue('Keep this unsent draft');
+    await expect(stop).toBeVisible();
+    await expect(page).toHaveURL(/\/chat\/long-menu-title\?cwd=%2Fworkspace$/);
+    expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+    expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+  });
+});
+
 for (const [locale, width, theme] of [
   ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
 ] as const) test.describe(`Sidebar search targets ${locale} ${width} ${theme}`, () => {

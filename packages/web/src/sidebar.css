@@ -115,7 +115,7 @@
 .library-checkout > header small { flex: 1; }
 .library-note { display: block; }
 @media (pointer: coarse) { .library-project header :is(button, a) { min-width: 44px; min-height: 44px; } }
-.sidebar-nav a.session-main:hover { background: var(--surface-hover); }
+.sidebar-nav li:not(.active) .session-row:is(:hover, :focus-within, :has([aria-expanded='true'])) { background: var(--surface-hover); border-radius: 6px; }
 .sidebar-nav li { border-radius: 6px; margin-bottom: .15rem; content-visibility: auto; contain-intrinsic-block-size: 32px; }
 .sidebar-nav li.active { background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
 @media (forced-colors: active) {
@@ -123,10 +123,13 @@
 }
 .session-row { display: flex; align-items: stretch; }
 .sidebar-nav li .session-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem; min-width: 0; min-height: 28px; flex: 1; padding: .2rem .5rem; }
-.session-main span, .session-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.session-main .session-title { display: flex; align-items: center; gap: .2rem; }
+.session-main:focus-visible { outline-offset: -2px; }
+.session-title-text, .session-meta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-meta { display: flex; align-items: center; justify-content: flex-end; gap: .25rem; color: var(--text-secondary); }
+.session-meta small { max-width: 6em; }
+.session-meta > .ui-icon { width: .9em; height: .9em; }
 .session-row-status { flex: none; width: 1em; height: 1em; color: var(--text-link); }
-.session-main small { max-width: 6em; color: var(--text-secondary); }
+.session-meta [data-state='attention'] { color: var(--status-warning); }
 .session-actions { display: flex; align-items: center; visibility: hidden; }
 .session-row:hover .session-actions, .session-row:focus-within .session-actions, li.active .session-actions { visibility: visible; }
 .sidebar-nav li .session-actions button { width: auto; padding: .25rem .35rem; }
