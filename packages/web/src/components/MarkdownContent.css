@@ -15,7 +15,19 @@
 .math { display: inline-block; color: inherit; }
 .table-scroll { max-width: 100%; overflow-x: auto; }
 .markdown-content table { border-collapse: collapse; margin: .5rem 0; }
-&[data-theme^="reference-"] .message.assistant .markdown-content table { font-size: calc(13em / 14); }
+.chat-view .message:is(.user, .assistant) .message-output > .markdown-content {
+  line-height: 1.7;
+  p { margin: 0 0 8px; }
+  :is(h1, h2, h3, h4, h5, h6) { margin: 10px 0 5px; font-size: 1em; font-weight: 600; line-height: 1.35; }
+  h1 { font-size: 1.16em; }
+  h2 { font-size: 1.08em; }
+  :is(ul, ol) { margin: 5px 0 8px; padding-inline-start: 1.6em; }
+  li { margin-block: 3px; }
+  p:last-child, li > p, :is(ul, ol):last-child > li:last-child { margin-bottom: 0; }
+  > :first-child { margin-top: 0; }
+  > :last-child { margin-bottom: 0; }
+  table { font-size: calc(100% - 1px); }
+}
 .markdown-content th, .markdown-content td { padding: .4rem .55rem; border: 1px solid var(--border-subtle); }
 .markdown-content th { background: var(--surface-raised); }
 .messages-container .message.assistant .markdown-content {

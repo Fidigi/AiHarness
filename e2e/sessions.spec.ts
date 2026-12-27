@@ -239,9 +239,14 @@ for (const [locale, width, theme] of [
       await expect(tool.locator('small')).toHaveText(label);
     }
     const log = page.getByRole('log', { name: fr ? 'Messages de la conversation' : 'Conversation messages', exact: true });
-    const reading = (await log.boundingBox())!, panel = (await map.boundingBox())!;
+    // A scroll-to-bottom control can resize both regions between separate browser calls.
+    const { readingTop, readingRight, readingWidth, panelBottom, panelLeft } = await log.evaluate(element => {
+      const reading = element.getBoundingClientRect();
+      const panel = element.parentElement!.querySelector('.conversation-minimap')!.getBoundingClientRect();
+      return { readingTop: reading.top, readingRight: reading.right, readingWidth: reading.width, panelBottom: panel.bottom, panelLeft: panel.left };
+    });
     if (phone) {
-      expect(panel.y + panel.height).toBeLessThanOrEqual(reading.y);
+      expect(panelBottom).toBeLessThanOrEqual(readingTop);
       // Settle the initial tail reveal before testing independent map scrolling.
       await latest.tap();
       const scrollTop = await log.evaluate(element => element.scrollTop);
@@ -252,8 +257,8 @@ for (const [locale, width, theme] of [
       });
       expect(await log.evaluate(element => element.scrollTop)).toBe(scrollTop);
     } else {
-      expect(reading.x + reading.width).toBeLessThanOrEqual(panel.x);
-      expect(reading.width).toBeGreaterThanOrEqual(480);
+      expect(readingRight).toBeLessThanOrEqual(panelLeft);
+      expect(readingWidth).toBeGreaterThanOrEqual(480);
     }
     for (const action of [close, latest, download, entry]) {
       await expect(action).toBeInViewport({ ratio: 1 });

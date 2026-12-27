@@ -66,15 +66,13 @@
 .status-notice span { overflow-wrap: anywhere; }
 .status-notice button { align-self: start; min-width: 28px; min-height: 28px; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .status-notice progress { grid-column: 1 / -1; width: 100%; height: 4px; accent-color: var(--text-link); }
-.message-role { margin: 0 .3rem .35rem; color: var(--text-secondary); font-size: .75rem; }
+.message-role { margin-bottom: 4px; color: var(--text-secondary); font-size: .8em; }
 .message.tool .message-content, .message.system .message-content { background: var(--surface-raised); border: 1px dashed var(--border-control); }
-.message-meta { display: flex; gap: .6rem; align-items: center; margin: .3rem; color: var(--text-secondary); font-size: .68rem; }
+.message-meta { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; color: var(--text-secondary); font-size: .8em; overflow-wrap: anywhere; }
 .message.user .message-meta { justify-content: flex-end; }
-.message-meta button { border: 0; color: inherit; background: none; cursor: pointer; }
+.message-meta button { padding: 3px; border: 0; color: inherit; background: none; cursor: pointer; }
 .message-meta .message-copy-status:empty { position: absolute; }
-.message-meta:has(.message-copy-status:not(:empty)) { flex-wrap: wrap; }
 .message-meta .message-copy-status { order: 1; flex-basis: 100%; font-size: inherit; }
-.message.user .message-copy-status { text-align: end; }
 .agent-process { margin: 0 0 .75rem; padding: .5rem; border-left: 3px solid var(--border-control); border-radius: 5px; background: var(--surface-input); text-align: left; }
 .agent-process > header { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; padding: 0 .15rem .45rem; color: var(--text-secondary); font-size: .78rem; }
 /* Retain row geometry while presenting one group heading; this also avoids
@@ -93,8 +91,7 @@
 .truncated-badge { margin-left: .5rem; padding: .1rem .3rem; border-radius: 999px; background: var(--surface-warning); color: var(--status-warning); font-size: .68rem; }
 .reasoning-block pre, .tool-block pre { overflow-x: auto; max-height: min(65vh, 50rem); margin: 0; padding: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-content { text-align: left; overflow-wrap: anywhere; }
-/* Reserve the margin of a rendered paragraph while the Markdown chunk loads. */
-.markdown-loading { white-space: pre-wrap; margin: .4rem 0; }
+.markdown-loading { white-space: pre-wrap; }
 .command-run { max-height: 220px; overflow: auto; }
 .message.command pre { overflow: auto; }
 .input-container { position: relative; flex-direction: column; gap: .375rem; container-type: inline-size; }
@@ -124,7 +121,6 @@
 .history-gap::before, .history-gap::after { height: 1px; flex: 1; max-width: 160px; content: ''; background: var(--border-subtle); }
 .input-container .scroll-bottom { align-self: flex-end; min-height: 40px; padding: .45rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 5px 18px #0007; cursor: pointer; }
 @media (pointer: coarse) {
-  .message-meta { flex-wrap: wrap; gap: .25rem; overflow-wrap: anywhere; }
   :is(.message-meta, .agent-queues, .status-notice, .attachment-previews, .history-page-control, .history-gap) button,
   .input-container .scroll-bottom { min-width: 44px; min-height: 44px; }
 }

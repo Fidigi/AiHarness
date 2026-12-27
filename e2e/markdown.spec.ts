@@ -5,6 +5,48 @@ import { installMockApi, mockSession } from './fixtures/mock-api';
 const userText = '## Typed lines\n\nFirst line\nSecond line\n\n1. Question\nA. Option one\nB. Option two\n2. Next question\n\n**Membership $20/mo**\nWaives the $6 fee. Formula: $2 + 2 = 4$.\n\nhttps://example.com/docs，后面 5~7U';
 const assistantText = '## Shared Markdown\n\n**Price: $20/month**\nPlus a $6 fee. Formula: $x + 1$.\n\nhttps://example.com/中文，说明\n\n```text\n$20 + $6 stays literal\nfirst\nsecond\n```\n\n<script>window.__markdownInjected = true</script>\n\nSafe **response**.';
 
+for (const { theme, fontSize, contentWidth, paged } of [
+  { theme: 'reference-light', fontSize: 14, contentWidth: 820, paged: false },
+  { theme: 'light', fontSize: 19, contentWidth: 1000, paged: true },
+]) test(`keeps transcript rhythm and saved appearance (${paged ? 'paged' : 'short'})`, async ({ page }) => {
+  const preferences = { version: 4, theme, fontSize, contentWidth, filesOpen: false };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(preferences => {
+    const key = 'ai-harness-preferences-v4';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(preferences));
+  }, preferences);
+  const prose = '# Review\n\nFirst paragraph.\n\nSecond paragraph.\n\n## Details\n\n### Checks\n\n| Check | Result |\n| --- | --- |\n| History | Ready |';
+  const session = mockSession('transcript-rhythm', 'Transcript rhythm', [
+    ...(paged ? Array.from({ length: 398 }, (_, index) => ({
+      role: index % 2 ? 'assistant' as const : 'user' as const, content: `History entry ${index + 1}`,
+    })) : []),
+    { role: 'user', content: 'Review the history.' }, { role: 'assistant', content: prose },
+  ]);
+  await installMockApi(page, { sessions: [session] });
+  await page.goto('/chat/transcript-rhythm');
+  const log = page.getByRole('log');
+  const heading = page.getByRole('heading', { name: 'Review', level: 1, exact: true });
+  const message = log.locator('.message.assistant').filter({ has: heading });
+  if (paged) {
+    await page.getByRole('button', { name: 'Load earlier messages', exact: true }).click();
+    await expect(log).toHaveAttribute('data-virtualized', 'true');
+    await page.getByRole('button', { name: 'Back to bottom', exact: true }).click();
+  } else {
+    await expect(log).toHaveAttribute('data-virtualized', 'false');
+  }
+  await expect(message.getByRole('heading', { name: 'Details', level: 2 })).toBeVisible();
+  await expect(message.getByRole('heading', { name: 'Checks', level: 3 })).toBeVisible();
+  await expect(message.getByText('First paragraph.', { exact: true })).toHaveCSS('margin-bottom', '8px');
+  await expect(message.getByRole('table')).toHaveCSS('font-size', `${fontSize - 1}px`);
+  const row = paged ? log.locator('.virtual-message-row').filter({ has: heading }) : message;
+  await expect(row).toHaveCSS(paged ? 'padding-bottom' : 'margin-bottom', '16px');
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await expect(log).toHaveCSS('width', `${contentWidth}px`);
+  await expect(message.getByText('First paragraph.', { exact: true })).toHaveCSS('font-size', `${fontSize}px`);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ai-harness-preferences-v4')!))).toMatchObject(preferences);
+});
+
 for (const scenario of [
   { name: 'desktop-dark', width: 1440, theme: 'dark' },
   { name: 'desktop-light', width: 1440, theme: 'light' },
