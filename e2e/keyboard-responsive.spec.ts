@@ -462,6 +462,82 @@ test('resets and folds the stacked Files section without disturbing the reader',
   expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
 });
 
+test.describe('coarse navigation rail', () => {
+  test.use({ viewport: { width: 960, height: 900 }, hasTouch: true, isMobile: true });
+
+  test('keeps every rail control inside a 180px rail in all three views', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ai-harness-sidebar-width', '180'));
+    await installMockApi(page, { sessions: [mockSession('coarse-rail', 'Coarse navigation')],
+      workspaceFiles: [{ path: 'README.md', content: '# Synthetic rail' }] });
+    await page.goto('/chat/coarse-rail?cwd=%2Fworkspace');
+    const rail = page.getByRole('complementary', { name: 'Main navigation' });
+    await expect(rail).toHaveCSS('width', '180px');
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    const cells = rail.locator('.sidebar-header button');
+    const check = async (count: number) => {
+      await expect(cells).toHaveCount(count);
+      for (const cell of await cells.all()) {
+        await expect(cell).toBeInViewport({ ratio: 1 });
+        expect(await cell.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          const bounds = element.closest('.sidebar')!.getBoundingClientRect();
+          return box.width >= 44 && box.height >= 44 && box.left >= bounds.left && box.right <= bounds.right;
+        })).toBe(true);
+      }
+    };
+    await check(4);
+    const mode = rail.getByRole('button', { name: 'Tabbed navigation', exact: true });
+    await mode.press('Enter');
+    await check(6);
+    await expect(mode).toBeFocused();
+    const files = rail.getByRole('button', { name: 'Files navigation', exact: true });
+    await files.tap();
+    await check(4);
+    await expect(files).toHaveAttribute('aria-pressed', 'true');
+    await expect(rail.getByRole('region', { name: 'Workspace explorer' }).getByRole('button', { name: 'README.md', exact: true })).toBeVisible();
+    await expect(rail.getByRole('button', { name: 'Settings', exact: true })).toBeInViewport({ ratio: 1 });
+    await mode.press('Enter');
+    await expect(mode).toBeFocused();
+    await check(4);
+  });
+
+  test('320px drawer keeps locale and New reachable and restores its opener', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const api = await installMockApi(page, { sessions: [mockSession('short-rail', 'Original conversation')] });
+    await page.goto('/chat/short-rail?cwd=%2Fworkspace');
+    const opener = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await composer.fill('Draft in the original conversation');
+    await expect(page.locator('.sidebar')).toHaveAttribute('inert', '');
+    await opener.press('Enter');
+    const drawer = page.getByRole('dialog', { name: 'Main navigation' });
+    await expect(drawer).toHaveCSS('width', '272px');
+    await expect(drawer.getByRole('link', { name: /Original conversation/ })).toBeInViewport({ ratio: 1 });
+    await page.locator('.mobile-backdrop').tap({ position: { x: 310, y: 180 } });
+    await expect(opener).toBeFocused();
+    await expect(drawer).toHaveCount(0);
+    await opener.press('Enter');
+    const language = drawer.getByRole('combobox', { name: 'Language', exact: true });
+    await expect(language).toBeInViewport({ ratio: 1 });
+    await language.selectOption('fr');
+    const frenchDrawer = page.getByRole('dialog', { name: 'Navigation principale' });
+    const settings = frenchDrawer.getByRole('button', { name: 'Réglages', exact: true });
+    const newChat = frenchDrawer.getByRole('button', { name: 'Nouvelle conversation', exact: true });
+    for (const control of [settings, newChat]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await newChat.tap();
+    await expect(page).toHaveURL(/\/chat\/draft/);
+    await expect(frenchDrawer).toHaveCount(0);
+    const frenchOpener = page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true });
+    await frenchOpener.press('Enter');
+    await frenchDrawer.getByRole('link', { name: /Original conversation/ }).tap();
+    await expect(page.getByRole('textbox', { name: 'Zone de rédaction', exact: true })).toHaveValue('Draft in the original conversation');
+    expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+  });
+});
+
 test('uses a compact shell strip with reachable navigation, Files and overflow', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await installMockApi(page, {

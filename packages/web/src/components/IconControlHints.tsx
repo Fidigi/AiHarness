@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 const name = (element: HTMLElement) => element.getAttribute('aria-label') || element.getAttribute('title') || '';
 function iconControl(target: EventTarget | null): HTMLElement | null {
   const control = target instanceof Element ? target.closest<HTMLElement>('button, a') : null;
-  return control && !control.textContent?.trim() && control.querySelector(':scope > .ui-icon') && name(control)
+  return control && !control.innerText.trim() && control.querySelector(':scope > .ui-icon') && name(control)
     && !control.closest('[hidden], [inert], [aria-hidden="true"]') ? control : null;
 }
 

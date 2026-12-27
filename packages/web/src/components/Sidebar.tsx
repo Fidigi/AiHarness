@@ -494,12 +494,18 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       <div className="sidebar-header">
         {mode === 'stacked' ? <h1>AiHarness</h1> : <div className="sidebar-views" role="group" aria-label={t('sidebar.label')}>
           <button type="button" aria-pressed={mode === 'sessions'} aria-label={fr ? 'Navigation des conversations' : 'Conversation navigation'}
-            onClick={() => selectView('sessions')}><Icon name="conversation" /></button>
+            aria-controls="sidebar-sessions" onClick={() => selectView('sessions')}><Icon name="conversation" />
+            <span className="sidebar-view-label">{t('sidebar.sessions')}</span>
+          </button>
           <button type="button" aria-pressed={mode === 'files'} disabled={!workspace} aria-label={fr ? 'Navigation des fichiers' : 'Files navigation'}
-            onClick={() => selectView('files')}><Icon name="folder" /></button>
+            aria-controls="sidebar-files" onClick={() => selectView('files')}><Icon name="folder" />
+            <span className="sidebar-view-label">{t('files.files')}</span>
+          </button>
         </div>}
         <div className="sidebar-header-actions">
-          <button type="button" onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" /></button>
+          <button type="button" onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" />
+            <span className="sidebar-new-label">{fr ? 'Nouveau' : 'New'}</span>
+          </button>
           {mode !== 'files' && <>
             <button type="button" ref={searchTrigger} aria-expanded={searchOpen} aria-controls="session-search-panel"
               aria-label={t('session.search')} onClick={() => setSearchOpen(!searchOpen)}><Icon name="search" /></button>
@@ -512,7 +518,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       </div>
 
       <div className="sidebar-column" data-mode={mode} ref={column}>
-      <div className="sidebar-sessions" hidden={mode === 'files'}>
+      <div id="sidebar-sessions" className="sidebar-sessions" hidden={mode === 'files'}>
       <section className="workspace-selector">
         <span className="workspace-label">{t('workspace.label')}</span>
         <div className="workspace-control">
@@ -706,7 +712,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       </nav>
 
       </div>
-      <div className="sidebar-files-section" hidden={mode === 'sessions'} style={{ height }}>
+      <div id="sidebar-files" className="sidebar-files-section" hidden={mode === 'sessions'} style={{ height }}>
         <SidebarSeparator axis="y" label={locale.startsWith('fr') ? 'Redimensionner la section Fichiers' : 'Resize Files section'}
           min={filesMin} max={filesMax} size={height} change={saveFilesHeight} />
         <div className="sidebar-files-slot" ref={explorerHostRef} />

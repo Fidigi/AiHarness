@@ -946,7 +946,7 @@ The **About** section checks the latest published release in the background with
 
 ### Interface Language
 
-The interface is available in English and French. On the first visit, AiHarness selects the first compatible language declared by the browser and falls back to English. The 🌐 selector in the sidebar header changes language immediately. The choice is stored in `localStorage` under `ai-harness-locale`.
+The interface is available in English and French. On the first visit, AiHarness selects the first compatible language declared by the browser and falls back to English. The 🌐 selector at the bottom of the navigation rail, next to **Settings**, changes language immediately. The choice is stored in `localStorage` under `ai-harness-locale`.
 
 To add a language pack or modify interface text, see the [internationalization guide](../../contributors/en/i18n.md).
 
@@ -1072,7 +1072,7 @@ When **selection actions** option is active, selecting text in conversation open
 
 ### Explorer, Git and Files
 
-On desktop (960 px and wider), the explorer is integrated into the left sidebar below conversations. Its **Files** and **Changes** tabs browse the workspace and Git. Opening a file shows a separate reader to the right of chat; closing the reader does not remove the explorer.
+Above 640 px, the navigation rail can stay docked. It stacks the explorer below conversations by default. **Tabbed navigation** switches the rail to a dedicated Conversations or Files view; toggle it again to return to the stack. The explorer’s **Files** and **Changes** tabs browse the workspace and Git. Above 959 px, opening a file shows a separate reader to the right of chat; on a tablet the reader overlays the chat without removing the explorer.
 
 These surfaces offer:
 
@@ -1098,7 +1098,7 @@ Server limits PTY count, input size and dimensions. Creation, input, resize and 
 
 ### Mobile and Tablet Screens
 
-Below 960px, sidebar and explorer become stacked drawers accessible via top-of-screen buttons. Chat takes full width, secondary actions move to mobile bar, viewer can take full screen and terminal stays anchored above PWA safe zone. Drawer background closes active panel; Escape normally closes dialogs and palettes; extension forms preserve IME composition as described above.
+At 640 px or narrower, the navigation drawer switches between Conversations and Files. The toolbar also offers direct access to the explorer. On touch phones, **Back to files** returns from the full-screen reader to the selected file in the explorer. Tap outside the navigation drawer or press `Escape` to dismiss it. Secondary actions move into the compact toolbar; extension forms preserve IME composition as described above.
 
 Sessions load from server at startup. Multiple tabs see same server storage after reload; appearance preferences synchronized via browser events.
 

@@ -948,8 +948,8 @@ La section **À propos** vérifie en arrière-plan la dernière release publiée
 
 L’interface est fournie en anglais et en français. Lors de la première visite,
 AiHarness sélectionne la première langue compatible déclarée par le navigateur,
-puis revient à l’anglais si nécessaire. Le sélecteur 🌐 dans l’en-tête de la
-barre latérale permet de changer de langue immédiatement. Ce choix est conservé
+puis revient à l’anglais si nécessaire. Le sélecteur 🌐 en bas de la barre
+latérale, à côté de **Réglages**, change immédiatement la langue. Ce choix est conservé
 dans `localStorage` sous la clé `ai-harness-locale`.
 
 Pour ajouter un paquet de traduction ou modifier un texte d'interface, consultez
@@ -1077,7 +1077,7 @@ Lorsque l’option **actions sur la sélection** est active, sélectionner du te
 
 ### Explorer, Git et fichiers
 
-Sur grand écran (à partir de 960 px), l’explorateur est intégré à la barre latérale gauche, sous les conversations. Ses onglets **Fichiers** et **Changements** servent à parcourir le workspace et Git. Ouvrir un fichier affiche un lecteur séparé à droite du chat ; fermer le lecteur ne supprime pas l’explorateur.
+Au-delà de 640 px, la barre de navigation peut rester ancrée à gauche. Par défaut, l’explorateur se trouve sous les conversations. **Navigation par onglets** permet d’afficher les conversations ou les fichiers seuls ; actionnez de nouveau ce bouton pour revenir à la vue empilée. Les onglets **Fichiers** et **Modifications** de l’explorateur servent à parcourir le workspace et Git. À partir de 960 px, le lecteur apparaît à droite du chat ; sur tablette, il se superpose au chat sans supprimer l’explorateur.
 
 Ces surfaces proposent :
 
@@ -1103,7 +1103,7 @@ Le serveur limite le nombre de PTY, la taille des entrées et les dimensions. Cr
 
 ### Écrans mobiles et tablettes
 
-Sous 960 px, la barre latérale et l’explorateur deviennent des tiroirs superposés accessibles par les boutons en haut de l’écran. Le chat occupe toute la largeur, les actions secondaires passent dans une barre mobile, le viewer peut prendre tout l’écran et le terminal reste ancré au-dessus de la zone sûre PWA. Le fond du tiroir ferme le panneau actif ; `Escape` ferme normalement les dialogues et palettes ; les formulaires d’extension préservent la composition IME comme décrit plus haut.
+À 640 px ou moins, le tiroir de navigation permet de basculer entre Conversations et Fichiers. La barre d’outils permet aussi d’ouvrir directement l’explorateur. Sur téléphone tactile, **Retour aux fichiers** ramène du lecteur plein écran au fichier sélectionné. Touchez l’extérieur du tiroir ou appuyez sur `Échap` pour le fermer. Les actions secondaires passent dans la barre d’outils compacte ; les formulaires d’extension préservent la composition IME comme décrit plus haut.
 
 Les sessions sont chargées depuis le serveur au démarrage. Plusieurs onglets voient le même stockage serveur après rechargement ; les préférences d’apparence sont synchronisées par les événements du navigateur.
 
