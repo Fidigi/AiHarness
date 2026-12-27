@@ -41,9 +41,10 @@ export function useFocusTrap(
       element: () => container.current === ownedDialog ? ownedDialog : null,
       close: () => escapeHandler.current() });
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    // A parent can pause while a child owns the keys, without losing its invoker.
-    const previousFocus = invocation.current?.dialog === ownedDialog ? invocation.current.target
-      : document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    // A paused parent keeps its invoker unless focus now comes from outside it.
+    const focused = document.activeElement;
+    const previousFocus = invocation.current?.dialog === ownedDialog && (focused === document.body || ownedDialog?.contains(focused))
+      ? invocation.current.target : focused instanceof HTMLElement ? focused : undefined;
     invocation.current = { dialog: ownedDialog, target: previousFocus };
     let newerFocus = false;
     const rememberFocus = () => { newerFocus = true; };

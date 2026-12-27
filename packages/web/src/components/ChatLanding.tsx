@@ -5,12 +5,13 @@ import { useSessionStore } from '../store/session-store';
 import { Icon } from './Icon';
 import './draft-intro.css';
 
-export default function ChatLanding({ draft, terminalControl, unavailable }: {
+export default function ChatLanding({ draft, chooseContext, terminalControl, unavailable }: {
   draft?: boolean;
+  chooseContext?: (kind: 'project' | 'checkout') => void;
   terminalControl?: ReactNode;
   unavailable?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const workspace = useSessionStore(state => state.workspace);
@@ -19,8 +20,16 @@ export default function ChatLanding({ draft, terminalControl, unavailable }: {
   if (draft) return <header className="draft-intro">
     <h2><img src="/icons/icon.svg" alt="" width={40} height={40} /> AiHarness</h2>
     {workspace && <div className="draft-intro-context">
-      <span title={workspace.cwd}><Icon name="folder" /> {workspace.name}</span>
-      {workspace.git && <span title={workspace.git.branch}><Icon name="branch" /> {workspace.git.branch || t('workspace.detached')}</span>}
+      <button type="button" aria-haspopup="dialog" disabled={!chooseContext} onClick={() => chooseContext?.('project')}>
+        <Icon name="folder" /><span className="visually-hidden">{t('workspace.choose')}: </span>
+        <span>{workspace.git?.projectName ?? workspace.name}</span><Icon name="chevron-down" />
+      </button>
+      {workspace.git && (workspace.operationTrusted ?? workspace.trusted) && <button type="button" title={workspace.cwd}
+        disabled={!chooseContext} onClick={() => chooseContext?.('checkout')}>
+        <Icon name="branch" /><span className="visually-hidden">{locale.startsWith('fr')
+          ? 'Choisir le répertoire de travail de ce brouillon' : 'Choose checkout for this draft'}: </span>
+        <span>{workspace.git.branch || t('workspace.detached')}</span><Icon name="chevron-down" />
+      </button>}
     </div>}
   </header>;
 

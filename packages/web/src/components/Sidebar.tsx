@@ -45,7 +45,8 @@ interface SidebarProps {
   isOpen: boolean;
   modal?: boolean;
   inactive?: boolean;
-  takeCheckoutFocus?: () => void;
+  draftContext?: 'project' | 'checkout';
+  consumeDraftContext?: (value: undefined) => void;
   onRequestClose?: () => void;
   explorerHostRef?: Ref<HTMLDivElement>;
   drawerMode?: 'sessions' | 'files';
@@ -87,7 +88,7 @@ function operationTrusted(workspace: WorkspaceDescriptor): boolean {
   return workspace.operationTrusted ?? workspace.trusted;
 }
 
-function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, onRequestClose, onSessionContextMenu, explorerHostRef,
+function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consumeDraftContext, onRequestClose, onSessionContextMenu, explorerHostRef,
   drawerMode, onDrawerTab }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -195,15 +196,17 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
     return () => { app?.style.removeProperty('--sidebar-width'); };
   }, [width]);
   const checkoutSelect = useRef<HTMLSelectElement>(null);
-  useEffect(() => {
-    if (inactive || !takeCheckoutFocus) return;
-    if (mode === 'files') { setNavigationMode('sessions'); return; }
-    checkoutSelect.current?.focus(); takeCheckoutFocus();
-  }, [inactive, mode, takeCheckoutFocus]);
+  const worktreeToggle = useRef<HTMLButtonElement>(null);
   const trustDialogRef = useRef<HTMLElement>(null);
   const pickerDialogRef = useRef<HTMLElement>(null);
   const createFolderDialogRef = useRef<HTMLElement>(null);
   const browseSequence = useRef(0);
+  const pickerFromDraft = useRef(false);
+  const closePicker = () => {
+    ++browseSequence.current;
+    setPickerOpen(false);
+    if (pickerFromDraft.current) onRequestClose?.();
+  };
   const autoNameAbortRef = useRef<AbortController | undefined>(undefined);
 
   const query = useMemo(() => workspace ? `?cwd=${encodeURIComponent(workspace.cwd)}` : '', [workspace]);
@@ -235,7 +238,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   useEscapeLayer(Boolean(renaming), 'menu', () => { setRenaming(undefined); }, sidebarRef);
   useFocusTrap(modal && !pendingWorkspace && !pickerOpen && !linkedDirectoryOpen, sidebarRef, () => onRequestClose?.());
   useFocusTrap(Boolean(pendingWorkspace), trustDialogRef, () => setPendingWorkspace(undefined));
-  useFocusTrap(pickerOpen && !createFolderOpen && !linkedDirectoryOpen, pickerDialogRef, () => setPickerOpen(false));
+  useFocusTrap(pickerOpen && !createFolderOpen && !linkedDirectoryOpen, pickerDialogRef, closePicker);
   useFocusTrap(createFolderOpen, createFolderDialogRef, () => setCreateFolderOpen(false));
 
   useEffect(() => {
@@ -317,6 +320,20 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
     })));
   };
 
+  const openPicker = (fromDraft = false) => {
+    pickerFromDraft.current = fromDraft;
+    setPathInput(workspace?.cwd ?? '');
+    setPickerOpen(true);
+    void browse(workspace?.cwd);
+  };
+  useEffect(() => {
+    if (inactive || !draftContext) return;
+    if (mode === 'files') { setNavigationMode('sessions'); return; }
+    if (draftContext === 'project') openPicker(true);
+    else checkoutSelect.current?.focus();
+    consumeDraftContext?.(undefined);
+  }, [inactive, mode, draftContext, consumeDraftContext]);
+
   const pendingHandoff = useRef<{ target: WorkspaceDescriptor; address: string; draftId?: string } | undefined>(undefined);
   const activateWorkspace = async (selected: WorkspaceDescriptor, moveDraftId?: string) => {
     await setWorkspace(selected, moveDraftId);
@@ -387,6 +404,12 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
   };
 
   const switchWorktree = (cwd: string) => selectCheckout(() => validateWorkspace(cwd), t('workspace.invalid'));
+  const closeWorktree = () => {
+    ++checkoutRequest.current;
+    setCheckoutError('');
+    setWorktreeOpen(false);
+    worktreeToggle.current?.focus();
+  };
 
   const removeTree = async (tree: GitWorktree) => {
     if (!workspace || !window.confirm(t('workspace.worktreeDeleteConfirmation', { path: tree.path }))) return;
@@ -522,11 +545,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       <section className="workspace-selector">
         <span className="workspace-label">{t('workspace.label')}</span>
         <div className="workspace-control">
-          <button className="workspace-button" onClick={() => {
-            setPathInput(workspace?.cwd ?? '');
-            setPickerOpen(true);
-            void browse(workspace?.cwd);
-          }} title={workspace?.cwd}>
+          <button className="workspace-button" onClick={() => openPicker()} aria-haspopup="dialog" title={workspace?.cwd}>
             <span>{projects.find(item => item.cwd === workspace?.cwd)?.name ?? workspace?.name ?? t(workspaceUnavailable ? 'workspace.choose' : 'workspace.loading')}</span>
             <small>{workspace?.git?.branch ?? workspace?.displayPath ?? workspace?.cwd ?? ''}</small>
           </button>
@@ -564,16 +583,21 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                 {[tree.bare ? (locale.startsWith('fr') ? 'Dépôt nu' : 'Bare repository') : tree.branch || t('workspace.detached'),
                   tree.main === true ? (locale.startsWith('fr') ? 'Principal' : 'Main checkout')
                     : tree.main === false && (locale.startsWith('fr') ? 'Lié' : 'Linked'),
-                  tree.locked !== undefined && (locale.startsWith('fr') ? 'Verrouillé' : 'Locked')].filter(Boolean).join(' · ')}
+                  tree.locked !== undefined && (fr ? 'Verrouillé' : 'Locked'),
+                  tree.prunable !== undefined && (fr ? 'Indisponible' : 'Unavailable')].filter(Boolean).join(' · ')}
               </option>)}
             </select>
-            <button onClick={() => { ++checkoutRequest.current; setCheckoutError(''); setWorktreeOpen(value => !value); }}
+            <button ref={worktreeToggle} onClick={() => {
+              if (worktreeOpen) closeWorktree();
+              else { ++checkoutRequest.current; setCheckoutError(''); setWorktreeOpen(true); }
+            }}
               aria-label={t('workspace.worktreeAdd')} aria-expanded={worktreeOpen}><Icon name="plus" /></button>
           </div>
         )}
         {checkoutError && <p role="alert">{checkoutError}</p>}
         {worktreeOpen && workspace?.git && operationTrusted(workspace) && (
-          <WorktreeForm key={JSON.stringify([workspace.cwd, location.key])} cwd={workspace.cwd} topLevel={workspace.git.root === workspace.cwd}
+          <WorktreeForm key={JSON.stringify([workspace.cwd, location.key])} cwd={workspace.cwd} close={closeWorktree} active={!inactive && mode !== 'files'}
+            topLevel={workspace.git.root === workspace.cwd}
             create={form => selectCheckout(() => createWorktree({ cwd: workspace.cwd, ...form }), t('workspace.worktreeCreateFailed'))}>
             {worktrees.filter(tree => !tree.main && tree.locked === undefined && tree.path !== workspace.cwd).map(tree => (
               <button className="danger" key={tree.path} onClick={() => void removeTree(tree)}
@@ -754,14 +778,14 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
       )}
 
       {pickerOpen && (
-        <div className="modal-backdrop" role="presentation" aria-hidden={createFolderOpen || undefined}
+        <div className="modal-backdrop directory-picker-backdrop" role="presentation" aria-hidden={createFolderOpen || undefined}
           inert={createFolderOpen || undefined} onMouseDown={event => {
-            if (event.target === event.currentTarget) setPickerOpen(false);
+            if (event.target === event.currentTarget) closePicker();
           }}>
           <section ref={pickerDialogRef} className="directory-picker" role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="workspace-picker-title">
             <header>
               <h2 id="workspace-picker-title">{t('workspace.choose')}</h2>
-              <button onClick={() => setPickerOpen(false)} aria-label={t('common.close')}><Icon name="close" /></button>
+              <button onClick={closePicker} aria-label={t('common.close')}><Icon name="close" /></button>
             </header>
             <form onSubmit={event => { event.preventDefault(); void browse(); }}>
               <input data-autofocus value={pathInput} onChange={event => setPathInput(event.target.value)}
@@ -795,7 +819,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
                 setCreateFolderOpen(true);
               }}>{t('workspace.folderCreate')}</button>
               <span className="directory-footer-spacer" />
-              <button onClick={() => setPickerOpen(false)}>{t('common.cancel')}</button>
+              <button onClick={closePicker}>{t('common.cancel')}</button>
               <button className="primary" onClick={() => void chooseWorkspace()}>{t('workspace.use')}</button>
             </footer>
           </section>

@@ -36,7 +36,7 @@ function App() {
   const [drawerFilesView, setDrawerFilesView] = useState<string>();
   const [drawerTab, setDrawerTab] = useState<'sessions' | 'files'>('sessions');
   const drawerMode = isPhone && sidebarOpen ? drawerTab : undefined;
-  const [checkoutFocusAt, setCheckoutFocusAt] = useState<string>();
+  const [draftContext, setDraftContext] = useState<[string, 'project' | 'checkout']>();
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
   const [sidebarVisible, setSidebarVisible] = useState(() => readPreferences().sidebarVisible);
   const [files, setFilesOpen] = useState<boolean | { view: string; parked?: true }>(() => !isNarrow && readPreferences().filesOpen);
@@ -341,8 +341,8 @@ function App() {
     <LoginView basicAuthAvailable={basicAuthAvailable} onLogin={() => setAuthenticated(true)} />
   </Suspense>;
 
-  const chooseDraftCheckout = () => {
-    setCheckoutFocusAt(location.key);
+  const chooseDraftContext = (kind: 'project' | 'checkout') => {
+    setDraftContext([location.key, kind]);
     if (isPhone) { setDrawerTab('sessions'); setSidebarOpen(true); }
     else setSidebarVisible(true);
   };
@@ -357,7 +357,7 @@ function App() {
     aria-expanded={filesOpen} aria-label={t('files.explorer')}><Icon name="folder" /></button>;
   const unavailable = workspaceUnavailable && !workspace;
   const chat = <ChatView navigationControl={!isPhone && navigationControl} filesControl={filesControl}
-    terminalControl={terminalControl} chooseDraftCheckout={chooseDraftCheckout}
+    terminalControl={terminalControl} chooseDraftContext={chooseDraftContext}
     workspaceTabs={(filesMounted || extensionPanels) && filesMount === before.mount ? workspaceTabs : undefined}
     familyTab={familyTab} selectFamilyTab={selectFamilyTab}
     extensionScope={isNarrow ? undefined : filesView} setExtensionView={setExtensionView} />;
@@ -367,7 +367,8 @@ function App() {
       {sidebarOpen && <button className="mobile-backdrop" aria-label={t('common.close')} onClick={() => setSidebarOpen(false)} />}
       {(isPhone || sidebarVisible) && <Suspense fallback={<p className={`sidebar ${sidebarOpen ? 'open' : ''}`} role="status">{t('common.loading')}…</p>}>
         <Sidebar isOpen={sidebarOpen} modal={isPhone && sidebarOpen}
-          takeCheckoutFocus={checkoutFocusAt === location.key ? () => setCheckoutFocusAt(undefined) : undefined}
+          draftContext={draftContext?.[0] === location.key ? draftContext[1] : undefined}
+          consumeDraftContext={setDraftContext}
           inactive={isPhone && !sidebarOpen} onRequestClose={() => setSidebarOpen(false)} explorerHostRef={setExplorerHost}
           drawerMode={drawerMode} onDrawerTab={tab => {
             setDrawerTab(tab);

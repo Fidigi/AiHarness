@@ -86,7 +86,7 @@ interface ChatViewProps {
   terminalControl?: ReactNode;
   navigationControl?: ReactNode;
   filesControl?: ReactNode;
-  chooseDraftCheckout?: () => void;
+  chooseDraftContext?: (kind: 'project' | 'checkout') => void;
   workspaceTabs?: WorkspaceTabHosts;
   familyTab?: FamilyTab;
   selectFamilyTab?: (tab: FamilyTab) => void;
@@ -253,7 +253,7 @@ function historyGapMessageIds(session: StoredSession | undefined): Set<string> {
   return gaps;
 }
 
-function ChatView({ onStreamingUpdate, terminalControl, navigationControl, filesControl, chooseDraftCheckout, workspaceTabs, familyTab, selectFamilyTab,
+function ChatView({ onStreamingUpdate, terminalControl, navigationControl, filesControl, chooseDraftContext, workspaceTabs, familyTab, selectFamilyTab,
   extensionScope, setExtensionView }: ChatViewProps) {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -2426,7 +2426,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
             void attachImages(files);
           }
         }}>
-        {emptyConversation && currentSession.draft && <Suspense fallback={null}><ChatLanding draft /></Suspense>}
+        {emptyConversation && currentSession.draft && <Suspense fallback={null}><ChatLanding draft chooseContext={chooseDraftContext} /></Suspense>}
         {!nearBottom && (
           <button type="button" className="scroll-bottom" onClick={scrollToBottom} aria-label={t('chat.backToBottom')}>
             <Icon name="arrow-down" /> {t('chat.backToBottom')}{unseenMessages ? ` (${unseenMessages})` : ''}
@@ -2562,7 +2562,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
             />
             <datalist id="model-suggestions">{models?.filter(item=>item.enabled && item.available).map(item => <option key={item.id} value={item.id} />)}</datalist>
           </label>
-          <ComposerOptions key={interactionView} chooseCheckout={currentSession.draft && workspaceOperationTrusted && workspace?.git ? chooseDraftCheckout : undefined}>
+          <ComposerOptions key={interactionView} chooseCheckout={currentSession.draft && workspaceOperationTrusted && workspace?.git ? chooseDraftContext : undefined}>
           <label className="composer-choice"><span>{t('chat.thinking')}</span><select
             className="composer-setting"
             value={thinkingLocked ? 'auto' : currentSession.thinking ?? 'auto'}

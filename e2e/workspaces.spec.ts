@@ -237,6 +237,7 @@ test.describe('Workspaces et worktrees', () => {
       { path: '/workspace', branch: 'main', main: true, bare: false, detached: false },
       { path: '/linked', branch: 'review', main: false, bare: false, detached: false },
       { path: '/detached', main: false, bare: false, detached: true },
+      { path: '/missing', branch: 'old', main: false, bare: false, detached: false, prunable: 'Not found' },
     ], worktreeForceRequired: ['/linked'] });
     const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
     await page.route('**/api/workspaces/worktrees', async route => {
@@ -248,7 +249,7 @@ test.describe('Workspaces et worktrees', () => {
     await page.goto('/');
     const picker = page.getByRole('combobox', { name: 'Git worktree', exact: true });
     await expect(picker).toHaveValue('/workspace');
-    await expect(picker.locator('option')).toHaveText(['main · Main checkout', 'review · Linked', 'Detached HEAD · Linked']);
+    await expect(picker.locator('option')).toHaveText(['main · Main checkout', 'review · Linked', 'Detached HEAD · Linked', 'old · Linked · Unavailable']);
     const toggle = page.getByRole('button', { name: 'Create a worktree' }); await toggle.click();
     const refused = page.waitForResponse(r => r.request().method() === 'DELETE' && r.status() === 409);
     try {
@@ -290,8 +291,16 @@ test.describe('Workspaces et worktrees', () => {
     const preview = page.getByRole('img', { name: 'checkout.svg' });
     await expect(preview).toBeVisible();
     const image = await preview.getAttribute('src');
+    const projectControl = intro.getByRole('button', { name: /^Choose a workspace:/ });
+    const checkoutControl = intro.getByRole('button', { name: /^Choose checkout for this draft:/ });
+    const directories = page.getByRole('dialog', { name: 'Choose a workspace', exact: true });
+    await expect(projectControl).toBeVisible();
+    await projectControl.press('Enter');
+    await expect(directories.getByRole('combobox', { name: 'Workspace path' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(directories).toBeHidden(); await expect(projectControl).toBeFocused();
     await composer.press('Control+Shift+S'); await expect(worktree).toHaveCount(0);
-    await page.getByRole('button', { name: 'Choose checkout for this draft' }).click();
+    await checkoutControl.click();
     await expect(worktree).toBeFocused();
     await worktree.selectOption('/workspace-existing');
     await expect(page).toHaveURL(/\?cwd=%2Fworkspace-existing$/);
@@ -300,8 +309,14 @@ test.describe('Workspaces et worktrees', () => {
     await expect(preview).toHaveAttribute('src', image!);
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/sessions')).toBe(false);
 
-    await page.getByRole('button', { name: 'Create a worktree' }).click();
-    await expect(page.locator('.worktree-form button.danger')).toHaveCount(0);
+    const createTree = page.getByRole('button', { name: 'Create a worktree', exact: true });
+    await createTree.press('Enter');
+    const form = page.locator('.worktree-form');
+    await expect(form.getByRole('heading', { name: 'Create a worktree' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(form).toBeHidden(); await expect(createTree).toBeFocused();
+    await createTree.click();
+    await expect(form.locator('button.danger')).toHaveCount(0);
     await page.getByPlaceholder('Destination path').fill('/workspace-new');
     await page.getByPlaceholder('Branch name').fill('feature/new');
     await page.getByRole('button', { name: 'Create worktree' }).click();
@@ -322,9 +337,20 @@ test.describe('Workspaces et worktrees', () => {
     const files = page.locator('.mobile-files');
     if (await files.getAttribute('aria-expanded') === 'true') await files.click();
     await expect(files).toHaveAttribute('aria-expanded', 'false');
+    await projectControl.press('Enter');
+    await expect(directories).toBeVisible();
+    const sheet = (await directories.boundingBox())!;
+    expect([sheet.x, sheet.width, sheet.y + sheet.height]).toEqual([0, 390, 844]);
+    await directories.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(directories).toBeHidden(); await expect(projectControl).toBeFocused();
+    await checkoutControl.press('Enter');
+    await expect(worktree).toBeFocused(); await page.keyboard.press('Escape');
+    await expect(checkoutControl).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 515 });
+    await expect(introHeading).toBeHidden();
     const more = page.getByRole('button', { name: 'More controls', exact: true });
     await more.click();
-    await page.getByRole('button', { name: 'Choose checkout for this draft' }).press('Enter');
+    await page.getByRole('button', { name: 'Git worktree', exact: true }).press('Enter');
     await expect(worktree).toBeFocused(); await page.keyboard.press('Escape');
     await expect(more).toBeFocused(); await expect(composer).toHaveValue('Draft for the linked checkout');
     await page.setViewportSize(desktop);

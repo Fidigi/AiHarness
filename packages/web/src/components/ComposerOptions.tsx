@@ -4,8 +4,8 @@ import { useI18n } from '../hooks/useI18n';
 import { Icon } from './Icon';
 
 // Same controls on both layouts: inline on desktop, one disclosure in a narrow chat.
-export default function ComposerOptions({ children, chooseCheckout }: { children: ReactNode; chooseCheckout?: () => void }) {
-  const { t, locale } = useI18n();
+export default function ComposerOptions({ children, chooseCheckout }: { children: ReactNode; chooseCheckout?: (kind: 'checkout') => void }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   useEscapeLayer(open, 'menu', () => { setOpen(false); button.current?.focus(); }, button);
@@ -17,11 +17,11 @@ export default function ComposerOptions({ children, chooseCheckout }: { children
       {t('chat.moreControls')}
     </button>
     <div className="composer-options-panel" id="composer-options-panel" data-open={open}>
-      {chooseCheckout && <button type="button" aria-label={locale.startsWith('fr') ? 'Choisir le répertoire de travail de ce brouillon' : 'Choose checkout for this draft'}
+      {chooseCheckout && <button type="button" className="checkout-fallback" aria-label={t('workspace.worktree')}
         onClick={() => {
           // Return from the drawer to a visible invoker, not the folded menu item.
           if (open) { button.current?.focus(); setOpen(false); }
-          chooseCheckout();
+          chooseCheckout('checkout');
         }}><Icon name="branch" /></button>}
       {children}
     </div>
