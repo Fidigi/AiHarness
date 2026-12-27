@@ -30,9 +30,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('versioned browser preferences', () => {
   it('uses safe defaults for missing or corrupt state', () => {
-    expect(readPreferences()).toMatchObject({ version: 4, theme: 'system', sendMode: 'enter', contentWidth: 1000, fontSize: 16 });
+    expect(readPreferences()).toMatchObject({ version: 4, theme: 'reference-system', sendMode: 'enter', contentWidth: 820, fontSize: 14 });
     values.set('ai-harness-preferences-v4', '{broken');
-    expect(readPreferences()).toMatchObject({ theme: 'system', selectionActions: true });
+    expect(readPreferences()).toMatchObject({ theme: 'reference-system', selectionActions: true });
   });
 
   it('validates, bounds, persists, and applies preferences', () => {
@@ -61,6 +61,12 @@ describe('versioned browser preferences', () => {
 
     writePreferences({ ...readPreferences(), theme: 'system', keybindings: {} as never });
     expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
+  it.each(['system', 'light', 'dark', 'mist', 'rose', 'pine'])('keeps saved %s and historical dimensions when older records omit them', theme => {
+    values.set('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
+    expect(readPreferences()).toMatchObject({ theme, contentWidth: 1000, fontSize: 16 });
+    expect(values.get('ai-harness-preferences-v4')).toBe(JSON.stringify({ version: 4, theme }));
   });
 
   it('migrates v1 panel and appearance state into the current schema', () => {

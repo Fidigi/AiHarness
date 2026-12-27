@@ -94,7 +94,7 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await page.goto('/settings#appearance');
     await expect(page.locator('#appearance')).toBeVisible();
     await expectRoles('#appearance', '--surface-panel');
-    await expectRoles('#appearance .theme-options label:first-child > span', '--surface-input');
+    await expectRoles('#appearance .theme-options label > span:not([data-swatch])', '--surface-input');
     await expectRoles('#appearance .theme-options label > [data-swatch]', '--surface-panel');
     await expectContrast(page.locator('#appearance label, #appearance legend, #appearance .settings-help, #appearance .theme-options label > span'));
     await expectContrast(page.locator('#appearance .theme-options label > span'), 'borderTopColor', 3);

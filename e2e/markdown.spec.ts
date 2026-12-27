@@ -58,7 +58,7 @@ test('assistant tables fill the reading column and keep wide rows locally scroll
   await expect(tables).toHaveCount(2);
   await page.evaluate(() => document.fonts.ready);
   expect(await tables.first().evaluate(table => table.parentElement!.clientWidth - table.getBoundingClientRect().width)).toBe(0);
-  await expect(tables.first()).toHaveCSS('font-size', '16px');
+  await expect(tables.first()).toHaveCSS('font-size', '13px');
   const last = tables.last().getByRole('columnheader', { name: 'Column 18' });
   await expect(last).not.toBeInViewport();
   const areas = log.locator('.table-scroll');

@@ -8,7 +8,7 @@
   box-sizing: border-box;
 }
 
-:root { --content-width: 1000px; --base-font-size: 16px; }
+:root { --content-width: 820px; --base-font-size: 14px; }
 
 *:focus-visible {
   outline: 3px solid var(--focus-ring) !important;
@@ -40,7 +40,7 @@ body {
 /* Sidebar */
 .sidebar {
   width: var(--sidebar-width);
-  background-color: var(--surface-panel);
+  background-color: var(--surface-navigation, var(--surface-panel));
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -183,6 +183,8 @@ body {
 
 .mobile-backdrop { display: none; }
 .ui-icon { width: 18px; height: 18px; flex-shrink: 0; vertical-align: -.2em; }
+[data-theme^="reference-"] :is(.sidebar-header, .chat-toolbar, .open-file-tabs) .ui-icon { width: 16px; height: 16px; }
+[data-theme^="reference-"] .sidebar-header .ui-icon { stroke-width: 2; }
 /* Existing larger component/touch targets must override these defaults. */
 :where(button, a):has(> .ui-icon) { min-width: 28px; min-height: 28px; }
 :where(button, a):has(> .ui-icon):where(:not(:disabled):active) { box-shadow: inset 0 0 0 1px currentColor; }

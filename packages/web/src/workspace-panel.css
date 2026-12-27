@@ -1,4 +1,5 @@
 .workspace-explorer { position: relative; z-index: 11; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; color: var(--text-primary); background: var(--surface-panel); }
+.sidebar .workspace-explorer, .open-file-tabs { background-color: var(--surface-navigation, var(--surface-panel)); }
 .workspace-reader, .reader-surface { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; }
 .workspace-explorer[hidden], .workspace-reader[hidden], .workspace-panel.split.reader-empty { display: none; }
 .workspace-panel:not(.split).viewer-open > .workspace-explorer { flex: 0 1 42%; min-height: 130px; }

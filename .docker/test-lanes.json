@@ -790,6 +790,7 @@
         "e2e/accessibility.spec.ts",
         "e2e/anthropic-oauth-live.spec.ts",
         "e2e/app.spec.ts",
+        "e2e/appearance-system.spec.ts",
         "e2e/basic-web-auth-live.spec.ts",
         "e2e/bedrock-converse-stream-live.spec.ts",
         "e2e/cerebras-live.spec.ts",

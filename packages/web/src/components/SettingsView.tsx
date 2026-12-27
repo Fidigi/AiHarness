@@ -25,6 +25,7 @@ import { SubagentSettings } from './SubagentSettings';
 import { QueueDeliverySettings } from './QueueDeliverySettings';
 import { McpSettings } from './McpSettings';
 import { readPreferences, usePreferences } from '../store/preferences';
+import { loadPaletteStyles, themeRows } from '../store/appearance';
 import { isSettingsSection, readSettingsNavigation, writeSettingsNavigation } from '../store/settings-navigation';
 import { bindSettingsNavigation } from './settings-navigation';
 import { settingsDraftMessage, SettingsDiscardContext, SettingsDraftContext, useSettingsDraft } from './settings-drafts';
@@ -112,6 +113,9 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
   const skillDetailPrefix = useId();
   const [pushStatus, setPushStatus] = useState('');
   const [preferences, setPreferences] = usePreferences();
+  useLayoutEffect(() => {
+    if (category === 'general' && generalPanel === 'appearance') loadPaletteStyles();
+  }, [category, generalPanel]);
   const [credentialSelection, setCredentialSelection] = useState(() => {
     const position = readSettingsNavigation(workspaceCwd).positions.providers;
     return position?.group === 'builtin' ? position.selection : undefined;
@@ -725,19 +729,24 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
         <div className="preference-grid">
           <fieldset className="theme-options">
             <legend>{t('settings.theme')}</legend>
-            <div>
-              {(['system', 'light', 'dark', 'mist', 'rose', 'pine'] as const).map(theme => (
-                <label key={theme}>
+            {themeRows.map(row => <div key={row[0]}>
+              {row.map(theme => {
+                const reference = theme.startsWith('reference-');
+                const system = theme.endsWith('system');
+                const label = t(`settings.theme.${theme.replace(/^reference-/, '')}`);
+                return <label key={theme}>
                   <input type="radio" name="theme" value={theme} checked={preferences.theme === theme}
                     onChange={() => setPreferences({ theme })} />
-                  <span data-swatch={theme === 'system' ? undefined : theme}>
-                    {theme === 'system' && <span className="theme-pair" aria-hidden="true"><i data-swatch="light" /><i data-swatch="dark" /></span>}
+                  <span data-swatch={system ? undefined : theme}>
+                    {system && <span className="theme-pair" aria-hidden="true">
+                      <i data-swatch={reference ? 'reference-light' : 'light'} /><i data-swatch={reference ? 'reference-dark' : 'dark'} />
+                    </span>}
                     {preferences.theme === theme && <Icon name="check" />}
-                    {t(`settings.theme.${theme}`)}
+                    {reference ? label : t('settings.theme.original', { name: label })}
                   </span>
-                </label>
-              ))}
-            </div>
+                </label>;
+              })}
+            </div>)}
           </fieldset>
           <label>{t('settings.contentWidth', { width: preferences.contentWidth })}
             <input type="range" min="820" max="2000" step="20" value={preferences.contentWidth}

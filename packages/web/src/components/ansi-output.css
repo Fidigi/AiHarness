@@ -1,3 +1,48 @@
+/* Semantic command-output foregrounds load with the ANSI renderer. */
+:root {
+  --ansi-black: #a0aaba;
+  --ansi-red: #ff7b86;
+  --ansi-green: #78d69d;
+  --ansi-yellow: #f5d477;
+  --ansi-blue: #83adff;
+  --ansi-magenta: #d89cff;
+  --ansi-cyan: #73d6e8;
+  --ansi-white: #e8edf8;
+  --ansi-bright-black: #929db5;
+  --ansi-bright-red: #ff9aa3;
+  --ansi-bright-green: #9ae8b7;
+  --ansi-bright-yellow: #ffe69a;
+  --ansi-bright-blue: #a8c5ff;
+  --ansi-bright-magenta: #e8b9ff;
+  --ansi-bright-cyan: #9ce7f2;
+  --ansi-bright-white: #ffffff;
+}
+
+html[data-theme="light"],
+:is([data-theme="reference-light"],
+    [data-theme="reference-mist"],
+    [data-theme="reference-lilac"],
+    [data-theme="reference-sand"],
+    [data-theme="reference-rose"],
+    [data-theme="reference-contrast-light"]) {
+  --ansi-black: #3c4552;
+  --ansi-red: #a41e31;
+  --ansi-green: #16613b;
+  --ansi-yellow: #785300;
+  --ansi-blue: #2458ca;
+  --ansi-magenta: #76318b;
+  --ansi-cyan: #006575;
+  --ansi-white: #526071;
+  --ansi-bright-black: #526071;
+  --ansi-bright-red: #84273a;
+  --ansi-bright-green: #185d45;
+  --ansi-bright-yellow: #704900;
+  --ansi-bright-blue: #1946a0;
+  --ansi-bright-magenta: #613c82;
+  --ansi-bright-cyan: #00616d;
+  --ansi-bright-white: #202630;
+}
+
 .ansi-bold { font-weight: 700; }
 .ansi-black { color: var(--ansi-black); } .ansi-red { color: var(--ansi-red); } .ansi-green { color: var(--ansi-green); }
 .ansi-yellow { color: var(--ansi-yellow); } .ansi-blue { color: var(--ansi-blue); } .ansi-magenta { color: var(--ansi-magenta); }

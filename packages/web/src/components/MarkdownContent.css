@@ -15,6 +15,7 @@
 .math { display: inline-block; color: inherit; }
 .table-scroll { max-width: 100%; overflow-x: auto; }
 .markdown-content table { border-collapse: collapse; margin: .5rem 0; }
+&[data-theme^="reference-"] .message.assistant .markdown-content table { font-size: calc(13em / 14); }
 .markdown-content th, .markdown-content td { padding: .4rem .55rem; border: 1px solid var(--border-subtle); }
 .markdown-content th { background: var(--surface-raised); }
 .messages-container .message.assistant .markdown-content {

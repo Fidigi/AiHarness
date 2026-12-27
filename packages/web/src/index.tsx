@@ -9,6 +9,7 @@ import App from './App';
 import { I18nProvider } from './hooks/useI18n';
 import { navigationBasename } from './services/navigation-base';
 import './themes.css';
+import './reference-themes.css';
 import './index.css';
 import './agent.css';
 import './terminal.css';

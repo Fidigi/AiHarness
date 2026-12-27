@@ -26,7 +26,7 @@
 
 /* Agent chat */
 .app { --shell-bar-height: 36px; }
-.chat-toolbar { position: relative; container: conversation-toolbar / inline-size; min-height: var(--shell-bar-height); flex: none; display: flex; align-items: center; gap: .2rem; box-shadow: inset 0 -1px var(--border-subtle); background: var(--surface-panel); }
+.chat-toolbar { position: relative; container: conversation-toolbar / inline-size; min-height: var(--shell-bar-height); flex: none; display: flex; align-items: center; gap: .2rem; box-shadow: inset 0 -1px var(--border-subtle); background: var(--surface-navigation, var(--surface-panel)); }
 .chat-toolbar-title { flex: 1; min-width: 0; font-size: .8125rem; line-height: 1.15; }
 .chat-toolbar-title > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-toolbar-title small { color: var(--text-secondary); }

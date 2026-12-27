@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { defaultKeybindings, shortcutActions, type Keybindings } from '../services/keyboard';
-
-export type ThemePreference = 'system' | 'light' | 'dark' | 'mist' | 'rose' | 'pine';
+import { applyAppearance, legacyPreferenceKeys, preferenceKey, readStoredPreferences, validatedAppearance, type ThemePreference } from './appearance';
 export type SendMode = 'enter' | 'mod-enter';
 export interface BrowserPreferences {
   version: 4;
@@ -24,15 +23,11 @@ export interface BrowserPreferences {
   keybindings: Keybindings;
 }
 
-const KEY = 'ai-harness-preferences-v4';
-const LEGACY_KEYS = ['ai-harness-preferences-v3', 'ai-harness-preferences-v2', 'ai-harness-preferences-v1'] as const;
 const EVENT = 'aih-preferences';
 const defaults: BrowserPreferences = {
   version: 4,
-  theme: 'system',
+  ...validatedAppearance(null),
   sendMode: 'enter',
-  contentWidth: 1000,
-  fontSize: 16,
   reasoningOpen: false,
   sound: false,
   soundVolume: 0.25,
@@ -51,7 +46,6 @@ const defaults: BrowserPreferences = {
 function validated(value: unknown): BrowserPreferences {
   if (!value || typeof value !== 'object') return defaults;
   const input = value as Partial<BrowserPreferences>;
-  const themes: ThemePreference[] = ['system', 'light', 'dark', 'mist', 'rose', 'pine'];
   const keybindings = { ...defaultKeybindings };
   if (input.keybindings && typeof input.keybindings === 'object') {
     for (const action of shortcutActions) {
@@ -61,10 +55,8 @@ function validated(value: unknown): BrowserPreferences {
   }
   return {
     version: 4,
-    theme: themes.includes(input.theme as ThemePreference) ? input.theme as ThemePreference : defaults.theme,
+    ...validatedAppearance(input),
     sendMode: input.sendMode === 'mod-enter' ? 'mod-enter' : defaults.sendMode,
-    contentWidth: Math.max(820, Math.min(2000, Number(input.contentWidth) || defaults.contentWidth)),
-    fontSize: Math.max(12, Math.min(24, Number(input.fontSize) || defaults.fontSize)),
     reasoningOpen: input.reasoningOpen === true,
     sound: input.sound === true,
     soundVolume: typeof input.soundVolume === 'number'
@@ -90,13 +82,10 @@ function validated(value: unknown): BrowserPreferences {
 
 export function readPreferences(): BrowserPreferences {
   try {
-    const current = window.localStorage.getItem(KEY);
-    const legacy = current === null
-      ? LEGACY_KEYS.map(key => window.localStorage.getItem(key)).find(value => value !== null) ?? null
-      : null;
-    const preferences = validated(JSON.parse(current ?? legacy ?? 'null'));
-    if (current === null && legacy !== null) {
-      try { window.localStorage.setItem(KEY, JSON.stringify(preferences)); } catch { /* Migration is best effort. */ }
+    const { value, migrate } = readStoredPreferences();
+    const preferences = validated(value);
+    if (migrate) {
+      try { window.localStorage.setItem(preferenceKey, JSON.stringify(preferences)); } catch { /* Migration is best effort. */ }
     }
     return preferences;
   } catch {
@@ -104,31 +93,30 @@ export function readPreferences(): BrowserPreferences {
   }
 }
 
-function applyPreferences(preferences: BrowserPreferences): void {
-  const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
-  const theme = preferences.theme === 'system' ? systemDark ? 'dark' : 'light' : preferences.theme;
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.setProperty('--content-width', `${preferences.contentWidth}px`);
-  document.documentElement.style.setProperty('--base-font-size', `${preferences.fontSize}px`);
-}
-
 export function writePreferences(preferences: BrowserPreferences): void {
   const next = validated(preferences);
-  try { window.localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* Optional storage. */ }
-  applyPreferences(next);
+  try { window.localStorage.setItem(preferenceKey, JSON.stringify(next)); } catch { /* Optional storage. */ }
+  applyAppearance(next);
   window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
 }
 
 export function usePreferences(): [BrowserPreferences, (changes: Partial<BrowserPreferences>) => void] {
   const [preferences, setPreferences] = useState<BrowserPreferences>(readPreferences);
   useEffect(() => {
-    applyPreferences(preferences);
-    const custom = (event: Event) => setPreferences(validated((event as CustomEvent).detail));
+    let current = preferences;
+    applyAppearance(current);
+    const update = (next: BrowserPreferences) => { current = next; setPreferences(next); };
+    const custom = (event: Event) => update(validated((event as CustomEvent).detail));
     const storage = (event: StorageEvent) => {
-      if (event.key === KEY || LEGACY_KEYS.includes(event.key as typeof LEGACY_KEYS[number])) setPreferences(readPreferences());
+      if (event.key !== null && event.key !== preferenceKey && !legacyPreferenceKeys.some(key => key === event.key)) return;
+      const next = readPreferences();
+      applyAppearance(next);
+      update(next);
     };
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-    const system = () => { if (readPreferences().theme === 'system') applyPreferences(readPreferences()); };
+    const system = () => {
+      if (current.theme.endsWith('system')) applyAppearance(current);
+    };
     window.addEventListener(EVENT, custom);
     window.addEventListener('storage', storage);
     media?.addEventListener('change', system);

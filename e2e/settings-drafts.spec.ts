@@ -411,7 +411,7 @@ test('Access drafts stop guarding after explicit Apply; browser preferences rema
   await access.getByRole('button', { name: 'Appliquer', exact: true }).click();
   await page.locator('.settings-dialog-header button').click();
   await expect(page.locator('.settings-dialog')).toHaveCount(0); await expect(prompt).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ai-harness-preferences-v4')!).theme)).toBe('dark');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ai-harness-preferences-v4')!).theme)).toBe('reference-dark');
   expect(api.requests.filter(request => request.method !== 'GET'
     && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
 });
