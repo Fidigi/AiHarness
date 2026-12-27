@@ -716,13 +716,16 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
   }, [explorerHost]);
 
-  const resizeViewer = (width?: number) => {
+  const resizeViewer = (width?: number, current = visibleViewerWidth) => {
     const next = width === undefined ? undefined : Math.max(300, Math.min(viewerMaxWidth, width));
+    // An input against a temporary limit must not replace the preferred width.
+    if (next === current) return current;
     setViewerWidth(next);
     try {
       if (next === undefined) localStorage.removeItem('ai-harness-reader-width');
       else localStorage.setItem('ai-harness-reader-width', String(next));
     } catch { /* Leave the in-memory preference available. */ }
+    return next ?? Math.min(defaultWidth, viewerMaxWidth);
   };
   const beginResize = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !event.isPrimary) return;
@@ -730,8 +733,11 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     event.currentTarget.focus({ preventScroll: true });
     resizeCleanupRef.current?.();
     const { clientX, pointerId } = event;
+    let applied = visibleViewerWidth;
     const move = (pointer: PointerEvent) => {
-      if (pointer.pointerId === pointerId) resizeViewer(visibleViewerWidth + clientX - pointer.clientX);
+      if (pointer.pointerId === pointerId) {
+        applied = resizeViewer(visibleViewerWidth + clientX - pointer.clientX, applied);
+      }
     };
     const finish = () => {
       window.removeEventListener('pointermove', move);

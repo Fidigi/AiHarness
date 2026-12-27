@@ -155,6 +155,17 @@ test('retains the right pane width and active review through split and overlay r
     await page.mouse.move(box.x + box.width / 2 + 37, box.y + box.height / 2, { steps: 4 });
     await page.mouse.up();
     await expect(handle).toHaveAttribute('aria-valuenow', '600');
+    const maximize = editor.getByRole('button', { name: 'Maximize file viewer', exact: true });
+    const restore = editor.getByRole('button', { name: 'Restore file viewer', exact: true });
+    await maximize.press('Enter');
+    await expect(editor.getByRole('dialog', { name: 'File reader', exact: true })).toBeVisible();
+    await expect(page.locator('.workspace-panel.viewer-expanded')).toHaveCSS('width', '1440px');
+    await expect(handle).toBeHidden();
+    await expect(editor.locator('.viewer-path')).toHaveText('README.md');
+    await expect(restore).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(maximize).toBeFocused();
+    await expect(handle).toHaveAttribute('aria-valuenow', '600');
     await source.focus();
     for (const width of [960, 820, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -163,7 +174,20 @@ test('retains the right pane width and active review through split and overlay r
       await expect(draft).toHaveValue('Keep this draft');
       await expect(log).toHaveAttribute('aria-busy', 'true');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      if (width === 960) await expect(handle).toHaveAttribute('aria-valuenow', '300');
+      if (width === 960) {
+        await expect(handle).toHaveAttribute('aria-valuemin', '300');
+        await expect(handle).toHaveAttribute('aria-valuemax', '300');
+        await expect(handle).toHaveAttribute('aria-valuenow', '300');
+        await expect(page.locator('main.main-content')).toHaveCSS('width', '420px');
+        await handle.press('ArrowLeft');
+        const limit = (await handle.boundingBox())!;
+        await page.mouse.move(limit.x + limit.width / 2, limit.y + limit.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(limit.x + limit.width / 2 - 24, limit.y + limit.height / 2, { steps: 4 });
+        await page.mouse.up();
+        await expect(handle).toHaveAttribute('aria-valuenow', '300');
+        await source.focus();
+      }
       if (width < 960) await expect(handle).toBeHidden();
     }
     await expect(handle).toHaveAttribute('aria-valuenow', '600');
@@ -172,6 +196,7 @@ test('retains the right pane width and active review through split and overlay r
     await expect(log).not.toHaveAttribute('aria-busy', 'true');
     expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
     expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
     await page.reload();
     await openFile();
     await expect(handle).toHaveAttribute('aria-valuenow', '600');
