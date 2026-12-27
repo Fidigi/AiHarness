@@ -204,6 +204,10 @@
   .workspace-panel.panel-open.viewer-expanded { z-index: 60; inset: 0; width: 100vw !important; height: 100dvh; }
   .workspace-panel.panel-open.collapsed { left: auto; right: .5rem; bottom: auto; width: 44px !important; }
 }
+@media (641px <= width < 960px) {
+  .tablet-reader-backdrop { position: fixed; inset: 0; z-index: 37; background: rgb(0 0 0 / 24%); }
+  .app:has(> .tablet-reader-backdrop) > .workspace-panel { box-shadow: -12px 0 32px rgb(0 0 0 / 18%); }
+}
 @media (max-width: 640px) {
   .workspace-panel.panel-open { left: 0; width: 100vw !important; }
   .workspace-panel.panel-open.phone-reading:not(.viewer-expanded) { top: 0; z-index: 47; border-inline-start: 0; }

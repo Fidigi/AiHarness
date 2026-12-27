@@ -10,6 +10,7 @@ export type FamilyTab = 'side' | 'child' | 'extension' | undefined;
 
 type PanelProps = {
   isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null;
+  onDismissOverlay?: () => void; onResumeOverlay?: () => void;
   drawerMode?: 'sessions' | 'files';
   tabsRef?: (hosts: WorkspaceTabHosts | undefined) => void;
   familyTab?: FamilyTab; selectFamilyTab?: (tab: FamilyTab) => void;

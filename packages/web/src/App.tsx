@@ -31,6 +31,7 @@ const IconControlHints = lazy(() => import('./components/IconControlHints'));
 function App() {
   const [width, setWidth] = useState(() => window.innerWidth);
   const isNarrow = width < 960, isPhone = width <= 640;
+  const isTablet = isNarrow && !isPhone;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [drawerFilesView, setDrawerFilesView] = useState<string>();
   const [drawerTab, setDrawerTab] = useState<'sessions' | 'files'>('sessions');
@@ -38,7 +39,7 @@ function App() {
   const [checkoutFocusAt, setCheckoutFocusAt] = useState<string>();
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
   const [sidebarVisible, setSidebarVisible] = useState(() => readPreferences().sidebarVisible);
-  const [files, setFilesOpen] = useState<boolean | { view: string }>(() => !isNarrow && readPreferences().filesOpen);
+  const [files, setFilesOpen] = useState<boolean | { view: string; parked?: true }>(() => !isNarrow && readPreferences().filesOpen);
   const filesOpen = files === true;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteModal, setPaletteModal] = useState(false);
@@ -71,7 +72,9 @@ function App() {
   useLayoutEffect(() => {
     previousFiles.current = { view: filesView, mount: filesMount, scope: filesScope, entry: location.key };
   }, [filesView, filesMount, filesScope, location.key]);
-  const closingFiles = isNarrow && typeof files === 'object' && files.view === filesView;
+  const ownedFiles = typeof files === 'object' && files.view === filesView;
+  const parkedFiles = ownedFiles && files.parked;
+  const closingFiles = isNarrow && ownedFiles && !files.parked;
   const filesMounted = filesOpen || closingFiles;
   // The drawer can park this same explorer after returning to Sessions or chat.
   const drawerOwnsFiles = drawerFilesView === filesView;
@@ -300,15 +303,20 @@ function App() {
     setPaletteOpen(false);
   }, [location.pathname]);
 
+  const dismissTabletReader = () => {
+    flushSync(() => setFilesOpen({ view: filesView, parked: true }));
+    mobileFiles.current?.focus({ preventScroll: true });
+  };
+
   useLayoutEffect(() => {
-    if (typeof files !== 'object') return;
+    if (typeof files !== 'object' || parkedFiles) return;
     const retire = () => setFilesOpen(current => current === files ? false : current);
     if (!closingFiles || document.hidden) { retire(); return; }
     // Let the browser publish focus in a frame before removing its old AX subtree.
     let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(retire); });
     document.addEventListener('visibilitychange', retire);
     return () => { cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', retire); };
-  }, [files, closingFiles]);
+  }, [files, closingFiles, parkedFiles]);
 
   useEscapeLayer(true, 'navigation', () => {
     // The real modal owns Escape once loaded; pending imports still cancel here.
@@ -384,10 +392,13 @@ function App() {
         </Routes>
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && (showFilesPane || drawerOwnsFiles || extensionPanels) && <WorkspacePanelBoundary key={filesMount}
+      {!location.pathname.startsWith('/settings') && workspace && (showFilesPane || drawerOwnsFiles || extensionPanels || parkedFiles) && <WorkspacePanelBoundary key={filesMount}
         isOpen={showFilesPane || extensionPanels} drawerMode={drawerMode} placementReady={!showFilesPane || !filesInRail || explorerHost !== null}
         explorerHost={filesInRail ? explorerHost : null} tabsRef={setWorkspaceTabs} familyTab={familyTab} selectFamilyTab={selectFamilyTab}
-        showExplorer={showFilesPane || Boolean(drawerMode && drawerOwnsFiles)} extensionPanels={extensionPanels} onRequestClose={() => {
+        showExplorer={showFilesPane || Boolean(drawerMode && drawerOwnsFiles) || Boolean(parkedFiles && isTablet && filesInRail)}
+        onDismissOverlay={isTablet && filesOpen ? dismissTabletReader : undefined}
+        onResumeOverlay={parkedFiles && isTablet ? () => setFilesOpen(true) : undefined}
+        extensionPanels={extensionPanels} onRequestClose={() => {
           if (drawerMode === 'files') {
             explorerHost?.closest('.sidebar')?.querySelector<HTMLButtonElement>('.sidebar-views button')?.focus();
             setDrawerTab('sessions');

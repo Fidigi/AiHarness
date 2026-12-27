@@ -1027,6 +1027,62 @@ test('narrow Files Escape hands off focus before retirement and preserves an imm
   expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
 });
 
+test('dismisses the tablet file overlay without closing the selected file or run', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 900 });
+  const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('tablet-reader', 'Tablet reader', [
+    { role: 'assistant', content: '[Read fixture](file:notes.md)' },
+  ])], workspaceFiles: [{ path: 'notes.md', content: Array.from({ length: 140 }, (_, i) => `Line ${i + 1}`).join('\n') }] });
+  await page.goto('/chat/tablet-reader?cwd=%2Fworkspace');
+  const address = page.url();
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await draft.fill('Hold this run');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('log')).toHaveAttribute('aria-busy', 'true');
+  await draft.fill('Keep this draft');
+  await page.getByRole('link', { name: 'Read fixture', exact: true }).click();
+  const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+  const tab = reader.getByRole('tab', { name: 'notes.md', selected: true, exact: true });
+  const trigger = page.getByRole('button', { name: 'Workspace explorer', exact: true });
+  const row = page.locator('.sidebar .file-name[aria-current="true"]').filter({ hasText: 'notes.md' });
+  const backdrop = page.locator('.tablet-reader-backdrop');
+  const content = reader.locator('.viewer-content');
+  await expect(reader.locator('#source-line-140')).toBeAttached();
+  await content.evaluate(element => { element.scrollTop = 320; });
+  expect(await content.evaluate(element => element.scrollTop)).toBe(320);
+  for (const width of [820, 641, 959]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(tab).toBeVisible();
+    await expect(backdrop).toBeVisible();
+    await expect(backdrop).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.24)');
+    await expect(reader.getByRole('separator')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 820) await backdrop.click({ position: { x: 30, y: 80 } });
+    else if (width === 641) await tab.press('Escape');
+    else await reader.getByRole('button', { name: 'Hide file reader', exact: true }).press('Enter');
+    await expect(reader).toBeHidden();
+    await expect(backdrop).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(row).toBeVisible();
+    await expect(draft).toHaveValue('Keep this draft');
+    await expect(page.getByRole('log')).toHaveAttribute('aria-busy', 'true');
+    if (width === 820) await row.press('Enter');
+    else await trigger.press('Enter');
+    await expect(tab).toBeFocused();
+    await expect.poll(() => content.evaluate(element => element.scrollTop)).toBe(320);
+  }
+  await page.setViewportSize({ width: 960, height: 900 });
+  await expect(reader.getByRole('separator', { name: 'Resize file panel' })).toBeVisible();
+  await expect(backdrop).toHaveCount(0);
+  await page.setViewportSize({ width: 640, height: 900 });
+  await expect(tab).toBeVisible();
+  await expect(backdrop).toHaveCount(0);
+  await expect(page).toHaveURL(address);
+  expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
+  expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+  expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+});
+
 test('keeps chat controls reachable when the desktop file reader narrows the conversation', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 });
   const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('reader-narrow', 'Reader width', [

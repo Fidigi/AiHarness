@@ -124,8 +124,9 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
 }
 
 function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: publishHosts, familyTab, selectFamilyTab,
-  showExplorer = true, extensionPanels = false, drawerMode }: {
+  showExplorer = true, extensionPanels = false, drawerMode, onDismissOverlay, onResumeOverlay }: {
   isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null;
+  onDismissOverlay?: () => void; onResumeOverlay?: () => void;
   showExplorer?: boolean; extensionPanels?: boolean; drawerMode?: 'sessions' | 'files';
   tabsRef?: (hosts: WorkspaceTabHosts | undefined) => void;
   familyTab?: FamilyTab; selectFamilyTab?: (tab: FamilyTab) => void;
@@ -187,6 +188,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const [management, setManagement] = useState<{ scope: string; action: FileAction }>();
   const panelRef = useRef<HTMLDivElement>(null);
   const fileTabList = useRef<HTMLDivElement>(null);
+  const viewerContent = useRef<HTMLDivElement>(null);
+  const parkedScroll = useRef<number | undefined>(undefined);
   const [sharedTabs, setSharedTabs] = useState(false);
   const terminalTabs = useRef<HTMLSpanElement>(null), sideTabs = useRef<HTMLSpanElement>(null);
   const childTab = useRef<HTMLSpanElement>(null), extensionTabs = useRef<HTMLSpanElement>(null);
@@ -262,6 +265,18 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const familyVisible = shared && Boolean(familyTab) && (familyTab !== 'extension' || hasExtensions);
   const phoneReading = isOpen && (drawerMode ? drawerReading : phone && showPhoneReader && hasFiles && !collapsed);
   const panelVisible = isOpen && (!drawerMode || drawerReading);
+  const tabletOverlay = panelVisible && hasFiles && !readerCollapsed && !expanded && !familyVisible && Boolean(onDismissOverlay);
+  const hideOverlay = () => {
+    parkedScroll.current = viewerContent.current?.scrollTop ?? 0;
+    onDismissOverlay?.();
+  };
+  useEscapeLayer(tabletOverlay, 'navigation', hideOverlay, readerSurface);
+  useLayoutEffect(() => {
+    if (!panelVisible || parkedScroll.current === undefined) return;
+    if (viewerContent.current) viewerContent.current.scrollTop = parkedScroll.current;
+    if (tabletOverlay) fileTabList.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    parkedScroll.current = undefined;
+  }, [panelVisible, tabletOverlay]);
   const backToFiles = () => {
     returnFocus.current = true;
     setDrawerReader(false);
@@ -490,6 +505,11 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     const match = revealInExplorer ? rawPath.match(/^(.*?)(?:#L(\d+))?$/i) : undefined;
     const filePath = match?.[1] || rawPath;
     const line = requestedLine ?? (match?.[2] ? Number(match[2]) : undefined);
+    if (onResumeOverlay) {
+      onResumeOverlay();
+      if (selected?.path === filePath && !line && (!requestedTab || requestedTab === viewerTab)) return;
+      parkedScroll.current = undefined;
+    }
     const previous = tabsRef.current.find(file => file.path === filePath);
     if (!previous && tabsRef.current.length >= 8) { setError(copy.limit); return; }
     const revealReader = () => {
@@ -897,6 +917,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
         setManagement(undefined); setRefreshVersion(value => value + 1); void refresh();
       }} />}
     {showExplorer && explorerHost && createPortal(explorer, explorerHost)}
+    {tabletOverlay && <div className="tablet-reader-backdrop" aria-hidden="true" onClick={hideOverlay} />}
     <div ref={panelRef} hidden={!panelVisible}
       className={panelVisible ? `workspace-panel panel-open ${hasReader && (!phone || phoneReading) ? 'viewer-open' : ''} ${phoneReading ? 'phone-reading' : ''} ${drawerReading ? 'drawer-reading' : ''} ${expanded ? 'viewer-expanded' : ''} ${explorerHost ? 'split' : ''} ${explorerHost && !hasReader ? 'reader-empty' : ''}` : undefined}
       style={hasReader ? { flexBasis: `${visibleViewerWidth}px`, width: `${visibleViewerWidth}px` } : undefined}>
@@ -945,6 +966,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
         {hasFiles && <>
           <button ref={maximizeButton} data-autofocus onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
             disabled={familyVisible || !selected && !expanded} aria-label={expanded ? t('files.restore') : t('files.maximize')}><Icon name={expanded ? 'minimize' : 'maximize'} /></button>
+          {tabletOverlay && <button type="button" onClick={hideOverlay} aria-label={copy.hideReader}><Icon name="panels" /></button>}
           <button disabled={familyVisible} aria-label={`${copy.close} ${activePath}`} onClick={() => closeFile(activePath)}><Icon name="close" /></button>
         </>}
       </div>}
@@ -972,7 +994,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
                 }}>{editCopy.edit}</button>}
             </nav>}
           </header>
-          <div className="viewer-content">
+          <div ref={viewerContent} className="viewer-content">
             {reading ? <p className="panel-empty" role="status">{copy.loading}</p>
               : currentDraft ? (!familyVisible && <FileTextEditor key={JSON.stringify([workspace.cwd, selected.path])}
                 cwd={workspace.cwd} file={selected} draft={currentDraft} locale={locale} onDone={reload => {
