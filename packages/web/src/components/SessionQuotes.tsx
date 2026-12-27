@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { SessionQuotePreview } from '@ai-harness/core';
 import type { StoredSession } from '../store/session-store';
 import { apiFetch } from '../services/api-transport';
+import { useComposerMenuSpace } from './ComposerSuggestions';
 import './session-quotes.css';
 
 export default function SessionQuotes({ open, items, sessions, sessionId, cwd, fr, busy, onAdd, onRemove }: {
@@ -63,21 +64,40 @@ function QuotePicker({ fr, cwd, sessionId, sessions, items, onAdd }: {
     } catch { if (!controller.signal.aborted) setFailed(true); }
     finally { if (!controller.signal.aborted) setPending(false); }
   };
-  return <section className="command-palette session-quote-picker" aria-label={fr ? 'Citer une conversation' : 'Quote a conversation'}>
-    <input ref={search} type="search" value={query} aria-label={fr ? 'Rechercher une conversation à citer' : 'Find a conversation to quote'}
-      placeholder={fr ? 'Rechercher dans ce checkout' : 'Find in this checkout'}
-      onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
-      onChange={event => {
-        request.current?.abort(); setPending(false); setPreview(undefined); setFailed(false); setQuery(event.target.value);
-      }} />
-    {pending && <p role="status">{fr ? 'Chargement de l’aperçu…' : 'Loading preview…'}</p>}
-    {failed && <p role="alert">{fr ? 'Citation indisponible.' : 'Quote unavailable.'}</p>}
-    {preview ? <>
-      {preview.truncated && <p role="status">{fr ? 'Aperçu tronqué.' : 'Truncated preview.'}</p>}
-      <pre ref={excerpt} aria-label={fr ? 'Aperçu de la citation' : 'Quote preview'} tabIndex={0}>{preview.text}</pre>
-      <button type="button" onClick={() => onAdd(preview)}>{fr ? 'Ajouter la citation' : 'Add quote'}</button>
-      <button type="button" onClick={() => { setPreview(undefined); search.current?.focus(); }}>{fr ? 'Choisir une autre source' : 'Choose another source'}</button>
-    </> : matches.length ? matches.map(row => <button key={row.id} type="button" onClick={event => void load(row.id, event.currentTarget)}>{row.title || row.id}</button>)
-      : <p>{fr ? 'Aucune conversation correspondante.' : 'No matching conversations.'}</p>}
+  const title = fr ? 'Citer une conversation' : 'Quote a conversation';
+  const shell = useRef<HTMLElement>(null), results = useRef<HTMLDivElement>(null);
+  useComposerMenuSpace(shell);
+  return <section ref={shell} className="composer-menu session-quote-picker" aria-label={title}>
+    <div className="composer-menu-header"><span>{title}{!preview && matches.length > 0 ? ` · ${matches.length}` : ''}</span></div>
+    <div className="composer-menu-scroll">
+      <input ref={search} type="search" value={query} aria-label={fr ? 'Rechercher une conversation à citer' : 'Find a conversation to quote'}
+        placeholder={fr ? 'Rechercher dans ce checkout' : 'Find in this checkout'}
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (event.key === 'Enter') event.preventDefault();
+          if (event.key === 'ArrowDown' && results.current?.firstElementChild) {
+            event.preventDefault();
+            results.current.querySelector('button')?.focus();
+          }
+        }}
+        onChange={event => {
+          request.current?.abort(); setPending(false); setPreview(undefined); setFailed(false); setQuery(event.target.value);
+        }} />
+      {pending && <p role="status">{fr ? 'Chargement de l’aperçu…' : 'Loading preview…'}</p>}
+      {failed && <p role="alert">{fr ? 'Citation indisponible.' : 'Quote unavailable.'}</p>}
+      {preview ? <>
+        {preview.truncated && <p role="status">{fr ? 'Aperçu tronqué.' : 'Truncated preview.'}</p>}
+        <pre ref={excerpt} aria-label={fr ? 'Aperçu de la citation' : 'Quote preview'} tabIndex={0}>{preview.text}</pre>
+        <button type="button" onClick={() => onAdd(preview)}>{fr ? 'Ajouter la citation' : 'Add quote'}</button>
+        <button type="button" onClick={() => { setPreview(undefined); search.current?.focus(); }}>{fr ? 'Choisir une autre source' : 'Choose another source'}</button>
+      </> : matches.length ? <div ref={results} className="composer-menu-results" aria-busy={pending || undefined}>
+        {matches.map(row => <button key={row.id} type="button" onClick={event => void load(row.id, event.currentTarget)}
+          onKeyDown={({ key, currentTarget, nativeEvent, preventDefault }) => {
+            if (nativeEvent.isComposing || !['ArrowUp', 'ArrowDown'].includes(key)) return;
+            const next = key === 'ArrowDown' ? currentTarget.nextElementSibling : currentTarget.previousElementSibling ?? search.current;
+            if (next instanceof HTMLElement) { preventDefault(); next.focus(); }
+          }}>{row.title || row.id}</button>)}
+      </div> : <p role="status">{fr ? 'Aucune conversation correspondante.' : 'No matching conversations.'}</p>}
+    </div>
   </section>;
 }

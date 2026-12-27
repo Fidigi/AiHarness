@@ -1006,7 +1006,8 @@ describe('Web API service', () => {
       .mockResolvedValueOnce(Response.json(index)).mockResolvedValueOnce(Response.json(git)).mockResolvedValueOnce(Response.json(diff));
     vi.stubGlobal('fetch', fetchMock);
     await expect(api.listFiles(cwd, 'docs', signal)).resolves.toEqual({ success: true, data: entries });
-    await expect(api.searchFiles(cwd, 'Note #1', signal)).resolves.toEqual({ success: true, data: index });
+    const { searchFiles } = await import('./file-index');
+    await expect(searchFiles(cwd, 'Note #1', signal)).resolves.toEqual({ success: true, data: index });
     await expect(api.getGitStatus(cwd, signal)).resolves.toEqual({ success: true, data: git });
     await expect(api.getFileDiff(cwd, path, signal)).resolves.toEqual({ success: true, data: diff });
     expect(fetchMock.mock.calls).toEqual([
@@ -1145,16 +1146,19 @@ describe('Web API service', () => {
       .mockResolvedValueOnce(Response.json({ insertion: 'hidden\u202edirection' }))
       .mockResolvedValueOnce(new Response('not json'))
       .mockResolvedValueOnce(Response.json({ insertion: 'ignored' }, { status: 409 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockRejectedValueOnce(new DOMException('Aborted', 'AbortError'));
     vi.stubGlobal('fetch', fetchMock);
-    const complete = () => api.completeExtensionArgument('session/one', 'fixture/open', draft, controller.signal);
+    const { completeExtensionArgument } = await import('./argument-completion');
+    const complete = () => completeExtensionArgument('session/one', 'fixture/open', draft, controller.signal);
 
-    await expect(complete()).resolves.toBe('Docs/é');
-    await expect(complete()).resolves.toBe('é'.repeat(2048));
-    for (let i = 0; i < 5; i++) await expect(complete()).resolves.toBeUndefined();
+    await expect(complete()).resolves.toEqual({ success: true, data: 'Docs/é' });
+    await expect(complete()).resolves.toEqual({ success: true, data: 'é'.repeat(2048) });
+    for (let i = 0; i < 5; i++) await expect(complete()).resolves.toEqual({ success: false });
+    await expect(complete()).resolves.toEqual({ success: true });
     controller.abort();
-    await expect(complete()).resolves.toBeUndefined();
-    expect(fetchMock).toHaveBeenCalledTimes(8);
+    await expect(complete()).resolves.toEqual({ success: false });
+    expect(fetchMock).toHaveBeenCalledTimes(9);
     for (const call of fetchMock.mock.calls) expect(call).toEqual([
       '/api/agent/sessions/session%2Fone/command-completion/fixture%2Fopen',
       expect.objectContaining({ method: 'POST', body: JSON.stringify(draft), signal: controller.signal }),

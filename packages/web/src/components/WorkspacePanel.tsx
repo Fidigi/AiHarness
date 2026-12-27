@@ -6,11 +6,11 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import type { FileUploadProgress, WorkspaceFileContent, WorkspaceFileEntry, WorkspaceFileListing, GitStatusFile } from '../services/api';
 import { getFileContent } from '../services/workspace-file-content';
+import { searchFiles } from '../services/file-index';
 import {
   getFileDiff,
   getGitStatus,
   listFiles,
-  searchFiles,
   streamFileChanges,
   uploadFiles,
 } from '../services/api';

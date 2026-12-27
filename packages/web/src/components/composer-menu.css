@@ -1,0 +1,18 @@
+.composer-layout:has(> .composer-menu) { position: relative; }
+.composer-menu { position: absolute; grid-area: 1 / 1 / 2 / -1; z-index: 12; inset-inline: 0; bottom: calc(100% + 8px); display: flex; flex-direction: column; max-block-size: min(48dvh, 400px, var(--composer-menu-space, 400px)); overflow: hidden; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 -6px 20px #0002; }
+.composer-menu-header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: 7px 10px; border-block-end: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: .75rem; }
+.composer-menu-header kbd { white-space: nowrap; }
+.composer-menu-scroll { min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: 4px; }
+.composer-menu-results { display: grid; gap: 2px; }
+.composer-menu-scroll > p { margin: 0; padding: 6px 8px; color: var(--text-secondary); font-size: .8rem; }
+.input-container .composer-menu button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; width: 100%; min-height: 32px; padding: 5px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--text-primary); text-align: start; font-size: .875rem; overflow-wrap: anywhere; }
+.input-container .composer-menu button:hover { background: var(--surface-hover); }
+.input-container .composer-menu [aria-selected=true] { background: var(--surface-selected); border-inline-start: 3px solid var(--text-link); padding-inline-start: 5px; }
+.composer-menu strong { font-weight: 600; }
+.composer-menu .command-name, .composer-menu .mention-path { font-family: var(--font-mono, monospace); }
+.composer-menu .mention-path .ui-icon { width: 14px; height: 14px; vertical-align: text-bottom; }
+.composer-menu small, .composer-menu .command-help, .composer-menu .mention-directory { color: var(--text-secondary); }
+.composer-menu .command-help { grid-column: 1 / -1; font-size: .75rem; }
+@media (max-width: 640px), (pointer: coarse) {
+  .input-container .composer-menu button { min-height: 44px; }
+}

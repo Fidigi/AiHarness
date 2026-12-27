@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, Dispatch, FormEvent, KeyboardEvent, ReactNode, SetStateAction } from 'react';
@@ -27,6 +27,9 @@ import { MessageCopy } from './PaneMessageCopy';
 import { processTurns, type ProcessTurn } from './process-turns';
 import { composerKeySubmits } from './composer-submit';
 import ComposerOptions from './ComposerOptions';
+import type { ArgumentFeedback } from './ComposerArgument';
+import { composerFileMention } from './composer-file-mention';
+import type { FileIndex, FileMatches } from './composer-file-index';
 import type { TopPanel } from './ConversationActions';
 import { readSidePreference, writeSidePreference } from './side-view';
 import { sessionLinkTo } from './session-address';
@@ -42,7 +45,6 @@ import { mobileKeyboardViewKey, useMobileKeyboard } from '../hooks/useMobileKeyb
 import {
   cancelCommand,
   clearAgentQueue,
-  completeExtensionArgument,
   cloneSession,
   createSession as createApiSession,
   enqueueAgentMessage,
@@ -64,7 +66,6 @@ import {
   extensionInteractionChanges,
   isFreshInteractionSnapshot,
   runExtensionCommand,
-  searchFiles,
   saveNewSessionDefault,
   startAgentRun,
   startCommand,
@@ -118,6 +119,8 @@ const TerminalComponentSurface = lazy(() => import('./TerminalComponentSurface')
 const ExtensionWidgets = lazy<(props: { rows: ExtensionWidget[] }) => ReactNode>(() => import('./TerminalComponentSurface')
   .then(({ ExtensionWidgets }) => ({ default: ExtensionWidgets }), () => ({ default: () => null })));
 const SessionQuotes = lazy(() => import('./SessionQuotes'));
+const ComposerSuggestions = lazy(() => import('./ComposerSuggestions'));
+const ComposerArgument = lazy(() => import('./ComposerArgument'));
 const PendingMessages = lazy(() => import('./PendingMessages'));
 const MessageUsage = lazy(() => import('./CacheNotices').then(module => ({ default: module.MessageUsage })));
 const CodemodeCard = lazy(() => import('./CodemodeCard').then(module => ({ default: module.CodemodeCard })));
@@ -207,32 +210,6 @@ function isActivePhase(phase?: string): boolean {
 function displayToolName(name: string): string {
   const match = /^mcp__([^_]+(?:_[^_]+)*)__([^_]+(?:_[^_]+)*?)(?:__[a-f0-9]{10})?$/u.exec(name);
   return match ? `MCP ${match[1]} / ${match[2]}` : name;
-}
-
-interface FileSuggestion {
-  path: string;
-  isDirectory: boolean;
-}
-
-function rankFileSuggestions(items: FileSuggestion[], query: string): FileSuggestion[] {
-  const normalized = query.toLocaleLowerCase();
-  const scored = items.flatMap(item => {
-    if (!normalized) return [{ item, score: item.isDirectory ? 0 : 1 }];
-    const value = item.path.toLocaleLowerCase();
-    const exact = value.indexOf(normalized);
-    if (exact >= 0) return [{ item, score: exact * 2 + (item.isDirectory ? 0 : 1) }];
-    let cursor = 0;
-    let gaps = 0;
-    for (const character of normalized) {
-      const found = value.indexOf(character, cursor);
-      if (found < 0) return [];
-      gaps += found - cursor;
-      cursor = found + 1;
-    }
-    return [{ item, score: 1_000 + gaps + (item.isDirectory ? 0 : 1) }];
-  });
-  return scored.sort((left, right) => left.score - right.score || left.item.path.localeCompare(right.item.path))
-    .map(entry => entry.item);
 }
 
 function locationMessageId(hash: string): string | undefined {
@@ -338,13 +315,15 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   useEffect(() => {
     if (hasCommands) void import('./command-run-card.css').catch(() => undefined);
   }, [hasCommands]);
-  const [paletteFrame, setPaletteFrame] = useState<{view:string;items:PaletteItem[]}>();
+  const [paletteFrame, setPaletteFrame] = useState<{view:string;items:PaletteItem[];failed?:boolean}>();
   const paletteRequest=useRef(0);
   const [paletteIndex, setPaletteIndex] = useState(0);
-  const [dismissedSuggestions, setDismissedSuggestions] = useState<string>();
-  useEffect(() => { setDismissedSuggestions(undefined); }, [input, currentSession?.id]);
-  const [fileIndex, setFileIndex] = useState<{ items: FileSuggestion[]; truncated: boolean }>({ items: [], truncated: false });
-  const [remoteFileSuggestions, setRemoteFileSuggestions] = useState<FileSuggestion[]>([]);
+  const [composerSelection, setComposerSelection] = useState<{ key: string; start: number; end: number }>();
+  const [dismissedSelection, setDismissedSelection] = useState<typeof composerSelection>();
+  const composerLayout = useRef<HTMLDivElement>(null);
+  const suggestionsId = useId();
+  const fileIndex = useRef<FileIndex | undefined>(undefined);
+  const [fileMatches, setFileMatches] = useState<{ key: string; result: FileMatches }>();
   const [nearBottom, setNearBottom] = useState(true);
   const [unseenMessages, setUnseenMessages] = useState(0);
   const [capabilities, setCapabilities] = useState<AgentCapabilities>();
@@ -555,8 +534,18 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const scrollRestoration = useRef<(() => void) | undefined>(undefined);
   const streamContent = useRef(new Map<string, string>());
   const streamReasoning = useRef(new Map<string, string>());
-  const mentionMatch = input.match(/(^|\s)@(?:"([^"]*)|([^\s"]*))$/);
-  const mentionQuery = mentionMatch ? (mentionMatch[2] ?? mentionMatch[3] ?? '') : undefined;
+  const selectionKey = JSON.stringify([interactionView, input]);
+  const caret = composerSelection?.start ?? input.length;
+  const menuKey = selectionKey + caret;
+  const composerDisabled = starting || (automaticCompacting || currentRun?.phase === 'compacting') && !compacting || compacting && !manualQueue;
+  const menusEnabled = composerSelection?.key === selectionKey && composerSelection.start === composerSelection.end
+    && composerSelection !== dismissedSelection && !composingRef.current && !composerDisabled && !displayedInteraction && !displayedComponent;
+  const slashQuery = menusEnabled && /^\/[^\s]*$/u.test(input) && caret === input.length ? input.slice(1).toLocaleLowerCase() : undefined;
+  const workspaceOperationTrusted = Boolean(workspace && (workspace.operationTrusted ?? workspace.trusted));
+  const mentionMatch = menusEnabled && slashQuery === undefined && workspaceOperationTrusted ? composerFileMention(input, caret) : undefined;
+  const mentionQuery = mentionMatch?.query;
+  const fileQueryKey = JSON.stringify([interactionView, mentionQuery]);
+  const currentFiles = mentionQuery !== undefined && fileMatches?.key === fileQueryKey ? fileMatches.result : undefined;
   const targetMessageId = locationMessageId(location.hash);
   const targetMessageLoaded = Boolean(targetMessageId
     && currentSession?.messages.some(message => message.id === targetMessageId));
@@ -580,6 +569,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     const result=await getAgentPalette(workspace?.cwd,workspace?.id,paletteSession);
     if(interactionMount.current!==mount || interactionAddressRef.current!==interactionView || ticket!==paletteRequest.current)return;
     if(result.success && result.data)setPaletteFrame({view:interactionView,items:result.data});
+    else setPaletteFrame(previous => ({view:interactionView,items:previous?.view === interactionView ? previous.items : [],failed:true}));
     return result;
   },[workspace?.cwd,workspace?.id,paletteSession,interactionView]);
 
@@ -626,45 +616,22 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const deferPromptFocus = () => window.setTimeout(() => textareaRef.current?.focus(), 0);
 
 
-  useEffect(() => {
-    if (!(workspace?.operationTrusted ?? workspace?.trusted)) {
-      setFileIndex({ items: [], truncated: false });
-      return;
-    }
+  useLayoutEffect(() => { fileIndex.current = undefined; setFileMatches(undefined); }, [workspace?.cwd, workspaceOperationTrusted]);
+  useLayoutEffect(() => {
+    const cwd = workspace?.cwd;
+    if (!cwd || mentionQuery === undefined) return;
     const controller = new AbortController();
-    void searchFiles(workspace.cwd, '', controller.signal).then(result => {
-      if (controller.signal.aborted || !result.success || !result.data) return;
-      setFileIndex({
-        items: [
-          ...(result.data.directories ?? []).map(path => ({ path, isDirectory: true })),
-          ...result.data.files.map(path => ({ path, isDirectory: false })),
-        ],
-        truncated: result.data.truncated,
-      });
-    });
-    return () => controller.abort();
-  }, [workspace?.cwd, workspace?.operationTrusted, workspace?.trusted]);
-
-  useEffect(() => {
-    if (mentionQuery === undefined || !(workspace?.operationTrusted ?? workspace?.trusted) || !fileIndex.truncated || !mentionQuery) {
-      setRemoteFileSuggestions([]);
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      void searchFiles(workspace.cwd, mentionQuery, controller.signal).then(result => {
-        if (controller.signal.aborted || !result.success || !result.data) return;
-        setRemoteFileSuggestions([
-          ...(result.data.directories ?? []).map(path => ({ path, isDirectory: true })),
-          ...result.data.files.map(path => ({ path, isDirectory: false })),
-        ]);
-      });
-    }, 160);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
+    const publish = (result: FileMatches) => {
+      if (!controller.signal.aborted) {
+        setPaletteIndex(0);
+        setFileMatches({ key: fileQueryKey, result });
+      }
     };
-  }, [fileIndex.truncated, mentionQuery, workspace?.cwd, workspace?.operationTrusted, workspace?.trusted]);
+    void import('./composer-file-index').then(({ searchComposerFiles }) =>
+      searchComposerFiles(cwd, mentionQuery, fileIndex, controller.signal, publish))
+      .catch(() => publish({ files: [], status: 'failed' }));
+    return () => controller.abort();
+  }, [workspace?.cwd, mentionQuery, fileQueryKey]);
 
   useLayoutEffect(() => {
     const sessionId = currentSession?.id;
@@ -1258,26 +1225,20 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   };
   const toolPresetScope = settingScope('toolPreset', currentSession?.toolPreset !== undefined);
   const autoCompactionScope = settingScope('autoCompaction', currentSession?.autoCompaction !== undefined);
-  const slashQuery = dismissedSuggestions !== input && input.startsWith('/') && !input.includes(' ')
-    ? input.slice(1).toLocaleLowerCase() : undefined;
   const paletteResults = slashQuery === undefined ? [] : palette
     .filter(item => item.name.toLocaleLowerCase().includes(slashQuery))
     .slice(0, 10);
-  const fileResults = mentionQuery === undefined || dismissedSuggestions === input ? [] : rankFileSuggestions(
-    [...new Map([...fileIndex.items, ...remoteFileSuggestions].map(item => [item.path, item])).values()],
-    mentionQuery,
-  ).slice(0, 10);
+  const fileResults = currentFiles?.files ?? [];
   const suggestionCount = paletteResults.length || fileResults.length;
+  const selectedSuggestion = suggestionCount ? Math.min(paletteIndex, suggestionCount - 1) : 0;
   const busyCompacting = compacting || automaticCompacting || currentRun?.phase === 'compacting';
-  const workspaceOperationTrusted = Boolean(workspace
-    && (workspace.operationTrusted ?? workspace.trusted));
   const [quotesByDraft, setQuotesByDraft] = useState<Record<string, SessionQuotePreview[]>>({});
   const quoteKey = JSON.stringify([workspace?.cwd, id]);
   const sessionQuotes = quotesByDraft[quoteKey];
   const setSessionQuotes = (quotes: SessionQuotePreview[]) => setQuotesByDraft(previous => ({ ...previous, [quoteKey]: quotes }));
   const canQuote = !!currentSession && !currentSession.sideChat && currentSession.metadata?.subagent !== true
     && workspaceOperationTrusted && !active && !starting && !busyCompacting && !stagedEdit;
-  const quoteOpen = canQuote && (sessionQuotes?.length ?? 0) < 3 && !suggestionCount && dismissedSuggestions !== input
+  const quoteOpen = menusEnabled && canQuote && (sessionQuotes?.length ?? 0) < 3 && caret === input.length
     && /(?:^| )#$/u.test(input) && !/[\n`]/u.test(input) && !/^[!/]/u.test(input.trimStart());
   const argumentPrefix = /^\/([^\s/]+) /.exec(input)?.[0];
   const argumentName = argumentPrefix?.slice(1, -1);
@@ -1288,15 +1249,16 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     && !input.includes('\n') && (argumentName === 'mcp' || !palette.some(item => item.name === argumentName && (item.source === 'prompt' || item.source === 'skill')))
     ? argumentOwner.completionId : undefined;
   const completion = useRef<{ controller: AbortController; cursor: number } | undefined>(undefined);
-  const [completing, setCompleting] = useState(false);
+  const [completionFeedback, setCompletionFeedback] = useState<{ key: string; status: ArgumentFeedback }>();
   const cancelCompletion = () => { completion.current?.controller.abort(); };
   useLayoutEffect(() => cancelCompletion, [interactionView, input, completionId]);
-  useEscapeLayer(completing || suggestionCount > 0 || quoteOpen, 'menu', () => {
-    if (completion.current && !completion.current.controller.signal.aborted) cancelCompletion();
-    else {
-      setDismissedSuggestions(input);
-      if (quoteOpen && document.activeElement?.closest('.session-quote-picker')) textareaRef.current?.focus();
-    }
+  const argumentStatus = menusEnabled && completionId && completionFeedback?.key === menuKey && completionFeedback.status;
+  const suggestionMenu = slashQuery !== undefined || mentionQuery !== undefined || !!argumentStatus;
+  const inlineMenuOpen = suggestionMenu || quoteOpen;
+  useEscapeLayer(inlineMenuOpen, 'menu', () => {
+    cancelCompletion();
+    setDismissedSelection(composerSelection);
+    if (quoteOpen && document.activeElement?.closest('.session-quote-picker')) textareaRef.current?.focus({ preventScroll: true });
   }, textareaRef);
   const sideQuery = new URLSearchParams(location.search);
   const sideTarget = sideQuery.get('side') ?? undefined;
@@ -1401,28 +1363,6 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     setDraft(sessionId,next);
     const drafts=useSessionStore.getState().drafts;
     requestAnimationFrame(()=>{if(target.isConnected && textareaRef.current===target && target.value===next && interactionAddressRef.current===interactionView && useSessionStore.getState().drafts===drafts)target.setSelectionRange(start+text.length,start+text.length);});
-  };
-  const completeArgument = async () => {
-    const target = textareaRef.current;
-    if (!target || !workspace || !currentSession || !argumentPrefix || !argumentName || !completionId
-      || composingRef.current || completion.current) return;
-    const cursor = target.selectionStart;
-    if (target.value !== input || cursor !== target.selectionEnd || cursor < argumentPrefix.length) return;
-    target.focus({preventScroll:true});
-    const { drafts } = useSessionStore.getState();
-    const controller = new AbortController();
-    completion.current = { controller, cursor };
-    setCompleting(true);
-    try {
-      const insertion = await completeExtensionArgument(currentSession.id, argumentName, {
-        cwd: workspace.cwd, completionId, text: input.slice(argumentPrefix.length), cursor: cursor - argumentPrefix.length,
-      }, controller.signal);
-      if (insertion && !controller.signal.aborted && textareaRef.current === target && document.activeElement === target
-        && interactionAddressRef.current === interactionView && useSessionStore.getState().drafts === drafts
-        && target.selectionStart === cursor && target.selectionEnd === cursor && !composingRef.current) {
-        pasteDraft(currentSession.id, insertion, 65_536);
-      }
-    } finally { completion.current = undefined; setCompleting(false); }
   };
   const latestCommand=useRef(0);
   const [tabTitle,setTabTitle]=useState<{view:string;text:string}>();
@@ -1826,25 +1766,32 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     await sendMessage();
   };
 
-  const insertFileSuggestion = (suggestion: FileSuggestion) => {
-    if (!currentSession || !mentionMatch) return;
-    const leading = mentionMatch[1] ?? '';
-    const start = (mentionMatch.index ?? 0) + leading.length;
-    const escapedPath = suggestion.path.replace(/(["\\])/g, '\\$1');
-    const mention = /\s/.test(suggestion.path) ? `@"${escapedPath}" ` : `@${escapedPath} `;
-    setDraft(currentSession.id, `${input.slice(0, start)}${mention}`);
-    deferPromptFocus();
-  };
-
-  const selectSuggestion = () => {
-    if (!currentSession) return;
-    if (paletteResults.length) {
-      const selected = paletteResults[paletteIndex] ?? paletteResults[0];
-      if (selected) setDraft(currentSession.id, `/${selected.name} `);
-      return;
+  const updateComposerSelection = (target: HTMLTextAreaElement) => {
+    const key = JSON.stringify([interactionView, target.value]);
+    const start = target.selectionStart, end = target.selectionEnd;
+    if (composerSelection?.key !== key || start !== composerSelection.start || end !== composerSelection.end) {
+      setComposerSelection({ key, start, end });
+      setPaletteIndex(0);
+      setCompletionFeedback(undefined);
     }
-    const selected = fileResults[paletteIndex] ?? fileResults[0];
-    if (selected) insertFileSuggestion(selected);
+  };
+  const insertComposerSuggestion = (start: number, end: number, text: string) => {
+    const target = textareaRef.current;
+    if (!target || !currentSession || composingRef.current || target.value !== input
+      || target.selectionStart !== caret || target.selectionEnd !== caret) return;
+    target.focus({ preventScroll: true });
+    const next = input.slice(0, start) + text + input.slice(end), position = start + text.length;
+    const selected = { key: JSON.stringify([interactionView, next]), start: position, end: position };
+    setComposerSelection(selected);
+    setDismissedSelection(selected);
+    setDraft(currentSession.id, next);
+    requestAnimationFrame(() => {
+      if (target.value === next && interactionAddressRef.current === interactionView && document.activeElement === target) target.setSelectionRange(position, position);
+    });
+  };
+  const selectSuggestion = (text: string) => {
+    if (!mentionMatch) insertComposerSuggestion(0, input.length, text);
+    else insertComposerSuggestion(mentionMatch.start, mentionMatch.end, /^\s/u.test(input.slice(mentionMatch.end)) ? text : text + ' ');
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1856,16 +1803,16 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       return;
     }
     if (isComposing) return;
-    if (suggestionCount && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    const plainKey = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+    if (plainKey && inlineMenuOpen && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
       event.preventDefault();
-      setPaletteIndex(index => event.key === 'ArrowDown'
-        ? (index + 1) % suggestionCount
-        : (index - 1 + suggestionCount) % suggestionCount);
+      if (suggestionCount) setPaletteIndex((selectedSuggestion + (event.key === 'ArrowDown' ? 1 : -1) + suggestionCount) % suggestionCount);
+      if (quoteOpen) composerLayout.current?.querySelector<HTMLInputElement>('.session-quote-picker input')?.focus();
       return;
     }
-    if (suggestionCount && (event.key === 'Tab' || enterKey)) {
+    if (plainKey && (inlineMenuOpen && enterKey || suggestionCount && event.key === 'Tab')) {
       event.preventDefault();
-      selectSuggestion();
+      if (suggestionCount) composerLayout.current?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"]')?.click();
       return;
     }
     if (composerKeySubmits({
@@ -2422,31 +2369,6 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
             <Icon name="arrow-down" /> {t('chat.backToBottom')}{unseenMessages ? ` (${unseenMessages})` : ''}
           </button>
         )}
-        {paletteResults.length > 0 && (
-          <div className="command-palette" role="listbox" aria-label={t('chat.commandPalette')}>
-            {paletteResults.map((item, index) => (
-              <button key={`${item.source}:${item.name}`} type="button" role="option"
-                aria-selected={index === paletteIndex}
-                onMouseDown={event => event.preventDefault()}
-                onClick={() => setDraft(currentSession.id, `/${item.name} `)}>
-                <strong>/{item.name}</strong><span>{item.description}</span><small>{item.source}</small>
-              </button>
-            ))}
-          </div>
-        )}
-        {fileResults.length > 0 && (
-          <div className="command-palette file-palette" role="listbox" aria-label={t('chat.filePalette')}>
-            {fileResults.map((item, index) => (
-              <button key={`${item.isDirectory ? 'directory' : 'file'}:${item.path}`} type="button" role="option"
-                aria-selected={index === paletteIndex}
-                onMouseDown={event => event.preventDefault()}
-                onClick={() => insertFileSuggestion(item)}>
-                <strong><Icon name={item.isDirectory ? 'folder' : 'file'} /> {item.path}</strong>
-                <small>{item.isDirectory ? t('files.directory') : t('files.file')}</small>
-              </button>
-            ))}
-          </div>
-        )}
         {attachments.length > 0 && (
           <div className="attachment-previews" aria-label={t('chat.attachments')}>
             {attachments.map(attachment => (
@@ -2470,21 +2392,31 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
           <span>{t('session.editStaged')}</span>
           <button type="button" disabled={starting} onClick={cancelHistoryEdit}>{t('session.cancelEdit')}</button>
         </div>}
-        <div className="composer-layout">
+        <div className="composer-layout" ref={composerLayout} onBlur={event => {
+          if (event.relatedTarget !== textareaRef.current && !event.relatedTarget?.closest('.composer-menu')) setComposerSelection(undefined);
+        }}>
+        {suggestionMenu && <Suspense fallback={null}><ComposerSuggestions id={suggestionsId} selected={selectedSuggestion}
+          onSelect={selectSuggestion} commands={slashQuery !== undefined ? paletteResults : undefined}
+          files={mentionQuery !== undefined ? fileResults : undefined}
+          status={slashQuery !== undefined
+            ? paletteFrame?.view !== interactionView ? 'loading' : paletteFrame.failed ? 'failed' : !paletteResults.length ? 'empty' : undefined
+            : mentionQuery !== undefined ? currentFiles ? currentFiles.status : 'loading' : argumentStatus || undefined} /></Suspense>}
         {/* The frame spans the editor and Send without reordering keyboard access to the controls. */}
         <div className="composer-frame" aria-hidden="true" />
         <textarea
           ref={textareaRef}
           value={input}
+          onFocus={({currentTarget}) => updateComposerSelection(currentTarget)}
           onChange={event => {
             cancelCompletion();
+            updateComposerSelection(event.currentTarget);
             setDraft(currentSession.id, event.target.value);
-            setPaletteIndex(0);
           }}
           onBlur={cancelCompletion}
           onSelect={({currentTarget}) => {
             const pending = completion.current;
             if (pending && (currentTarget.selectionStart !== pending.cursor || currentTarget.selectionEnd !== pending.cursor)) cancelCompletion();
+            updateComposerSelection(currentTarget);
           }}
           onKeyDown={handleKeyDown}
           onPaste={event => {
@@ -2503,30 +2435,42 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
               pasteDraft(currentSession.id,markdown);
             }
           }}
-          onCompositionStart={() => { composingRef.current = true; cancelCompletion(); }}
-          onCompositionEnd={() => {
+          onCompositionStart={() => { composingRef.current = true; setComposerSelection(undefined); cancelCompletion(); }}
+          onCompositionEnd={({currentTarget}) => {
             composingRef.current = false;
+            updateComposerSelection(currentTarget);
             lastCompositionEndRef.current = performance.now();
           }}
           placeholder={t('chat.inputPlaceholder', { provider: activeProviderType })}
           aria-label={t('chat.inputLabel')}
+          aria-autocomplete="list"
+          aria-controls={suggestionCount ? suggestionsId : undefined}
+          aria-activedescendant={suggestionCount ? `${suggestionsId}-${selectedSuggestion}` : undefined}
           autoFocus={!displayedInteraction && !displayedComponent && !window.matchMedia?.('(pointer: coarse)').matches}
           rows={1}
-          disabled={starting || busyCompacting && !compacting || compacting && !manualQueue}
+          disabled={composerDisabled}
         />
         {(quoteOpen || !!sessionQuotes?.length) && <Suspense fallback={null}><SessionQuotes key={interactionView}
           open={quoteOpen} items={sessionQuotes ?? []} sessions={sessions} cwd={workspace!.cwd} sessionId={currentSession.id} fr={locale === 'fr'} busy={starting}
           onAdd={quote => {
             setSessionQuotes([...(sessionQuotes ?? []), quote]);
             setDraft(currentSession.id, input.slice(0, -1));
-            textareaRef.current?.focus();
+            textareaRef.current?.focus({ preventScroll: true });
           }} onRemove={source => {
             setSessionQuotes((sessionQuotes ?? []).filter(item => item.sessionId !== source));
             textareaRef.current?.focus();
           }} /></Suspense>}
         <div className="composer-controls">
-          {completionId && <button className="argument-completion" type="button" aria-disabled={completing} onMouseDown={event => event.preventDefault()}
-            onClick={() => void completeArgument()}>{locale === 'fr' ? 'Compléter l’argument' : 'Complete argument'}</button>}
+          {completionId && argumentPrefix && workspace && <Suspense fallback={null}><ComposerArgument
+            sessionId={currentSession.id} cwd={workspace.cwd} input={input} prefix={argumentPrefix} completionId={completionId}
+            editor={textareaRef} pending={completion} busy={completionFeedback?.status === 'busy'}
+            isCurrent={() => interactionAddressRef.current === interactionView && !composingRef.current}
+            onInsert={text => pasteDraft(currentSession.id, text, 65_536)}
+            onStatus={(status, cursor) => {
+              if (status === 'busy') setDismissedSelection(undefined);
+              if (status) setCompletionFeedback({ key: selectionKey + cursor, status });
+              else setCompletionFeedback(previous => previous?.status === 'busy' ? undefined : previous);
+            }} /></Suspense>}
           {terminalControl}
           {!nearBottom && <button type="button" className="scroll-bottom-inline" onClick={scrollToBottom}
             aria-label={t('chat.backToBottom')} title={t('chat.backToBottom')}><Icon name="arrow-down" /></button>}

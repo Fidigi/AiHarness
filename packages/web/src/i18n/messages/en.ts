@@ -241,6 +241,7 @@ export const enLocale: LocalePlugin = {
     'chat.commandExcluded': 'excluded from model context',
     'chat.commandPalette': 'Commands, prompts, and skills',
     'chat.filePalette': 'Workspace files and directories',
+    'chat.completeArgument': 'Complete argument',
     'chat.backToBottom': 'Back to bottom',
     'chat.minimap': 'Conversation map',
     'chat.historyLoaded': '{loaded} of {total} loaded',

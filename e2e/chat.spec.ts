@@ -59,8 +59,18 @@ test.describe('Phone composer', () => {
     const stop = page.locator('.chat-toolbar').getByRole('button', { name: 'Stop model', exact: true });
     await expect(stop).toBeInViewport({ ratio: 1 });
     await expect.poll(center).toBeGreaterThan(700);
+    await input.fill('/review');
+    const suggestions = page.getByRole('listbox', { name: 'Commands, prompts, and skills' });
+    await expect(suggestions).toBeVisible();
+    await stop.click({ trial: true });
+    await input.press('Escape');
+    await expect(suggestions).toHaveCount(0);
+    await expect(input).toHaveValue('/review');
+    await expect(stop).toBeVisible();
+    const stops = () => api.requests.filter(request => request.method === 'POST' && /\/runs\/[^/]+\/stop$/.test(request.path));
+    expect(stops()).toHaveLength(0);
     await stop.click();
-    await expect.poll(() => api.requests.filter(request => request.method === 'POST' && /\/runs\/[^/]+\/stop$/.test(request.path))).toHaveLength(1);
+    await expect.poll(stops).toHaveLength(1);
   });
 });
 
@@ -771,6 +781,128 @@ test.describe('Conversation detached agent', () => {
       expect(api.requests.filter(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toEqual([]);
     });
   }
+
+  test('bounds long inline paths, keeps the selected row visible, and edits only the mention at the caret', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const path = `${'deep-with-a-long-unbroken-directory/'.repeat(5)}review notes`;
+    const api = await installMockApi(page, {
+      sessions: [mockSession('bounded-menu', 'Bounded suggestions', [{ role: 'assistant', content: 'Keep this conversation.' }])],
+      indexedFiles: Array.from({ length: 10 }, (_, index) => `${path}-${index}.md`),
+    });
+    await page.goto('/chat/bounded-menu');
+    const input = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    const before = 'Keep this prefix\nConsult @revOLD followed by this suffix.';
+    const caret = before.indexOf('OLD');
+    await input.fill(before);
+    await input.evaluate((element: HTMLTextAreaElement, offset) => element.setSelectionRange(offset, offset), caret + 1);
+    await input.press('ArrowLeft');
+    await expect.poll(() => input.evaluate((element: HTMLTextAreaElement) => element.selectionStart)).toBe(caret);
+    const list = page.getByRole('listbox', { name: 'Workspace files and directories' });
+    await expect(list.getByRole('option')).toHaveCount(10);
+    const last = list.getByRole('option').last();
+    await input.press('ArrowUp');
+    await expect(last).toHaveAttribute('aria-selected', 'true');
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(input).toHaveAttribute('aria-activedescendant', (await last.getAttribute('id'))!);
+    await expect(input).toBeFocused();
+    const geometry = await last.evaluate(row => {
+      const menu = row.closest('.composer-menu')!.getBoundingClientRect();
+      const frame = document.querySelector('.composer-frame')!.getBoundingClientRect();
+      const toolbar = document.querySelector('.chat-toolbar')!.getBoundingClientRect();
+      return { local: document.documentElement.scrollWidth === innerWidth && row.scrollWidth <= row.clientWidth,
+        aligned: Math.abs(menu.left - frame.left) <= 1 && Math.abs(menu.right - frame.right) <= 1,
+        clear: menu.top >= toolbar.bottom && Math.abs(frame.top - menu.bottom - 8) <= 1,
+        target: row.getBoundingClientRect().height };
+    });
+    expect(geometry).toMatchObject({ local: true, aligned: true, clear: true });
+    expect(geometry.target).toBeGreaterThanOrEqual(44);
+    await last.click();
+    const prefix = `Keep this prefix\nConsult @"${path}-9.md"`;
+    await expect(input).toHaveValue(`${prefix} followed by this suffix.`);
+    await expect.poll(() => input.evaluate((element: HTMLTextAreaElement) => [element.selectionStart, element.selectionEnd]))
+      .toEqual([prefix.length, prefix.length]);
+    await expect(input).toBeFocused();
+    await expect(list).toHaveCount(0);
+    await input.fill('@review');
+    await expect(list).toBeVisible();
+    await input.dispatchEvent('compositionstart', { data: 'あ' });
+    await expect(list).toHaveCount(0);
+    await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true, keyCode: 229 });
+    await expect(input).toHaveValue('@review');
+    await input.dispatchEvent('compositionend', { data: 'あ' });
+    await expect(list).toBeVisible();
+    await input.press('Escape');
+    await expect(list).toHaveCount(0);
+    expect(api.requests.filter(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toEqual([]);
+  });
+
+  test('reports pending, empty and failed inline reads without applying stale results or dispatching', async ({ page }) => {
+    const api = await installMockApi(page, { sessions: [mockSession('menu-requests', 'Inline requests')],
+      paletteItems: [{ name: 'review', source: 'extension', description: 'Review a target', completionId: '00000000-0000-4000-8000-000000000001' }] });
+    let releaseSlow!: () => void, releaseArgument!: () => void, releasePalette!: () => void;
+    let slow = false, slowSettled = false, calls = 0;
+    const paletteGate = new Promise<void>(resolve => { releasePalette = resolve; });
+    const fileGate = new Promise<void>(resolve => { releaseSlow = resolve; });
+    const argumentGate = new Promise<void>(resolve => { releaseArgument = resolve; });
+    await page.route('**/api/agent/palette?*', async route => { await paletteGate; await route.fallback(); });
+    await page.route('**/api/files/index?*', async route => {
+      const query = new URL(route.request().url()).searchParams.get('q');
+      if (query === 'slow') { slow = true; await fileGate; }
+      if (query === 'failed') { await route.fulfill({ status: 503, json: { error: 'synthetic file failure' } }); return; }
+      const files = query === 'slow' ? ['slow-stale.md'] : query === 'fresh' ? ['fresh.md'] : [];
+      const payload = { json: { files, directories: [], truncated: !query, total: files.length } };
+      if (query === 'slow') {
+        await route.fulfill(payload).catch(() => undefined); // The prior fetch may already be aborted.
+        slowSettled = true;
+      } else await route.fulfill(payload);
+    });
+    await page.route('**/command-completion/review', async route => {
+      if (++calls === 1) { await argumentGate; await route.fulfill({ status: 204 }); }
+      else await route.fulfill({ status: 503, json: { error: 'synthetic private response' } });
+    });
+    try {
+      await page.goto('/chat/menu-requests');
+      const input = page.getByRole('textbox', { name: 'Message composer', exact: true });
+      const menu = page.locator('.composer-menu');
+      await input.fill('/unknown');
+      await expect(menu.getByRole('status')).toHaveText('Loading commands…');
+      await input.press('Enter');
+      releasePalette();
+      await expect(menu.getByRole('status')).toHaveText('No matching commands.');
+      await input.press('Enter');
+      await expect(input).toHaveValue('/unknown');
+      await input.fill('@slow');
+      await expect(menu.getByRole('status')).toHaveText('Searching the full checkout…');
+      await expect.poll(() => slow).toBe(true);
+      await input.fill('@fresh');
+      await expect(menu.getByRole('option')).toContainText('fresh.md');
+      releaseSlow();
+      await expect.poll(() => slowSettled).toBe(true);
+      await expect(menu.getByRole('option')).toHaveCount(1);
+      await expect(menu.getByRole('option')).toContainText('fresh.md');
+      await input.fill('@failed');
+      await expect(menu.getByRole('status')).toHaveText('File search is unavailable.');
+      await input.press('Enter');
+      await expect(input).toHaveValue('@failed');
+      await input.fill('/review typed argument');
+      const complete = page.getByRole('button', { name: 'Complete argument', exact: true });
+      await expect(complete).toBeVisible();
+      expect(calls).toBe(0);
+      await complete.click();
+      await expect(menu.getByRole('status')).toHaveText('Completing argument…');
+      await expect(complete).toBeDisabled();
+      await input.press('Enter');
+      releaseArgument();
+      await expect(menu.getByRole('status')).toHaveText('No completion available.');
+      await complete.click();
+      await expect(menu.getByRole('status')).toHaveText('Argument completion failed.');
+      await expect(input).toHaveValue('/review typed argument');
+      await input.press('Escape');
+      await expect(menu).toHaveCount(0);
+      await expect(input).toBeFocused();
+      expect(api.requests.filter(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(request.path))).toEqual([]);
+    } finally { releaseSlow(); releaseArgument(); releasePalette(); }
+  });
 
   test('reports code copy refusal honestly and preserves the exact highlighted source', async ({ page }) => {
     const code = 'const reviewed = true;\n\t// trailing spaces  ';

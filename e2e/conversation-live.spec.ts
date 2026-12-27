@@ -396,6 +396,24 @@ for (const fr of [false, true]) test.describe(`native conversation quotes ${fr ?
     await expect(picker).toHaveCount(0);
     await expect(composer).toHaveValue('Nothing selected #');
     await expect(composer).toBeFocused();
+    const quoteRoute = `**/api/agent/session-quotes/${source.id}?*`;
+    await page.route(quoteRoute, route => route.fulfill({ status: 503, json: { error: 'Synthetic unavailable quote' } }), { times: 1 });
+    await composer.fill('Draft that stays unchanged #');
+    await expect(picker).toBeVisible();
+    const search = picker.getByRole('searchbox');
+    await composer.press('Tab');
+    await search.fill('no matching quote');
+    await expect(picker.getByRole('status')).toHaveText(fr ? 'Aucune conversation correspondante.' : 'No matching conversations.');
+    await search.fill(title);
+    await search.press('ArrowDown');
+    const failedSource = picker.getByRole('button', { name: title, exact: true });
+    await expect(failedSource).toBeFocused();
+    await failedSource.press('Enter');
+    await expect(picker.getByRole('alert')).toHaveText(fr ? 'Citation indisponible.' : 'Quote unavailable.');
+    await failedSource.press('Escape');
+    await expect(picker).toHaveCount(0);
+    await expect(composer).toHaveValue('Draft that stays unchanged #');
+    await expect(composer).toBeFocused();
     const choose = async () => {
       await composer.fill('Draft #');
       await expect(picker).toBeVisible();
