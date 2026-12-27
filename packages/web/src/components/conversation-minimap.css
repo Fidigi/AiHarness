@@ -2,9 +2,11 @@
 .conversation-minimap header { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; padding: .55rem; border-bottom: 1px solid var(--border-subtle); }
 .conversation-minimap header span { grid-column: 1 / -1; color: var(--text-secondary); font-size: .68rem; }
 .conversation-minimap header button { grid-area: 1 / 2; border: 0; color: inherit; background: none; cursor: pointer; }
-.conversation-minimap nav { flex: 1; overflow-y: auto; padding: .35rem; }
+.conversation-minimap nav { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: .25rem .35rem; }
 .conversation-minimap .minimap-entry { width: 100%; display: grid; grid-template-columns: 6px minmax(0, 1fr); align-items: center; gap: .4rem; padding: .25rem .35rem; border: 0; border-radius: 3px; color: var(--text-secondary); background: transparent; text-align: left; cursor: pointer; }
 .conversation-minimap .minimap-entry:hover, .conversation-minimap .minimap-entry:focus-visible { color: var(--text-primary); background: var(--surface-hover); }
+.conversation-minimap .minimap-entry[aria-current] { color: var(--text-primary); background: var(--surface-selected); font-weight: 600; }
+.conversation-minimap .minimap-entry[aria-current] small { text-decoration: underline; text-underline-offset: .15em; }
 .conversation-minimap .minimap-entry > span[aria-hidden="true"] { width: 5px; height: 14px; border-radius: 3px; background: var(--text-secondary); }
 .conversation-minimap .minimap-entry.user > span[aria-hidden="true"] { background: var(--status-warning); }
 .conversation-minimap .minimap-entry.assistant > span[aria-hidden="true"] { background: var(--text-link); }
@@ -18,16 +20,15 @@
 @media (max-width: 959px) {
   .conversation-minimap { right: .4rem; width: min(280px, calc(100% - .8rem)); }
 }
-.messages-region:has(> .conversation-minimap) { container-type: inline-size; }
+.messages-region:has(> .conversation-minimap) { container-type: size; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+.conversation-minimap + .messages-container { grid-area: 1 / 1 / 3; min-width: 0; }
 @container (min-width: 720px) {
-  .conversation-minimap { position: relative; inset: auto; order: 1; flex: 0 0 220px; margin: 6px .6rem 6px 0; box-shadow: none; }
-  .conversation-minimap + .messages-container { min-width: 0; }
+  .conversation-minimap { position: relative; inset: auto; grid-area: 1 / 2 / 3; width: 220px; margin: 6px .6rem 6px 0; box-shadow: none; }
 }
-@media (max-width: 480px) {
-  .messages-region:has(> .conversation-minimap) { container-type: size; flex-direction: column; }
-  @container (min-height: 470px) {
-    .conversation-minimap { position: relative; inset: auto; width: auto; flex: 0 0 44%; margin: 6px .4rem 0; box-shadow: none; }
-  }
+/* When a split would cover the reading column, keep both scrollers in view. */
+@container (width < 720px) and (height >= 470px) {
+  .conversation-minimap { position: relative; inset: auto; grid-area: 1 / 1; width: auto; height: min(44cqh, 20rem); margin: 6px .4rem 0; box-shadow: none; }
+  .conversation-minimap + .messages-container { grid-row: 2; }
 }
 @media (pointer: coarse) {
   .conversation-minimap :is(header button, .minimap-entry, footer button, footer a) { min-width: 44px; min-height: 44px; }

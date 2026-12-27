@@ -8,7 +8,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import type { AgentCapabilities, CommandSnapshot, ExtensionWidget, PaletteItem } from '../services/api';
 import type { DraftAttachment, StoredSession } from '../store/session-store';
 import { restoreWhileOwned } from './scroll-restoration';
-import { unseenMessagesAfter } from './history-reading';
+import { readSessionScroll, unseenMessagesAfter, type SessionScrollPosition } from './history-reading';
 import type { CapturedSelection } from './SelectionActions';
 import { replyMessages } from './reply-messages';
 import type { TranslationFunction } from '../i18n/types';
@@ -127,79 +127,6 @@ const WrittenFiles = lazy(() => import('./ProcessBlock').then(module => ({ defau
 
 type QueueMode = 'steer' | 'follow-up';
 const EMPTY_ATTACHMENTS: DraftAttachment[] = [];
-const SESSION_SCROLL_PREFIX = 'ai-harness:scroll:v1:';
-const SESSION_SCROLL_LIMIT = 24;
-const SESSION_SCROLL_MAX_AGE_MS = 24 * 60 * 60 * 1_000;
-
-interface SessionScrollPosition {
-  top: number;
-  fromBottom: number;
-  anchorId?: string;
-  anchorOffset?: number;
-  updatedAt: number;
-}
-
-function scrollStorageKey(cwd: string): string {
-  return `${SESSION_SCROLL_PREFIX}${encodeURIComponent(cwd)}`;
-}
-
-function normalizeSessionScroll(value: unknown): SessionScrollPosition | undefined {
-  if (!value || typeof value !== 'object') return undefined;
-  const input = value as Partial<SessionScrollPosition>;
-  if (!Number.isFinite(input.top) || !Number.isFinite(input.fromBottom) || !Number.isFinite(input.updatedAt)
-    || Date.now() - input.updatedAt! > SESSION_SCROLL_MAX_AGE_MS) return undefined;
-  return {
-    top: Math.max(0, Math.min(1_000_000_000, input.top!)),
-    fromBottom: Math.max(0, Math.min(1_000_000_000, input.fromBottom!)),
-    ...(typeof input.anchorId === 'string' && input.anchorId.length <= 500 ? { anchorId: input.anchorId } : {}),
-    ...(Number.isFinite(input.anchorOffset) ? { anchorOffset: Math.max(-1_000_000, Math.min(1_000_000, input.anchorOffset!)) } : {}),
-    updatedAt: input.updatedAt!,
-  };
-}
-
-function readSessionScroll(cwd: string, sessionId: string): SessionScrollPosition | undefined {
-  try {
-    const parsed = JSON.parse(sessionStorage.getItem(scrollStorageKey(cwd)) ?? '{}') as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
-    return normalizeSessionScroll(getSessionRecord(parsed as Record<string, unknown>, sessionId));
-  } catch {
-    return undefined;
-  }
-}
-
-function captureSessionScroll(container: HTMLElement): SessionScrollPosition {
-  const containerTop = container.getBoundingClientRect().top;
-  const anchor = Array.from(container.querySelectorAll<HTMLElement>('article.message[id]'))
-    .find(element => element.getBoundingClientRect().bottom >= containerTop);
-  return {
-    top: Math.max(0, container.scrollTop),
-    fromBottom: Math.max(0, container.scrollHeight - container.scrollTop - container.clientHeight),
-    anchorId: anchor?.id,
-    anchorOffset: anchor ? anchor.getBoundingClientRect().top - containerTop : undefined,
-    updatedAt: Date.now(),
-  };
-}
-
-function writeSessionScroll(cwd: string, sessionId: string, position: SessionScrollPosition): void {
-  try {
-    const key = scrollStorageKey(cwd);
-    const parsed = JSON.parse(sessionStorage.getItem(key) ?? '{}') as unknown;
-    const previous = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? Object.entries(parsed as Record<string, unknown>)
-      : [];
-    const entries: Array<[string, SessionScrollPosition]> = [[sessionId, position]];
-    for (const [id, value] of previous) {
-      const normalized = normalizeSessionScroll(value);
-      if (id !== sessionId && id.length <= 500 && normalized) entries.push([id, normalized]);
-    }
-    const bounded = Object.fromEntries(entries
-      .sort(([, left], [, right]) => right.updatedAt - left.updatedAt)
-      .slice(0, SESSION_SCROLL_LIMIT));
-    sessionStorage.setItem(key, JSON.stringify(bounded));
-  } catch {
-    // Scroll restoration is a best-effort view preference.
-  }
-}
 
 function isActivePhase(phase?: string): boolean {
   return Boolean(phase && !['completed', 'failed', 'stopped'].includes(phase));
@@ -649,28 +576,11 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
 
     const log = messagesContainerRef.current;
     if (!sessionId || !cwd || !log) return;
-    let latest: SessionScrollPosition | undefined;
-    let timer: number | undefined;
-    const save = () => { if (latest) writeSessionScroll(cwd, sessionId, latest); };
-    const onScroll = () => {
-      const position = captureSessionScroll(log);
-      // A growing log during smooth follow is not a request to read older text.
-      if (position.fromBottom < 1) followTool.current = true;
-      else if (latest && position.top < latest.top) followTool.current = false;
-      latest = position;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(savePosition, 180);
-    };
-    // Layout can move the anchor after the last scroll event.
-    const savePosition = () => { latest = captureSessionScroll(log); save(); };
-    log.addEventListener('scroll', onScroll);
-    window.addEventListener('pagehide', savePosition);
-    return () => {
-      log.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pagehide', savePosition);
-      window.clearTimeout(timer);
-      save();
-    };
+    const controller = new AbortController();
+    void import('./track-reading-position').then(({ trackReadingPosition }) => {
+      if (!controller.signal.aborted) trackReadingPosition(log, cwd, sessionId, followTool, controller.signal);
+    }, () => {});
+    return () => controller.abort();
   }, [currentSession?.id, workspace?.cwd]);
 
   useLayoutEffect(() => {
@@ -2239,7 +2149,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       <div className="messages-region">
       {activeTop === 'map' && <Suspense fallback={null}>
         <ConversationMinimap id={currentSession.id} messages={currentSession.messages}
-          total={historyPage?.total ?? currentSession.messages.length} gaps={historyGaps}
+          total={historyPage?.total ?? currentSession.messages.length} gaps={historyGaps} current={targetMessageId}
           close={dismissTop} bottom={scrollToBottom} select={scrollToMessage} displayToolName={displayToolName} />
       </Suspense>}
 

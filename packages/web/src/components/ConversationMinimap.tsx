@@ -5,11 +5,12 @@ import { Icon } from './Icon';
 import MarkdownContent from './MarkdownContent';
 import './conversation-minimap.css';
 
-export default function ConversationMinimap({ id, messages, total, gaps, close, bottom, select, displayToolName }: {
+export default function ConversationMinimap({ id, messages, total, gaps, current, close, bottom, select, displayToolName }: {
   id: string;
   messages: Message[];
   total: number;
   gaps: ReadonlySet<string>;
+  current?: string;
   close: () => void;
   bottom: () => void;
   select: (messageId: string) => void;
@@ -34,7 +35,7 @@ export default function ConversationMinimap({ id, messages, total, gaps, close, 
         return <Fragment key={`minimap:${message.id}`}>
           {gaps.has(message.id) && <span className="minimap-gap" aria-label={t('chat.historyGap')}>⋯</span>}
           <button className={`minimap-entry ${kind}`} onClick={() => select(message.id)}
-            title={tool ? preview : undefined}>
+            aria-current={current === message.id ? 'location' : undefined} title={tool ? preview : undefined}>
             <span aria-hidden="true" />
             {!tool && <span className="sr-only">{role}: </span>}
             <small>{!tool && ['user', 'assistant'].includes(message.role)

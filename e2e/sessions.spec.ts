@@ -323,8 +323,9 @@ for (const [locale, width, theme] of [
       const panel = element.parentElement!.querySelector('.conversation-minimap')!.getBoundingClientRect();
       return { readingTop: reading.top, readingRight: reading.right, readingWidth: reading.width, panelBottom: panel.bottom, panelLeft: panel.left };
     });
-    if (phone) {
+    if (touch) {
       expect(panelBottom).toBeLessThanOrEqual(readingTop);
+      if (!phone) expect(readingWidth).toBeGreaterThanOrEqual(480);
       // Settle the initial tail reveal before testing independent map scrolling.
       await latest.tap();
       const scrollTop = await log.evaluate(element => element.scrollTop);
@@ -348,6 +349,7 @@ for (const [locale, width, theme] of [
     }
     if (touch) await entry.tap(); else await entry.press('Enter');
     await expect(page).toHaveURL(/#map-targets-message-3$/);
+    await expect(entry).toHaveAttribute('aria-current', 'location');
     const anchor = page.locator('#map-targets-message-3');
     await expect(anchor).toBeInViewport();
     const text = anchor.getByText(fr ? 'Note de vérification 3' : 'Review note 3', { exact: true });
@@ -360,9 +362,10 @@ for (const [locale, width, theme] of [
       await latest.tap();
     } else await latest.press('Enter');
     await expect(page).toHaveURL(/\/chat\/map-targets\?cwd=%2Fworkspace$/);
+    await expect(entry).not.toHaveAttribute('aria-current', 'location');
     if (touch) {
       await close.focus();
-      await page.setViewportSize(phone ? { width, height: 640 } : { width: 700, height: 844 });
+      await page.setViewportSize(phone ? { width, height: 640 } : { width: 820, height: 600 });
       await expect(map).toHaveCSS('position', 'absolute');
       await expect(close).toBeFocused();
       await expect(download).toBeInViewport({ ratio: 1 });
@@ -371,6 +374,62 @@ for (const [locale, width, theme] of [
     await expect(map).toHaveCount(0);
     expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
   });
+});
+
+for (const paged of [false, true]) test(`keeps the same reading anchor while opening, narrowing and closing the file reader (${paged ? 'paged' : 'loaded'})`, async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false })));
+  const target = paged ? 65 : 28;
+  const session = mockSession('reader-anchor', 'Reading history', Array.from({ length: paged ? 180 : 66 }, (_, i) => ({
+    role: i % 2 === 0 ? 'user' as const : 'assistant' as const,
+    content: `Review entry ${i + 1}. ` + (i + 1 === target ? '[Open review notes](file:notes.md)\n\n' : '')
+      + 'Width-dependent review text with different line breaks beside the file reader. '.repeat(2 + i % 5),
+  })));
+  const api = await installMockApi(page, { sessions: [session], workspaceFiles: [
+    { path: 'notes.md', content: '# Exact review notes', language: 'markdown' },
+  ] });
+  const id = session.messages[target - 1]!.id;
+  await page.goto(`/chat/${session.id}?cwd=%2Fworkspace#${id}`);
+  const log = page.getByRole('log');
+  const link = page.locator(`#${id}`).getByRole('link', { name: 'Open review notes' });
+  await expect(log).toHaveAttribute('data-virtualized', String(paged));
+  await expect(link).toBeInViewport({ ratio: 1 });
+  const editor = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await editor.fill('Keep this exact draft — été');
+  // User input retires deep-link settling. Put the reading row first before reflow.
+  await log.hover({ position: { x: 8, y: 8 } });
+  const scrollTop = () => log.evaluate(element => element.scrollTop);
+  const initialTop = await scrollTop();
+  await page.mouse.wheel(0, 40);
+  await expect.poll(scrollTop).toBeGreaterThan(initialTop);
+  await log.evaluate((element, id) => {
+    element.scrollTop += document.getElementById(id)!.getBoundingClientRect().top - element.getBoundingClientRect().top - 4;
+  }, id);
+  const offset = () => log.evaluate((element, id) => {
+    const item = document.getElementById(id);
+    return item ? item.getBoundingClientRect().top - element.getBoundingClientRect().top : 10_000;
+  }, id);
+  await expect.poll(async () => Math.abs(await offset() - 4)).toBeLessThan(1);
+  await expect(link).toBeInViewport({ ratio: 1 });
+  const before = await offset();
+  const address = page.url();
+  await link.click();
+  const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+  await expect(reader).toContainText('Exact review notes');
+  await expect.poll(async () => Math.abs(await offset() - before)).toBeLessThan(3);
+  const handle = reader.getByRole('separator', { name: 'Resize file panel' });
+  await handle.press('End');
+  expect((await log.boundingBox())!.width).toBeLessThanOrEqual(420);
+  await expect(handle).toBeFocused();
+  await expect(reader).toContainText('Exact review notes');
+  await expect.poll(async () => Math.abs(await offset() - before)).toBeLessThan(3);
+  await reader.getByRole('button', { name: 'Close file notes.md', exact: true }).press('Enter');
+  await expect(reader).toBeHidden();
+  await expect.poll(async () => Math.abs(await offset() - before)).toBeLessThan(3);
+  await expect(link).toBeInViewport({ ratio: 1 });
+  await expect(editor).toHaveValue('Keep this exact draft — été');
+  await expect(page).toHaveURL(address);
+  expect(api.requests.some(r => r.method === 'POST' && /^\/api\/agent\/(runs|commands)$/.test(r.path))).toBe(false);
 });
 
 for (const [locale, width, theme] of [
