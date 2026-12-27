@@ -325,7 +325,7 @@ test.describe('Régression visuelle des préférences d’apparence', () => {
 
       await page.goto('/settings');
       await page.addStyleTag({ content: '#plugins { display: none !important; }' });
-      const appearance = page.getByRole('heading', { name: 'Appearance', exact: true }).locator('..');
+      const appearance = page.locator('#appearance');
       await appearance.scrollIntoViewIfNeeded();
       await expect(appearance.getByRole('group', { name: 'Theme' }).getByRole('radio', { checked: true })).toHaveValue(scenario.theme);
       await expect(appearance.locator('input[type=range]').nth(0)).toHaveValue('1200');
@@ -362,7 +362,7 @@ test.describe('Régression visuelle du catalogue de modèles', () => {
       await page.goto('/settings#model');
       await expect(page.locator('#providers')).toBeHidden();
       await expect(page.locator('#custom-models')).toBeHidden();
-      const section = page.getByRole('heading', { name: 'Model', exact: true }).locator('..');
+      const section = page.locator('#model');
       await expect(page.locator('#defaults')).toBeHidden();
       await section.getByText('Manage model catalogue').click();
       await section.getByLabel('Filter models or providers').fill('openai');
@@ -473,7 +473,7 @@ test.describe('Régression visuelle du catalogue de skills', () => {
 
       await page.goto('/settings#skills');
       await page.addStyleTag({ content: '#plugins { display: none !important; }' });
-      const section = page.getByRole('heading', { name: 'Skills', exact: true }).locator('..');
+      const section = page.locator('#skills');
       const navigation = section.getByRole('navigation', { name: 'Skills', exact: true });
       await expect(navigation.locator('[data-scope="project"]').getByRole('button', { name: 'review-project', exact: true })).toBeVisible();
       await expect(navigation.locator('[data-scope="global"]').getByRole('button', { name: 'release-notes', exact: true })).toBeVisible();
@@ -667,7 +667,10 @@ test.describe('Régression visuelle du catalogue de plugins', () => {
       await expect(neighbor).toHaveCSS('outline-style', 'solid');
       await expect(choice).toHaveAttribute('aria-current', 'true');
       await expect(neighbor).not.toHaveAttribute('aria-current', 'true');
+      await expect(neighbor).toBeInViewport({ ratio: 1 });
+      if (scenario.width < 960) await choice.evaluate(element => element.scrollIntoView({ block: 'nearest' }));
       for (const row of [choice, neighbor]) await expect(row).toBeInViewport({ ratio: 1 });
+      await expect(neighbor).toBeFocused();
       await expect(choice).toHaveCSS('border-left-width', '3px');
       await page.screenshot({ path: test.info().outputPath(`plugin-current-${scenario.name}.png`), animations: 'disabled', caret: 'hide' });
       const filter = section.getByRole('searchbox');
@@ -1238,7 +1241,7 @@ test.describe('Régression visuelle des versions et mises à jour', () => {
 
       await page.goto('/settings#about');
       await page.addStyleTag({ content: '#plugins, #mcp { display: none !important; }' });
-      const about = page.getByRole('heading', { name: 'About', exact: true }).locator('..');
+      const about = page.locator('#about');
       await about.scrollIntoViewIfNeeded();
       await about.getByText('Release notes').click();
       await expect(about).toContainText('Detached agents, safer workspaces');

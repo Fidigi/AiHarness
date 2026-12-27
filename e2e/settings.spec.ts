@@ -1914,7 +1914,7 @@ test.describe('Settings and authentication', () => {
     });
     const api = await installMockApi(page);
     await page.goto('/settings#appearance');
-    await expect(page.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible();
+    await expect(page.locator('#appearance')).toBeVisible();
     await expect(page.locator('#appearance .preference-grid')).toBeVisible();
     await expect(page.locator('.push-notification-toggle')).toBeHidden();
     await selectGeneralSettings(page, 'notifications');

@@ -85,7 +85,7 @@ describe('Settings locale allocation', () => {
       const moved = retainedMoved.map(entry => entry[locale === 'en' ? 'enLine' : 'frLine']).flatMap(withVertexCredentials);
       // New category copy belongs only to the lazy Settings owner; the historical
       // inventory still verifies every existing literal without regeneration.
-      const additions = ['settings.categories', ...settingsCategories.map(category => `settings.category.${category.id}`),
+      const additions = ['settings.categories', 'settings.homeBack', ...settingsCategories.map(category => `settings.category.${category.id}`),
         'settings.generalNavigation', 'settings.generalBack', 'settings.modelsNavigation', 'settings.modelsBack',
         'settings.behavior', 'settings.notificationPreferences', 'settings.access', 'settings.browserPreferences',
         ...['lilac', 'sand', 'dusk', 'ember', 'slate', 'contrast-light', 'contrast-dark', 'zenburn', 'original']

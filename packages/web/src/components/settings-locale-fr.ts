@@ -1,6 +1,7 @@
 /** Exact HEAD Settings-only messages; registered before children mount. */
 export const settingsFrMessages: Readonly<Record<string, string>> = {
     'settings.categories': 'Catégories des réglages',
+    'settings.homeBack': 'Retour aux réglages',
     'settings.category.general': 'Général',
     'settings.category.models': 'Modèles',
     'settings.category.skills': 'Compétences',

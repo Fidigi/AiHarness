@@ -716,7 +716,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, takeCheckoutFocus, o
         min={180} max={railMax} size={width} change={saveRailWidth} />
       <div className="sidebar-footer">
         <LanguageSelector />
-        <button onClick={() => navigate(`/settings${query}`)}><Icon name="settings" /> {t('common.settings')}</button>
+        <button onClick={() => navigate(`/settings${query}`, { state: 'home' })}><Icon name="settings" /> {t('common.settings')}</button>
       </div>
 
       {linkedDirectoryOpen && workspace && <LinkedDirectoryBoundary key={JSON.stringify([workspace.cwd, linkedDirectoryNavigation])} cwd={workspace.cwd}

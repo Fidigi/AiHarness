@@ -6,7 +6,7 @@ AiHarness mémorise la navigation des Paramètres séparément pour chaque dossi
 
 Les **Réglages** s’ouvrent dans une boîte de dialogue au-dessus du chat, pas dans une longue page de sections empilées. Choisissez **Général**, **Modèles**, **Compétences**, **Outils**, **Plugins**, **Agents enfants** ou **MCP**. Général et Modèles proposent ensuite une liste de sections ; les catalogues présentent une liste de ressources et le détail de l’élément sélectionné.
 
-Sur petit écran, utilisez le sélecteur de catégorie, puis les boutons **Retour…** pour retrouver la liste des sections ou ressources. **Fermer** ou `Escape` revient au chat ; une confirmation protège les modifications non enregistrées concernées. Choisir une fiche ne teste, n’installe et n’active rien à lui seul.
+Sur petit écran, le bouton **Réglages** de la barre latérale ouvre l’accueil des catégories. Choisissez une catégorie, puis une section ou une ressource. **Retour…** remonte d’un niveau sans perdre les modifications en cours. Les boutons Précédent et Suivant du navigateur suivent l’accueil, la catégorie et la section ; les listes de ressources conservent leur propre bouton Retour. Un lien direct ou le raccourci ouvre toujours la section désignée ou mémorisée. **Fermer** ou `Escape` ramène au chat ; une confirmation protège les modifications non enregistrées concernées. Choisir une fiche ne teste, n’installe et n’active rien à lui seul.
 
 Le [catalogue illustré](../../screenshots/05-settings/model-catalog-light.png) montre **Modèles → Modèle → Gérer le catalogue de modèles** en anglais. Le [guide utilisateur](./user-guide.md#configurer-le-web) donne les autres parcours et les règles de portée.
 

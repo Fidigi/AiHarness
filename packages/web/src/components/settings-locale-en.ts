@@ -1,6 +1,7 @@
 /** Exact HEAD Settings-only messages; registered before children mount. */
 export const settingsEnMessages: Readonly<Record<string, string>> = {
     'settings.categories': 'Settings categories',
+    'settings.homeBack': 'Back to Settings',
     'settings.category.general': 'General',
     'settings.category.models': 'Models',
     'settings.category.skills': 'Skills',

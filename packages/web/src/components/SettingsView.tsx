@@ -56,12 +56,13 @@ type SaveStatus =
   | { key: string; provider?: ProviderType }
   | { detail: string };
 
-function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelPanel }: {
+function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, generalPanel, modelPanel }: {
   category: SettingsCategory;
   generalPanel: GeneralSettingsPanel;
   modelPanel: ModelSettingsPanel;
   entryRelease: { readonly current: (() => void) | null };
   entryEpoch: string;
+  categoryEntry: boolean;
 }) {
   const providers = useSessionStore(state => state.providers);
   const setProvider = useSessionStore(state => state.setProvider);
@@ -271,7 +272,7 @@ function SettingsView({ entryRelease, entryEpoch, category, generalPanel, modelP
     const release = entryRelease.current;
     const timer = window.setTimeout(() => release?.(), 0);
     return () => window.clearTimeout(timer);
-  }, [entryRelease, entryEpoch]);
+  }, [entryRelease, entryEpoch, categoryEntry]);
 
   useEffect(() => {
     // Defer the remote release check so settings and the rest of the application render first.
@@ -1003,16 +1004,18 @@ function getModelOptions(
   }
 }
 
-function SettingsNavigationBoundary({ inactive }: { inactive: boolean }) {
+function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; onClose: () => void }) {
   const workspace = useSessionStore(state => state.workspace);
   const root = useRef<HTMLDivElement>(null);
   const entryRelease = useRef<(() => void) | null>(null);
+  const categories = useRef<HTMLElement>(null);
   const contextualNavigation = useRef<HTMLElement>(null);
   const contextBack = useRef<HTMLButtonElement>(null);
   const contextFocus = useRef(false);
   const [overview, setOverview] = useState(false);
+  const [detailKey, setDetailKey] = useState<string>();
   const cwd = workspace?.cwd;
-  const { hash, pathname, search } = useLocation();
+  const { hash, pathname, search, state, key } = useLocation();
   const navigate = useNavigate();
   const { t } = useI18n();
   const section = hash.replace(/^#/, '');
@@ -1022,29 +1025,57 @@ function SettingsNavigationBoundary({ inactive }: { inactive: boolean }) {
   const category = settingsSectionCategory[activeSection];
   const panels = category === 'general' ? generalSettingsPanels : category === 'models' ? modelSettingsPanels : [];
   const panel = category === 'models' ? modelSettingsPanel(activeSection) : generalSettingsPanel(activeSection);
+  const lastNavigation = useRef({ key, category, panel });
+  const categoryEntry = state === 'settings-category';
+  const home = state === 'home' && detailKey !== key;
+  const categoryList = !!panels.length && (overview || categoryEntry && detailKey !== key);
+  const backToList = !!panels.length && !categoryList;
+  const narrow = () => window.matchMedia('(max-width: 959px)').matches;
   const address = (section: string) => `${pathname}${search}#${section}`;
   const categorySection = (item: typeof settingsCategories[number]) => category === item.id ? activeSection
     : initial.categories?.[item.id] ?? item.section;
-  const selectSection = (target: string) => {
+  const selectSection = (target: string, fromCategory = false) => {
     // Give a remembered /settings entry a stable Back target before leaving it.
     if (!isSettingsSection(section)) navigate(address(activeSection), { replace: true });
-    navigate(address(target));
+    navigate(address(target), { state: fromCategory ? 'settings-detail' : null });
   };
   const selectCategory = (item: typeof settingsCategories[number]) => {
-    if (item.id === category) return;
-    selectSection(categorySection(item));
+    if (home && narrow()) {
+      navigate(address(categorySection(item)), { state: item.id === 'general' || item.id === 'models' ? 'settings-category' : 'settings-resource' });
+    } else if (item.id !== category) selectSection(categorySection(item));
   };
+  const back = () => {
+    if (backToList) {
+      if (state === 'settings-detail') navigate(-1);
+      else { contextFocus.current = true; setOverview(true); }
+    } else if (state === 'settings-category' || state === 'settings-resource') navigate(-1);
+    else navigate(`${pathname}${search}`, { state: 'home' });
+  };
+  const categoryTitle = t(`settings.category.${category}`);
+  const narrowTitle = home ? t('settings.title') : categoryList ? categoryTitle
+    : t(panels.find(item => item.section === panel)?.label ?? `settings.category.${category}`);
   // Keep navigation/focus ownership across a trust refresh; retire all forms,
   // pending local results and mounted sections before the replacement commits.
   const context = JSON.stringify([workspace?.id, cwd, workspace?.trusted, workspace?.operationTrusted]);
-  useLayoutEffect(() => { setOverview(false); }, [context, hash]);
+  useLayoutEffect(() => { setOverview(false); setDetailKey(undefined); }, [context, key]);
   useLayoutEffect(() => {
-    if (!contextFocus.current) return;
+    const previous = lastNavigation.current;
+    const moved = previous.key !== key || contextFocus.current;
+    lastNavigation.current = { key, category, panel };
     contextFocus.current = false;
-    if (category !== 'general' && category !== 'models') return;
-    if (overview) contextualNavigation.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
-    else if (contextBack.current?.offsetParent) contextBack.current.focus();
-  }, [overview, activeSection, category]);
+    if (!moved || inactive || !narrow()) return;
+    const nav = contextualNavigation.current;
+    const origin = previous.category === category && nav?.querySelector<HTMLElement>(`a[href$="#${previous.panel}"]`);
+    const target = home ? categories.current?.querySelector<HTMLElement>(`[data-category="${previous.category}"]`)
+      : categoryList ? origin || nav?.querySelector<HTMLElement>('[aria-current="page"]') : contextBack.current;
+    const focused = document.activeElement;
+    // Browser history can reset fragment focus after the React commit.
+    const frame = requestAnimationFrame(() => {
+      if ((document.activeElement === document.body || document.activeElement === focused)
+        && target?.getClientRects().length && !target.closest('[inert]')) target.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [key, home, categoryList, category, panel, inactive]);
   useLayoutEffect(() => {
     if (!root.current) return;
     const entryReady = new Promise<void>(resolve => { entryRelease.current = resolve; });
@@ -1052,6 +1083,8 @@ function SettingsNavigationBoundary({ inactive }: { inactive: boolean }) {
     const dispose = bindSettingsNavigation(root.current, local, {
       hash, entryReady,
       save: (section, position) => {
+        // A routed list's hash locates the category, not a new detail visit.
+        if (categoryEntry && !root.current?.getClientRects().length) return;
         const fresh = readSettingsNavigation(cwd);
         // Registry navigation/toolbar focus is not a new entry selection.
         const nextPosition = section === 'skills' && position.group === 'registry' && !position.selection
@@ -1064,39 +1097,45 @@ function SettingsNavigationBoundary({ inactive }: { inactive: boolean }) {
       },
     });
     return () => { entryRelease.current = null; dispose(); };
-  }, [cwd, hash, initial]);
-  return <div className="settings-layout" inert={inactive || undefined}>
-    <nav className="settings-categories" aria-label={t('settings.categories')}>
-      {settingsCategories.map(item => <Link key={item.id} to={address(categorySection(item))} aria-current={category === item.id ? 'page' : undefined}
-        onClick={event => {
-          if (!event.defaultPrevented && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-            event.preventDefault(); selectCategory(item);
-          }
-        }}>
-        <Icon name={item.icon} />{t(`settings.category.${item.id}`)}
-      </Link>)}
-    </nav>
-    <label className="settings-category-picker">{t('settings.categories')}
-      <select value={category} onChange={event => selectCategory(settingsCategories.find(item => item.id === event.target.value)!)}>
-        {settingsCategories.map(item => <option key={item.id} value={item.id}>{t(`settings.category.${item.id}`)}</option>)}
-      </select>
-    </label>
-    <div className={`settings-content${panels.length && overview ? ' settings-content-overview' : ''}`}>
+  }, [cwd, hash, initial, categoryEntry]);
+  return <div className={`settings-layout${home ? ' settings-at-home' : ''}`} inert={inactive || undefined}>
+    <button type="button" className="settings-context-back" ref={contextBack} hidden={home} data-settings-entry-focus onClick={back}
+      aria-label={t(backToList ? category === 'models' ? 'settings.modelsBack' : 'settings.generalBack' : 'settings.homeBack')}>
+      <Icon name="chevron-left" />
+    </button>
+    <header className="settings-dialog-header">
+      <h2><span className="settings-wide-title">{t('settings.title')}</span><span className="settings-narrow-title">{narrowTitle}</span></h2>
+      <button type="button" data-settings-entry-focus onClick={onClose} aria-label={t('common.close')}><Icon name="close" /></button>
+      <nav className="settings-categories" ref={categories} aria-label={t('settings.categories')}>
+        {settingsCategories.map(item => <Link key={item.id} to={address(categorySection(item))} data-category={item.id} aria-current={category === item.id ? 'page' : undefined}
+          onClick={event => {
+            if (!event.defaultPrevented && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+              event.preventDefault(); selectCategory(item);
+            }
+          }}>
+          <Icon name={item.icon} />{t(`settings.category.${item.id}`)}<span className="settings-home-chevron"><Icon name="chevron-right" /></span>
+        </Link>)}
+      </nav>
+    </header>
+    <div className={`settings-content${categoryList ? ' settings-content-overview' : ''}`}>
       <nav className="settings-context" ref={contextualNavigation} aria-label={t(category === 'models' ? 'settings.modelsNavigation' : 'settings.generalNavigation')} hidden={!panels.length}>
         {panels.map(item => <Link key={item.section} to={address(item.section)}
           aria-current={panel === item.section ? 'page' : undefined}
           onClick={event => {
             if (!event.defaultPrevented && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-              event.preventDefault(); contextFocus.current = overview; setOverview(false); selectSection(item.section);
+              event.preventDefault(); contextFocus.current = categoryList; setOverview(false);
+              selectSection(item.section, state === 'settings-category' && categoryList && narrow());
             }
           }}>{t(item.label)}</Link>)}
       </nav>
       <div className="settings-detail">
-        <button type="button" className="settings-context-back" ref={contextBack} hidden={!panels.length}
-          onClick={() => { contextFocus.current = true; setOverview(true); }}>{t(category === 'models' ? 'settings.modelsBack' : 'settings.generalBack')}</button>
-        <div className="settings-view" ref={root} onFocusCapture={() => setOverview(false)}><SettingsView key={context} category={category}
+        <div className="settings-view" ref={root} onFocusCapture={() => {
+          // Desktop form focus takes precedence if the window narrows again.
+          if (home || categoryList) setDetailKey(key);
+          setOverview(false);
+        }}><SettingsView key={context} category={category}
           generalPanel={generalSettingsPanel(activeSection)} modelPanel={modelSettingsPanel(activeSection)}
-          entryRelease={entryRelease} entryEpoch={JSON.stringify([cwd, hash])} /></div>
+          entryRelease={entryRelease} entryEpoch={JSON.stringify([cwd, hash])} categoryEntry={categoryEntry} /></div>
       </div>
     </div>
   </div>;
@@ -1168,12 +1207,9 @@ function SettingsDialog({ onClose, onEscape, onModalChange, suspended, leaveRef 
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, []);
   return createPortal(<div className="modal-backdrop settings-backdrop">
-    <section className="settings-dialog" ref={root} role="dialog" aria-modal="true" aria-labelledby="settings-title" tabIndex={-1} inert={suspended || undefined}>
-      <header className="settings-dialog-header" inert={confirmClose || undefined}><h2 id="settings-title">{t('settings.title')}</h2>
-        <button type="button" data-settings-entry-focus onClick={requestClose} aria-label={t('common.close')}><Icon name="close" /></button>
-      </header>
+    <section className="settings-dialog" ref={root} role="dialog" aria-modal="true" aria-label={t('settings.title')} tabIndex={-1} inert={suspended || undefined}>
       <SettingsDiscardContext.Provider value={discardCommands}>
-        <SettingsDraftContext.Provider value={drafts.current}><SettingsNavigationBoundary inactive={confirmClose} /></SettingsDraftContext.Provider>
+        <SettingsDraftContext.Provider value={drafts.current}><SettingsNavigationBoundary inactive={confirmClose} onClose={requestClose} /></SettingsDraftContext.Provider>
       </SettingsDiscardContext.Provider>
     {confirmClose && <div className="modal-backdrop settings-discard-backdrop">
       <section ref={confirmation} className="settings-discard-dialog" role="alertdialog" aria-modal="true" tabIndex={-1}

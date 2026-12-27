@@ -39,7 +39,7 @@ const generalNames = {
 
 /** Follow the contextual list, including the explicit mobile Back view. */
 export async function selectGeneralSettings(page: Page, panel: keyof typeof generalNames): Promise<void> {
-  await selectSettingsCategory(page, 'general');
+  await selectSettingsCategory(page, 'general', false);
   const back = page.getByRole('button', { name: /^(Back to General settings|Retour aux paramètres généraux)$/u });
   if (await back.isVisible()) await back.click();
   const navigation = page.getByRole('navigation', { name: /^(General settings|Paramètres généraux)$/u });
@@ -54,7 +54,7 @@ const modelNames = {
 };
 
 export async function selectModelSettings(page: Page, panel: keyof typeof modelNames): Promise<void> {
-  await selectSettingsCategory(page, 'models');
+  await selectSettingsCategory(page, 'models', false);
   const back = page.getByRole('button', { name: /^(Back to Model settings|Retour aux paramètres des modèles)$/u });
   if (await back.isVisible()) await back.click();
   const navigation = page.getByRole('navigation', { name: /^(Model settings|Paramètres des modèles)$/u });
@@ -157,8 +157,8 @@ export async function selectPluginPackage(page: Page, scope: 'global' | 'project
   await group.getByRole('button', { name, exact: true }).click();
 }
 
-/** Exercise the presented desktop navigation or native mobile category picker. */
-export async function selectSettingsCategory(page: Page, category: keyof typeof names): Promise<void> {
+/** Exercise the desktop tabs or return through the actual narrow Settings home. */
+export async function selectSettingsCategory(page: Page, category: keyof typeof names, openCurrent = true): Promise<void> {
   try { await expect(page.locator('.settings-dialog')).toBeVisible(); }
   catch (error) {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -187,13 +187,17 @@ export async function selectSettingsCategory(page: Page, category: keyof typeof 
     finally { clearTimeout(timer); }
     throw error;
   }
-  const picker = page.locator('.settings-category-picker select');
-  if (await picker.isVisible()) {
-    if (await picker.inputValue() !== category) await picker.selectOption(category);
-    await expect(picker).toHaveValue(category);
-  } else {
-    const link = page.locator('.settings-categories').getByRole('link', { name: names[category] });
-    if (await link.getAttribute('aria-current') !== 'page') await link.click();
-    await expect(link).toHaveAttribute('aria-current', 'page');
+  const link = page.locator('.settings-categories a').filter({ hasText: names[category] });
+  const narrow = await page.evaluate(() => matchMedia('(max-width: 959px)').matches);
+  if (narrow && !await link.isVisible() && await link.getAttribute('aria-current') !== 'page') {
+    const back = page.locator('.settings-context-back');
+    const home = page.getByRole('button', { name: /^(Back to Settings|Retour aux réglages)$/u });
+    if (!await home.isVisible()) await back.click();
+    await home.click();
   }
+  if (await link.isVisible() && (narrow || await link.getAttribute('aria-current') !== 'page')) await link.click();
+  if (narrow) await expect(link).toBeHidden();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+  const current = page.locator('.settings-context [aria-current="page"]');
+  if (narrow && openCurrent && await current.isVisible()) await current.click();
 }
