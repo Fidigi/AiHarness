@@ -618,7 +618,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     const textarea = textareaRef.current;
     if (!textarea || CSS.supports('field-sizing', 'content')) return;
     textarea.style.height = 'auto';
-    textarea.style.height = `${Math.min(240, Math.max(44, textarea.scrollHeight))}px`;
+    textarea.style.height = `${textarea.scrollHeight}px`; // CSS owns the height cap for each layout.
   }, [input, currentSession?.id, locale, activeProviderType]);
 
   useEffect(() => {
@@ -2481,6 +2481,8 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
           <button type="button" disabled={starting} onClick={cancelHistoryEdit}>{t('session.cancelEdit')}</button>
         </div>}
         <div className="composer-layout">
+        {/* The frame spans the editor and Send without reordering keyboard access to the controls. */}
+        <div className="composer-frame" aria-hidden="true" />
         <textarea
           ref={textareaRef}
           value={input}

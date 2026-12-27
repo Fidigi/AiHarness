@@ -123,11 +123,9 @@ body {
 
 /* Input Container */
 .input-container {
-  padding: 1rem 2rem;
+  padding: 6px 16px 8px;
   display: flex;
-  gap: 0.5rem;
   background-color: var(--surface-panel);
-  border-top: 1px solid var(--border-subtle);
 }
 
 .input-container input {
@@ -198,7 +196,7 @@ a:has(> .ui-icon) { display: inline-flex; align-items: center; gap: .35rem; }
 
 @media (max-width: 959px) {
   .messages-container { padding: 1rem; }
-  .input-container { padding: .75rem; }
+  .input-container { padding-inline: .75rem; }
   .input-container button { padding: .65rem; }
 }
 

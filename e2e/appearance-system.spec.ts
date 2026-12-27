@@ -78,7 +78,7 @@ test('changes the full appearance palette locally without reopening a live file 
     await expectContrast(page.locator('.sidebar-header h1, .chat-toolbar small, .message-content, .message-content a, .input-container textarea'), 'color', minimum);
     await expectContrast(reader.locator('.viewer-path, .viewer-meta, .syntax-string, .syntax-comment, .syntax-number, .syntax-keyword'), 'color', minimum);
     await expectContrast(settings.locator('#appearance h3, #appearance .settings-help'), 'color', minimum);
-    await expectContrast(draft, 'borderTopColor', 3);
+    await expectContrast(page.locator('.composer-frame'), 'borderTopColor', 3);
     await expectContrast(selectedFile, 'outlineColor', 3);
     await expect(selectedFile).toBeFocused();
   }

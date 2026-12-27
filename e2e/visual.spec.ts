@@ -65,7 +65,8 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await expectRoles('body', '--surface-canvas');
     await expectRoles('.main-content', '--surface-panel');
     await expectRoles('.sidebar, .chat-toolbar, .input-container', '--surface-panel');
-    await expectRoles('.input-container textarea', '--surface-panel');
+    await expectRoles('.input-container textarea', null);
+    await expectContrast(page.locator('.composer-frame'), 'borderTopColor', 3);
     await expectRoles('.composer-controls select', '--surface-panel');
     await expectRoles('.message.user .message-content', '--surface-input');
     await expectRoles('.message.assistant .message-content', null);

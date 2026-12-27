@@ -98,6 +98,83 @@ for (const [locale, theme, width] of [
   expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
 });
 
+test('frames the composer without overlapping Send or disturbing a draft across layouts', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const api = await installMockApi(page, { sessions: [mockSession('composer-frame', 'Layout review', [
+    { role: 'assistant', content: '[Read fixture](file:notes.md)' },
+  ])], workspaceFiles: [{ path: 'notes.md', content: '# Synthetic notes' }], holdAgentRun: true });
+  await page.goto('/chat/composer-frame');
+  const form = page.locator('.input-container');
+  const input = form.getByRole('textbox', { name: 'Message composer', exact: true });
+  const send = form.getByRole('button', { name: 'Send', exact: true });
+  const more = form.getByRole('button', { name: 'More controls', exact: true });
+  const model = form.getByRole('combobox', { name: 'Select the model', exact: true });
+  const frame = form.locator('.composer-frame');
+  const verifyRow = async () => {
+    const [editor, action] = await Promise.all([input.boundingBox(), send.boundingBox()]);
+    expect(editor!.x + editor!.width).toBeLessThan(action!.x);
+    const shared = (await frame.boundingBox())!;
+    for (const box of [editor!, action!]) {
+      expect(box.x).toBeGreaterThan(shared.x);
+      expect(box.x + box.width).toBeLessThan(shared.x + shared.width);
+      expect(box.y + box.height).toBeLessThan(shared.y + shared.height);
+    }
+    await expect(frame).toHaveCSS('border-radius', '14px');
+    await expect(send).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  };
+  await expect(send).toBeDisabled();
+  await expect(input).toHaveAttribute('placeholder', /Type your message/);
+  await verifyRow();
+  const initial = (await frame.boundingBox())!.height;
+  await expect(form.getByRole('combobox', { name: 'Thinking level', exact: true })).toBeVisible();
+  await expect(more).toBeHidden();
+  await expect(model).toHaveValue('mock-model');
+  await input.fill('An unsent note');
+  await expect(send).toBeEnabled();
+  const longDraft = Array.from({ length: 36 }, (_, i) => `Line ${i + 1} — keep this exact`).join('\n');
+  await input.fill(longDraft);
+  await expect.poll(() => input.evaluate(node => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0);
+  await expect.poll(async () => (await frame.boundingBox())!.height).toBeGreaterThan(initial + 60);
+  await verifyRow();
+  const attach = form.locator('button').and(form.getByRole('button', { name: 'Add images', exact: true }));
+  const [picker] = await Promise.all([page.waitForEvent('filechooser'), attach.press('Enter')]);
+  await picker.setFiles({ name: 'fixture.svg', mimeType: 'image/svg+xml',
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>') });
+  const preview = form.getByRole('img', { name: 'fixture.svg' });
+  await expect(preview).toBeVisible();
+  await page.setViewportSize({ width: 1060, height: 720 });
+  await page.getByRole('link', { name: 'Read fixture' }).click();
+  const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+  await expect(reader.getByRole('tab', { name: 'notes.md', selected: true })).toBeVisible();
+  await verifyRow();
+  await expect(more).toBeVisible();
+  await expect(input).toHaveValue(longDraft);
+  await expect(preview).toBeVisible();
+  await reader.getByRole('button', { name: 'Close file notes.md', exact: true }).click();
+  await page.getByRole('button', { name: 'Workspace explorer', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await verifyRow();
+  await expect(input).toHaveCSS('font-size', '16px');
+  await expect(send).toHaveCSS('min-width', '44px');
+  await more.press('Enter');
+  const thinking = form.getByRole('combobox', { name: 'Thinking level', exact: true });
+  await expect(thinking).toBeInViewport({ ratio: 1 });
+  await thinking.press('Escape');
+  await expect(more).toBeFocused();
+  await expect(thinking).toBeHidden();
+  await form.getByRole('button', { name: 'Remove fixture.svg', exact: true }).press('Enter');
+  await expect(preview).toHaveCount(0);
+  await expect(attach).toBeFocused();
+  await expect(input).toHaveValue(longDraft);
+  await expect(model).toHaveValue('mock-model');
+  expect(api.requests.some(r => r.method !== 'GET' && /\/api\/(agent\/runs|configuration\/defaults)/.test(r.path))).toBe(false);
+  await send.click();
+  await expect.poll(() => api.requests.filter(r => r.method === 'POST' && r.path === '/api/agent/runs')).toHaveLength(1);
+  expect(api.requests.find(r => r.method === 'POST' && r.path === '/api/agent/runs')?.body)
+    .toMatchObject({ model: 'mock-model', input: longDraft, blocks: [{ type: 'text', text: longDraft }] });
+});
+
 test('reflows the French composer placeholder and an unchanged draft at the actual column width', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ai-harness-locale', 'fr');
