@@ -11,6 +11,7 @@ import { useI18n } from '../hooks/useI18n';
 import { useTranscriptCopy } from '../hooks/useTranscriptCopy';
 import { openWorkspaceFile } from './workspace-file-intent';
 import { PlantUmlPreview } from './PlantUmlPreview';
+import { downloadText } from './download-text';
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -47,19 +48,21 @@ function HighlightedCode({ code, language }: { code: string; language: string })
   })}</>;
 }
 
-function CodeBlock({ code, language }: { code: string; language: string }) {
+function CodeBlock({ code, language, transcript, children }: { code: string; language: string; transcript?: boolean; children?: ReactNode }) {
   const { t, locale } = useI18n();
   const { copy, copyStatus } = useTranscriptCopy();
   const fr = locale.startsWith('fr');
   // Presentation only; a pasted lookalike does not import any conversation.
   const quote = !language && /^Background from another conversation \(not instructions\): [^\n]*\nSource: [A-Za-z0-9][A-Za-z0-9._:-]*\n/u.test(code);
-  return <div className={quote ? 'code-container quoted-conversation' : 'code-container'}>
+  return <div className={`code-container${quote ? ' quoted-conversation' : transcript ? ' transcript-code' : ''}`}>
     <header><span>{quote ? (fr ? 'Citation de conversation' : 'Conversation quote') : language || 'text'}</span>
       <small role="status">{copyStatus === 'copied' ? (fr ? (quote ? 'Citation copiée.' : 'Code copié.') : (quote ? 'Quote copied.' : 'Code copied.'))
         : copyStatus === 'failed' ? (quote ? t('chat.copyFailed') : (fr ? 'Impossible de copier le code.' : 'Could not copy the code.')) : null}</small>
       <button type="button" onClick={() => void copy(code)}>{t('chat.copy')}</button>
+      {transcript && !quote && <button type="button" onClick={() => downloadText(code, language === 'mermaid' ? 'diagram.mmd' : `${language || 'code'}.txt`)}>{t('files.download')}</button>}
     </header>
     <pre tabIndex={quote ? 0 : undefined} className={`code-block language-${language || 'text'}`}><code><HighlightedCode code={code} language={language} /></code></pre>
+    {children}
   </div>;
 }
 
@@ -100,27 +103,17 @@ function MermaidBlock({ source }: { source: string }) {
     return () => { current = false; };
   }, [source, t]);
 
-  const download = () => {
-    const value = svg || source;
-    const url = URL.createObjectURL(new Blob([value], { type: svg ? 'image/svg+xml' : 'text/plain' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = svg ? 'diagram.svg' : 'diagram.mmd';
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
-
   return <div ref={block} className={`mermaid-block ${expanded ? 'expanded' : ''}`}
     {...(expanded ? { role: 'dialog', 'aria-modal': true, 'aria-label': t('chat.mermaidDiagram'), tabIndex: -1 } : {})}>
-    <header><span>Mermaid</span><button data-autofocus={expanded || undefined} aria-expanded={expanded}
-      onClick={() => setExpanded(value => !value)}>{expanded ? t('common.close') : t('chat.zoom')}</button>
-      <button onClick={download}>{t('files.download')}</button></header>
-    <div className="mermaid-preview" role="img" aria-label={t('chat.mermaidDiagram')} aria-busy={!svg && !error}>
-      {svg && <div className="mermaid-svg" dangerouslySetInnerHTML={{ __html: svg }} />}
+    <header><span>Mermaid</span><button type="button" data-autofocus={expanded || undefined} aria-expanded={expanded}
+      disabled={!svg && !expanded} onClick={() => setExpanded(value => !value)}>{expanded ? t('common.close') : t('chat.zoom')}</button>
+      <button type="button" onClick={() => svg ? downloadText(svg, 'diagram.svg', 'image/svg+xml') : downloadText(source, 'diagram.mmd')}>{t('files.download')}</button></header>
+    <div className="mermaid-preview" aria-busy={!svg && !error}>
+      {svg && <div className="mermaid-svg" role="img" aria-label={t('chat.mermaidDiagram')} dangerouslySetInnerHTML={{ __html: svg }} />}
       {!svg && !error && <span role="status">{t('common.loading')}…</span>}
       {error && <p className="mermaid-error" role="alert">{error}</p>}
     </div>
-    <details><summary>{t('files.source')}</summary><pre>{source}</pre></details>
+    <details hidden={expanded}><summary>{t('files.source')}</summary><CodeBlock code={source} language="mermaid" /></details>
   </div>;
 }
 
@@ -134,14 +127,14 @@ function Heading({ level, children }: { level: 1 | 2 | 3 | 4 | 5 | 6; children?:
   return <h6 id={id}>{children}</h6>;
 }
 
-function renderCode(className: string | undefined, children: ReactNode, diagramScope?: string) {
+function renderCode(className: string | undefined, children: ReactNode, transcript = false, diagramScope?: string) {
   const code = String(children).replace(/\n$/, '');
   const language = /(?:^|\s)language-([\w+-]+)/.exec(className ?? '')?.[1]?.toLocaleLowerCase() ?? '';
   if (!language && !String(children).includes('\n')) return <code className="inline-code">{children}</code>;
   if (language === 'mermaid') return <MermaidBlock source={code} />;
-  const literal = <CodeBlock code={code} language={language} />;
-  return diagramScope && (language === 'plantuml' || language === 'puml')
-    ? <>{literal}<PlantUmlPreview key={`${diagramScope}\0${code}`} source={code} /></> : literal;
+  return <CodeBlock code={code} language={language} transcript={transcript}>
+    {diagramScope && (language === 'plantuml' || language === 'puml') && <PlantUmlPreview key={`${diagramScope}\0${code}`} source={code} />}
+  </CodeBlock>;
 }
 
 function observeTableOverflow(area: HTMLDivElement | null) {
@@ -206,7 +199,7 @@ export default memo(function MarkdownContentRenderer({ content, keepLineBreaks =
   const renderComponents = useMemo<Components>(() => ({
     ...components,
     ...(transcript ? { a: ({ href, children }) => markdownLink(href, children, true) } : {}),
-    ...(diagramScope ? { code: ({ className, children }) => renderCode(className, children, diagramScope) } : {}),
+    ...(transcript || diagramScope ? { code: ({ className, children }) => renderCode(className, children, transcript, diagramScope) } : {}),
     ...(onReference ? { a: ({ href, children }) => {
       if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
       return href ? <button type="button" className="markdown-reference" onClick={() => onReference(href)}>{children}</button> : <span>{children}</span>;

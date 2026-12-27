@@ -119,6 +119,47 @@ test('assistant tables fill the reading column and keep wide rows locally scroll
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test('rich transcript keeps exact code and failed diagram source reachable on a 320px touch viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const code = `const value = "${'long preserved text '.repeat(60)}";  \n\t// final line\n`;
+  const invalid = 'This is not a Mermaid diagram.';
+  const session = mockSession('rich-fallback', 'Rich fallback', [{ role: 'assistant',
+    content: `\`\`\`ts\n${code}\n\`\`\`\n\n\`\`\`mermaid\n${invalid}\n\`\`\``,
+  }]);
+  await installMockApi(page, { sessions: [session] });
+  await page.goto('/chat/rich-fallback');
+  const log = page.getByRole('log');
+  const fence = log.locator('.transcript-code');
+  const copy = fence.getByRole('button', { name: 'Copy', exact: true });
+  await copy.press('Enter');
+  await expect(fence.getByRole('status')).toHaveText('Code copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+  const download = fence.getByRole('button', { name: 'Download', exact: true });
+  expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const pending = page.waitForEvent('download');
+  await download.click();
+  const chunks: Buffer[] = [];
+  for await (const chunk of await (await pending).createReadStream()) chunks.push(chunk);
+  expect(Buffer.concat(chunks).toString('utf8')).toBe(code);
+
+  const mermaid = log.locator('.mermaid-block');
+  await expect(mermaid.getByRole('alert')).toBeVisible();
+  await expect(mermaid.getByRole('button', { name: 'Zoom' })).toBeDisabled();
+  const source = mermaid.getByText('Source', { exact: true });
+  await source.press('Enter');
+  await expect(source).toBeFocused();
+  const sourceFence = mermaid.locator('.code-container');
+  await expect(sourceFence.locator('pre')).toHaveText(invalid);
+  await sourceFence.getByRole('button', { name: 'Copy', exact: true }).press('Enter');
+  await expect(sourceFence.getByRole('status')).toHaveText('Code copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invalid);
+  expect(await log.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 for (const operation of ['paste', 'list'] as const) {
   test(`${operation} caret restoration never crosses a session switch on a reused textarea`, async ({ page }) => {
     await installMockApi(page, { sessions: [mockSession('caret-source', 'Source'), mockSession('caret-target', 'Target')] });

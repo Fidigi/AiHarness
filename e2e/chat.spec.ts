@@ -1037,6 +1037,7 @@ test.describe('Conversation detached agent', () => {
           type: 'tool_result', toolCallId: 'call-1', name: 'inspect', content: 'bounded output',
           fullContent: complete, truncated: true, isError: false,
         },
+        { type: 'tool_result', toolCallId: 'legacy', name: 'legacy-inspect', content: 'retained excerpt', truncated: true, isError: true },
         { type: 'text', text: 'Deployment checked.' },
       ],
     });
@@ -1044,13 +1045,13 @@ test.describe('Conversation detached agent', () => {
     await page.goto('/chat/process-session');
 
     const process = page.getByLabel('Agent process');
-    await expect(process).toContainText('3 process blocks');
+    await expect(process).toContainText('4 process blocks');
     await expect(process).toContainText('mock/tool-model');
     await expect(process).toContainText('1.25s');
     await expect(process).toContainText('125 tokens');
     await expect(process).toContainText('$0.001250');
     const summaries = process.locator('details > summary');
-    await expect(summaries).toHaveCount(3);
+    await expect(summaries).toHaveCount(4);
     for (const summary of await summaries.all()) {
       const target = (await summary.boundingBox())!;
       expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
@@ -1080,6 +1081,13 @@ test.describe('Conversation detached agent', () => {
     const collapse = result.getByRole('button', { name: 'Collapse output', exact: true });
     await expect(collapse).toHaveAttribute('aria-expanded', 'true'); await collapse.click();
     await expect(result).not.toContainText('complete output');
+    const incomplete = process.locator('details.error');
+    await incomplete.locator('summary').press('Enter');
+    await expect(incomplete.getByText('retained excerpt', { exact: true })).toBeVisible();
+    await expect(incomplete.getByText('truncated', { exact: true })).toBeVisible();
+    await expect(incomplete.getByRole('button', { name: 'Show complete output' })).toHaveCount(0);
+    await incomplete.getByRole('button', { name: 'Copy', exact: true }).press('Enter');
+    await expect.poll(() => page.evaluate(() => Reflect.get(window, '__processCopy'))).toBe('retained excerpt');
   });
 
   test('identifie les appels MCP par serveur et outil dans le transcript', async ({ page }) => {
@@ -1259,17 +1267,24 @@ test.describe('Conversation detached agent', () => {
     await expect(page.locator('.message-content h1')).toHaveText('Titre');
     await expect(page.locator('code.inline-code')).toHaveText('npm test');
     await expect(page.locator('table')).toContainText('2');
-    await expect(page.locator('pre.code-block code')).toContainText('const safe = "<script>";');
+    await expect(page.locator('pre.language-ts code')).toContainText('const safe = "<script>";');
     await expect(page.locator('pre.code-block .syntax-keyword').filter({ hasText: /^const$/ })).toHaveCount(1);
     await expect(page.locator('.katex')).toBeVisible();
     await expect(page.getByLabel('Mermaid diagram').locator('svg')).toBeVisible();
     await expect(page.getByLabel('Mermaid diagram')).toContainText('Start');
     const mermaid = page.locator('.mermaid-block');
     const zoom = mermaid.getByRole('button', { name: 'Zoom' });
+    const diagram = mermaid.locator('.mermaid-svg svg');
+    const inlineHeight = (await diagram.boundingBox())!.height;
+    const source = mermaid.locator('details > summary');
+    await source.press('Enter');
     await zoom.click();
     await expect(page.getByRole('dialog', { name: 'Mermaid diagram' })).toBeVisible();
+    expect((await diagram.boundingBox())!.height).toBeGreaterThan(inlineHeight);
+    await expect(source).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(zoom).toBeFocused();
+    await expect(mermaid.locator('details[open] pre')).toContainText('flowchart TD');
     const download = page.waitForEvent('download');
     await mermaid.getByRole('button', { name: 'Download' }).click();
     expect((await download).suggestedFilename()).toBe('diagram.svg');

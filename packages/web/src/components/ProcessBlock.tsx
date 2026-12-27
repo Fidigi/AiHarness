@@ -5,6 +5,7 @@ import type { ProcessBlockProps } from './ProcessBlockBoundary';
 import AnsiOutput from './AnsiOutput';
 import { Icon } from './Icon';
 import { registerFeatureLocaleMessages } from '../i18n/registry';
+import { downloadText } from './download-text';
 import './process-block.css';
 
 registerFeatureLocaleMessages({
@@ -17,7 +18,7 @@ export default function ProcessBlock({ content, fullContent, truncated, filename
   const [expanded, setExpanded] = useState(false);
   const { copy, copyStatus } = useTranscriptCopy();
   const complete = fullContent ?? content;
-  const long = truncated === true || complete.length > PROCESS_PREVIEW_LENGTH;
+  const canExpand = truncated ? fullContent !== undefined : complete.length > PROCESS_PREVIEW_LENGTH;
   const visible = expanded
     ? complete
     : content.length > PROCESS_PREVIEW_LENGTH ? `${content.slice(0, PROCESS_PREVIEW_LENGTH)}\n…` : content;
@@ -27,25 +28,16 @@ export default function ProcessBlock({ content, fullContent, truncated, filename
       <button type="button" aria-label={t('common.copy')} title={t('common.copy')} onClick={() => void copy(complete)}>
         <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
       </button>
-      {long && <button type="button" aria-label={expandLabel} title={expandLabel} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+      {canExpand && <button type="button" aria-label={expandLabel} title={expandLabel} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
         <Icon name={expanded ? 'minimize' : 'maximize'} />
       </button>}
-      {long && <button type="button" aria-label={t('common.download')} title={t('common.download')} onClick={() => downloadText(complete, filename)}>
+      {(truncated || canExpand) && <button type="button" aria-label={t('common.download')} title={t('common.download')} onClick={() => downloadText(complete, filename)}>
         <Icon name="download" />
       </button>}
     </div>
     <small role="status" className="process-copy-status">{copyStatus && t(copyStatus === 'copied' ? 'chat.outputCopied' : 'chat.outputCopyFailed')}</small>
     {/\u001b\[[0-9;]*m/.test(visible) ? <AnsiOutput content={visible} /> : <ToolOutput content={visible} openFile={openFile} />}
   </>;
-}
-function downloadText(content: string, rawFilename: string): void {
-  const filename = rawFilename.replace(/[^a-z0-9._-]+/gi, '-').slice(0, 160) || 'output.txt';
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 export function FilesWritten({ blocks, t, openFile }: Required<Pick<ProcessBlockProps, 't' | 'openFile'>> & { blocks: NonNullable<Message['blocks']> }) {
   const files = new Set<string>();
