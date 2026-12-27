@@ -80,6 +80,42 @@ test('run readiness before the start reply releases the current composer without
   await expect(page.locator('.agent-phase')).toHaveText('Model is responding');
 });
 
+test('releasing an old Stop press cannot stop its replacement run', async ({ page }) => {
+  const api = await fixture(page, 'released-stop');
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await draft.fill('Unsent during the handoff');
+  const old = page.getByRole('button', { name: 'Stop tool', exact: true });
+  const replacement = page.getByRole('button', { name: 'Stop model', exact: true });
+  await expect(old).toBeVisible();
+  const target = (await old.boundingBox())!;
+  const stopped = { ...api.initial, phase: 'stopped' as const, lastSequence: 4 };
+  const next = { ...api.initial, id: 'replacement-run', phase: 'streaming' as const, lastSequence: 5 };
+  const writes: string[] = [];
+  await page.route('**/api/agent/runs/*/stop', async route => {
+    const path = new URL(route.request().url()).pathname;
+    writes.push(path);
+    await api.json(route, { ...next, phase: 'stopped', lastSequence: 6 }, 202);
+  });
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+  await page.mouse.down();
+  try {
+    api.replace(stopped, stopped.lastSequence);
+    await api.ready();
+    await expect(old).toBeHidden();
+    api.replace(next, next.lastSequence);
+    await api.ready();
+    await expect(replacement).toBeVisible();
+    const box = (await replacement.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  } finally { await page.mouse.up(); }
+  await expect(replacement).toBeVisible();
+  expect(writes).toEqual([]);
+  await replacement.click();
+  await expect(replacement).toBeHidden();
+  expect(writes).toEqual(['/api/agent/runs/replacement-run/stop']);
+  await expect(draft).toHaveValue('Unsent during the handoff');
+});
+
 for (const response of ['success', 'failure'] as const) {
   test(`unchanged duplicate admission keeps a held interaction ${response} eligible`, async ({ page }) => {
     const api = await fixture(page, 'duplicate-' + response, true);

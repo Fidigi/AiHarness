@@ -1,8 +1,33 @@
-.agent-queues { display: grid; grid-template-columns: 1fr 1fr auto; gap: .6rem; align-items: start; max-height: 150px; padding: .5rem 2rem; overflow: auto; color: var(--text-secondary); font-size: .75rem; background: var(--surface-panel); }
-.agent-queues section { display: grid; gap: .25rem; min-width: 0; }
-.agent-queues section button { overflow: hidden; padding: .25rem .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); text-align: left; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-input); cursor: pointer; }
-.clear-queues { border: 0; color: inherit; background: none; cursor: pointer; }
-@media (max-width: 700px) {
-  .agent-queues { grid-template-columns: 1fr auto; padding: .5rem .75rem; }
-  .agent-queues section { grid-column: 1 / -1; }
+.agent-queues { min-width: 0; border: 1px solid var(--border-control); border-radius: 8px; color: var(--text-secondary); font-size: .75rem; background: var(--surface-panel); }
+.agent-queues header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: 3px 8px; border-bottom: 1px solid var(--border-subtle); }
+.agent-queues header span { overflow-wrap: anywhere; }
+.agent-queue-rows { max-height: min(160px, calc(var(--mobile-keyboard-height, 100dvh) * .24)); overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.agent-queues section { display: grid; gap: 2px; min-width: 0; }
+.agent-queues section + section { margin-block-start: 4px; }
+.agent-queues section strong { padding: 3px 6px; }
+.input-container .agent-queues button { min-height: 28px; padding: 3px 8px; border-radius: 5px; background: var(--surface-raised); color: var(--text-primary); font-size: inherit; font-weight: normal; }
+.input-container .agent-queues button:hover:not(:disabled) { background: var(--surface-hover); }
+.agent-queues section button { overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+.agent-queues .clear-queues { flex-shrink: 0; border: 1px solid var(--border-control); }
+.queued-kind { display: none; }
+@container (width >= 680px) {
+  .agent-queue-rows:has(section + section) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .agent-queues section + section { margin-block-start: 0; }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .input-container .agent-queues button { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .agent-queues section:not(:has(button)) { display: none; }
+  .agent-queues section strong { position: absolute; clip-path: inset(50%); }
+  .queued-kind { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-secondary); font-size: .7rem; }
+  /* Share the short dock with Clear instead of spending a separate 44px row. */
+  .app:has(> .terminal-panel) .agent-queues:has(.clear-queues) { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; }
+  .app:has(> .terminal-panel) .agent-queues:has(.clear-queues) header { grid-area: 1 / 2; justify-content: flex-end; padding: 2px 6px; border-bottom: 0; }
+  .app:has(> .terminal-panel) .agent-queues:has(.clear-queues) header span { display: none; }
+  .app:has(> .terminal-panel) .agent-queue-rows { grid-area: 1 / 1; padding-block: 2px; }
+  .app:has(> .terminal-panel) .agent-queues section button { white-space: normal; overflow-wrap: anywhere; }
+  .app:has(> .terminal-panel) [data-mobile-keyboard=true] .agent-queues section { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Keep the status in the accessibility tree without taking a line from the transcript. */
+  .app:has(> .terminal-panel) .agent-queues + .agent-phase { position: absolute; clip-path: inset(50%); }
 }

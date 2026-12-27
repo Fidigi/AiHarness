@@ -35,12 +35,12 @@
 .mobile-files { margin-inline-start: auto; }
 .mobile-menu:hover, .mobile-files:hover { background: var(--surface-hover); }
 @media (max-width: 640px), (pointer: coarse) { .app { --shell-bar-height: 44px; } }
-.agent-phase { color: var(--text-secondary); font-size: .8rem; }
-.agent-phase.active { color: var(--status-success); }
+.agent-phase { margin: 0; color: var(--text-secondary); font-size: .8rem; overflow-wrap: anywhere; }
+.agent-phase:empty { position: absolute; }
 .retry-status { display: flex; gap: .55rem; align-items: baseline; padding: .45rem 1.25rem; border-bottom: 1px solid var(--status-warning); color: var(--status-warning); background: var(--surface-warning); font-size: .78rem; }
 .retry-status strong { white-space: nowrap; }
 .retry-status span, .reply-evidence.error { max-height: 4.5rem; overflow: auto; overflow-wrap: anywhere; }
-.stop-button { padding: .4rem .7rem; border: 1px solid var(--status-danger); border-radius: 5px; color: var(--status-danger); background: transparent; cursor: pointer; }
+.stop-button { padding: .4rem .7rem; border: 1px solid var(--status-danger); border-radius: 6px; color: var(--status-danger); background: var(--surface-danger); cursor: pointer; }
 .stop-compact { display: none; }
 @media (max-width: 380px) {
   .stop-button { min-height: 44px; min-width: 44px; padding-inline: .25rem; }
@@ -105,6 +105,8 @@
 .input-container .composer-submit { grid-area: 1 / 2; align-self: end; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; margin-block: var(--composer-inset); margin-inline-end: var(--composer-inset); padding: 6px 12px; font-size: .8125rem; font-weight: 600; }
 .composer-submit .ui-icon { width: 14px; height: 14px; }
 .input-container .composer-submit:disabled { opacity: 1; color: var(--text-secondary); background: var(--surface-raised); }
+[data-dispatch] .composer-frame { border-color: var(--status-warning); }
+.input-container[data-dispatch] .composer-submit:enabled { color: var(--status-warning); background: var(--surface-warning); }
 .composer-options, .composer-options-panel, .composer-choice { display: contents; }
 .composer-more, .composer-choice > span { display: none; }
 .composer-controls .scroll-bottom-inline { display: none; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: 0; color: var(--text-primary); background: var(--surface-raised); }
@@ -115,7 +117,7 @@
 .history-gap::before, .history-gap::after { height: 1px; flex: 1; max-width: 160px; content: ''; background: var(--border-subtle); }
 .input-container .scroll-bottom { align-self: flex-end; min-height: 40px; padding: .45rem .7rem; border: 1px solid var(--border-control); border-radius: 999px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 5px 18px #0007; cursor: pointer; }
 @media (pointer: coarse) {
-  :is(.message-meta, .agent-queues, .status-notice, .attachment-previews, .history-page-control, .history-gap) button,
+  :is(.message-meta, .status-notice, .attachment-previews, .history-page-control, .history-gap) button,
   .input-container .scroll-bottom { min-width: 44px; min-height: 44px; }
 }
 .messages-region { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
@@ -146,7 +148,6 @@
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 
 .stop-button { white-space: nowrap; }
-@container conversation-toolbar (max-width: 45rem) { .agent-phase { display: none; } }
 
 /* Keep a long attached draft from shrinking the header out of a short viewport. */
 @media (max-height: 420px) {
@@ -191,7 +192,7 @@
 }
 @media (max-width: 640px), (pointer: coarse) {
   .input-container .composer-layout textarea { font-size: max(16px, var(--base-font-size)); }
-  .input-container .composer-submit, .composer-controls .attach-button, .attachment-previews button, .composer-setting-scopes summary { min-width: 44px; min-height: 44px; }
+  .input-container .composer-submit, .composer-controls :is(.attach-button, .queue-mode), .attachment-previews button, .composer-setting-scopes summary { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width: 420px) {

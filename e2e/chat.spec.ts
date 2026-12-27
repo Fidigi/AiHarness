@@ -510,13 +510,28 @@ test.describe('Conversation detached agent', () => {
 
   test('conserve le brouillon en cas d’échec au démarrage', async ({ page }) => {
     const api = await installMockApi(page, { createSessionError: true });
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/agent/runs', async route => {
+      if (route.request().method() === 'POST') await gate;
+      await route.fallback();
+    });
     await page.goto('/');
     await page.getByRole('button', { name: 'New chat' }).click();
     const draft = page.getByPlaceholder(/Type your message/);
-    await draft.fill('Brouillon préservé');
-    await page.getByRole('button', { name: 'Send' }).click();
-    await expect(draft).toHaveValue('Brouillon préservé');
-    await expect.poll(() => api.requests.some(request => request.path === '/api/agent/runs')).toBe(true);
+    const send = page.getByRole('button', { name: 'Send', exact: true });
+    const text = '  Brouillon préservé\nDeuxième ligne  ';
+    try {
+      await draft.fill(text);
+      await send.click();
+      await expect(page.getByRole('status').filter({ hasText: 'Starting agent…' })).toBeVisible();
+      await expect(send).toBeDisabled();
+      await expect(draft).toBeDisabled();
+      release();
+      await expect(draft).toBeEnabled();
+      await expect(draft).toHaveValue(text);
+      expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+    } finally { release(); }
   });
 
   test('affiche le prompt et les outils exacts puis les actualise avec le preset', async ({ page }) => {
@@ -621,6 +636,65 @@ test.describe('Conversation detached agent', () => {
         expect.objectContaining({ kind: 'steer', content: 'Steer instruction' }),
         expect.objectContaining({ kind: 'follow-up', content: 'Follow-up instruction' }),
       ]);
+  });
+
+  test('keeps the newest draft and targeted Stop while a queue write settles', async ({ page }) => {
+    await installMockApi(page, { sessions: [mockSession('slow-queue', 'Queue acknowledgement')], holdAgentRun: true });
+    let refuse!: () => void, accept!: () => void;
+    const refused = new Promise<void>(resolve => { refuse = resolve; });
+    const accepted = new Promise<void>(resolve => { accept = resolve; });
+    const writes: unknown[] = [];
+    await page.route('**/api/agent/runs/*/queue', async route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      writes.push(route.request().postDataJSON());
+      if (writes.length === 1) {
+        await refused;
+        await route.fulfill({ status: 409, json: { error: 'Synthetic queue refusal' } });
+      } else {
+        await accepted;
+        await route.fallback();
+      }
+    });
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    const queue = page.getByRole('button', { name: 'Queue', exact: true });
+    const pending = page.getByRole('region', { name: 'Pending agent messages' });
+    const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+    try {
+      await page.goto('/chat/slow-queue');
+      await draft.fill('Run a held review');
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect(stop).toBeVisible();
+      await draft.fill('  First queued request  ');
+      await queue.click();
+      await expect(page.getByRole('status').filter({ hasText: 'Adding to queue…' })).toBeVisible();
+      await expect(queue).toBeDisabled();
+      await expect(draft).toHaveValue('  First queued request  ');
+      await draft.fill('Newer draft — keep on refusal  ');
+      await draft.press('Enter');
+      await stop.click({ trial: true });
+      refuse();
+      await expect(page.getByText('Synthetic queue refusal', { exact: true })).toBeVisible();
+      await expect(draft).toHaveValue('Newer draft — keep on refusal  ');
+      await expect(pending).toBeHidden();
+      await page.getByLabel('Queue mode').selectOption('follow-up');
+      await draft.fill('  Accepted follow-up  ');
+      await queue.click();
+      await expect(queue).toBeDisabled();
+      await draft.fill('Newer draft — keep on success  ');
+      await page.locator('input[type="file"][accept="image/*"]').setInputFiles({
+        name: 'next-draft.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>'),
+      });
+      await expect(page.getByRole('img', { name: 'next-draft.svg', exact: true })).toBeVisible();
+      accept();
+      await expect(pending.getByRole('button', { name: 'Accepted follow-up', exact: true })).toBeVisible();
+      await expect(draft).toHaveValue('Newer draft — keep on success  ');
+      await expect(page.getByRole('img', { name: 'next-draft.svg', exact: true })).toBeVisible();
+      await expect(stop).toBeVisible();
+      expect(writes).toEqual([
+        expect.objectContaining({ kind: 'steer', content: 'First queued request' }),
+        expect.objectContaining({ kind: 'follow-up', content: 'Accepted follow-up', blocks: [{ type: 'text', text: 'Accepted follow-up' }] }),
+      ]);
+    } finally { refuse(); accept(); }
   });
 
   test('joint une image, l’aperçoit, puis l’envoie comme bloc multimodal', async ({ page }) => {

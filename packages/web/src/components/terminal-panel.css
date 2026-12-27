@@ -101,12 +101,7 @@
   @media (min-height: 640px) {
     .app:has(> .terminal-panel) .chat-view:has(.agent-queues) { container: dock-chat / inline-size; }
     @container dock-chat (max-width: 360px) {
-      .chat-view .agent-queues {
-        grid-template-columns: minmax(0, 1fr) auto;
-        padding-inline: .75rem;
-        & > :first-child { grid-column: 1 / -1; }
-        & section button { white-space: normal; overflow-wrap: anywhere; }
-      }
+      .chat-view .agent-queues section button { white-space: normal; overflow-wrap: anywhere; }
     }
   }
 }

@@ -906,8 +906,9 @@ describe('Web API service', () => {
     await expect(api.startAgentRun(input, signal)).resolves.toEqual({ success: false, error: 'Tree revision changed' });
     const updated = { ...input, expectedTreeRevision: 'rev-10' };
     await expect(api.startAgentRun(updated, signal)).resolves.toEqual({ success: true, data: { run } });
-    await expect(api.enqueueAgentMessage(runId, 'steer', 'follow this')).resolves.toEqual({ success: true, data: run });
-    await expect(api.clearAgentQueue(runId, 'steer')).resolves.toEqual({ success: true, data: run });
+    const { enqueueAgentMessage, clearAgentQueue } = await import('./agent-queue');
+    await expect(enqueueAgentMessage(runId, 'steer', 'follow this')).resolves.toEqual({ success: true, data: run });
+    await expect(clearAgentQueue(runId, 'steer')).resolves.toEqual({ success: true, data: run });
     await expect(api.stopAgentRun(runId)).resolves.toEqual({ success: true, data: { ...run, phase: 'stopped' } });
     expect(fetchMock.mock.calls).toEqual([
       ['/api/agent/sessions/session%20%26%20one/state?messageLimit=20&visibleCustom=true&widgets=true', expect.objectContaining({ signal })],

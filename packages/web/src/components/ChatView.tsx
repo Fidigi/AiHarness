@@ -44,10 +44,8 @@ import ExtensionInteractionBoundary from './ExtensionInteractionBoundary';
 import { mobileKeyboardViewKey, useMobileKeyboard } from '../hooks/useMobileKeyboard';
 import {
   cancelCommand,
-  clearAgentQueue,
   cloneSession,
   createSession as createApiSession,
-  enqueueAgentMessage,
   getAgentCapabilities,
   getAgentPalette,
   getAgentState,
@@ -284,6 +282,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const { t, locale } = useI18n();
   const [preferences] = usePreferences();
   const [starting, setStarting] = useState(false);
+  const [queueWrite, setQueueWrite] = useState<string>();
   const [stagedEdit, setStagedEdit] = useState<{ sessionId: string; messageId: string; previousDraft: string; previousAttachments: DraftAttachment[] }>();
   useEffect(() => { setStagedEdit(undefined); }, [id, workspace?.cwd]);
   const [queueMode, setQueueMode] = useState<QueueMode>('steer');
@@ -1299,8 +1298,10 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     const side = currentSession?.sideChat;
     if (side && id === currentSession.id) navigate(sessionLinkTo(side.parentSessionId, currentSession.cwd, locationMessageId(location.hash), id), { replace: true });
   }, [id, currentSession, location.hash, navigate]);
+  const queueing = queueWrite === interactionView;
+  const ownsQueue = () => interactionMount.current && interactionEpochRef.current === interactionEpoch;
   const canSend = Boolean((input.trim() || attachments.length) && currentSession && !currentSession.sideChat && workspaceOperationTrusted
-    && !starting && (!busyCompacting || canPark && !stagedEdit && !/^[!/]/u.test(input.trimStart()))
+    && !starting && !queueing && (!busyCompacting || canPark && !stagedEdit && !/^[!/]/u.test(input.trimStart()))
     && !quoteOpen && (!sessionQuotes?.length || canQuote && !/^[!/]/u.test(input.trimStart()))
     && (!stagedEdit || !active) && (!currentSession.draft || configurationReadyFor === configurationKey));
   const retry = currentRun?.retry;
@@ -1308,7 +1309,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     ? t('chat.status.compacting')
     : starting
     ? t('chat.status.starting')
-    : retry
+    : queueing ? t('chat.status.queueing') : retry
       ? undefined // The retry banner owns the diagnostic and announcement.
       : currentRun?.phase === 'tool' && currentRun.activeTool
         ? t('chat.status.toolNamed', { tool: displayToolName(currentRun.activeTool.name) })
@@ -1647,7 +1648,8 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     }
     if (historyMutation.current) return;
     if (canPark) return changeManualQueue(({ parkCompactionPrompt }, key) => parkCompactionPrompt(...key, input, content, attachments));
-    if (!stagedEdit) setDraft(currentSession.id, '');
+    const queueTarget = !stagedEdit && active && currentRun && !/^[!/]/u.test(content) ? currentRun : undefined;
+    if (!stagedEdit && !queueTarget) setDraft(currentSession.id, '');
     setHistory(previous => [content, ...previous.filter(item => item !== content)].slice(0, 100));
     setHistoryIndex(-1);
     setNotice(undefined);
@@ -1662,25 +1664,24 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       return;
     }
 
-    if (!stagedEdit && active && currentRun) {
-      const queued = await enqueueAgentMessage(currentRun.id, queueMode, content, [
-        { type: 'text', text: content },
-        ...attachments.map(attachment => ({
-          type: 'image' as const,
-          mediaType: attachment.mediaType,
-          name: attachment.name,
-          size: attachment.size,
-          url: attachment.url,
-        })),
-      ]);
-      if (queued.success && queued.data) {
-        if (interactionEpochRef.current === interactionEpoch) acceptInteractionSnapshot({ sessionId: currentSession.id, lastSequence: queued.data.lastSequence, run: queued.data });
-        clearAttachments(currentSession.id);
-      }
-      else {
-        setDraft(currentSession.id, content);
-        setNotice(queued.error || t('chat.queueFailed'));
-      }
+    const blocks: Message['blocks'] = [
+      { type: 'text', text: content },
+      ...attachments.map(({ mediaType, name, size, url }) => ({ type: 'image' as const, mediaType, name, size, url })),
+    ];
+    if (queueTarget) {
+      setQueueWrite(interactionView);
+      try {
+        const { enqueueAgentMessage } = await import('../services/agent-queue');
+        if (!ownsQueue()) return;
+        const queued = await enqueueAgentMessage(queueTarget.id, queueMode, content, blocks);
+        if (!ownsQueue()) return;
+        if (queued.success && queued.data?.id === queueTarget.id) {
+          acceptInteractionSnapshot({ sessionId: currentSession.id, lastSequence: queued.data.lastSequence, run: queued.data });
+          if ((getSessionRecord(useSessionStore.getState().drafts, currentSession.id) ?? '') === input) setDraft(currentSession.id, '');
+          for (const attachment of attachments) removeAttachment(currentSession.id, attachment.id);
+        } else setNotice(queued.error || t('chat.queueFailed'));
+      } catch { if (ownsQueue()) setNotice(t('chat.queueFailed')); }
+      finally { setQueueWrite(previous => previous === interactionView ? undefined : previous); }
       return;
     }
 
@@ -1709,16 +1710,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
         provider: activeProviderType,
         input: content,
         ...(sessionQuotes?.length ? { sessionQuotes: sessionQuotes.map(({ sessionId, revision }) => ({ sessionId, revision })) } : {}),
-        blocks: [
-          { type: 'text', text: content },
-          ...attachments.map(attachment => ({
-            type: 'image' as const,
-            mediaType: attachment.mediaType,
-            name: attachment.name,
-            size: attachment.size,
-            url: attachment.url,
-          })),
-        ],
+        blocks,
         // Keep explicit session values distinct from environment-locked effective
         // values; the server resolves the winner again before launching the run.
         model: (currentSession.model ?? model) || undefined,
@@ -1750,7 +1742,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       }
     } catch (error) {
       if (!ownsStart()) return;
-      if (!stagedEdit) setDraft(localId, sessionQuotes?.length ? input : content);
+      if (!stagedEdit) setDraft(localId, input);
       setNotice(error instanceof Error ? error.message : t('chat.unexpectedError'));
     } finally {
       if (controller && historyMutation.current === controller) historyMutation.current = undefined;
@@ -2152,7 +2144,6 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
           {currentSession.activeNavigationLabel && <small>{currentSession.activeNavigationLabel}</small>}
         </div>
         <div className="chat-toolbar-actions">
-          <span className={`agent-phase ${active ? 'active' : ''}`} role="status">{status}</span>
           {!currentSession.draft && <Suspense fallback={null}><SubagentPanel open={activeTop === 'agents'}
             toggle={() => void openTop('agents')} close={dismissTop} parentSessionId={currentSession.metadata?.subagent === true && currentSession.parentId
               ? currentSession.parentId
@@ -2171,7 +2162,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
             previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
             side={canOpenSide ? () => showSide(!sideVisible) : undefined}
             sideOpen={sideVisible} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
-          {(active || compacting) && <button className="stop-button" aria-label={stopLabel} disabled={compacting && !canPark} onClick={() => void stop()}>
+          {(active || compacting) && <button key={compacting ? manualQueue?.id ?? 'compact' : currentRun?.id} className="stop-button" aria-label={stopLabel} disabled={compacting && !canPark} onClick={() => void stop()}>
             <span>{stopLabel}</span><span className="stop-compact">{t(busyCompacting ? 'common.cancel' : 'chat.stop')}</span>
           </button>}
         </div>
@@ -2334,18 +2325,6 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
         </section>
       )}
 
-      {manualQueue?.rows.length ? <Suspense fallback={null}><PendingMessages steer={manualQueue.rows}
-        disabled={starting || !!input || !!attachments.length || !workspaceOperationTrusted || manualQueue.phase === 'delivering'}
-        onRecall={message => void changeManualQueue(({ recallCompactionPrompt }, key) => recallCompactionPrompt(...key, message.id, draftImages), true)} /></Suspense>
-        : active && currentRun && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && <Suspense fallback={null}>
-          <PendingMessages steer={currentRun.steerQueue} followUp={currentRun.followUpQueue} onRecall={message => {
-            setDraft(currentSession.id, message.content);
-            deferPromptFocus();
-          }} onClear={() => void clearAgentQueue(currentRun.id).then(result => {
-            if (result.success && result.data && interactionEpochRef.current === interactionEpoch) acceptInteractionSnapshot({ sessionId: currentSession.id, lastSequence: result.data.lastSequence, run: result.data });
-          })} />
-        </Suspense>}
-
       {currentRun?.phase==='tool' && markdownFrames.view===interactionView && runTools(currentRun).map(tool=>{
         const row=tool.presentationId?markdownFrames.calls.get(tool.presentationId):undefined;
         return row && (row.sequence===undefined||row.sequence===tool.progress?.sequence)
@@ -2354,7 +2333,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       {runTools(currentRun).map(tool => tool.name !== 'codemode'
         ? <ToolProgressBoundary key={`${currentRun!.id}:${tool.id}`} value={tool.progress} toolCallId={tool.id} toolName={tool.name} />
         : <Suspense key={`${currentRun!.id}:${tool.id}`} fallback={null}><CodemodeCard running input={tool.input} calls={tool.nestedCalls} /></Suspense>)}
-      <form onSubmit={handleSubmit} className="input-container"
+      <form onSubmit={handleSubmit} className="input-container" data-dispatch={canPark || active || undefined}
         onDragOver={event => { if ([...event.dataTransfer.items].some(item => item.type.startsWith('image/'))) event.preventDefault(); }}
         onDrop={event => {
           const files = [...event.dataTransfer.files].filter(file => file.type.startsWith('image/'));
@@ -2369,6 +2348,23 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
             <Icon name="arrow-down" /> {t('chat.backToBottom')}{unseenMessages ? ` (${unseenMessages})` : ''}
           </button>
         )}
+        {manualQueue?.rows.length ? <Suspense fallback={null}><PendingMessages steer={manualQueue.rows}
+          disabled={starting || !!input || !!attachments.length || !workspaceOperationTrusted || manualQueue.phase === 'delivering'}
+          onRecall={message => void changeManualQueue(({ recallCompactionPrompt }, key) => recallCompactionPrompt(...key, message.id, draftImages), true)} /></Suspense>
+          : active && currentRun && (currentRun.steerQueue.length > 0 || currentRun.followUpQueue.length > 0) && <Suspense fallback={null}>
+            <PendingMessages steer={currentRun.steerQueue} followUp={currentRun.followUpQueue} onRecall={message => {
+              setDraft(currentSession.id, message.content);
+              textareaRef.current?.focus({ preventScroll: true });
+            }} onClear={source => void import('../services/agent-queue').then(async ({ clearAgentQueue }) => {
+              if (!ownsQueue()) return;
+              const result = await clearAgentQueue(currentRun.id);
+              if (ownsQueue() && result.success && result.data?.id === currentRun.id) {
+                if (document.activeElement === source) textareaRef.current?.focus({ preventScroll: true });
+                acceptInteractionSnapshot({ sessionId: currentSession.id, lastSequence: result.data.lastSequence, run: result.data });
+              }
+            }).catch(() => { if (ownsQueue()) setNotice(t('chat.queueFailed')); })} />
+          </Suspense>}
+        <p className="agent-phase" role="status">{status}</p>
         {attachments.length > 0 && (
           <div className="attachment-previews" aria-label={t('chat.attachments')}>
             {attachments.map(attachment => (
@@ -2564,7 +2560,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
           )}
         </div>
         <button className="composer-submit" type="submit" disabled={!canSend} aria-label={active || compacting ? t('chat.queue') : t('chat.send')}>
-          <Icon name="arrow-right" /><span>{starting ? '…' : active || compacting ? t('chat.queue') : t('chat.send')}</span>
+          <Icon name={starting || queueing ? 'clock' : active || compacting ? 'plus' : 'arrow-right'} /><span>{starting || queueing ? '…' : active || compacting ? t('chat.queue') : t('chat.send')}</span>
         </button>
         </div>
       </form>

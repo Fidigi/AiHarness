@@ -1388,6 +1388,52 @@ for (const [locale, width, colorScheme] of [['fr', 320, 'light'], ['en', 390, 'd
   });
 });
 
+test.describe('A long queue on a coarse viewport', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test('scrolls only the rows and keeps Clear, the draft and the targeted Stop reachable', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
+    const api = await installMockApi(page, { sessions: [mockSession('local-queue', 'File en attente')], holdAgentRun: true });
+    await page.goto('/chat/local-queue');
+    const draft = page.getByRole('textbox', { name: 'Zone de rédaction', exact: true });
+    const pending = page.getByRole('region', { name: 'Messages en attente', exact: true });
+    const queue = page.getByRole('button', { name: 'Ajouter', exact: true });
+    const clear = pending.getByRole('button', { name: 'Vider les files', exact: true });
+    const stop = page.getByRole('button', { name: 'Arrêter le modèle', exact: true });
+    await draft.fill('Lancer la revue');
+    await page.getByRole('button', { name: 'Envoyer', exact: true }).tap();
+    for (let index = 1; index <= 8; index++) {
+      await draft.fill(`Consigne ${index} — ${'conserver les détails '.repeat(5)}.`);
+      await queue.tap();
+      await expect(draft).toHaveValue('');
+    }
+    const rows = pending.locator('.agent-queue-rows');
+    const clearTop = (await clear.boundingBox())!.y;
+    await rows.evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect.poll(() => rows.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    expect((await clear.boundingBox())!.y).toBeCloseTo(clearTop, 0);
+    await pending.getByRole('button', { name: /^Consigne 8/ }).tap();
+    await expect(draft).toHaveValue(`Consigne 8 — ${'conserver les détails '.repeat(5)}.`);
+    await expect(draft).toBeFocused();
+    await draft.fill('Brouillon indépendant à conserver');
+    await page.setViewportSize({ width: 844, height: 390 });
+    for (const action of [clear, queue, stop]) {
+      await expect(action).toBeInViewport({ ratio: 1 });
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await clear.focus();
+    await clear.press('Enter');
+    await expect(pending).toBeHidden();
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue('Brouillon indépendant à conserver');
+    await expect(stop).toBeVisible();
+    const queued = api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/queue'));
+    expect(queued).toHaveLength(8);
+    expect(api.requests.filter(request => request.method === 'DELETE' && request.path.endsWith('/queue')).map(request => request.path)).toEqual([queued[0]!.path]);
+    expect(api.requests.some(request => request.method === 'POST' && request.path.endsWith('/stop'))).toBe(false);
+  });
+});
+
 for (const [locale, width, height, colorScheme] of [
   ['fr', 320, 844, 'light'], ['en', 390, 844, 'dark'],
   ['en', 1440, 900, 'light'], ['fr', 1440, 900, 'dark'],
@@ -1740,7 +1786,7 @@ for (const [locale, width, height, theme] of [
   const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
   await expect(stop).toBeVisible();
   const toolbar = page.locator('.chat-toolbar');
-  const phase = toolbar.locator('.agent-phase');
+  const phase = page.locator('.input-container .agent-phase');
   const idleHeight = (await toolbar.boundingBox())!.height;
   const marker = 'Diagnostic final — fin du message.';
   const message = `${fr ? 'Service temporairement indisponible.' : 'Service temporarily unavailable.'} ${'temporary-overload '.repeat(60)}${marker}`;
@@ -1765,6 +1811,9 @@ for (const [locale, width, height, theme] of [
   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await stop.focus();
   await page.keyboard.press('Tab');
+  // The independent Files control bookends the strip; it remains in the tab order before the diagnostic.
+  await expect(toolbar.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(detail).toBeFocused();
   await page.keyboard.press('End');
   await expect.poll(() => detail.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
@@ -1783,6 +1832,7 @@ for (const [locale, width, height, theme] of [
   api.setRunPhase(session.id, 'streaming');
   await expect(status).toHaveCount(0);
   await expect(phase).toHaveText(fr ? 'Réponse du modèle' : 'Model is responding');
+  await expect(phase).toBeVisible();
   await expect(draft).toHaveValue('Draft — à conserver');
   expect(api.requests.filter(r => r.method === 'POST' && r.path === '/api/agent/runs')).toHaveLength(1);
   expect(api.requests.some(r => r.method === 'POST' && r.path.endsWith('/stop'))).toBe(false);

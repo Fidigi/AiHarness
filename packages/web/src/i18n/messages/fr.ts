@@ -296,6 +296,7 @@ export const frLocale: LocalePlugin = {
     'chat.imageSupportWarning': 'Le modèle {provider} sélectionné peut ne pas accepter les images.',
     'chat.imageFailed': 'Impossible de préparer l’image.',
     'chat.status.starting': 'Démarrage de l’agent…',
+    'chat.status.queueing': 'Ajout à la file…',
     'chat.status.queued': 'En attente',
     'chat.status.prompting': 'Attente du modèle',
     'chat.status.streaming': 'Réponse du modèle',
