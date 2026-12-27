@@ -65,7 +65,7 @@ for (const [locale, width, theme] of [
     const files = page.locator('.workspace-panel.panel-open');
     await files.getByRole('button', { name: file, exact: true }).tap();
     const source = files.getByText('Keep the loaded source readable.', { exact: true });
-    const download = files.locator('.file-viewer footer a[download]');
+    const download = files.getByRole('link', { name: fr ? 'Télécharger' : 'Download', exact: true });
     await expect(source).toBeInViewport({ ratio: 1 });
     const contentReads = () => api.requests.filter(request => request.path === '/api/files/content').length;
     const before = contentReads();

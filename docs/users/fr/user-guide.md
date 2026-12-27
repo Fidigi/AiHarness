@@ -1083,7 +1083,7 @@ Ces surfaces proposent :
 
 - un arbre chargé paresseusement, les fichiers cachés optionnels, une recherche d’index et les badges Git `M/A/D/U` ;
 - les changements Git regroupés par dossier, avec total d’additions/suppressions et ouverture directe du diff ;
-- un lecteur **Source / Aperçu / Diff**, redimensionnable ou plein écran, avec jusqu’à huit onglets de fichiers ouverts, chemin complet, métadonnées, numéros de ligne, coloration, copie et téléchargement ;
+- un lecteur **Source / Aperçu / Diff**, redimensionnable ou plein écran, avec jusqu’à huit onglets. La barre d’outils regroupe les modes, les métadonnées et les actions. Placez le focus sur un chemin tronqué pour le lire ou le sélectionner en entier. **Retour à la ligne automatique** alterne entre le repli et le défilement horizontal en mode Source ou dans un diff textuel, sans modifier le fichier. Le crayon ouvre le mode **Modifier** pour les sources prises en charge ; **Enregistrer** et **Annuler** restent à côté de l’éditeur ;
 - un aperçu Markdown assaini avec frontmatter et ancres, ainsi que les images, fichiers audio et vidéos ;
 - les diffs suivis, indexés, non suivis, supprimés ou binaires, rafraîchis lorsque le fichier ouvert change ;
 - l’upload multiple annulable avec progression réseau par fichier, erreur détaillée et stratégie de collision explicite : refuser, renommer ou écraser ;

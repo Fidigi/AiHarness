@@ -2,6 +2,7 @@ const messages = {
   en: {
     reader: 'File reader', hideReader: 'Hide file reader', options: 'File options', destination: 'Destination (workspace root)', chooseFiles: 'Choose files',
     tabs: 'Open files', close: 'Close file', limit: 'At most 8 files can be open. Close a tab first.',
+    modes: 'File view mode', wrap: 'Wrap long lines',
     folderLimited: 'Folder listing is limited. Use file search.', searchLimited: 'Search results may be incomplete. Refine the file name.',
     loading: 'Loading file…', previewLoading: 'Loading document preview…',
     failed: 'Preview unavailable. The document may be invalid, encrypted or exceed preview limits. Reopen it or reload the page to retry.',
@@ -18,6 +19,7 @@ const messages = {
   fr: {
     reader: 'Lecteur de fichiers', hideReader: 'Masquer le lecteur de fichiers', options: 'Options des fichiers', destination: 'Destination (racine du projet)', chooseFiles: 'Choisir des fichiers',
     tabs: 'Fichiers ouverts', close: 'Fermer le fichier', limit: 'Au maximum 8 fichiers ouverts. Fermez d’abord un onglet.',
+    modes: 'Mode d’affichage du fichier', wrap: 'Retour à la ligne automatique',
     folderLimited: 'Liste du dossier limitée. Utilisez la recherche.', searchLimited: 'Résultats potentiellement incomplets. Précisez le nom du fichier.',
     loading: 'Chargement du fichier…', previewLoading: 'Chargement de l’aperçu du document…',
     failed: 'Aperçu indisponible. Le document est peut-être invalide, chiffré ou dépasse les limites. Rouvrez-le ou rechargez la page pour réessayer.',

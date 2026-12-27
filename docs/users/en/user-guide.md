@@ -1078,7 +1078,7 @@ These surfaces offer:
 
 - lazily loaded tree, optional hidden files, index search and M/A/D/U Git badges;
 - Git changes grouped by folder, with add/delete totals and direct diff opening;
-- a resizable or fullscreen **Source / Preview / Diff** reader with up to eight open file tabs, full path, metadata, line numbers, coloring, copy and download;
+- a resizable or fullscreen **Source / Preview / Diff** reader with up to eight tabs. Its toolbar groups the view modes, metadata and file actions. Focus a shortened path to read or select it in full. **Wrap long lines** switches Source or a text diff between wrapped and horizontal scrolling without changing the file. The pencil opens **Edit** for supported source files; **Save** and **Cancel** stay beside the editor;
 - sanitized Markdown preview with frontmatter and anchors, plus images, audio and video files;
 - followed, indexed, untracked, deleted or binary diffs, refreshed when open file changes;
 - cancellable multiple upload with per-file network progress, detailed error and explicit collision strategy: reject, rename or overwrite;

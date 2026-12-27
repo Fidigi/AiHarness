@@ -645,14 +645,16 @@ for (const [locale, width, height, theme] of [
     const reads = () => api.requests.filter(r => r.method === 'GET' && r.path === '/api/files/content');
     expect(reads()).toHaveLength(1);
     if (touch) {
+      for (const action of [reader.getByRole('button', { name: fr ? 'Mentionner' : 'Mention', exact: true }),
+        reader.getByRole('button', { name: fr ? 'Copier' : 'Copy', exact: true }),
+        reader.getByRole('link', { name: fr ? 'Télécharger' : 'Download', exact: true })]) {
+        expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(action).toBeInViewport({ ratio: 1 });
+      }
       const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
       await expect(explorer.locator('.file-name[aria-current="true"]')).toBeInViewport({ ratio: 1 });
       const treeBox = (await explorer.boundingBox())!, readerBox = (await reader.boundingBox())!;
       expect(treeBox.x + treeBox.width).toBeLessThanOrEqual(readerBox.x);
-      for (const action of await reader.locator('footer').getByRole('button').all()) {
-        expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-        await expect(action).toBeInViewport({ ratio: 1 });
-      }
       const last = reader.locator('#source-line-18');
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport({ ratio: 1 });
@@ -897,9 +899,12 @@ test.describe('touch file controls', () => {
       await panel.locator('.file-name').tap();
       await reader.getByRole('button', { name: 'Maximize file viewer' }).tap();
       await expect(reader.getByRole('dialog')).toBeVisible();
-      for (const control of await reader.locator('.file-viewer footer button, .file-viewer footer a').all()) {
+      for (const control of [reader.getByRole('button', { name: 'Wrap long lines' }),
+        reader.getByRole('button', { name: 'Mention', exact: true }), reader.getByRole('button', { name: 'Copy', exact: true }),
+        reader.getByRole('link', { name: 'Download', exact: true })]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
         const bounds = await control.boundingBox();
-        expect(bounds!.height).toBeGreaterThanOrEqual(44);
+        expect(Math.min(bounds!.width, bounds!.height)).toBeGreaterThanOrEqual(44);
       }
       await expect(reader.locator('.syntax-string')).toBeVisible();
       await expect(reader).toHaveScreenshot(`reader-touch-${theme}.png`);

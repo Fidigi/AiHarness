@@ -111,6 +111,75 @@ test.describe('phone reader', () => {
   });
 });
 
+test.describe('compact reader toolbar', () => {
+  test.use({ viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('wraps long lines without changing the source and recovers a failed read', async ({ page, context }) => {
+    const folder = `docs/${'long-name-'.repeat(10)}`;
+    const path = `${folder}/notes été.ts`, binary = 'sample.bin';
+    const line = `const note = "${'synthetic '.repeat(24)}";`;
+    await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
+    await installMockApi(page, { sessions: [mockSession('reader-tools', 'Reader tools')], workspaceFiles: [
+      { path, language: 'typescript', content: `${line}\nexport {};`, gitStatus: 'modified', diff: `@@ -1 +1 @@\n-old\n+${line}` },
+      { path: binary, binary: true, content: '\u0000' },
+    ] });
+    await page.goto('/chat/reader-tools?cwd=%2Fworkspace');
+    await page.getByRole('button', { name: 'Explorateur du workspace', exact: true }).tap();
+    const tree = page.getByRole('region', { name: 'Explorateur du workspace', exact: true });
+    await tree.locator('button.file-name[title="docs"]').tap();
+    await tree.locator(`button.file-name[title="${folder}"]`).tap();
+    const row = tree.locator(`button.file-name[title="${path}"]`);
+    await row.tap();
+    const reader = page.getByRole('complementary', { name: 'Lecteur de fichiers', exact: true });
+    const source = reader.locator('.viewer-content');
+    const wrap = reader.getByRole('button', { name: 'Retour à la ligne automatique', exact: true });
+    const fullPath = reader.locator('.viewer-path');
+    await expect(fullPath).toHaveText(path);
+    await expect(fullPath).toHaveCSS('text-overflow', 'ellipsis');
+    await fullPath.focus();
+    await expect(fullPath).toHaveCSS('white-space', 'pre-wrap');
+    await expect(reader.locator('.viewer-meta')).toContainText('2 lignes');
+    const overflow = () => source.evaluate(el => el.scrollWidth - el.clientWidth);
+    await expect(wrap).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(overflow).toBeGreaterThan(100);
+    await wrap.press('Enter');
+    await expect(wrap).toBeFocused();
+    await expect(wrap).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(overflow).toBe(0);
+    expect(await source.locator('#source-line-1 code').textContent()).toBe(line);
+    const download = reader.getByRole('link', { name: 'Télécharger', exact: true });
+    expect(new URL((await download.getAttribute('href'))!, page.url()).searchParams.get('path')).toBe(path);
+    await reader.getByRole('button', { name: 'Diff', exact: true }).tap();
+    await expect(reader.locator('.diff-view .added')).toContainText(line.trim());
+    await expect(wrap).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(overflow).toBe(0);
+    await wrap.tap();
+    await expect.poll(overflow).toBeGreaterThan(100);
+    await wrap.tap();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const back = reader.getByRole('button', { name: 'Retour aux fichiers', exact: true });
+    await back.tap();
+    await expect(row).toBeFocused();
+
+    const binaryRead = (url: URL) => url.pathname === '/api/files/content' && url.searchParams.get('path') === binary;
+    await page.route(binaryRead, route => route.abort('internetdisconnected'));
+    await context.setOffline(true);
+    try {
+      await tree.locator(`button.file-name[title="${binary}"]`).tap();
+      await expect(reader.getByRole('alert')).toHaveText('Le fichier n’a pas pu être lu. Sélectionnez-le à nouveau pour réessayer.');
+      await expect(reader.getByRole('tab', { name: binary, selected: true })).toBeVisible();
+    } finally { await context.setOffline(false); await page.unroute(binaryRead); }
+    await reader.getByRole('tab', { name: binary, exact: true }).tap();
+    await reader.getByRole('button', { name: 'Aperçu', exact: true }).tap();
+    await expect(reader.getByText('Aperçu binaire indisponible.', { exact: true })).toBeVisible();
+    await expect(reader.getByRole('button', { name: 'Copier', exact: true })).toBeDisabled();
+    await expect(download).toBeVisible();
+    await reader.getByRole('button', { name: `Fermer le fichier ${binary}`, exact: true }).tap();
+    await expect(reader.getByRole('tab', { name: path, selected: true })).toBeFocused();
+    await expect(reader.locator('.diff-view .added')).toContainText(line.trim());
+  });
+});
+
 test('file tabs are bounded, keyboard navigable and distinguish identical basenames', async ({ page }) => {
   const api = await installMockApi(page, { sessions: [mockSession('file-tabs', 'File tabs')], workspaceFiles: [
     ...Array.from({ length: 9 }, (_, index) => ({ path: `file-${index + 1}.csv`, content: index ? 'name,value\ncurrent,data' : Array(501).fill('too many rows').join('\n') })),

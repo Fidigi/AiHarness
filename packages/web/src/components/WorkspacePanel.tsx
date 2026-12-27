@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -219,6 +219,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const [diff, setDiff] = useState('');
   const [diffBinary, setDiffBinary] = useState(false);
   const [diffFailed, setDiffFailed] = useState(false);
+  const [wrapPreference, setWrapPreference] = useState<boolean>();
+  const wrapLines = wrapPreference ?? (viewerTab === 'diff' || selected?.language === 'text' || selected?.language === 'markdown');
+  const canWrap = viewerTab === 'diff' ? !diffBinary && !diffFailed && Boolean(diff)
+    : viewerTab === 'source' && !selected?.binary && !selected?.tooLarge;
   const [query, setQuery] = useState('');
   const [searchResult, setSearchResult] = useState<{
     scope: string; query: string; revision: number; files: string[]; failed: boolean; limited: boolean;
@@ -265,6 +269,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const familyVisible = shared && Boolean(familyTab) && (familyTab !== 'extension' || hasExtensions);
   const phoneReading = isOpen && (drawerMode ? drawerReading : phone && showPhoneReader && hasFiles && !collapsed);
   const panelVisible = isOpen && (!drawerMode || drawerReading);
+  const readerReadFailed = panelVisible && (!phone || phoneReading) && !familyVisible
+    && Boolean(activePath) && !selected && !reading && error === copy.readFailed;
   const tabletOverlay = panelVisible && hasFiles && !readerCollapsed && !expanded && !familyVisible && Boolean(onDismissOverlay);
   const hideOverlay = () => {
     parkedScroll.current = viewerContent.current?.scrollTop ?? 0;
@@ -583,7 +589,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     }
   };
 
-  const closeFile = (filePath: string) => {
+  const closeFile = (filePath: string, closeButton?: HTMLButtonElement) => {
     if (workspace && !dropFileDraft(workspace.cwd, filePath, editCopy.discard)) return;
     const index = tabsRef.current.findIndex(file => file.path === filePath);
     const remaining = tabsRef.current.filter(file => file.path !== filePath);
@@ -602,8 +608,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     }
     const generation = readEpoch.current;
     window.requestAnimationFrame(() => {
-      if (generation !== readEpoch.current || document.activeElement !== document.body) return;
-      const target = panelRef.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
+      if (generation !== readEpoch.current || (document.activeElement !== document.body && document.activeElement !== closeButton)) return;
+      const target = fileTabList.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
         ?? explorerRef.current?.querySelector<HTMLButtonElement>('.panel-tabs button');
       target?.focus();
     });
@@ -859,7 +865,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
               })}</span>
               {uploadProgress.phase !== 'complete' && <button onClick={() => uploadAbortRef.current?.abort()}>{t('common.cancel')}</button>}
             </div>}
-          {error && <p className="panel-error" role="alert">{error}</p>}
+          {error && !readerReadFailed && <p className="panel-error" role="alert">{error}</p>}
           <div className="file-tree" onDragOver={event => {
             if (event.target === event.currentTarget && dragEntry.current && parentFilePath(dragEntry.current.path) !== '.') {
               event.preventDefault(); event.dataTransfer.dropEffect = 'move';
@@ -935,7 +941,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           if (width === undefined && event.key !== 'Enter') return;
           event.preventDefault(); resizeViewer(width);
         }} />}
-      {(expanded || phoneReading) && error && <p className="panel-error" role="alert">{error}</p>}
+      {(expanded || phoneReading) && error && !readerReadFailed && <p className="panel-error" role="alert">{error}</p>}
       {hasReader && <div className="open-file-tabs">
         {phoneReading && !expanded && <button className="reader-back" ref={readerBack} type="button" onClick={backToFiles}>
           <Icon name="arrow-left" /> {locale.startsWith('fr') ? 'Retour aux fichiers' : 'Back to files'}
@@ -967,32 +973,45 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           <button ref={maximizeButton} data-autofocus onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
             disabled={familyVisible || !selected && !expanded} aria-label={expanded ? t('files.restore') : t('files.maximize')}><Icon name={expanded ? 'minimize' : 'maximize'} /></button>
           {tabletOverlay && <button type="button" onClick={hideOverlay} aria-label={copy.hideReader}><Icon name="panels" /></button>}
-          <button disabled={familyVisible} aria-label={`${copy.close} ${activePath}`} onClick={() => closeFile(activePath)}><Icon name="close" /></button>
+          <button disabled={familyVisible} aria-label={`${copy.close} ${activePath}`} onClick={event => closeFile(activePath, event.currentTarget)}><Icon name="close" /></button>
         </>}
       </div>}
       {shared && <div ref={familyPane} className="workspace-family-pane" hidden={!familyVisible} />}
       {!selected && activePath && <section hidden={familyVisible} role="tabpanel" id={`${tabId}-panel`}
         aria-labelledby={`${tabId}-${openedFiles.findIndex(file => file.path === activePath)}`}>
-        {reading && <p className="panel-empty" role="status">{copy.loading}</p>}
+        {reading ? <p className="panel-empty" role="status">{copy.loading}</p>
+          : readerReadFailed && <p className="panel-error" role="alert">{error}</p>}
       </section>}
       {selected && workspaceOperationTrusted && (
         <section className="file-viewer" hidden={familyVisible} role="tabpanel" id={`${tabId}-panel`}
           aria-labelledby={`${tabId}-${openedFiles.findIndex(file => file.path === activePath)}`}>
           <header>
-            <code className="viewer-path" tabIndex={0}>{selected.path}</code>
-            <div className="viewer-meta">{selected.language} · {selected.lineCount ?? '—'} {t('files.lines')} · {formatBytes(selected.size)}</div>
-            {!currentDraft && <nav>
+            <div className="viewer-file-info">
+              <code className="viewer-path" tabIndex={0} title={selected.path}>{selected.path}</code>
+              <div className="viewer-meta">{selected.language} · {selected.lineCount ?? '—'} {t('files.lines')} · {formatBytes(selected.size)}</div>
+            </div>
+            {!currentDraft && <nav aria-label={copy.modes}>
               <button disabled={reading} className={viewerTab === 'source' ? 'active' : ''} aria-pressed={viewerTab === 'source'} onClick={() => selectMode('source')}>{t('files.source')}</button>
               <button disabled={reading} className={viewerTab === 'preview' ? 'active' : ''} aria-pressed={viewerTab === 'preview'} onClick={() => selectMode('preview')}>{t('files.preview')}</button>
               <button aria-disabled={reading || undefined} className={viewerTab === 'diff' ? 'active' : ''} aria-pressed={viewerTab === 'diff'}
                 onClick={() => { if (!reading) void openFile(selected.path, 'diff'); }}>{t('files.diff')}</button>
-              {viewerTab === 'source' && selected.edit && <button type="button" ref={editButton}
-                disabled={reading || !('base' in selected.edit)} title={'reason' in selected.edit ? editCopy.reasons[selected.edit.reason] : undefined}
+            </nav>}
+            {!reading && !currentDraft && <FileSourceActions key={selected.path} file={selected} downloadUrl={downloadUrl}>
+              {viewerTab === 'source' && selected.edit && <button type="button" ref={editButton} aria-label={editCopy.edit}
+                disabled={!('base' in selected.edit)} title={'reason' in selected.edit ? editCopy.reasons[selected.edit.reason] : editCopy.edit}
                 onClick={() => {
                   if (startFileDraft(workspace.cwd, selected)) refreshEditor(value => value + 1);
                   else setError(editCopy.limit);
-                }}>{editCopy.edit}</button>}
-            </nav>}
+                }}><Icon name="edit" /></button>}
+              {canWrap && <button type="button" aria-label={copy.wrap} aria-pressed={wrapLines} title={copy.wrap}
+                onClick={() => setWrapPreference(!wrapLines)}>
+                <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"
+                  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M4 5h16M4 11h13a3 3 0 0 1 0 6h-4m2-2-2 2 2 2M4 17h5" />
+                </svg>
+              </button>}
+              <button type="button" aria-label={t('files.mention')} title={t('files.mention')} onClick={() => mention(selected.path)}>@</button>
+            </FileSourceActions>}
           </header>
           <div ref={viewerContent} className="viewer-content">
             {reading ? <p className="panel-empty" role="status">{copy.loading}</p>
@@ -1007,7 +1026,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
                   });
                 }} />)
               : viewerTab === 'diff' ? diffFailed ? <p className="panel-error" role="alert">{copy.diffFailed}</p>
-              : diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} emptyLabel={copy.unchanged} />
+              : diffBinary ? <p className="panel-empty">{t('files.binaryDiff')}</p> : <DiffView diff={diff} emptyLabel={copy.unchanged} wrap={wrapLines} />
               : selected.tooLarge ? viewerTab === 'source' && selected.sourcePageable !== false ? <Suspense fallback={<p role="status">{copy.loading}</p>}>
                 <PagedSource key={JSON.stringify([workspace.cwd, selected.path, selected.modifiedAt, selected.size])}
                   cwd={workspace.cwd} path={selected.path} size={selected.size} modifiedAt={selected.modifiedAt}
@@ -1015,12 +1034,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
               </Suspense> : <p className="panel-empty">{t('files.tooLarge')}</p>
                 : viewerTab === 'preview' ? <FilePreview key={JSON.stringify([selected.path, selected.modifiedAt, selected.size])} file={selected} cwd={workspace.cwd} downloadUrl={downloadUrl} />
                   : selected.binary ? <p className="panel-empty">{t('files.binary')}</p>
-                    : <SourceView key={selected.path} path={selected.path} content={selected.content ?? ''} language={selected.language} targetLine={targetLine} />}
+                    : <SourceView key={selected.path} path={selected.path} content={selected.content ?? ''} language={selected.language} targetLine={targetLine} wrap={wrapLines} />}
           </div>
-          {!reading && !currentDraft && <footer>
-            <button onClick={() => mention(selected.path)}>@ {t('files.mention')}</button>
-            <FileSourceActions key={selected.path} file={selected} downloadUrl={downloadUrl} />
-          </footer>}
         </section>
       )}
       </div>
@@ -1029,21 +1044,24 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   </>;
 }
 
-function FileSourceActions({ file, downloadUrl }: { file: WorkspaceFileContent; downloadUrl: string }) {
+function FileSourceActions({ file, downloadUrl, children }: { file: WorkspaceFileContent; downloadUrl: string; children: ReactNode }) {
   const { t, locale } = useI18n();
   const { copy, copyStatus } = useTranscriptCopy();
   const messages = filePreviewMessages(locale);
   return <>
-    <button type="button" disabled={file.binary || file.tooLarge} aria-label={t('chat.copy')} onClick={() => void copy(file.content ?? '')}>
-      <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
-    </button>
-    <a href={downloadUrl} download aria-label={t('files.download')}><Icon name="download" /></a>
+    <div className="viewer-actions">
+      {children}
+      <button type="button" disabled={file.binary || file.tooLarge} aria-label={t('chat.copy')} title={t('chat.copy')} onClick={() => void copy(file.content ?? '')}>
+        <Icon name={copyStatus === 'copied' ? 'check' : 'copy'} />
+      </button>
+      <a href={downloadUrl} download aria-label={t('files.download')} title={t('files.download')}><Icon name="download" /></a>
+    </div>
     <small role="status" className="file-copy-status">{copyStatus === 'copied' ? messages.sourceCopied
       : copyStatus === 'failed' ? messages.sourceCopyFailed : null}</small>
   </>;
 }
 
-function SourceView({ path, content, language, targetLine }: { path: string; content: string; language: string; targetLine?: number }) {
+function SourceView({ path, content, language, targetLine, wrap }: { path: string; content: string; language: string; targetLine?: number; wrap: boolean }) {
   const grammar = sourceGrammar(path);
   const [formatted, setFormatted] = useState<{ source: string; lines: SourceToken[][] }>();
   useEffect(() => {
@@ -1072,7 +1090,7 @@ function SourceView({ path, content, language, targetLine }: { path: string; con
     return stop;
   }, [content, grammar]);
   const highlighted = formatted?.source === content ? formatted.lines : undefined;
-  return <pre className={`source-view language-${language}`}>{content.split('\n').map((line, index) => {
+  return <pre className={`source-view language-${language}${wrap ? ' wrap-lines' : ''}`}>{content.split('\n').map((line, index) => {
     const lineNumber = index + 1;
     return <span id={`source-line-${lineNumber}`} className={targetLine === lineNumber ? 'target-line' : ''} key={lineNumber}>
       <i>{lineNumber}</i><code>{highlighted && line ? highlighted[index]?.map(([text, tone], part) =>
@@ -1081,9 +1099,9 @@ function SourceView({ path, content, language, targetLine }: { path: string; con
   })}</pre>;
 }
 
-function DiffView({ diff, emptyLabel }: { diff: string; emptyLabel: string }) {
+function DiffView({ diff, emptyLabel, wrap }: { diff: string; emptyLabel: string; wrap: boolean }) {
   if (!diff) return <p className="panel-empty">{emptyLabel}</p>;
-  return <pre className="diff-view">{diff.split('\n').map((line, index) => (
+  return <pre className={`diff-view${wrap ? ' wrap-lines' : ''}`}>{diff.split('\n').map((line, index) => (
     <span className={line.startsWith('+') && !line.startsWith('+++') ? 'added'
       : line.startsWith('-') && !line.startsWith('---') ? 'removed'
         : line.startsWith('@@') ? 'hunk' : ''} key={index}>{line}{'\n'}</span>
@@ -1091,7 +1109,7 @@ function DiffView({ diff, emptyLabel }: { diff: string; emptyLabel: string }) {
 }
 
 function FilePreview({ file, cwd, downloadUrl }: { file: WorkspaceFileContent; cwd: string; downloadUrl: string }) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const copy = filePreviewMessages(locale);
   if (/\.(pdf|docx)$/i.test(file.path)) return <DocumentPreview cwd={cwd} path={file.path} />;
   if (/\.html?$/i.test(file.path) && !file.binary) return <DocumentPreview cwd={cwd} path={file.path} htmlSource={file.content ?? ''} />;
@@ -1109,7 +1127,7 @@ function FilePreview({ file, cwd, downloadUrl }: { file: WorkspaceFileContent; c
   if (/\.(png|jpe?g|gif|webp|svg)$/i.test(file.path)) return <img src={downloadUrl} alt={file.name} />;
   if (/\.(mp3|wav|ogg|m4a)$/i.test(file.path)) return <audio src={downloadUrl} controls />;
   if (/\.(mp4|webm|mov)$/i.test(file.path)) return <video src={downloadUrl} controls />;
-  if (file.binary) return <p>Binary preview unavailable</p>;
+  if (file.binary) return <p className="panel-empty">{t('files.binary')}</p>;
   if (/\.(md|mdx|markdown)$/i.test(file.path)) {
     const source = file.content ?? '';
     const frontmatter = source.match(/^---\n([\s\S]*?)\n---\n?/);

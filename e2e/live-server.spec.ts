@@ -296,6 +296,17 @@ test.describe('Intégration navigateur avec le vrai serveur', () => {
       await edit.click();
       await expect(text).toHaveValue('# Version B\n');
       await text.fill('# Saved — été\n');
+      if (!fr) {
+        // Interrupt one Save without mutating the loopback file, then retry normally.
+        const fileContent = (url: URL) => url.pathname === '/api/files/content' && url.searchParams.get('path') === name;
+        await page.route(fileContent, route => route.request().method() === 'PUT'
+          ? route.fulfill({ status: 503, json: { error: 'Synthetic unavailable response' } }) : route.fallback(), { times: 1 });
+        await save.click();
+        await expect(panel.getByRole('alert')).toHaveText('Could not save. Your draft is still here.');
+        await expect(text).toHaveValue('# Saved — été\n');
+        await expect(save).toBeEnabled();
+        expect(await readFile(target, 'utf8')).toBe('\uFEFF# Version B\r\n');
+      }
       const written = page.waitForResponse(isWrite);
       await text.press('Control+s');
       expect((await written).status()).toBe(204);
@@ -309,7 +320,7 @@ test.describe('Intégration navigateur avec le vrai serveur', () => {
       expect(await readFile(path.join(cwd, 'other.txt'), 'utf8')).toBe('Independent source');
       await expect(draft).toHaveValue('Unsent chat input');
       expect(runs).toEqual([]);
-      expect(writes).toEqual(fr ? [409, 204] : [204]);
+      expect(writes).toEqual(fr ? [409, 204] : [503, 204]);
     } finally {
       page.on('dialog', dialog => void dialog.accept());
       await page.goto('about:blank').catch(() => undefined); await stop();
