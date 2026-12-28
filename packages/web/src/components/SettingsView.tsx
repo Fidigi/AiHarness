@@ -89,6 +89,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
   const [pendingApiKeys, setPendingApiKeys] = useState<Record<string, number>>({});
   const [updateStatus, setUpdateStatus] = useState<AppUpdateStatus>();
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const updateInFlight = useRef(false);
   const [modelFilter, setModelFilter] = useState('');
   const [modelPosition, setModelPosition] = useState(() => readSettingsNavigation(workspaceCwd).positions.model);
   const [modelOverview, setModelOverview] = useState(!modelPosition?.selection);
@@ -112,7 +113,9 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
   const skillBack = useRef<HTMLButtonElement>(null);
   const skillFocus = useRef<'navigation' | 'detail' | null>(null);
   const skillDetailPrefix = useId();
-  const [pushStatus, setPushStatus] = useState('');
+  const [pushStatus, setPushStatus] = useState<{ text: string; error?: boolean }>();
+  const [localPermissionRefused, setLocalPermissionRefused] = useState(false);
+  const [notificationPending, setNotificationPending] = useState<'local' | 'push'>();
   const [preferences, setPreferences] = usePreferences();
   useLayoutEffect(() => {
     if (category === 'general' && generalPanel === 'appearance') loadPaletteStyles();
@@ -256,13 +259,17 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
   };
 
   const checkForUpdate = async (refresh = false) => {
+    if (updateInFlight.current) return;
+    updateInFlight.current = true;
     setCheckingUpdate(true);
     const result = await getAppUpdateStatus(refresh);
     if (result.success && result.data) setUpdateStatus(result.data);
-    else setUpdateStatus({
-      webVersion: 'unknown', agentVersion: 'unknown', checkedAt: new Date().toISOString(), available: false,
+    else setUpdateStatus(previous => ({
+      webVersion: previous?.webVersion ?? 'unknown', agentVersion: previous?.agentVersion ?? 'unknown',
+      checkedAt: new Date().toISOString(), available: false,
       error: { code: 'unavailable', message: result.error || t('settings.updateUnavailable') },
-    });
+    }));
+    updateInFlight.current = false;
     setCheckingUpdate(false);
   };
 
@@ -318,18 +325,33 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
   const notificationCategories = (events = preferences.pushEvents): NotificationEvent[] =>
     (Object.entries(events) as Array<[NotificationEvent, boolean]>).filter(([, enabled]) => enabled).map(([event]) => event);
 
+  const localNotificationsSupported = 'Notification' in window;
+  const pushAvailable = pushSupported();
+  const configureLocalNotifications = async (enabled: boolean) => {
+    if (!localNotificationsSupported || notificationPending) return;
+    setLocalPermissionRefused(false);
+    if (!enabled) { setPreferences({ notifications: false }); return; }
+    setNotificationPending('local');
+    let permitted = false;
+    try {
+      const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+      permitted = permission === 'granted';
+    } catch { /* permission was not granted */ }
+    setPreferences({ notifications: permitted });
+    setLocalPermissionRefused(!permitted);
+    setNotificationPending(undefined);
+  };
+
   const configurePush = async (enabled: boolean, events = preferences.pushEvents) => {
-    setPushStatus(t('settings.push.configuring'));
+    if (notificationPending) return;
+    setNotificationPending('push');
+    setPushStatus(undefined);
     const result = await syncPushSubscription(enabled, notificationCategories(events));
-    if (result.error) {
-      setPushStatus(result.error);
-      setPreferences({ pushNotifications: false });
-      return;
-    }
     setPreferences({ pushNotifications: result.subscribed });
-    setPushStatus(result.subscribed
+    setPushStatus(result.error ? { text: result.error, error: true } : { text: result.subscribed
       ? result.persistent === false ? t('settings.push.volatile') : t('settings.push.active')
-      : t('settings.push.inactive'));
+      : t('settings.push.inactive') });
+    setNotificationPending(undefined);
   };
 
   const [vertexCredentialMode, setVertexCredentialMode] = useState<'api-key' | 'bearer'>('bearer');
@@ -724,7 +746,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
       <div hidden={category !== 'subagents'}><SubagentSettings presented={category === 'subagents'} /></div>
 
       {/* Appearance */}
-      <section className="settings-section" id="appearance" hidden={category !== 'general' || generalPanel !== 'appearance'}>
+      <section className="settings-section general-preferences" id="appearance" hidden={category !== 'general' || generalPanel !== 'appearance'}>
         <h3>{t('settings.appearance')}</h3>
         <p className="settings-help">{t('settings.browserPreferences')}</p>
         <div className="preference-grid">
@@ -760,11 +782,11 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
         </div>
       </section>
 
-      <section className="settings-section" id="behavior" hidden={category !== 'general' || generalPanel !== 'behavior'}>
+      <section className="settings-section general-preferences" id="behavior" hidden={category !== 'general' || generalPanel !== 'behavior'}>
         <h3>{t('settings.behavior')}</h3>
         <p className="settings-help">{t('settings.browserPreferences')}</p>
         <div className="preference-grid">
-          <label>{t('settings.sendMode')}
+          <label className="general-choice-row">{t('settings.sendMode')}
             <select value={preferences.sendMode}
               onChange={event => setPreferences({ sendMode: event.target.value as typeof preferences.sendMode })}>
               <option value="enter">{t('settings.sendMode.enter')}</option>
@@ -780,7 +802,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
       </section>
       <div hidden={category !== 'general' || generalPanel !== 'behavior'}><DefaultModelSettings key={`provider-defaults:${providerReload}`} /></div>
 
-      <section className="settings-section" id="notifications" hidden={category !== 'general' || generalPanel !== 'notifications'}>
+      <section className="settings-section general-preferences" id="notifications" hidden={category !== 'general' || generalPanel !== 'notifications'}>
         <h3>{t('settings.notificationPreferences')}</h3>
         <div className="preference-grid">
           <label className="preference-toggle"><input type="checkbox" checked={preferences.sound}
@@ -798,13 +820,14 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
             </label>)}
           </fieldset>
           <label className="preference-toggle"><input type="checkbox" checked={preferences.notifications}
-            onChange={async event => {
-              const enabled = event.target.checked;
-              if (enabled && 'Notification' in window && Notification.permission === 'default') {
-                const permission = await Notification.requestPermission();
-                setPreferences({ notifications: permission === 'granted' });
-              } else setPreferences({ notifications: enabled });
-            }} /> {t('settings.notifications')}</label>
+            disabled={!localNotificationsSupported} aria-disabled={!!notificationPending}
+            aria-describedby="local-notification-status"
+            onChange={event => void configureLocalNotifications(event.target.checked)} /> {t('settings.notifications')}</label>
+          <p id="local-notification-status" className="settings-help" role="status" data-error={localPermissionRefused || undefined}>
+            {!localNotificationsSupported ? t('settings.notificationsUnsupported')
+              : notificationPending === 'local' ? t('settings.notificationsPending')
+              : localPermissionRefused ? t('settings.notificationsRefused') : null}
+          </p>
           <fieldset className="preference-events notification-event-settings">
             <legend>{t('settings.notificationEvents')}</legend>
             {(['completion', 'attention'] as const).map(kind => <label className="preference-toggle" key={kind}>
@@ -816,12 +839,17 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
               {t(`settings.event.${kind}`)}
             </label>)}
           </fieldset>
-          <label className="preference-toggle" title={pushSupported() ? undefined : t('settings.push.unsupported')}>
-            <input className="push-notification-toggle" type="checkbox" checked={preferences.pushNotifications} disabled={!pushSupported()}
+          <label className="preference-toggle">
+            <input className="push-notification-toggle" type="checkbox" checked={preferences.pushNotifications} disabled={!pushAvailable}
+              aria-disabled={!!notificationPending} aria-describedby="push-notification-status"
               onChange={event => void configurePush(event.target.checked)} />
             {t('settings.push')}
           </label>
-          <fieldset className="preference-events push-event-settings">
+          <p id="push-notification-status" className="settings-help" role="status" data-error={pushStatus?.error || undefined}>
+            {!pushAvailable ? t('settings.push.unsupported')
+              : notificationPending === 'push' ? t('settings.push.configuring') : pushStatus?.text}
+          </p>
+          <fieldset className="preference-events push-event-settings" disabled={!!notificationPending}>
             <legend>{t('settings.pushEvents')}</legend>
             {(['completion', 'attention'] as const).map(kind => <label className="preference-toggle" key={kind}>
               <input type="checkbox" checked={preferences.pushEvents[kind]}
@@ -833,11 +861,10 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
               {t(`settings.event.${kind}`)}
             </label>)}
           </fieldset>
-          {pushStatus && <small role="status">{pushStatus}</small>}
         </div>
       </section>
 
-      <section className="settings-section" id="shortcuts" hidden={category !== 'general' || generalPanel !== 'behavior'}>
+      <section className="settings-section general-preferences" id="shortcuts" hidden={category !== 'general' || generalPanel !== 'behavior'}>
         <h3>{t('settings.shortcuts')}</h3>
         <p className="settings-help">{t('settings.shortcutsHelp')}</p>
         <div className="shortcut-grid">
@@ -847,7 +874,9 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
             return <label key={action} className={conflict ? 'conflict' : ''}>
               <span>{t(`shortcuts.${action}`)}</span>
               <input readOnly data-shortcut-capture value={shortcutLabel(chord)} aria-label={t('settings.shortcutFor', { action: t(`shortcuts.${action}`) })}
+                aria-describedby={conflict ? `shortcut-conflict-${action}` : undefined}
                 onKeyDown={event => {
+                  if (event.key === 'Tab' || event.nativeEvent.isComposing) return;
                   event.preventDefault();
                   event.stopPropagation();
                   if (event.key === 'Backspace' || event.key === 'Delete') {
@@ -857,7 +886,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
                   const next = chordFromEvent(event.nativeEvent);
                   if (next) setPreferences({ keybindings: { ...preferences.keybindings, [action]: next } });
                 }} />
-              {conflict && <small>{t('settings.shortcutConflict')}</small>}
+              {conflict && <small id={`shortcut-conflict-${action}`}>{t('settings.shortcutConflict')}</small>}
             </label>;
           })}
         </div>
@@ -867,7 +896,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
       <div hidden={category !== 'mcp'}><McpSettings presented={category === 'mcp'} /></div>
 
       {/* About */}
-      <section className="settings-section about" id="about" hidden={category !== 'general' || generalPanel !== 'about'}>
+      <section className="settings-section general-preferences about" id="about" hidden={category !== 'general' || generalPanel !== 'about'}>
         <h3>{t('settings.about')}</h3>
         <p>{t('settings.aboutDescription')}</p>
         <section className="settings-section" id="sessions">
@@ -901,7 +930,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
               <p><code>{updateStatus.error.code}</code> — {updateStatus.error.message}</p>
             </details>
           )}
-          <button type="button" disabled={checkingUpdate} onClick={() => void checkForUpdate(true)}>
+          <button type="button" aria-disabled={checkingUpdate} onClick={() => void checkForUpdate(true)}>
             {t('settings.checkAgain')}
           </button>
         </div>

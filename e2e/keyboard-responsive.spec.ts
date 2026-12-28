@@ -48,8 +48,16 @@ test.describe('Palette globale et raccourcis', () => {
     await installMockApi(page);
     await page.goto('/settings#shortcuts');
     const field = page.getByLabel('Shortcut for Open command palette');
-    await field.focus();
-    await page.keyboard.press('Control+Shift+P');
+    await field.press('Control+Shift+F');
+    await expect(field).toHaveAccessibleDescription('This shortcut is assigned more than once.');
+    await field.press('Tab');
+    await expect(page.locator('#shortcuts').getByRole('button')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('Ctrl+Shift+F');
+    await field.press('Backspace');
+    await expect(field).toHaveValue('Ctrl+K');
+    await field.press('Control+Shift+P');
     await expect(field).toHaveValue('Ctrl+Shift+P');
     await page.reload();
     await expect(page.getByLabel('Shortcut for Open command palette')).toHaveValue('Ctrl+Shift+P');

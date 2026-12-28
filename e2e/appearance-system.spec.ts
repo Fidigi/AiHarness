@@ -100,6 +100,17 @@ test('changes the full appearance palette locally without reopening a live file 
   await expect(log).toHaveAttribute('aria-busy', 'true');
   await expect(selectedFile).toBeFocused();
   expect(await settings.evaluate(key => JSON.parse(localStorage.getItem(key)!), key)).toMatchObject({ theme: 'reference-system', fontSize: 14, contentWidth: 820 });
+  const [width, size] = await settings.locator('#appearance input[type="range"]').all();
+  await width!.fill('1200');
+  await size!.fill('18');
+  await expect(page.locator('body')).toHaveCSS('font-size', '18px');
+  await expect.poll(() => page.locator('html').evaluate(node => (node as HTMLElement).style.getPropertyValue('--content-width'))).toBe('1200px');
+  await settings.reload();
+  await expect(width!).toHaveValue('1200');
+  await expect(size!).toHaveValue('18');
+  await expect(draft).toHaveValue('Unsent next message');
+  await expect(selectedFile).toBeFocused();
+  await expect(log).toHaveAttribute('aria-busy', 'true');
   expect(requests.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
   expect(requests.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
   expect(requests.requests.some(request => request.path.endsWith('/stop'))).toBe(false);

@@ -756,6 +756,9 @@ test.describe('Conversation detached agent', () => {
         { role: 'assistant', content: 'Important selected answer' },
       ])],
     });
+    await page.goto('/settings#behavior');
+    const preference = page.getByRole('checkbox', { name: 'Show actions for selected text', exact: true });
+    await preference.uncheck();
     await page.goto('/chat/selection-session');
     const selectAnswer = async () => page.locator('.message.assistant .message-content').evaluate(element => {
       const range = document.createRange();
@@ -766,8 +769,14 @@ test.describe('Conversation detached agent', () => {
       element.closest('.messages-container')?.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
     });
 
-    await selectAnswer();
     const actions = page.getByRole('toolbar', { name: 'Selected text actions' });
+    await selectAnswer();
+    await expect(actions).toHaveCount(0);
+    await page.goto('/settings#behavior');
+    await expect(preference).not.toBeChecked();
+    await preference.check();
+    await page.goto('/chat/selection-session');
+    await selectAnswer();
     await expect(actions).toBeVisible();
     await actions.getByRole('button', { name: 'Ask here' }).click();
     const input = page.getByPlaceholder(/Type your message/);

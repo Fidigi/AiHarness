@@ -1837,8 +1837,12 @@ test.describe('Settings and authentication', () => {
     await selectGeneralSettings(page, 'appearance');
     const themes = appearance.getByRole('group', { name: /^(Theme|Thème)$/u });
     const choices = themes.getByRole('radio');
-    const names = scenario.locale === 'fr'
-      ? ['Système', 'Clair', 'Sombre', 'Brume', 'Rose', 'Pin'] : ['System', 'Light', 'Dark', 'Mist', 'Rose', 'Pine'];
+    const fr = scenario.locale === 'fr';
+    const referenceNames = fr
+      ? ['Système', 'Clair', 'Brume', 'Lilas', 'Sable', 'Rose', 'Sombre', 'Pin', 'Crépuscule', 'Braise', 'Ardoise', 'Contraste élevé clair', 'Contraste élevé sombre', 'Zenburn']
+      : ['System', 'Light', 'Mist', 'Lilac', 'Sand', 'Rose', 'Dark', 'Pine', 'Dusk', 'Ember', 'Slate', 'High contrast light', 'High contrast dark', 'Zenburn'];
+    const names = [...referenceNames, ...(fr ? ['Système', 'Clair', 'Sombre', 'Brume', 'Rose', 'Pin']
+      : ['System', 'Light', 'Dark', 'Mist', 'Rose', 'Pine']).map(name => `${name} (AiHarness)`)];
     await expect(choices).toHaveCount(names.length);
     for (const [index, name] of names.entries()) await expect(choices.nth(index)).toHaveAccessibleName(name);
     expect(await choices.evaluateAll(inputs => inputs.every(input => {
@@ -1868,9 +1872,9 @@ test.describe('Settings and authentication', () => {
     await expect(appearance.getByRole('slider').first()).toBeFocused();
     await page.emulateMedia({ forcedColors: 'none' });
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'reference-dark');
     await page.emulateMedia({ colorScheme: 'light' });
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'reference-light');
   });
 
   test('demande explicitement la permission Push et garde ses catégories séparées', async ({ page }) => {
@@ -1938,6 +1942,72 @@ test.describe('Settings and authentication', () => {
     await expect.poll(() => api.requests.filter(request => request.path === '/api/push/subscribe' && request.method === 'DELETE').length).toBe(1);
   });
 
+  test('reports a local notification permission refusal without enabling or registering push', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, 'PushManager');
+      Object.defineProperty(window, 'Notification', { configurable: true, value: class {
+        static permission = 'default';
+        static requestPermission() {
+          return new Promise(resolve => Reflect.set(window, 'finishNotificationPermission', () => {
+            this.permission = 'denied'; resolve('denied');
+          }));
+        }
+      } });
+    });
+    const api = await installMockApi(page);
+    await page.goto('/settings#notifications');
+    const panel = page.locator('#notifications');
+    const local = panel.getByRole('checkbox', { name: /Show local notifications/ });
+    const push = panel.getByRole('checkbox', { name: /Receive Web Push/ });
+    await expect(push).toBeDisabled();
+    await expect(panel.getByText('Web Push is unavailable', { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => Reflect.has(window, 'finishNotificationPermission'))).toBe(false);
+    await local.click();
+    await expect(panel.getByText('Waiting for browser permission…', { exact: true })).toBeVisible();
+    await expect(local).toBeDisabled();
+    await expect(local).toBeFocused();
+    await page.evaluate(() => Reflect.get(window, 'finishNotificationPermission')());
+    await expect(local).toBeEnabled();
+    await expect(local).not.toBeChecked();
+    await expect(local).toHaveAccessibleDescription(/Notifications are off/);
+    await expect(panel.getByText(/Allow notifications in your browser/)).toBeInViewport();
+    expect(api.requests.some(request => request.path.startsWith('/api/push/'))).toBe(false);
+  });
+
+  test('keeps the last known queue mode on a refused server save and can retry', async ({ page }) => {
+    const api = await installMockApi(page);
+    const held = Promise.withResolvers<void>();
+    const patches: unknown[] = [];
+    await page.route('**/api/configuration/scope', async route => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      patches.push(route.request().postDataJSON());
+      if (patches.length !== 1) return route.fallback();
+      await held.promise;
+      await route.fulfill({ status: 503, json: { error: 'Synthetic settings refusal' } });
+    });
+    await page.goto('/settings#behavior');
+    const queue = page.locator('#behavior .cache-notice-settings');
+    await queue.getByText('Queued message delivery', { exact: true }).click();
+    const steering = queue.getByRole('combobox', { name: 'Steering', exact: true });
+    const followUp = queue.getByRole('combobox', { name: 'Follow-up', exact: true });
+    await expect(steering).toHaveValue('');
+    await steering.focus();
+    try {
+      await steering.selectOption('all');
+      await expect(queue.getByRole('status')).toHaveText('Saving to the server…');
+      await expect(followUp).toBeDisabled();
+      await expect(steering).toBeFocused();
+    } finally { held.resolve(); }
+    await expect(queue.getByRole('alert')).toHaveText('Save not confirmed. Showing the last known value.');
+    await expect(steering).toHaveValue('');
+    await steering.selectOption('all');
+    await expect(steering).toHaveValue('all');
+    await expect(queue.getByRole('alert')).toHaveCount(0);
+    expect(patches).toEqual([{ scope: 'global', values: { steeringMode: 'all' } }, { scope: 'global', values: { steeringMode: 'all' } }]);
+    expect(api.requests.some(r => r.method === 'POST' && r.path === '/api/agent/runs')).toBe(false);
+  });
+
   test('affiche les versions, une release et ses notes sans mise à jour automatique', async ({ page }) => {
     const api = await installMockApi(page, {
       appUpdate: {
@@ -1961,6 +2031,28 @@ test.describe('Settings and authentication', () => {
     await about.getByRole('button', { name: 'Check again' }).click();
     await expect.poll(() => api.requests.filter(request => request.path === '/api/app-update').length).toBe(2);
     expect(api.requests.filter(request => request.path === '/api/app-update')[1]?.path).toBe('/api/app-update');
+    await expect(release).toBeVisible();
+    const finish = Promise.withResolvers<void>();
+    let refreshRequests = 0;
+    await page.route('**/api/app-update?refresh=true', async route => {
+      refreshRequests++;
+      await finish.promise;
+      await route.fulfill({ status: 503, json: { error: 'Synthetic update service refusal' } });
+    });
+    const refresh = about.getByRole('button', { name: 'Check again' });
+    try {
+      await refresh.click();
+      await expect(about.getByText('Checking for a release…', { exact: true })).toBeVisible();
+      await expect(refresh).toBeDisabled();
+      await expect(refresh).toBeFocused();
+      await page.keyboard.press('Enter');
+    } finally { finish.resolve(); }
+    await expect(refresh).toBeEnabled();
+    expect(refreshRequests).toBe(1);
+    await expect(about.locator('.version-status dd')).toHaveText(['0.1.0', '0.1.1']);
+    await about.locator('.update-diagnostic summary').click();
+    await expect(about.getByText(/Synthetic update service refusal/)).toBeVisible();
+    await expect(release).toHaveCount(0);
   });
 
   test('affiche une connexion dédiée puis restaure le deep link avec une session cookie', async ({ page }) => {

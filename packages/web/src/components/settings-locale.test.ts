@@ -88,6 +88,7 @@ describe('Settings locale allocation', () => {
       const additions = ['settings.categories', 'settings.homeBack', ...settingsCategories.map(category => `settings.category.${category.id}`),
         'settings.generalNavigation', 'settings.generalBack', 'settings.modelsNavigation', 'settings.modelsBack',
         'settings.behavior', 'settings.notificationPreferences', 'settings.access', 'settings.browserPreferences',
+        'settings.notificationsPending', 'settings.notificationsRefused', 'settings.notificationsUnsupported',
         ...['lilac', 'sand', 'dusk', 'ember', 'slate', 'contrast-light', 'contrast-dark', 'zenburn', 'original']
           .map(theme => `settings.theme.${theme}`)].map(key => {
         const lines = lazy.filter(line => line.startsWith(`    '${key}':`));
@@ -100,14 +101,17 @@ describe('Settings locale allocation', () => {
         const lines = eager.filter(line => line.startsWith(`    'chat.${key}':`));
         expect(lines).toHaveLength(1); return lines[0]!;
       });
+      const transcriptActions = locale === 'en'
+        ? ["    'chat.completeArgument': 'Complete argument',\n", "    'chat.status.queueing': 'Adding to queue…',\n"]
+        : ["    'chat.completeArgument': 'Compléter l’argument',\n", "    'chat.status.queueing': 'Ajout à la file…',\n"];
       const projected = inventory.original[locale].lines.filter(line => !retired.includes(line)
         && !line.startsWith("    'chat.systemPrompt':")).flatMap(line =>
         line.startsWith("    'settings.mcp.exposureLabel':") ? [mcpExposureHelp[locale], mcpRegistrationHelp[locale], line] : [line]).flatMap(withVertexCredentials)
         .flatMap(line => line.startsWith("    'files.search':") ? [line, ...explorerFeedback[locale]] : [line])
         .flatMap(line => line.startsWith("    'auth.failed':") ? [line, basicLogin[locale]] : [line])
         .flatMap(line => line.startsWith("    'chat.commandWaiting':") ? [line, commandExit[locale]] : [line]);
-      expect([...eager, ...lazy].sort()).toEqual([...projected, ...additions, ...promptLines].sort());
-      expect(eager.filter(line => !promptLines.includes(line))).toEqual(projected.filter(line => !moved.includes(line)));
+      expect([...eager, ...lazy].sort()).toEqual([...projected, ...additions, ...promptLines, ...transcriptActions].sort());
+      expect(eager.filter(line => ![...promptLines, ...transcriptActions].includes(line))).toEqual(projected.filter(line => !moved.includes(line)));
     }
   });
 
@@ -124,7 +128,12 @@ describe('Settings locale allocation', () => {
         const projectedSource = entry.key === 'settings.starOnGitHub'
           ? consumer.source.replace('⭐', '<Icon name="star" />')
           : entry.key === 'settings.documentation' ? consumer.source.replace('📖', '<Icon name="file" />')
-          : entry.key === 'settings.push.unsupported' ? consumer.source.replace('<label title=', '<label className="preference-toggle" title=')
+          : entry.key === 'settings.push.unsupported' ? "            {!pushAvailable ? t('settings.push.unsupported')"
+          : entry.key === 'settings.push.configuring' ? "              : notificationPending === 'push' ? t('settings.push.configuring') : pushStatus?.text}"
+          : entry.key === 'settings.push.inactive' ? "      : t('settings.push.inactive') });"
+          : entry.key === 'settings.notifications' ? consumer.source.replace('}} />', 'onChange={event => void configureLocalNotifications(event.target.checked)} />')
+          : entry.key === 'settings.sendMode' ? consumer.source.replace('<label>', '<label className="general-choice-row">')
+          : entry.key === 'settings.shortcutConflict' ? consumer.source.replace('<small>', '<small id={`shortcut-conflict-${action}`}>')
           : entry.key === 'settings.sessions' ? consumer.source.replace('<h3>', '<h4>').replace('</h3>', '</h4>')
           : entry.key === 'settings.theme' ? consumer.source.replace('<label>', '<legend>') + '</legend>'
           : name === 'EcosystemSettings.tsx' && ['settings.customProviders.manage', 'settings.customModels.edit', 'settings.customModels.create'].includes(entry.key)

@@ -20,6 +20,10 @@ export async function syncPushSubscription(
 ): Promise<{ subscribed: boolean; persistent?: boolean; error?: string }> {
   if (!pushSupported()) return { subscribed: false, error: 'Web Push is not supported by this browser.' };
   try {
+    if (enabled && categories.length) {
+      const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+      if (permission !== 'granted') return { subscribed: false, error: 'Notification permission was not granted.' };
+    }
     const registration = await navigator.serviceWorker.getRegistration()
       ?? await navigator.serviceWorker.register('/sw.js', { scope: '/' });
     let subscription = await registration.pushManager.getSubscription();
@@ -30,8 +34,6 @@ export async function syncPushSubscription(
       }
       return { subscribed: false };
     }
-    if (Notification.permission === 'default') await Notification.requestPermission();
-    if (Notification.permission !== 'granted') return { subscribed: false, error: 'Notification permission was not granted.' };
     const key = await getPushPublicKey();
     if (!key.success || !key.data) return { subscribed: false, error: key.error || 'Push key is unavailable.' };
     const serverKey = applicationServerKey(key.data.publicKey);
