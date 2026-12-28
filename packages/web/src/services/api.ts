@@ -1227,13 +1227,15 @@ export async function uploadFiles(
       });
       request.addEventListener('load', () => {
         options.signal?.removeEventListener('abort', abort);
-        let response: { files: string[]; collision?: string; error?: string };
+        let response: { files: string[]; collision?: string; error?: string; code?: string };
         try {
           if (request.responseText.length > 1024 * 1024) throw new Error('limit');
           response = JSON.parse(request.responseText || '{}') as typeof response;
         } catch { response = { files: [], error: `HTTP ${request.status}` }; }
         if (request.status === 401 && typeof window !== 'undefined') window.dispatchEvent(new Event('aih-auth-required'));
-        if (request.status < 200 || request.status >= 300) reject(new Error(response.error || `HTTP ${request.status}`));
+        if (request.status < 200 || request.status >= 300) {
+          reject(Object.assign(new Error(response.error || `HTTP ${request.status}`), { code: response.code }));
+        }
         else resolve(response);
       });
       request.addEventListener('error', () => {
@@ -1257,7 +1259,9 @@ export async function uploadFiles(
     });
     return { success: true, data };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Upload failed' };
+    const code = error instanceof Error && 'code' in error ? error.code : undefined;
+    return { success: false, error: error instanceof Error ? error.message : 'Upload failed',
+      ...(typeof code === 'string' ? { code } : {}) };
   }
 }
 

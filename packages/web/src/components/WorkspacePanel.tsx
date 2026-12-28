@@ -58,6 +58,7 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
   dragEntry: { current: WorkspaceFileEntry | undefined };
 }) {
   const { t, locale } = useI18n();
+  const copy = filePreviewMessages(locale);
   const open = expandedPaths.has(entry.path);
   const dropFolder = entry.isDirectory ? entry.path : parentFilePath(entry.path);
   const visible = !entry.hidden || showHidden;
@@ -79,9 +80,10 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
   }, [cwd, entry.path, entry.isDirectory, open, visible, refreshVersion]);
 
   if (!visible) return null;
+  const shown = children?.entries.filter(child => showHidden || !child.hidden);
   return (
     <li className="file-node">
-      <div style={{ paddingLeft: `${depth * .8}rem` }}>
+      <div style={{ paddingInlineStart: `min(${depth * .625}rem, 18%)` }}>
         <button ref={element => { if (element) onReveal(entry.path, element); }} className="file-name"
           draggable={Boolean(entry.revision)} onDragStart={event => {
             if (!entry.revision) { event.preventDefault(); return; }
@@ -100,9 +102,10 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
           }} onClick={event => entry.isDirectory ? onToggle(entry.path)
           : onOpen(entry.path, entry.isSymbolicLink ? event.currentTarget : undefined)} title={entry.path}
           aria-expanded={entry.isDirectory ? open : undefined} aria-busy={entry.isDirectory ? loading : undefined}
-          aria-current={!entry.isDirectory && activePath === entry.path ? 'true' : undefined}>
-          <Icon name={entry.isDirectory ? open ? 'chevron-down' : 'chevron-right' : 'file'} /> {entry.name}
-          {entry.gitStatus && <span className={`git-badge ${entry.gitStatus}`} title={entry.gitStatus}>{gitBadge(entry.gitStatus)}</span>}
+          aria-current={!entry.isDirectory && activePath === entry.path ? 'true' : undefined}
+          aria-description={entry.gitStatus ? copy.status[entry.gitStatus] : undefined}>
+          <Icon name={entry.isDirectory ? open ? 'chevron-down' : 'chevron-right' : 'file'} /> <span className="file-basename">{entry.name}</span>
+          {entry.gitStatus && <span className={`git-badge ${entry.gitStatus}`} title={copy.status[entry.gitStatus] ?? entry.gitStatus}>{gitBadge(entry.gitStatus)}</span>}
         </button>
         {!entry.isDirectory && <button className="file-mention" onClick={() => onMention(entry.path)} aria-label={`${t('files.mention')} ${entry.path}`}>@</button>}
         {entry.revision && <FileEntryActions entry={entry} locale={locale} select={onManage} />}
@@ -110,10 +113,12 @@ function FileNode({ entry, cwd, depth, onOpen, onMention, onLinkedDirectory, sho
       {entry.isSymbolicLink && <small className="file-link-reason"><button type="button"
         onClick={() => onLinkedDirectory(entry.path)}>{linkedDirectoryMessages(locale).review}</button></small>}
       {entry.isDirectory && open && loading && <small className="file-node-status" role="status">{t('files.loadingDirectory', { name: entry.name })}</small>}
-      {entry.isDirectory && error && <small role="alert">{error}</small>}
-      {entry.isDirectory && open && !loading && children?.truncated &&
-        <small className="file-node-status" role="status">{filePreviewMessages(locale).folderLimited}</small>}
-      {entry.isDirectory && open && children && <ul>{children.entries.map(child => (
+      {entry.isDirectory && open && error && <small role="alert">{error}</small>}
+      {entry.isDirectory && open && !loading && children && (children.truncated || !shown?.length) &&
+        <small className="file-node-status" role="status">
+          {children.truncated ? copy.folderLimited : children.entries.length ? copy.hiddenOnly : t('files.empty')}
+        </small>}
+      {entry.isDirectory && open && shown && <ul>{shown.map(child => (
         <FileNode key={child.path} entry={child} cwd={cwd} depth={depth + 1}
           onOpen={onOpen} onMention={onMention} onLinkedDirectory={onLinkedDirectory} showHidden={showHidden}
           activePath={activePath} expandedPaths={expandedPaths} onToggle={onToggle} refreshVersion={refreshVersion} onReveal={onReveal}
@@ -148,6 +153,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const [collapsed, setCollapsed] = useState(false);
   const [tab, setTab] = useState<Tab>('files');
   const [listing, setListing] = useState<WorkspaceFileListing>();
+  const [treeFailed, setTreeFailed] = useState(false);
+  const [gitFailed, setGitFailed] = useState(false);
   const [expandedPaths, setExpandedPaths] = useState<ReadonlySet<string>>(new Set());
   // Watch ticks retain their bounded root refresh; only explicit Refresh fans out.
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -175,8 +182,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       return next;
     });
   };
-  const [changes, setChanges] = useState<GitStatusFile[]>([]);
-  const [gitSummary, setGitSummary] = useState({ repository: true, additions: 0, deletions: 0 });
+  const [gitSummary, setGitSummary] = useState<{ repository: boolean; additions: number; deletions: number; files: GitStatusFile[] }>();
+  const changes = gitSummary?.files;
   const [showHidden, setShowHidden] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<WorkspaceFileContent>();
@@ -246,6 +253,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   }, []);
   const [targetLine, setTargetLine] = useState<number>();
   const [uploadProgress, setUploadProgress] = useState<FileUploadProgress>();
+  const uploadBusy = !!uploadProgress && uploadProgress.phase !== 'complete';
   const [collision, setCollision] = useState<'reject' | 'rename' | 'overwrite'>('reject');
   const uploadInput = useRef<HTMLInputElement>(null);
   const uploadAbortRef = useRef<AbortController | undefined>(undefined);
@@ -416,7 +424,8 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     refreshAbortRef.current?.abort();
     const controller = new AbortController();
     refreshAbortRef.current = controller;
-    setError('');
+    setTreeFailed(false);
+    setGitFailed(false);
     const [tree, status] = await Promise.all([
       listFiles(workspace.cwd, '.', controller.signal),
       getGitStatus(workspace.cwd, controller.signal),
@@ -424,11 +433,9 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     if (controller.signal.aborted || refreshAbortRef.current !== controller) return;
     refreshAbortRef.current = undefined;
     if (tree.success && tree.data) setListing(tree.data);
-    else setError(tree.error || t('files.loadFailed'));
-    if (status.success && status.data) {
-      setChanges(status.data.files);
-      setGitSummary(status.data);
-    }
+    else setTreeFailed(true);
+    if (status.success && status.data) setGitSummary(status.data);
+    else setGitFailed(true);
   };
 
   useEffect(() => {
@@ -443,8 +450,9 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     publishTabs([]); setActivePath(''); setReading(false);
     setSelected(undefined);
     setListing(undefined);
-    setChanges([]);
-    setGitSummary({ repository: false, additions: 0, deletions: 0 });
+    setGitSummary(undefined);
+    setTreeFailed(false);
+    setGitFailed(false);
     setDiff('');
     setDiffBinary(false);
     setDiffFailed(false);
@@ -492,8 +500,14 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       onProgress: progress => { if (!controller.signal.aborted && uploadAbortRef.current === controller) setUploadProgress(progress); },
     });
     if (controller.signal.aborted || uploadAbortRef.current !== controller) return;
-    if (result.success) await refresh();
-    else if (!controller.signal.aborted) setError(result.error || t('files.uploadFailed'));
+    if (!result.success) {
+      uploadAbortRef.current = undefined;
+      setUploadProgress(undefined);
+      setError(result.code === 'FILE_EXISTS' ? copy.uploadConflict(files.length === 1 ? files[0]?.name : undefined)
+        : result.error || t('files.uploadFailed'));
+      return;
+    }
+    await refresh();
     window.setTimeout(() => {
       if (!controller.signal.aborted && uploadAbortRef.current === controller) {
         uploadAbortRef.current = undefined; setUploadProgress(undefined);
@@ -721,7 +735,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
 
   const changedGroups = useMemo(() => {
     const groups = new Map<string, GitStatusFile[]>();
-    for (const change of changes) {
+    for (const change of changes ?? []) {
       const separator = change.path.lastIndexOf('/');
       const group = separator < 0 ? '.' : change.path.slice(0, separator);
       groups.set(group, [...(groups.get(group) ?? []), change]);
@@ -788,6 +802,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   </section>;
   if (closed && readerCollapsed && !hasExtensions) return !showExplorer ? null : explorerHost ? createPortal(closed, explorerHost) : closed;
 
+  const shownEntries = listing?.entries.filter(entry => showHidden || !entry.hidden);
   const explorer = closed || <section ref={explorerRef} className="workspace-explorer" role="region" aria-label={t('files.explorer')} hidden={expanded || phoneReading}>
       <header ref={controlsRef} onBlurCapture={event => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPopup(undefined);
@@ -795,16 +810,16 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
         <div className="panel-tabs">
           <button className={tab === 'files' ? 'active' : ''} aria-pressed={tab === 'files'} onClick={() => setTab('files')}>{t('files.files')}</button>
           <button className={tab === 'changes' ? 'active' : ''} aria-pressed={tab === 'changes'} onClick={() => setTab('changes')}>
-            {t('files.changes')} {changes.length ? `(${changes.length})` : ''}
+            {t('files.changes')}{!!changes?.length && <> <span className="change-count">({changes.length})</span></>}
           </button>
         </div>
         <div className="panel-header-actions">
           {workspaceOperationTrusted && listing?.manage && <NewExplorerFolder locale={locale}
             onClick={() => chooseManagement({ kind: 'mkdir', directory: '.' })} />}
-          <button ref={refreshButton} disabled={!workspaceOperationTrusted} onClick={() => { setRefreshVersion(value => value + 1); void refresh(); }} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
-          <button ref={uploadButton} disabled={!workspaceOperationTrusted || Boolean(uploadProgress && uploadProgress.phase !== 'complete')}
+          <button ref={refreshButton} disabled={!workspaceOperationTrusted} onClick={() => { setRefreshVersion(value => value + 1); setError(''); void refresh(); }} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
+          <button ref={uploadButton} disabled={!workspaceOperationTrusted} aria-disabled={uploadBusy || undefined}
             aria-label={t('files.upload')} aria-expanded={popup === 'upload'} aria-controls={popup === 'upload' ? `${tabId}-upload` : undefined}
-            onClick={() => setPopup(popup === 'upload' ? undefined : 'upload')}><Icon name="upload" /></button>
+            onClick={() => { if (!uploadBusy) setPopup(popup === 'upload' ? undefined : 'upload'); }}><Icon name="upload" /></button>
           <button ref={optionsButton} aria-label={copy.options} aria-expanded={popup === 'options'} aria-controls={popup === 'options' ? `${tabId}-options` : undefined}
             onClick={() => setPopup(popup === 'options' ? undefined : 'options')}><Icon name="more" /></button>
         </div>
@@ -837,7 +852,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           <button type="button" onClick={() => uploadInput.current?.click()}>{copy.chooseFiles}</button>
         </div>}
       </header>
-      <input ref={uploadInput} hidden type="file" multiple disabled={!workspaceOperationTrusted || Boolean(uploadProgress && uploadProgress.phase !== 'complete')} onChange={event => {
+      <input ref={uploadInput} hidden type="file" multiple disabled={!workspaceOperationTrusted || uploadBusy} onChange={event => {
         const files = [...(event.target.files ?? [])];
         uploadButton.current?.focus({ preventScroll: true }); setPopup(undefined);
         if (files.length) void uploadSelectedFiles(files);
@@ -863,7 +878,12 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
                 completed: uploadProgress.completedFiles,
                 total: uploadProgress.totalFiles,
               })}</span>
-              {uploadProgress.phase !== 'complete' && <button onClick={() => uploadAbortRef.current?.abort()}>{t('common.cancel')}</button>}
+              {uploadProgress.phase !== 'complete' && <button onClick={() => {
+                uploadAbortRef.current?.abort();
+                uploadAbortRef.current = undefined;
+                setUploadProgress(undefined);
+                uploadButton.current?.focus();
+              }}>{t('common.cancel')}</button>}
             </div>}
           {error && !readerReadFailed && <p className="panel-error" role="alert">{error}</p>}
           <div className="file-tree" onDragOver={event => {
@@ -885,20 +905,26 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
                   <button onClick={() => mention(file)} aria-label={`${t('files.mention')} ${file}`}>@</button>
                 </li>)}</ul> : !currentSearch.limited && <p className="panel-empty" role="status">{t('files.searchEmpty')}</p>}
               </> : tab === 'files' ? <>
+                {treeFailed && <p className="panel-error" role="alert">{listing ? copy.treeStale : t('files.loadFailed')}</p>}
+                {!listing && !treeFailed && <p className="panel-empty" role="status">{copy.treeLoading}</p>}
                 {listing?.truncated && <p className="panel-empty" role="status">{copy.folderLimited}</p>}
-                {listing?.entries.length ? <ul>{listing.entries.map(entry => <FileNode key={entry.path} entry={entry} cwd={workspace.cwd}
+                {shownEntries?.length ? <ul>{shownEntries.map(entry => <FileNode key={entry.path} entry={entry} cwd={workspace.cwd}
                   depth={0} onOpen={(path, origin) => void openFile(path, 'source', undefined, origin)} onMention={mention} showHidden={showHidden}
                   activePath={activePath} expandedPaths={expandedPaths} onToggle={toggleDirectory} refreshVersion={refreshVersion} onReveal={revealRow}
                   onManage={chooseManagement} dragEntry={dragEntry} onLinkedDirectory={path => openLinkedDirectory(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.')} />)}</ul>
-                  : !listing?.truncated && <p className="panel-empty">{t('files.empty')}</p>}
-              </> : gitSummary.repository ? (
-              <>
-                <div className="git-summary"><span>+{gitSummary.additions}</span><span>−{gitSummary.deletions}</span></div>
+                  : listing && !listing.truncated && !treeFailed && <p className="panel-empty" role="status">
+                    {listing.entries.length ? copy.hiddenOnly : t('files.empty')}
+                  </p>}
+              </> : <>
+                {gitFailed && <p className="panel-error" role="alert">{changedGroups.length ? copy.changesStale : copy.changesFailed}</p>}
+                {!gitSummary && !gitFailed && <p className="panel-empty" role="status">{copy.changesLoading}</p>}
+                {gitSummary?.repository && changedGroups.length > 0 && <div className="git-summary"><span>+{gitSummary.additions}</span><span>−{gitSummary.deletions}</span></div>}
                 {changedGroups.map(([group, files]) => <section className="change-group" key={group}>
-                  <h3>{group}</h3>
+                  <h3 title={group}>{group === '.' ? copy.root : group}</h3>
                   <ul>{files.map(change => <li key={change.path} className="change-row">
-                    <button onClick={() => void openFile(change.path, 'diff')} aria-current={activePath === change.path ? 'true' : undefined}>
-                      <b>{gitBadge(change.status)}</b>
+                    <button onClick={() => void openFile(change.path, 'diff')} title={change.path} aria-current={activePath === change.path ? 'true' : undefined}
+                      aria-description={copy.status[change.status]}>
+                      <b className={`git-badge ${change.status}`} title={copy.status[change.status] ?? change.status}>{gitBadge(change.status)}</b>
                       <span>{change.path.slice(group === '.' ? 0 : group.length + 1)}</span>
                       {(change.additions !== undefined || change.deletions !== undefined) && (
                         <small><i>+{change.additions ?? 0}</i> <em>−{change.deletions ?? 0}</em></small>
@@ -907,8 +933,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
                     <button onClick={() => mention(change.path)} aria-label={`${t('files.mention')} ${change.path}`}>@</button>
                   </li>)}</ul>
                 </section>)}
-              </>
-            ) : <p className="panel-empty">{t('files.notRepository')}</p>}
+                {gitSummary && !changedGroups.length && !gitFailed && <p className="panel-empty" role="status">
+                  {gitSummary.repository ? copy.unchanged : t('files.notRepository')}
+                </p>}
+              </>}
           </div>
         </>
       )}

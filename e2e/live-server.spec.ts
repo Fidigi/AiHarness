@@ -190,6 +190,30 @@ test.describe('Intégration navigateur avec le vrai serveur', () => {
       await expect(lstat(path.join(cwd, 'destination'))).rejects.toMatchObject({ code: 'ENOENT' });
       expect(operations.filter(item => item.action === 'delete')).toEqual([{ action: 'delete', status: 409 }, { action: 'delete', status: 200 }]);
       await expect(composer).toHaveValue('Unsent chat input');
+      if (!fr) {
+        const upload = explorer.getByRole('button', { name: 'Upload files', exact: true });
+        const payload = { name: 'other.txt', mimeType: 'text/plain', buffer: Buffer.from('Keep both copy') };
+        await upload.click();
+        const uploadInput = explorer.locator('input[type="file"]');
+        await uploadInput.setInputFiles(payload);
+        await expect(explorer.getByRole('alert')).toHaveText('other.txt already exists. Choose a conflict policy in Upload files before retrying.');
+        await expect(upload).toBeEnabled();
+        expect(await readFile(path.join(cwd, 'other.txt'), 'utf8')).toBe('Other file');
+        await upload.press('Enter');
+        await explorer.getByLabel('On conflict').selectOption('rename');
+        await uploadInput.setInputFiles(payload);
+        await expect(row('other (1).txt')).toBeVisible();
+        expect(await readFile(path.join(cwd, 'other (1).txt'), 'utf8')).toBe('Keep both copy');
+        await expect(panel.locator('.viewer-path')).toHaveText('other.txt');
+        await expect(composer).toHaveValue('Unsent chat input');
+
+        expect((await page.request.post(`${base}/api/auth/login`, { data: { token: 'manage-journey-reader' } })).status()).toBe(200);
+        await page.reload();
+        await expect(row('other.txt')).toBeVisible();
+        await expect(menu('other.txt')).toHaveCount(0);
+        await expect(explorer.getByRole('button', { name: label.mkdir, exact: true })).toHaveCount(0);
+        await expect(row('other.txt')).toHaveAttribute('draggable', 'false');
+      }
     } finally {
       page.on('dialog', dialog => void dialog.accept());
       await page.goto('about:blank').catch(() => undefined); await stop();

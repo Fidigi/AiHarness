@@ -18,10 +18,11 @@
 .workspace-panel.collapsed { flex-basis: 34px; min-width: 34px; }
 .workspace-panel.collapsed > button, .workspace-explorer.collapsed > button { min-height: 44px; border: 0; color: var(--text-primary); background: var(--surface-panel); cursor: pointer; }
 .workspace-panel.collapsed .collapsed-label { display: none; }
-.workspace-explorer > header { position: relative; flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; min-height: 46px; padding: .45rem; border-bottom: 1px solid var(--border-subtle); }
+.workspace-explorer > header { position: relative; flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem; min-height: 36px; padding: .2rem .4rem; border-bottom: 1px solid var(--border-subtle); }
 .panel-header-actions { display: flex; align-items: center; gap: .2rem; }
-.workspace-explorer .panel-header-actions button { min-height: 32px; min-width: 32px; border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
-.panel-tabs { display: flex; gap: .2rem; }
+.workspace-explorer .panel-header-actions button { min-height: 28px; min-width: 28px; border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
+.panel-tabs { display: flex; gap: .2rem; font-size: .78rem; }
+.change-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .panel-tabs button, .file-viewer nav button { padding: .4rem .35rem; border: 0; border-radius: 4px; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .panel-tabs button.active, .file-viewer nav button.active { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 @media (forced-colors: active) {
@@ -31,8 +32,8 @@
 .file-toolbar input[type="search"] { min-width: 0; flex: 1; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
 .file-toolbar input::placeholder { color: var(--text-secondary); }
 .file-toolbar button { display: grid; place-items: center; min-width: 32px; min-height: 32px; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }
-.workspace-explorer .panel-header-actions button:disabled { cursor: not-allowed; opacity: .6; }
-.workspace-explorer .panel-header-actions button:not(:disabled):hover, .workspace-explorer.collapsed > button:hover,
+.workspace-explorer .panel-header-actions button:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; opacity: .6; }
+.workspace-explorer .panel-header-actions button:not(:disabled, [aria-disabled="true"]):hover, .workspace-explorer.collapsed > button:hover,
 .file-toolbar button:hover, .open-file-tabs > button:not(:disabled):hover { background: var(--surface-hover); }
 .workspace-explorer .panel-header-actions button[aria-expanded="true"] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 .hidden-toggle { padding: 0 .55rem .4rem; color: var(--text-secondary); font-size: .72rem; }
@@ -43,10 +44,10 @@
 .upload-progress { display: grid; min-width: 0; flex: 0 0 auto; padding: .35rem .45rem; color: var(--text-secondary); font-size: .72rem; grid-template-columns: minmax(3rem, 1fr) minmax(7rem, auto) auto; align-items: center; gap: .35rem; }
 .upload-progress span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .upload-progress button { min-width: 32px; min-height: 32px; padding: .15rem .35rem; border: 1px solid var(--border-control); border-radius: 3px; color: inherit; background: transparent; cursor: pointer; }
-.file-tree { flex: 1; min-height: 0; overflow: auto; padding: .25rem; }
+.file-tree { flex: 1; min-height: 0; overflow: auto; overflow-wrap: anywhere; padding: .25rem; }
 .file-tree ul { list-style: none; }
 .file-entry-actions { position: relative; flex: 0 0 auto; }
-.file-entry-actions summary { display: grid; place-items: center; width: 28px; min-height: 32px; cursor: pointer; list-style: none; }
+.file-entry-actions summary { display: grid; place-items: center; width: 28px; min-height: 28px; cursor: pointer; list-style: none; }
 .file-entry-actions summary::-webkit-details-marker { display: none; }
 .file-entry-actions > div { position: absolute; z-index: 4; right: 0; min-width: max-content; display: grid;
   padding: 4px; background: var(--surface-panel); border: 1px solid var(--border-control); border-radius: 6px; }
@@ -65,16 +66,19 @@
   .file-entry-actions summary, .file-entry-actions button, .file-manage-dialog input, .file-manage-footer button { min-width: 44px; min-height: 44px; }
 }
 .file-node > div, .file-tree > ul > li:not(.file-node) { display: flex; min-width: 0; align-items: center; }
-.file-name, .file-tree > ul > li > button:first-child { scroll-margin-block: .3rem; min-width: 0; min-height: 32px; flex: 1; overflow: hidden; padding: .35rem; border: 0; border-radius: 3px; color: var(--text-primary); background: transparent; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.file-name, :is(.file-tree > ul > li, .change-row) > button:first-child { scroll-margin-block: .3rem; min-width: 0; min-height: 28px; flex: 1; overflow: hidden; padding: .25rem .35rem; border: 0; border-radius: 3px; color: var(--text-primary); background: transparent; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; cursor: pointer; }
+.file-name { display: flex; align-items: center; gap: .35rem; }
+.file-name > svg, .file-name > .git-badge { flex: none; }
+.file-basename { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .file-tree > .file-search-results > li > button:first-child { display: flex; gap: .35rem; align-items: flex-start; white-space: normal; }
 .file-search-results > li > button:first-child > span { min-width: 0; overflow-wrap: anywhere; }
-.git-badge { float: right; min-width: 1.1rem; margin-left: .3rem; color: var(--status-warning); font: 600 .68rem ui-monospace, monospace; text-align: center; }
+.git-badge { min-width: 1.1rem; color: var(--status-warning); font: 600 .68rem ui-monospace, monospace; text-align: center; }
 .git-badge.added, .git-badge.untracked { color: var(--status-success); }
 .git-badge.deleted, .git-badge.conflict { color: var(--status-danger); }
-.file-name:hover, .file-tree > ul > li > button:first-child:hover { background: var(--surface-hover); }
-.file-mention, .file-tree > ul > li > button:last-child { opacity: 0; min-width: 32px; min-height: 32px; padding: .25rem; border: 0; color: var(--text-link); background: transparent; cursor: pointer; }
+.file-name:hover, :is(.file-tree > ul > li, .change-row) > button:first-child:hover { background: var(--surface-hover); }
+.file-mention, :is(.file-tree > ul > li, .change-row) > button:last-child { opacity: 0; min-width: 28px; min-height: 28px; padding: .25rem; border: 0; color: var(--text-link); background: transparent; cursor: pointer; }
 .file-node > div:hover .file-mention, .file-node > div:focus-within .file-mention,
-.file-tree > ul > li:hover > button:last-child, .file-tree > ul > li:focus-within > button:last-child { opacity: 1; }
+:is(.file-tree > ul > li, .change-row):is(:hover, :focus-within) > button:last-child { opacity: 1; }
 .file-node > small { display: block; padding-left: 1rem; color: var(--status-danger); }
 .file-node > .file-node-status { color: var(--text-secondary); }
 .file-tree button[aria-current="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
@@ -83,13 +87,15 @@
 }
 .panel-empty, .panel-error { padding: 1rem; color: var(--text-secondary); }
 .panel-error { color: var(--status-danger); }
+.workspace-explorer :is(.panel-empty, .panel-error) { padding: .5rem .6rem; font-size: .78rem; }
 .git-summary { display: flex; gap: .8rem; padding: .4rem .6rem; color: var(--text-secondary); }
 .git-summary span:first-child { color: var(--status-success); }
 .git-summary span:last-child { color: var(--status-danger); }
-.change-group > h3 { padding: .5rem .45rem .2rem; color: var(--text-secondary); font-size: .68rem; font-weight: 500; text-transform: uppercase; }
-.change-row b { display: inline-block; width: 1rem; flex: 0 0 auto; color: var(--status-warning); }
-.change-row > button:first-child { display: flex; align-items: center; gap: .25rem; }
-.change-row > button:first-child span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.change-group > h3 { padding: .4rem .45rem .2rem; color: var(--text-secondary); font-size: .7rem; font-weight: 600; }
+.change-row { display: grid; grid-template-columns: minmax(0, 1fr) 28px; }
+.change-row b { flex: none; }
+.change-row > button:first-child { display: flex; align-items: center; gap: .25rem; white-space: normal; }
+.change-row > button:first-child span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .change-row small { display: flex; gap: .25rem; font-size: .65rem; }
 .change-row small i { color: var(--status-success); font-style: normal; }
 .change-row small em { color: var(--status-danger); font-style: normal; }
@@ -151,11 +157,11 @@
   .open-file-tabs button, .pdf-controls button, .pdf-preview summary, .file-toolbar button, .frontmatter-card summary,
   .workspace-explorer .panel-header-actions button, .file-tools-popup button, .file-tools-popup label, .panel-tabs button,
   .file-name, .file-mention, .file-tree > ul > li > button, .upload-options select, .upload-progress button { min-width: 44px; min-height: 44px; }
-  .change-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
-  .change-row > button { min-height: 44px; }
+  .change-row { grid-template-columns: minmax(0, 1fr) 44px; }
+  :is(.file-tree > ul > li, .change-row) > button:is(:first-child, :last-child) { min-height: 44px; }
   .pdf-preview details[open] summary { margin-bottom: 5px; }
   .app:not(:has(> .terminal-panel)) .file-toolbar input[type="search"] { min-height: 44px; }
-  .file-mention, .file-tree > ul > li > button:last-child { opacity: 1; }
+  .file-mention, :is(.file-tree > ul > li, .change-row) > button:last-child { opacity: 1; }
   .file-tree > .file-search-results > li > button:is(:first-child, :last-child) { min-width: 44px; min-height: 44px; }
 }
 @media (pointer: coarse) and (max-width: 360px) {

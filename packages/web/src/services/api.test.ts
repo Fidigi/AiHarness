@@ -1210,9 +1210,11 @@ describe('Web API service', () => {
 
   it('reports preparation and real transport progress for file uploads', async () => {
     const requests: Array<{ url: string; body: FormData; headers: Record<string, string> }> = [];
+    let conflict = false;
     class MockXMLHttpRequest {
-      status = 201;
-      responseText = JSON.stringify({ files: ['progress.txt'], collision: 'reject' });
+      status = conflict ? 409 : 201;
+      responseText = JSON.stringify(conflict ? { error: 'Already exists.', code: 'FILE_EXISTS' }
+        : { files: ['progress.txt'], collision: 'reject' });
       readonly headers: Record<string, string> = {};
       private listeners = new Map<string, () => void>();
       readonly upload = {
@@ -1254,6 +1256,12 @@ describe('Web API service', () => {
     const cancelled = await uploadFiles('/workspace', '.', [file], { signal: AbortSignal.abort() });
     expect(cancelled.success).toBe(false);
     expect(requests).toHaveLength(1);
+
+    conflict = true;
+    progress.length = 0;
+    await expect(uploadFiles('/workspace', '.', [file], { onProgress: value => progress.push(value.phase) }))
+      .resolves.toEqual({ success: false, error: 'Already exists.', code: 'FILE_EXISTS' });
+    expect(progress).not.toContain('complete');
   });
 
 });

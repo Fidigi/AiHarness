@@ -205,6 +205,109 @@ test('retains the right pane width and active review through split and overlay r
   } finally { gate.resolve(); }
 });
 
+test('explorer distinguishes pending, empty and stale reads without replacing the selected file', async ({ page }) => {
+  const api = await installMockApi(page, { sessions: [mockSession('explorer-states', 'Explorer states')], workspaceFiles: [
+    { path: 'selected.md', content: 'Keep this file selected.', gitStatus: 'modified', diff: '+Keep this file selected.' },
+    { path: '.hidden-only', content: 'Hidden fixture' },
+  ] });
+  const first = Promise.withResolvers<void>();
+  let onlyHidden = true;
+  let rejectStatus = false;
+  await page.route('**/api/files?**', async route => {
+    if (!onlyHidden || new URL(route.request().url()).searchParams.get('path') !== '.') return route.fallback();
+    await first.promise;
+    await route.fulfill({ json: { entries: [{ path: '.hidden-only', name: '.hidden-only', hidden: true, isDirectory: false }] } });
+  });
+  await page.route('**/api/files/git/status?**', route => rejectStatus
+    ? route.fulfill({ status: 503, json: { error: 'Synthetic Git refusal' } }) : route.fallback());
+  const searchGate = Promise.withResolvers<void>();
+  await page.route('**/api/files/index?**', async route => {
+    const query = new URL(route.request().url()).searchParams.get('q');
+    if (query === 'waiting') { await searchGate.promise; return route.fulfill({ json: { files: [], total: 0, truncated: false } }); }
+    if (query === 'refused') return route.fulfill({ status: 503, json: { error: 'Synthetic index refusal' } });
+    return route.fallback();
+  });
+  await page.goto('/chat/explorer-states');
+  const panel = page.getByRole('region', { name: 'Workspace explorer' });
+  const reader = page.getByRole('complementary', { name: 'File reader' });
+  try { await expect(panel.getByRole('status')).toHaveText('Loading files…'); }
+  finally { first.resolve(); }
+  await expect(panel.getByRole('status')).toHaveText('Only hidden files are in this directory.');
+  await expect(panel.getByRole('button', { name: '.hidden-only', exact: true })).toHaveCount(0);
+  await panel.getByRole('button', { name: 'File options', exact: true }).click();
+  await panel.getByLabel('Show hidden files').check();
+  await expect(panel.getByRole('button', { name: '.hidden-only', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  onlyHidden = false;
+  const refresh = panel.getByRole('button', { name: 'Refresh files', exact: true });
+  await refresh.click();
+  const selected = panel.locator('button.file-name[title="selected.md"]');
+  await selected.click();
+  await expect(reader.locator('.source-view code')).toHaveText('Keep this file selected.');
+  const reads = api.requests.filter(request => request.path === '/api/files/content').length;
+  const search = panel.getByRole('searchbox');
+  try {
+    await search.fill('waiting');
+    await expect(panel.getByRole('status')).toHaveText('Searching files…');
+    await search.fill('refused');
+    await expect(panel.getByRole('alert')).toHaveText('File search failed.');
+  } finally { searchGate.resolve(); }
+  await search.fill('unmatchable-xyz');
+  await expect(panel.getByRole('status')).toHaveText('No matching files.');
+  await expect(search).toBeFocused();
+  await search.fill('');
+  await panel.getByRole('button', { name: 'Changes (1)', exact: true }).click();
+  const row = panel.locator('.change-row > button').first();
+  await expect(row).toHaveAttribute('aria-current', 'true');
+  const diffBox = (await row.boundingBox())!;
+  const mentionBox = (await panel.getByRole('button', { name: 'Mention selected.md', exact: true }).boundingBox())!;
+  expect(diffBox.height).toBe(28);
+  expect(diffBox.y).toBe(mentionBox.y);
+  expect(diffBox.x + diffBox.width).toBeLessThanOrEqual(mentionBox.x);
+  rejectStatus = true;
+  await refresh.click();
+  await expect(panel.getByRole('alert')).toHaveText('Could not refresh Git changes. Showing the last loaded changes.');
+  await expect(row).toHaveAttribute('aria-current', 'true');
+  await expect(refresh).toBeFocused();
+  rejectStatus = false;
+  delete api.workspaceFiles[0]!.gitStatus;
+  await refresh.press('Enter');
+  await expect(panel.getByRole('status')).toHaveText('No changes');
+  await expect(refresh).toBeFocused();
+  await expect(reader.locator('.viewer-path')).toHaveText('selected.md');
+  expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(reads);
+});
+
+test('cancelled upload returns to the opener and allows a new selection', async ({ page }) => {
+  const api = await installMockApi(page, { sessions: [mockSession('cancel-file-upload', 'Cancel upload')] });
+  const held = Promise.withResolvers<void>();
+  await page.route('**/api/files/upload?**', async route => {
+    if (new URL(route.request().url()).searchParams.get('collision') !== 'reject') return route.fallback();
+    await held.promise;
+    // The browser has cancelled this request; do not deliver it to the mock file store.
+    await route.abort().catch(() => undefined);
+  });
+  await page.goto('/chat/cancel-file-upload');
+  const panel = page.getByRole('region', { name: 'Workspace explorer' });
+  const upload = panel.getByRole('button', { name: 'Upload files', exact: true });
+  const input = panel.locator('input[type="file"]');
+  try {
+    await upload.click();
+    const request = page.waitForRequest('**/api/files/upload?**');
+    await input.setInputFiles({ name: 'cancelled.txt', mimeType: 'text/plain', buffer: Buffer.from('cancelled') });
+    await request;
+    await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(panel.locator('.upload-progress')).toHaveCount(0);
+    await expect(upload).toBeFocused();
+    await expect(upload).toBeEnabled();
+    await upload.press('Enter');
+    await panel.getByLabel('On conflict').selectOption('rename');
+    await input.setInputFiles({ name: 'new-upload.txt', mimeType: 'text/plain', buffer: Buffer.from('replacement') });
+    await expect(panel.getByRole('button', { name: 'new-upload.txt U', exact: true })).toBeVisible();
+    expect(api.workspaceFiles.map(file => file.path)).toEqual(['new-upload.txt']);
+  } finally { held.resolve(); }
+});
+
 test('nested disclosures refresh canonical rows and retire older expansion responses', async ({ page }) => {
   const folder = 'src/deep/nested';
   const api = await installMockApi(page, {

@@ -1163,8 +1163,10 @@ test.describe('Régression visuelle de l’explorer et du viewer', () => {
       const selectedFile = explorer.locator('.file-name[aria-current="true"]');
       await expect(selectedFile).toHaveAttribute('title', longPath);
       await expect(selectedFile).toBeInViewport({ ratio: 1 });
-      const modified = selectedFile.locator('.git-badge[title="modified"]');
+      const modified = selectedFile.locator('.git-badge');
       await expect(modified).toHaveText('M');
+      await expect(modified).toHaveAttribute('title', 'Modified');
+      await expect(selectedFile).toHaveAccessibleDescription('Modified');
       await expect(modified).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
