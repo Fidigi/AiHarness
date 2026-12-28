@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures/test-budget';
-import type { ModelCatalog, ResourceEnableChange } from '@ai-harness/core';
+import type { ModelCatalog, ResourceEnableChange, ResourceEnableOutcome } from '@ai-harness/core';
 import { installMockApi } from './fixtures/mock-api';
 import { expectContrast } from './fixtures/contrast';
 import { closeSettings, selectCatalogueModel, selectGeneralSettings, selectModelSettings, selectSettingsCategory } from './fixtures/settings-navigation';
 
-async function resources(page: Page, delayModelResponse?: (sequence: number) => Promise<void>) {
+async function resources(page: Page, delayModelResponse?: (sequence: number) => Promise<void>, refuseDisable?: string) {
   let models: ModelCatalog = { updatedAt: '2025-01-01T12:00:00.000Z', enabledScope: 'global', enabledSource: 'global', providers:
     ['openai', 'azure'].map(provider => ({ provider, configured: true, models: ['visible-on', 'visible-off', 'hidden'].map(id => ({
       key: `${provider}:${id}`, provider, id, name: id, available: true, enabled: id !== 'visible-off', source: 'published',
@@ -16,8 +16,9 @@ async function resources(page: Page, delayModelResponse?: (sequence: number) => 
   await page.route('**/api/models/enabled/batch', async route => {
     const body = route.request().postDataJSON() as typeof requests[number]['body'];
     requests.push({ resource: 'models', body });
-    const outcomes = body.changes.map(change => ({ ...change, status: 'changed' }));
-    const changes = new Map(body.changes.map(change => [change.key, change.enabled]));
+    const outcomes: ResourceEnableOutcome[] = body.changes.map(change => !change.enabled && change.key === refuseDisable
+      ? { ...change, status: 'failed', code: 'UNKNOWN_RESOURCE' } : { ...change, status: 'changed' });
+    const changes = new Map(outcomes.filter(change => change.status === 'changed').map(change => [change.key, change.enabled]));
     models = { ...models, enabledScope: 'project', enabledSource: body.projectId!, providers: models.providers.map(group => ({
       ...group, models: group.models.map(model => ({ ...model, enabled: changes.get(model.key) ?? model.enabled })),
     })) };
@@ -184,6 +185,40 @@ for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: '
   }
 }
 
+test('keeps focus and shows distinct project destination and mixed batch outcomes at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  const held = Promise.withResolvers<void>();
+  const api = await resources(page, sequence => sequence === 1 ? held.promise : Promise.resolve(), 'openai:visible-off');
+  await page.goto('/settings#model');
+  const catalog = page.locator('#model .model-catalog');
+  await catalog.locator('summary').click();
+  await catalog.getByRole('searchbox').fill('visible');
+  await selectCatalogueModel(page, 'OpenAI', 'visible-off');
+  const checkbox = catalog.getByRole('checkbox');
+  await expect(checkbox).toHaveAccessibleDescription(/Enabled models scope: Global.*saved to this project/i);
+  try {
+    await checkbox.press('Space');
+    await expect(catalog.getByRole('status')).toHaveText('Saving displayed rows…');
+    await expect(checkbox).toBeDisabled();
+    await expect(checkbox).toBeFocused();
+    await checkbox.press('Space');
+    expect(api.requests).toHaveLength(1);
+  } finally { held.resolve(); }
+  await expect(checkbox).toBeChecked();
+  const group = catalog.locator('fieldset[data-provider="openai"]');
+  await group.getByRole('button', { name: 'More actions for OpenAI', exact: true }).click();
+  await group.getByRole('button', { name: 'Disable displayed', exact: true }).click();
+  const list = catalog.getByRole('list', { name: 'Batch outcomes' });
+  await expect(list.getByRole('listitem')).toHaveText(['visible-on: changed', 'visible-off: failed — Resource no longer available']);
+  await expect(checkbox).toBeChecked();
+  expect(api.requests[1]?.body).toEqual({ projectId: 'workspace-e2e', changes: [
+    { key: 'openai:visible-on', enabled: false }, { key: 'openai:visible-off', enabled: false },
+  ] });
+  expect(api.catalog().providers[0]?.models.find(model => model.id === 'hidden')?.enabled).toBe(true);
+  expect(api.catalog().providers[1]?.models.find(model => model.id === 'visible-on')?.enabled).toBe(true);
+  expect(await page.locator('.settings-view').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+});
+
 for (const width of [1280, 390]) test(`does not let a retired Settings save replace a newer same-workspace catalogue: ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 844 });
   let release!: () => void;
@@ -219,6 +254,10 @@ for (const width of [1280, 390]) test(`does not let a retired Settings save repl
     const settings = page.getByRole('button', { name: 'Settings', exact: false });
     if (width < 960 && !await settings.isVisible()) await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
     await settings.click();
+    if (width < 960) {
+      await expect(models).toBeHidden();
+      await selectModelSettings(page, 'model');
+    }
     await expect(models).toBeVisible();
     // A remembered fresh row may already have opened its disclosure.
     const disclosure = models.locator('.model-catalog');

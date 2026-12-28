@@ -370,7 +370,8 @@ export function ProviderLifecycleSettings({ presented, onCanonicalReload, onProv
             void login(status.type);
           }}>{status.connected ? t('settings.reconnect') : t('settings.connect')}</button>}
           {status.type === 'openai-codex' && <button type="button" disabled={oauthStarting} onClick={() => { void login(status.type, 'browser'); }}>{providerSettingsMessage(locale, 'browser')}</button>}
-          <button type="button" disabled={!status.connected} onClick={async () => {
+          <button type="button" disabled={!status.connected}
+            aria-describedby={status.connected ? undefined : `${prefix}-${index}-connection-reason`} onClick={async () => {
             const result = await testProviderConnection(status.type);
             if (result.success) {
               publishNotice(t('settings.connectionOk', { count: result.data?.models.length ?? 0 }), { level: 'success' });
@@ -389,6 +390,12 @@ export function ProviderLifecycleSettings({ presented, onCanonicalReload, onProv
             });
           }}>{t('settings.disconnect')}</button>}
         </div>
+        {!status.connected && <p className="settings-help provider-connection-reason" id={`${prefix}-${index}-connection-reason`}>
+          {providerContextMessage(locale, 'testUnavailable')}
+        </p>}
+        {status.method === 'environment' && !status.disconnectSupported && <p className="settings-help provider-connection-reason">
+          {providerContextMessage(locale, 'environment')}
+        </p>}
       </article>)}
     </div>
     {(oauthStarting || oauthFlow) && <aside className="oauth-device-flow" role="status"

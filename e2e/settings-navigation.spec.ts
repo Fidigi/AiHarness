@@ -97,7 +97,7 @@ for (const scenario of [
     localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
   }, scenario);
   const api = await installMockApi(page, { providers: [
-    { type: 'mock', configured: true }, { type: 'openai', configured: false }, { type: 'anthropic', configured: false },
+    { type: 'mock', configured: true }, { type: 'openai', configured: true }, { type: 'anthropic', configured: false },
   ] });
   await page.goto('/settings#providers');
   const section = page.locator('#providers');
@@ -111,6 +111,8 @@ for (const scenario of [
   const secret = detail.locator('input:visible');
   await expect(secret).toHaveCount(1);
   await expect(secret).toHaveAccessibleName(/Anthropic/u);
+  const fr = scenario.locale === 'fr';
+  await expect(detail.locator('.api-key-row:visible').getByText(fr ? 'Aucun identifiant signalé' : 'No credential reported', { exact: true })).toBeVisible();
   const current = section.getByRole('button', { name: 'Anthropic', exact: true, includeHidden: true });
   await expect(current).toHaveAttribute('aria-current', 'true');
   await expect(current).toHaveAttribute('aria-expanded', 'true');
@@ -144,6 +146,8 @@ for (const scenario of [
   await secret.fill(draft);
   if (scenario.width < 960) { await back.focus(); await back.press('Enter'); await expect(anthropic).toBeFocused(); }
   await navigation.getByRole('button', { name: 'OpenAI', exact: true }).click();
+  await expect(detail.locator('.api-key-row:visible').getByText(fr ? 'Identifiant configuré' : 'Credential configured', { exact: true })).toBeVisible();
+  await expect(secret).toHaveValue('••••••••');
   await secret.fill('OTHER_CREDENTIAL_NAV_SECRET');
   if (scenario.width < 960) await back.click();
   await anthropic.click();

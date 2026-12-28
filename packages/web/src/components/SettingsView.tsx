@@ -5,6 +5,7 @@
 import { lazy, Suspense, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import './modal-backdrop.css';
 import '../settings.css';
+import './model-settings.css';
 import { createPortal } from 'react-dom';
 import { Link, useBlocker, useLocation, useNavigate } from 'react-router-dom';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -136,6 +137,8 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
   ].includes(type));
   const selectedCredential = credentialSelection
     ? credentialProviders.find(type => type === credentialSelection) : credentialProviders[0];
+  const credentialStatus = (type: ProviderType) => type === 'mock' ? 'notRequired'
+    : providers.available[type]?.apiKey ? 'configured' : 'missing';
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 959px)');
@@ -431,7 +434,8 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
               aria-expanded={selectedCredential === type && (!credentialMobile || !credentialOverview)}
               aria-controls={`${credentialPrefix}-${type}`} aria-describedby={`${credentialPrefix}-${type}-summary`}
               onClick={() => selectCredential(type)}>
-              <strong>{getTypeLabel(type as ProviderType, t)}</strong><small id={`${credentialPrefix}-${type}-summary`}>{type}</small>
+              <strong>{getTypeLabel(type as ProviderType, t)}</strong>
+              <small id={`${credentialPrefix}-${type}-summary`}>{type} · {providerCredentialsMessage(locale, credentialStatus(type as ProviderType))}</small>
             </button>)}
           </nav>
           <div ref={credentialDetail} className="credential-context-detail" hidden={credentialMobile && (credentialOverview || !selectedCredential)}>
@@ -442,11 +446,18 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
             const providerType = type as ProviderType;
             const providerLabel = getTypeLabel(providerType, t);
             const status = saveStatus[type];
+            const credentialState = credentialStatus(providerType);
             const environmentVariable = type === 'vertex' && vertexCredentialMode === 'api-key' ? 'GOOGLE_CLOUD_API_KEY' : getTypeEnvVar(providerType);
             return (
               <div key={type} id={`${credentialPrefix}-${type}`} className={`api-key-row ${providers.active === type ? 'active' : ''}`}
                 data-settings-selection={type} hidden={selectedCredential !== type}>
-                <label>{providerLabel}</label>
+                <div className="model-setting-heading">
+                  <h4>{providerLabel}</h4>
+                  <span className={credentialState === 'configured' ? 'status-success' : credentialState === 'missing' ? 'status-warning' : undefined}>
+                    {providerCredentialsMessage(locale, credentialState)}
+                  </span>
+                </div>
+                <p id={`${credentialPrefix}-${type}-scope`} className="settings-help">{providerCredentialsMessage(locale, 'scope')}</p>
                 {type === 'vertex' && <select aria-label={t('settings.vertexCredentialMode')} value={vertexCredentialMode}
                   onChange={event => setVertexCredentialMode(event.target.value === 'api-key' ? 'api-key' : 'bearer')}>
                   <option value="bearer">{t('settings.vertexBearerCredential')}</option>
@@ -455,6 +466,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
                 <div className="api-key-input-group">
                   <input
                     type="password"
+                    aria-describedby={`${credentialPrefix}-${type}-scope`}
                     aria-label={t('settings.apiKeyForProvider', { provider: providerLabel })}
                     placeholder={environmentVariable
                       ? t('settings.apiKeyOptional', { variable: environmentVariable })
@@ -540,10 +552,13 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
                 save={changes => batches.save('models', changes)} />
             </div>
           </div>
-          {providers.catalog && <p className="model-catalog-meta">
+          {providers.catalog && <div className="model-catalog-scope" id={`${modelDetailPrefix}-scope`}>
+            <p className="model-catalog-meta">
             {t('settings.modelCatalog.scope', { scope: t(`chat.scope.${providers.catalog.enabledScope}`) })}
             {' · '}{t('settings.modelCatalog.updated', { date: new Date(providers.catalog.updatedAt).toLocaleString() })}
-          </p>}
+            </p>
+            <p className="settings-help">{modelCatalogMessage(locale, workspaceId ? 'writesProject' : 'writesGlobal')}</p>
+          </div>}
           {providers.catalogLoading && <p role="status">{t('common.loading')}…</p>}
           {providers.catalogError && <p role="alert" className="status-warning">{providers.catalogError}</p>}
           {!providers.catalogLoading && providers.catalog && visibleModelGroups.length === 0 && (
@@ -562,8 +577,11 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
                   const id = `${modelDetailPrefix}-${groupIndex}-${index}`, current = selectedModelMetadata?.group === group.provider && selectedModelMetadata.model === model;
                   return <button key={model.key} type="button" disabled={providers.catalogLoading || batches.busy}
                     aria-current={current ? 'true' : undefined} aria-expanded={current && (!modelMobile || !modelOverview)}
-                    aria-controls={id} onClick={() => selectModelMetadata(group.provider, model.key)}>
+                    aria-controls={id} aria-describedby={`${id}-enablement`} onClick={() => selectModelMetadata(group.provider, model.key)}>
                     <strong>{model.name}</strong><code>{model.id}</code>
+                    <span className="model-setting-badge" id={`${id}-enablement`} aria-hidden="true">
+                      {modelCatalogMessage(locale, model.enabled ? 'enabled' : 'disabled')}
+                    </span>
                   </button>;
                 })}
               </div>)}
@@ -589,9 +607,10 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
                 {group.models.map((model, index) => (
                   <label key={model.key} id={`${modelDetailPrefix}-${groupIndex}-${index}`} className="model-catalog-row" data-settings-selection={model.key}
                     hidden={selectedModelMetadata?.model !== model}>
-                    <input type="checkbox" checked={model.enabled} disabled={providers.catalogLoading || batches.busy}
+                    <input type="checkbox" checked={model.enabled} disabled={providers.catalogLoading} aria-disabled={batches.busy}
+                      aria-describedby={`${modelDetailPrefix}-scope`}
                       aria-label={t('settings.modelCatalog.toggle', { model: model.name, provider: getTypeLabel(group.provider as ProviderType, t) })}
-                      onChange={event => void batches.save('models', [{ key: model.key, enabled: event.target.checked }])} />
+                      onChange={event => { if (!batches.busy) void batches.save('models', [{ key: model.key, enabled: event.target.checked }]); }} />
                     <span className="model-catalog-identity">
                       <strong>{model.name}</strong>
                       <code>{model.id}</code>

@@ -26,11 +26,15 @@ for (const locale of ['en', 'fr'] as const) test(`${locale}: account usage requi
   const native = fetch;
   const outward: Array<{ url: string; authorization: string | null }> = [];
   let fail = false, host: Awaited<ReturnType<typeof start>> | undefined;
+  const refusal = Promise.withResolvers<void>();
   globalThis.fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
     if (url === target) {
       outward.push({ url, authorization: new Headers(init?.headers).get('authorization') });
-      if (fail) return new Response(`private diagnostic ${token}`, { status: 503 });
+      if (fail) {
+        await refusal.promise;
+        return new Response(`private diagnostic ${token}`, { status: 503 });
+      }
       return Response.json({ balance_infos: [{ currency: 'USD', total_balance: '19.3750' }], debug: token });
     }
     if (url === quotaTarget) {
@@ -79,6 +83,10 @@ for (const locale of ['en', 'fr'] as const) test(`${locale}: account usage requi
     await page.clock.fastForward(6 * 60_000);
     await expect(panel).toContainText(title.stale); expect(outward).toHaveLength(1);
     fail = true; await check.click();
+    await expect(check).toBeDisabled();
+    await expect(check).toBeFocused();
+    await check.press('Enter');
+    refusal.resolve();
     await expect(panel).toContainText(title.error); await expect(panel).toContainText('19.3750 USD');
     await expect(panel).not.toContainText('private diagnostic');
     await provider.selectOption('openai-codex');
@@ -93,6 +101,7 @@ for (const locale of ['en', 'fr'] as const) test(`${locale}: account usage requi
     await page.reload(); await expect(toggle).toBeVisible();
     expect(reads).toEqual(['GET', 'POST', 'POST', 'POST', 'POST']); expect(outward).toHaveLength(3);
   } finally {
+    refusal.resolve();
     globalThis.fetch = native;
     if (host) await stop(host);
     for (const [name, value] of Object.entries(previous)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
