@@ -1525,6 +1525,36 @@ test.describe('Settings and authentication', () => {
     await expect(globalCard).toBeVisible();
   });
 
+  test('blocks a remembered project plugin install after trust is lost without redirecting it to Global', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    const api = await installMockApi(page);
+    const initial = page.waitForResponse(response => new URL(response.url()).pathname === '/api/plugins');
+    await page.goto('/settings#plugins');
+    const catalog = await (await initial).json();
+    const plugins = page.locator('#plugins');
+    const scope = plugins.getByLabel('Install scope');
+    const source = plugins.getByLabel('Package source');
+    const install = plugins.getByRole('button', { name: 'Install', exact: true });
+    await expect(plugins.locator('.plugin-catalog-footer')).toBeVisible();
+    await scope.selectOption('project');
+    await page.route(/\/api\/plugins(?:\?|$)/, async route => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      await route.fulfill({ json: { ...catalog, projectTrusted: false, projectResourcesLoaded: false } });
+    });
+    await page.reload();
+    await expect(plugins.locator('.plugin-catalog-footer')).toBeVisible();
+    await source.fill('npm:@example/synthetic-plugin');
+    await expect(scope).toHaveValue('project');
+    await expect(install).toBeDisabled();
+    await expect(plugins.getByText('Trust this workspace before installing to Project, or choose Global.')).toBeVisible();
+    await source.press('Enter');
+    await expect(source).toHaveValue('npm:@example/synthetic-plugin');
+    expect(api.requests.filter(request => request.method !== 'GET' && request.path === '/api/plugins')).toEqual([]);
+    expect(await page.locator('.settings-view').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await scope.selectOption('global');
+    await expect(install).toBeEnabled();
+  });
+
   test('présente les résultats partiels des mises à jour sans effacer les échecs ou les versions épinglées', async ({ page }) => {
     await installMockApi(page);
     const first=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/plugins'&&response.request().method()==='GET');

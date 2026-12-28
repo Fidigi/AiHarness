@@ -1570,7 +1570,15 @@ for (const width of [1280, 390]) test(`Child profile local retirement confirms o
     await selectSubagentProfile(page, 'Explore');
     await section.getByRole('article', { name: 'Explore', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   };
-  await openEditor(); await editor.getByRole('textbox', { name: 'Instructions', exact: true }).fill('SYNTHETIC_PROFILE_LOCAL_UNSAVED');
+  await openEditor();
+  if (width === 390) {
+    const id = (await editor.getByLabel('Profile ID', { exact: true }).boundingBox())!;
+    const name = (await editor.getByLabel('Name', { exact: true }).boundingBox())!;
+    expect(name.x).toBe(id.x);
+    expect(name.width).toBe(id.width);
+    expect(name.y).toBeGreaterThanOrEqual(id.y + id.height);
+  }
+  await editor.getByRole('textbox', { name: 'Instructions', exact: true }).fill('SYNTHETIC_PROFILE_LOCAL_UNSAVED');
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(prompt).toBeVisible(); await keep.click();
   await expect(editor.getByRole('textbox', { name: 'Instructions', exact: true })).toHaveValue('SYNTHETIC_PROFILE_LOCAL_UNSAVED');

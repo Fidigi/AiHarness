@@ -837,12 +837,14 @@ function ScopedToolSettings({ scope, setScope, presented }: {
       <option value="global">{t('chat.scope.global')}</option>
       <option value="project" disabled={!workspace?.id}>{t('chat.scope.project')}</option>
     </select></label>
+    {busy && <p className="settings-help" role="status">{toolSettingsMessage(locale, 'saving')}</p>}
     {settings && <>
       <p className="settings-help">{t('settings.tools.scope', { scope: settings.scope, source: settings.source })}</p>
       <label>{t('settings.tools.defaultPreset')}<select value={settings.preset ?? 'default'} disabled={busy}
         onChange={event => void persist({ ...settings, preset: event.target.value as ToolSettings['preset'] })}>
         {['configured', 'chat-only', 'read-only', 'default', 'full'].map(preset => <option key={preset}>{preset}</option>)}
       </select></label>
+      {settings.tools.length === 0 && <p className="settings-help" role="status">{toolSettingsMessage(locale, 'empty')}</p>}
       {selectedName && !selected && <p role="status" className="settings-help">{toolSettingsMessage(locale, 'unavailable')}</p>}
       <div className="tool-context">
         <nav ref={navigationRef} tabIndex={-1} aria-label={t('settings.tools.title')}
@@ -853,7 +855,7 @@ function ScopedToolSettings({ scope, setScope, presented }: {
             aria-describedby={`${detailPrefix}-${index}-state`}
             onClick={() => { navigationFocus.current = mobile; selectTool(tool); }}>
             <strong>{tool.name}</strong>
-            <small id={`${detailPrefix}-${index}-state`}>{tool.extensionId} · {toolSettingsMessage(locale, tool.enabled ? 'enabled' : 'disabled')}</small>
+            <small id={`${detailPrefix}-${index}-state`}>{tool.extensionId} · {toolSettingsMessage(locale, !tool.available ? 'blocked' : tool.enabled ? 'enabled' : 'disabled')}</small>
           </button>)}
         </nav>
         <div ref={detailRef} className="tool-context-detail" hidden={mobile && (overview || !selected)}>

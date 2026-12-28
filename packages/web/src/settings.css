@@ -2,8 +2,11 @@
 .about-links { display: flex; flex-wrap: wrap; gap: .5rem; }
 .about-links a { color: var(--text-link); }
 @media (max-width: 560px) {
-  .subagent-editor-grid { grid-template-columns: 1fr; }
-  .subagent-editor-grid .wide { grid-column: 1; }
+  .settings-view :is(#tools, #skills, #plugins, #subagents, #mcp).settings-section { padding-inline: .75rem; }
+}
+@media (pointer: coarse) {
+  :is(#tools, #skills, #plugins, #subagents, #mcp) :is(select, input[type="search"], input[type="number"], .plugin-source-field input) { min-height: 44px; }
+  .mcp-import-panel > summary { display: list-item; align-content: center; min-height: 44px; }
 }
 .settings-view {
   width: 100%;
@@ -346,6 +349,8 @@
 .mcp-per-tool-exposure { width: 100%; min-width: 0; text-align: left; overflow-wrap: anywhere; }
 .mcp-per-tool-exposure > summary { cursor: pointer; margin: .35rem 0; }
 .mcp-per-tool-exposure > label { margin-top: .4rem; }
+#tools > label:has(> select) { display: grid; gap: .3rem; max-width: 20rem; margin-block: .6rem; }
+#tools > label > select { min-width: 0; }
 .tool-settings-list { display: grid; gap: .35rem; margin: .7rem 0; }
 .tool-settings-list > div > label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .5rem; padding: .45rem; border-bottom: 1px solid var(--border-subtle); }
 .tool-settings-list span { display: grid; gap: .15rem; }
@@ -428,7 +433,7 @@
   .subagent-engine-settings small { grid-column: 1; }
 }
 .subagent-profile-list { display: grid; gap: .65rem; }
-.subagent-profile-card { padding: .75rem; border: 1px solid var(--border-subtle); border-radius: 7px; background: var(--surface-panel); }
+.subagent-profile-card { overflow-wrap: anywhere; padding: .75rem; border: 1px solid var(--border-subtle); border-radius: 7px; background: var(--surface-panel); }
 .subagent-profile-card > header { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
 .subagent-profile-card > header div { min-width: 0; display: grid; }
 .subagent-profile-card > header small, .subagent-profile-card > header span { color: var(--text-secondary); font: .68rem ui-monospace, monospace; }
@@ -450,6 +455,9 @@
 .subagent-editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .subagent-editor-grid label { min-width: 0; display: grid; align-content: start; gap: .25rem; color: var(--text-secondary); font-size: .78rem; }
 .subagent-editor-grid .wide { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .subagent-editor-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .subagent-profile-editor textarea { resize: vertical; }
 .subagent-editor-options, .subagent-profile-editor footer { display: flex; flex-wrap: wrap; gap: .65rem; }
 .subagent-editor-options label { display: flex; align-items: center; gap: .35rem; }
@@ -510,7 +518,7 @@
 .mcp-file-diagnostics ul { margin: .3rem 0; }
 .mcp-import-panel { min-width: 0; margin: .8rem 0; padding-top: .65rem; border-top: 1px solid var(--border-subtle); }
 .mcp-import-panel > summary { color: var(--text-primary); font-weight: 600; cursor: pointer; }
-.mcp-import-body { display: grid; gap: .55rem; margin-top: .7rem; }
+.mcp-import-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; margin-top: .7rem; }
 .mcp-import-body > label:not(.mcp-import-syntax) { color: var(--text-secondary); font-size: .8rem; font-weight: 600; }
 .mcp-import-body textarea { box-sizing: border-box; width: 100%; min-height: 8rem; resize: vertical; padding: .65rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); font: .78rem/1.45 ui-monospace, monospace; }
 .mcp-import-syntax { display: flex; align-items: flex-start; gap: .45rem; font-size: .84rem; }
@@ -532,9 +540,9 @@
 .mcp-import-save-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .mcp-import-panel button:disabled, .mcp-import-dialog button:disabled { opacity: .5; cursor: not-allowed; }
 .mcp-import-dialog { width: min(42rem, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; }
-.mcp-import-dialog form { display: grid; gap: .75rem; }
+.mcp-import-dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; overflow-wrap: anywhere; }
 .mcp-import-dialog form > label:not(.mcp-import-confirmation) { display: grid; gap: .3rem; color: var(--text-secondary); font-size: .8rem; font-weight: 600; }
-.mcp-import-dialog input[type="text"], .mcp-import-dialog input[type="password"], .mcp-import-dialog form > input { box-sizing: border-box; width: 100%; min-height: 2.35rem; padding: .45rem .55rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
+.mcp-import-dialog input[type="text"], .mcp-import-dialog input[type="password"], .mcp-import-dialog form > input { min-width: 0; box-sizing: border-box; width: 100%; min-height: 2.35rem; padding: .45rem .55rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
 .mcp-import-field, .mcp-import-secret-references { min-width: 0; display: grid; gap: .5rem; margin: 0; padding: .65rem; border: 1px solid var(--border-subtle); border-radius: 6px; }
 .mcp-import-field legend, .mcp-import-secret-references legend { padding: 0 .3rem; }
 .mcp-import-field > label:not(.mcp-import-reference-toggle), .mcp-import-secret-references > label { min-width: 0; display: grid; gap: .3rem; font-size: .78rem; }

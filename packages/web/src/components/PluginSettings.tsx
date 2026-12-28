@@ -108,6 +108,9 @@ export function PluginSettings({ presented }: { presented: boolean }) {
   const [updates, setUpdates] = useState<Record<string, PluginUpdateResult>>({});
 
   const context = { cwd: workspace?.cwd, projectId: workspace?.id };
+  const projectInstallAllowed = catalog?.projectTrusted ?? (workspace?.operationTrusted ?? workspace?.trusted);
+  const installBlocked = scope === 'project' && !projectInstallAllowed;
+  const canInstall = Boolean(catalog && source.trim() && !busy && !installBlocked);
   const availableUpdates = Object.values(updates).filter(item => item.state === 'update-available');
   const normalizedFilter = filter.trim().toLocaleLowerCase();
   const visiblePackages = useMemo(() => (catalog?.packages ?? []).filter(pkg => !normalizedFilter
@@ -244,7 +247,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
 
   const install = async () => {
     const normalized = normalizedSource(source);
-    if (!normalized || !catalog) return;
+    if (!canInstall || !normalized) return;
     const generation = epoch.current;
     setSource(normalized);
     setBusy('install');
@@ -338,7 +341,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
             onChange={event => setSource(event.target.value)}
             onBlur={event => setSource(normalizedSource(event.currentTarget.value))}
             onKeyDown={event => {
-              if (event.key === 'Enter' && source.trim() && !busy) void install();
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && canInstall) void install();
             }}
           />
         </label>
@@ -347,15 +350,16 @@ export function PluginSettings({ presented }: { presented: boolean }) {
           <select value={scope} aria-label={t('settings.plugins.scope')}
             onChange={event => setScope(event.target.value as PluginScope)}>
             <option value="global">{t('settings.plugins.scope.global')}</option>
-            <option value="project" disabled={catalog ? !catalog.projectTrusted : !(workspace?.operationTrusted ?? workspace?.trusted)}>
+            <option value="project" disabled={!projectInstallAllowed}>
               {t('settings.plugins.scope.project')}
             </option>
           </select>
         </label>
-        <button type="button" className="primary" disabled={Boolean(busy) || !catalog || !source.trim()} onClick={() => void install()}>
+        <button type="button" className="primary" disabled={!canInstall} onClick={() => void install()}>
           {busy === 'install' ? t('settings.plugins.installing') : t('settings.plugins.install')}
         </button>
         <small>{t('settings.plugins.sourceHint')}</small>
+        {installBlocked && <small className="status-warning" role="status">{pluginSettingsMessage(locale, 'installTrust')}</small>}
       </div>
 
       <div className="plugin-toolbar">
@@ -503,6 +507,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                       <span className={`plugin-state status-${pkg.status}`}>{t(`settings.plugins.status.${pkg.status}`)}</span>
                       <span>{t('settings.plugins.version', { version: pkg.version || t('settings.plugins.unknown') })}</span>
                       <span>{packageSummary(pkg) || t('settings.plugins.noResources')}</span>
+                      {pkg.configurationSource && <span>{pluginSettingsMessage(locale, 'managed')}</span>}
                       {pkg.restartRequired && <span className="plugin-restart">{t('settings.plugins.restartRequired')}</span>}
                       {packageBusy && <span>{t('common.loading')}…</span>}
                     </div>

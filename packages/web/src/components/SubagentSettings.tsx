@@ -293,7 +293,10 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
         </form>
       )}
 
-      {selectedId && !selected && configuration && <p role="status" className="settings-help">
+      {!loading && configuration && visible.length === 0 && <p className="settings-help" role="status">
+        {subagentSettingsMessage(locale, filter.trim() ? 'noMatch' : 'empty')}
+      </p>}
+      {selectedId && !selected && visible.length > 0 && <p role="status" className="settings-help">
         {subagentSettingsMessage(locale, 'unavailable')}
       </p>}
       <div className="subagent-context">
@@ -303,7 +306,7 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
             aria-expanded={profile === selected && (!mobile || !overview)} aria-controls={`${detailPrefix}-${index}`}
             onClick={() => { navigationFocus.current = mobile; selectProfile(profile); }}>
             <strong>{profile.name}</strong>
-            <small>{profile.id} · {t(`subagents.kind.${profile.kind}`)}</small>
+            <small>{profile.id} · {t(`subagents.kind.${profile.kind}`)} · {subagentSettingsMessage(locale, profile.enabled ? 'enabled' : 'disabled')}</small>
           </button>)}
         </nav>
         <div ref={detailRef} className="subagent-context-detail" hidden={mobile && (overview || !selected)}>
