@@ -113,7 +113,9 @@ test.describe('native terminal touch controls', () => {
     const f = await installTerminalControls(page, true);
     const panel = await open(page), keys = panel.getByRole('group', { name: 'Terminal extra keys' });
     await expect(keys.getByRole('button', { name: 'CTRL', exact: true })).toBeDisabled();
+    await expect(panel.getByRole('status')).toHaveText('Connecting to terminal…');
     f.release(); await expect(keys.getByRole('button', { name: 'CTRL', exact: true })).toBeEnabled();
+    await expect(panel.getByRole('status')).toHaveCount(0);
     await keys.getByRole('button', { name: 'CTRL', exact: true }).tap(); f.disconnect(true);
     await expect(panel.getByRole('alert')).toContainText('Terminal connection unavailable');
     await expect(keys.getByRole('button', { name: 'CTRL', exact: true })).toBeDisabled();
@@ -123,6 +125,7 @@ test.describe('native terminal touch controls', () => {
     await panel.locator('.xterm-helper-textarea').focus(); await page.keyboard.type('x');
     await expect.poll(() => [...f.input]).toEqual(['x']);
     f.exit(); await expect(keys.getByRole('button', { name: 'Up', exact: true })).toBeDisabled();
+    await expect(panel.getByRole('status')).toHaveText('Exited · exit 0');
     await page.keyboard.type('z'); expect(f.input).toEqual(['x']);
     expect(f.counts().created).toBe(1);
   });

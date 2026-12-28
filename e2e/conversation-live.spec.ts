@@ -2934,6 +2934,11 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
           const before = Number(await resize.getAttribute('aria-valuenow'));
           await resize.press('ArrowLeft');
           await expect(resize).toHaveAttribute('aria-valuenow', String(before + 12));
+          const box = (await resize.boundingBox())!;
+          const x = box.x + box.width / 2, y = box.y + box.height / 2;
+          await page.mouse.move(x, y); await page.mouse.down();
+          await page.mouse.move(x - 48, y, { steps: 4 }); await page.mouse.up();
+          await expect(resize).toHaveAttribute('aria-valuenow', String(before + 60));
           await expect(page.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
           await page.screenshot({ path: testInfo.outputPath('workspace-tabs-desktop.png'), animations: 'disabled', caret: 'hide' });
         }
@@ -2966,11 +2971,23 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         const pty = async () => {
           const response = await page.request.get(`${base}/api/terminals/${terminals[0]}`);
           expect(response.status()).toBe(200);
-          return await response.json() as { cols: number; id: string; cwd: string; status: string };
+          return await response.json() as { cols: number; rows: number; id: string; cwd: string; status: string };
         };
-        const expectedColumns = () => dock.locator('.terminal-surface').evaluate(surface => Math.floor(surface.clientWidth / 8.2));
-        const dockedColumns = await expectedColumns();
-        await expect.poll(async () => (await pty()).cols).toBe(dockedColumns);
+        const fittedColumns = async () => {
+          const size = await pty();
+          return dock.locator('.terminal-surface').evaluate((surface, { cols, rows }) => {
+            const screen = surface.querySelector('.xterm-screen')!.getBoundingClientRect();
+            const frame = surface.getBoundingClientRect(), css = getComputedStyle(surface);
+            const scrollbar = surface.querySelector<HTMLElement>('.scrollbar.vertical')?.offsetWidth ?? 0;
+            const slackX = frame.right - screen.right - parseFloat(css.paddingRight) - scrollbar;
+            const slackY = frame.bottom - screen.bottom - parseFloat(css.paddingBottom);
+            const rowCount = surface.querySelectorAll('.xterm-rows > div').length;
+            return rowCount === rows && slackX >= -1 && slackX <= screen.width / cols + 1
+              && slackY >= -1 && slackY <= screen.height / rows + 1 ? cols : 0;
+          }, size);
+        };
+        await expect.poll(fittedColumns).toBeGreaterThan(0);
+        const dockedColumns = (await pty()).cols;
         const wide = dock.getByRole('button', { name: fr ? 'Terminal en pleine largeur' : 'Full-width terminal', exact: true });
         await expect(wide).toHaveAttribute('aria-pressed', 'false');
         await page.screenshot({ path: testInfo.outputPath('terminal-docked.png'), animations: 'disabled', caret: 'hide' });
@@ -2981,8 +2998,8 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
           const box = (await dock.boundingBox())!;
           return [box.x, box.width];
         }).toEqual([0, targetWidth]);
-        const wideColumns = await expectedColumns();
-        expect(wideColumns).toBeGreaterThan(dockedColumns);
+        await expect.poll(fittedColumns).toBeGreaterThan(dockedColumns);
+        const wideColumns = (await pty()).cols;
         await expect.poll(pty).toMatchObject({ id: terminals[0], cwd, status: 'running', cols: wideColumns });
         await expect(file).toBeInViewport({ ratio: 1 });
         await expect(source.getByText('Disposable side read marker.', { exact: true })).toBeInViewport({ ratio: 1 });
@@ -3008,7 +3025,7 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         await expect(wide).toBeFocused();
         await expect(wide).toHaveAttribute('aria-pressed', 'false');
         await expect.poll(async () => (await dock.boundingBox())!.width).toBe(dockedWidth);
-        await expect.poll(async () => (await pty()).cols).toBe(dockedColumns);
+        await expect.poll(fittedColumns).toBe(dockedColumns);
         expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
         expect(sourceReads).toEqual([]);
         expect(mutations).toEqual([]);

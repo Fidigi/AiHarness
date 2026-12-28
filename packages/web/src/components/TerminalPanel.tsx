@@ -56,8 +56,9 @@ function writeState(workspaceId: string, state: StoredTerminalState): void {
   try { window.sessionStorage.setItem(storageKey(workspaceId), JSON.stringify(state)); } catch { /* Optional storage. */ }
 }
 
-function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
+function TerminalSurface({ snapshot, hasNotice, onSnapshot, onError, focusOnMount }: {
   snapshot: TerminalSnapshot;
+  hasNotice: boolean;
   focusOnMount: boolean;
   onSnapshot: (snapshot: TerminalSnapshot) => void;
   onError: (message: string) => void;
@@ -73,7 +74,7 @@ function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
   const modifiersRef = useRef(modifiers);
   const theme = useTerminalTheme();
   const extraKeysVisible = useTerminalExtraKeysVisible();
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const messages = useRef(terminalLifecycleMessages(locale));
   messages.current = terminalLifecycleMessages(locale);
   const resetModifiers = () => { modifiersRef.current = NO_TERMINAL_MODIFIERS; setModifiers(NO_TERMINAL_MODIFIERS); };
@@ -110,16 +111,24 @@ function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
     let resizeTimer = 0;
     const controller = new AbortController();
 
+    const screen = container.querySelector<HTMLElement>('.xterm-screen');
+    const scrollbar = container.querySelector<HTMLElement>('.xterm-scrollable-element > .scrollbar.vertical');
     const sendSize = () => {
       window.clearTimeout(resizeTimer);
-      if (!container.clientWidth || !container.clientHeight) return;
-      const width = Math.max(20, Math.floor(container.clientWidth / 8.2));
-      const height = Math.max(5, Math.floor(container.clientHeight / 17));
-      const cols = Math.min(500, width);
-      const rows = Math.min(200, height);
+      if (disposed || !container.clientWidth || !container.clientHeight || !screen) return;
+      // Measure the rendered cell grid, not a nominal font size. Leave room for
+      // the actual terminal padding and scrollbar before giving columns to the PTY.
+      const grid = screen.getBoundingClientRect();
+      if (!grid.width || !grid.height) return;
+      const style = getComputedStyle(container);
+      const width = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - (scrollbar?.offsetWidth ?? 0);
+      const height = container.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const cols = Math.max(20, Math.min(500, Math.floor(width / (grid.width / terminal.cols))));
+      const rows = Math.max(5, Math.min(200, Math.floor(height / (grid.height / terminal.rows))));
       if (terminal.cols !== cols || terminal.rows !== rows) terminal.resize(cols, rows);
+      if (!readyRef.current || !runningRef.current || (latestSnapshot.cols === cols && latestSnapshot.rows === rows)) return;
       resizeTimer = window.setTimeout(() => {
-        if (disposed || !runningRef.current) return;
+        if (disposed || !readyRef.current || !runningRef.current) return;
         void resizeTerminal(snapshot.id, cols, rows, controller.signal).then(result => {
           if (!disposed && runningRef.current && result.success && result.data?.status === 'running') {
             latestSnapshot = result.data; onSnapshot(result.data);
@@ -129,6 +138,7 @@ function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
     };
     const observer = new ResizeObserver(sendSize);
     observer.observe(container);
+    void document.fonts.ready.then(sendSize);
     sendSize();
 
     const mayWrite = () => !disposed && terminalRef.current === terminal && readyRef.current && runningRef.current;
@@ -222,6 +232,7 @@ function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
                 terminal.writeln(`\r\n\x1b[33m[${messages.current.truncated}]\x1b[0m`);
                 offsetRef.current = record.oldestOffset;
               }
+              sendSize();
             } else if (record.event.type === 'output') {
               if (record.event.endOffset <= offsetRef.current) continue;
               if (record.event.offset !== offsetRef.current) throw new TerminalStreamError();
@@ -284,7 +295,10 @@ function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
     modifiersRef.current = { ...modifiersRef.current, [key]: !modifiersRef.current[key] };
     setModifiers(modifiersRef.current);
   };
+  const status = snapshot.status !== 'running' ? messages.current.status[snapshot.status]
+    : !inputEnabled ? messages.current.connecting : undefined;
   return <>
+    {status && !hasNotice && <p className="terminal-lifecycle" role="status">{status}{snapshot.exitCode !== undefined && ` · ${t('chat.commandExit', { code: snapshot.exitCode })}`}</p>}
     <div className="terminal-surface" data-terminal-theme={theme} ref={containerRef} role="application" aria-label={snapshot.name} />
     {extraKeysVisible && <TerminalExtraKeys disabled={!inputEnabled} modifiers={modifiers} locale={locale}
       onKey={pressKey} onModifier={toggleModifier} />}
@@ -463,6 +477,10 @@ export default function TerminalPanel({ placement, place, launcherHost, hideFocu
   };
 
   if (!workspace || !workspaceOperationTrusted) return null;
+  const selectTerminal = (id?: string) => {
+    if (id !== active?.id) setError('');
+    setActiveId(id);
+  };
   const move = () => {
     moveFocus.current = surface.contains(document.activeElement);
     place(reader ? 'dock' : 'reader');
@@ -477,7 +495,7 @@ export default function TerminalPanel({ placement, place, launcherHost, hideFocu
       const current = selected && terminal?.id === active?.id;
       return <button key={terminal?.id ?? 'empty'} type="button" role="tab" tabIndex={current ? 0 : -1} aria-controls={panelId}
         aria-selected={current} aria-description={terminal && lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
-        onClick={() => { place('reader'); setActiveId(terminal?.id); }}>
+        onClick={() => { place('reader'); selectTerminal(terminal?.id); }}>
         <Icon name="terminal" /> {terminal?.name ?? t('terminal.title')}
         {terminal && <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />}
       </button>;
@@ -491,7 +509,7 @@ export default function TerminalPanel({ placement, place, launcherHost, hideFocu
             {terminals.map(terminal => (
               <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
                 <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
-                  onClick={() => setActiveId(terminal.id)}>
+                  onClick={() => selectTerminal(terminal.id)}>
                   <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
                   <span className="terminal-name">{terminal.name}</span>
                 </button>
@@ -521,11 +539,12 @@ export default function TerminalPanel({ placement, place, launcherHost, hideFocu
         </div>
       </header>
       {error && <p className="terminal-error" role="alert">{error}</p>}
-      {active ? <TerminalSurface key={active.id} snapshot={active} focusOnMount={!reader && shown}
+      {active ? <TerminalSurface key={active.id} snapshot={active} hasNotice={!!error} focusOnMount={!reader && shown}
         onSnapshot={next => setTerminals(items => items.map(item => item.id !== next.id ? item
           : item.status !== 'running' && next.status === 'running' ? item : { ...next, lastOffset: Math.max(item.lastOffset, next.lastOffset) }))}
         onError={setError} />
-        : <div className="terminal-empty"><p>{t('terminal.empty')}</p><button disabled={loading || creating} onClick={() => void add()}>{t('terminal.new')}</button></div>}
+        : loading || creating ? <div className="terminal-empty" role="status"><p>{loading ? t('common.loading') + '…' : lifecycleMessages.creating}</p></div>
+        : <div className="terminal-empty">{!error && <p>{t('terminal.empty')}</p>}<button onClick={() => void add()}>{t('terminal.new')}</button></div>}
     </>, surface)}
   </>;
 }

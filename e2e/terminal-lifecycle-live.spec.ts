@@ -293,9 +293,11 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(observed).toHaveAttribute('data-pending-file-intent', 'review.txt#L4');
           await page.mouse.move(0, 0);
           await page.screenshot({ path: testInfo.outputPath('desktop-pending-files-dock.png'), animations: 'disabled', caret: 'hide' });
+          const dockLeft = (await panel.boundingBox())!.x;
           for (const control of [draft, page.getByRole('button', { name: 'Send', exact: true }), workspaceFiles.getByRole('button', { name: 'Cancel', exact: true })]) {
             const box = (await control.boundingBox())!;
-            expect(box.y + box.height).toBeLessThanOrEqual(dockTop);
+            // In the left rail the loading control can be beside, not above, the dock.
+            expect(box.y + box.height <= dockTop || box.x + box.width <= dockLeft).toBe(true);
             await control.click({ trial: true });
           }
           expect(reviewReads).toBe(0);

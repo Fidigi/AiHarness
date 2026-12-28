@@ -33,6 +33,8 @@ export function terminalLifecycleMessages(locale: string) {
   return locale === 'fr' ? {
     moveToDock: 'Déplacer le terminal dans le dock inférieur',
     moveToReader: 'Déplacer le terminal dans le panneau droit',
+    connecting: 'Connexion au terminal…',
+    creating: 'Création du terminal…',
     input: 'Saisie du terminal refusée. Masquez puis rouvrez le terminal avant de continuer.',
     limit: 'Saisie trop volumineuse ou en attente : 64 Kio par envoi, 256 Kio et 64 envois en attente maximum.',
     connection: 'Connexion au terminal indisponible. Reconnexion sans renvoyer la saisie.',
@@ -42,6 +44,8 @@ export function terminalLifecycleMessages(locale: string) {
   } : {
     moveToDock: 'Move terminal to lower dock',
     moveToReader: 'Move terminal to right pane',
+    connecting: 'Connecting to terminal…',
+    creating: 'Creating terminal…',
     input: 'Terminal input refused. Hide and reopen the terminal before continuing.',
     limit: 'Input too large or pending: 64 KiB per send, at most 256 KiB and 64 pending sends.',
     connection: 'Terminal connection unavailable. Reconnecting without resending input.',

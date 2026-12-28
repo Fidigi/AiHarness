@@ -1208,11 +1208,13 @@ test.describe('Régression visuelle du terminal PTY', () => {
       await installMockApi(page, { sessions: [mockSession('visual-terminal', 'Workspace terminal')] });
 
       await page.goto('/chat/visual-terminal');
+      const resized = page.waitForResponse(response => /\/api\/terminals\/[^/]+\/resize$/.test(new URL(response.url()).pathname) && response.ok());
       await page.getByRole('button', { name: 'Open workspace terminal' }).click();
       const terminal = page.locator('.workspace-reader').getByRole('region', { name: 'Terminal', exact: true });
       await expect(terminal.locator('.xterm-screen')).toBeVisible();
+      await resized;
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
-      await page.mouse.move(0, 0);
+      await terminal.locator('.terminal-surface').hover({ position: { x: 12, y: 30 } });
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`terminal-${scenario.name}.png`, {
