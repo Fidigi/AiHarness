@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures/test-budget';
 import { installTerminalControls } from './fixtures/terminal-controls';
+import { expectContrast } from './fixtures/contrast';
 import { installMockApi } from './fixtures/mock-api';
 
 async function open(page: Page, locale = 'en') {
@@ -315,6 +316,12 @@ for (const scene of [
       await expect(marker).toHaveClass('terminal-status running');
       await expect.soft(selector).toHaveAttribute('aria-current', 'true');
       await expect.soft(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expect(marker).toHaveCSS('border-top-width', '4px');
+      await expectContrast(marker, 'borderTopColor', 3);
+      await expect(selector).toHaveAccessibleDescription(scene.locale === 'fr' ? 'En cours' : 'Running');
+      await page.screenshot({ path: testInfo.outputPath('terminal-running-forced.png'), animations: 'disabled', caret: 'hide' });
+      await page.emulateMedia({ forcedColors: 'none' });
       f.exit();
       await expect(marker).toHaveClass('terminal-status exited');
       await restored.getByLabel(label, { exact: true }).focus();
@@ -333,7 +340,9 @@ for (const scene of [
       expect(f.counts().created).toBe(1); expect(f.counts().deleted).toBe(0);
       await page.emulateMedia({ forcedColors: 'active' });
       await expect(marker).toHaveCSS('border-top-style', 'solid');
+      await expect(marker).toHaveCSS('border-top-width', '1px');
       await expect(marker).toHaveCSS('background-color', /^rgba\(\d+, \d+, \d+, 0\)$/);
+      await expectContrast(marker, 'borderTopColor', 3);
       await page.emulateMedia({ forcedColors: 'none' });
       await restored.getByRole('button', { name: scene.locale === 'fr' ? 'Fermer Terminal 1' : 'Close Terminal 1', exact: true }).press('Enter');
       await expect(selector).toHaveCount(0);

@@ -25,6 +25,9 @@
 .extension-web-dock [role="tablist"] { overflow-x: auto; border-bottom: 1px solid var(--border-subtle); }
 .extension-web-dock button[role="tab"] { flex: 0 0 auto; max-width: min(68%, 16rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .extension-web-dock [aria-selected="true"] { box-shadow: inset 0 -2px var(--text-link); }
+@media (forced-colors: active) {
+  .extension-web-dock button[aria-selected="true"] { border-block-end: 3px solid ButtonText; }
+}
 .extension-web-dock [role="tabpanel"] { border: 0; border-radius: 0; }
 .extension-web-dock[hidden] { display: none; }
 .extension-inline-host:not([hidden]) { display: contents; }

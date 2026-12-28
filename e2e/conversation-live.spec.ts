@@ -8,6 +8,7 @@ import { JsonlSessionStore, SessionManager, type AgentRunSnapshot, type ManualCo
 import { getSessionManager, start, stop } from '../packages/server/dist/index.js';
 import { expect, test as budgetTest, useServerReadBudget, type Page } from './fixtures/test-budget';
 import { installViewportSignals, signals } from './fixtures/viewport-signals';
+import { expectContrast } from './fixtures/contrast';
 
 // Real emitted Web, Express, disk extensions, Core and JSONL. Only the upstream
 // model is deterministic. Offline mode drops the browser transport, not the run.
@@ -1749,6 +1750,20 @@ export function mount({render}) {
         await expect(note).toHaveValue('Unsubmitted panel note');
         await answer.click({ trial: true });
         await expect(page.getByRole('button', { name: 'Workspace explorer', exact: true })).toHaveAttribute('aria-expanded', 'false');
+        await page.emulateMedia({ forcedColors: 'active' });
+        const dock = page.getByRole('tablist', { name: 'Extension panels', exact: true });
+        const chosen = dock.getByRole('tab', { name: 'Persistent Web panel', exact: true, selected: true });
+        await chosen.focus();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Shift+Tab');
+        await expect(chosen).toBeFocused();
+        await expect(chosen).toHaveCSS('border-bottom-width', '3px');
+        await expectContrast(chosen, 'borderBottomColor', 3);
+        await expectContrast(answer);
+        await expect(answer).toHaveValue('Unsent guest edit');
+        await expect(note).toHaveValue('Unsubmitted panel note');
+        await page.screenshot({ path: testInfo.outputPath('extension-forced-colors.png'), animations: 'disabled', caret: 'hide' });
+        await page.emulateMedia({ forcedColors: 'none' });
         await page.setViewportSize({ width: 1440, height: 900 });
         await expect(extension).toHaveAttribute('aria-selected', 'true');
         await expect(strip.getByRole('tab', { name: 'side-read-fixture.txt', exact: true })).toHaveAttribute('aria-selected', 'false');

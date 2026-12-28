@@ -48,7 +48,9 @@ This is an implementation guide, not a standalone component library. Styles rema
 
 Use semantic roles instead of adding a component-specific hardcoded palette. Light/Dark have explicit declarations; Mist/Rose/Pine override surfaces/borders while retaining shared dark text/status roles. System resolves to Light/Dark in `store/preferences.ts`. Terminal, generated diagrams and document canvases retain separate rendering palettes; do not recolor their content indiscriminately.
 
-Appearance uses a labeled native radio group for System and the five explicit themes. `data-swatch` in `themes.css` reuses each theme's semantic roles locally; keep the outer selection outline in the active page theme. The check icon and underlined keyboard focus distinguish state without relying on color. Keep the 44px minimum radio target and one tab stop across the group. Arrow selection applies the existing browser preference immediately, independently of configuration drafts.
+Appearance uses a labeled native radio group for the reference palettes (including System and both high-contrast variants) and the original AiHarness choices. `data-swatch` reuses each theme's semantic roles locally; keep the outer selection outline in the active page theme. The check icon and underlined keyboard focus distinguish state without relying on color. Keep the 44px minimum radio target and one tab stop across the group. Arrow selection applies the existing browser preference immediately, independently of configuration drafts.
+
+Qualify the explicit high-contrast palettes and browser forced colors separately. Aim for 7:1 on semantic text and at least 3:1 for required control edges or state markers. Keep measured command ANSI colors and the terminal's own Light/Dark canvas independent. Use actual composited backgrounds when measuring, not just token pairs. Diff lines keep their `+`/`-` prefixes. In forced colors, shadows can disappear: keep a system-color edge for an addressed Source line and an active extension tab, and keep the filled, hollow or square terminal state markers alongside their accessible descriptions.
 
 The global font stack is system sans-serif; `--base-font-size` defaults to 16px and `--content-width` to 1000px. Preferences validate font size to 12–24 and content width to 820–2000. Those are preference bounds, not a minimum viewport width: feature layouts must still fit a narrow screen or reduced chat column.
 
@@ -86,7 +88,8 @@ Shared low-specificity CSS gives icon controls 28px minimum dimensions, or 36px 
 | Test | Relevant evidence |
 |---|---|
 | `e2e/accessibility.spec.ts` | Major-surface axe checks, named/decorative SVG controls, measured targets; EN/FR keyboard hints, contrast, mode states, active/disabled feedback and chat-column fit |
-| `e2e/visual.spec.ts` | Owning responsive Light/Dark visual comparisons, including explorer/reader and Settings surfaces |
+| `e2e/visual.spec.ts` | Owning responsive Light/Dark comparisons plus explicit high-contrast transcript/ANSI and Appearance checks |
+| `e2e/{files,app,terminal-controls,conversation-live}.spec.ts` | Contrast of diff, editor and notice states; separate forced-color checks for targeted Source, active modes, Terminal status and the compact extension tab |
 | `e2e/workspaces.spec.ts` | Draft identity follows checkout changes and short viewports without losing the unsent draft or attachment |
 | `e2e/settings-navigation.spec.ts`, `e2e/settings.spec.ts` | Contextual desktop/mobile navigation, keyboard/focus, theme radio selection and persistence, forced colors, field containment, checkbox-label geometry and scoped form behavior |
 | `e2e/settings-drafts.spec.ts` | Keep/Discard presentation and focus, retained private drafts and no implicit writes |

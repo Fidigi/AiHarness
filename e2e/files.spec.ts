@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures/test-budget';
-import { expectContrast as expectReaderContrast } from './fixtures/contrast';
+import { expectContrast as expectReaderContrast, measureContrast } from './fixtures/contrast';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 
 const backToFiles = (page: Page, fr: boolean) => page.getByRole('button', {
@@ -1195,10 +1195,99 @@ test('contrast sampling reselects an element replaced during style measurement',
   await expectReaderContrast(page.locator('#contrast-sample'));
 });
 
+test('contrast sampling composites foreground, surface tint and ancestor opacity', async ({ page }) => {
+  await page.setContent(`<main style="background:white">
+    <div style="background:rgb(0 0 0 / 20%)"><span id="tint" style="color:rgb(0 0 0 / 50%)">Tint</span></div>
+    <div style="opacity:.5"><span id="group" style="color:black;background:white">Group</span></div>
+  </main>`);
+  const [tint, group] = await page.locator('#tint, #group').evaluateAll(measureContrast, 'color');
+  expect(tint?.ratio).toBeCloseTo(3.57, 1);
+  expect(group?.ratio).toBeCloseTo(3.98, 1);
+});
+
 for (const sample of ['missing', 'low-contrast'] as const) {
   test(`contrast sampling still rejects ${sample} targets`, async ({ page }) => {
     await page.setContent('<main style="background: white"><button id="contrast-sample" style="color: white; background: white">Unreadable</button></main>');
     await expect(expectReaderContrast(page.locator(sample === 'missing' ? '#missing' : '#contrast-sample'))).rejects.toThrow();
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`high contrast reader keeps Diff and editor cues: ${scheme}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    const path = 'review.ts';
+    const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('contrast-reader', 'Review', [
+      { role: 'assistant', content: '[Target line](file:review.ts#L2)' },
+    ])], workspaceFiles: [{ path, language: 'typescript', gitStatus: 'modified',
+      content: '// Retained review\nconst note = "new";\n', diff: '@@ -1,2 +1,2 @@\n // Retained review\n-const note = "old";\n+const note = "new";',
+      additions: 1, deletions: 1, edit: { base: 'contrast-fixture' },
+    }] });
+    await page.route('**/api/files/content?*', route => route.request().method() === 'PUT'
+      ? route.fulfill({ status: 409, json: { code: 'FILE_EDIT_CONFLICT' } }) : route.fallback());
+    await page.addInitScript(scheme => {
+      localStorage.setItem('ai-harness-locale', 'en');
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: true, theme: `reference-contrast-${scheme}` }));
+    }, scheme);
+    await page.goto('/chat/contrast-reader?cwd=%2Fworkspace');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', `reference-contrast-${scheme}`);
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await composer.fill('Hold this synthetic run');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByRole('log')).toHaveAttribute('aria-busy', 'true');
+    await composer.fill('Unsent chat — exact');
+    await page.getByRole('link', { name: 'Target line', exact: true }).click();
+    const reader = page.getByRole('complementary', { name: 'File reader' });
+    const changes = page.getByRole('button', { name: /^Changes \(/ });
+    await changes.click();
+    const changed = page.locator('.change-row').filter({ hasText: path });
+    await expect(changed.locator('.git-badge')).toHaveText('M');
+    await expectReaderContrast(changed.locator('.git-badge, small i, small em'), 'color', 7);
+    const target = reader.locator('.target-line');
+    await expect(target).toContainText('const note');
+    await expectReaderContrast(target.locator('i, .syntax-string, .syntax-keyword'), 'color', 7);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(target).toHaveCSS('outline-style', 'solid');
+    await expectReaderContrast(target, 'outlineColor', 3);
+    await page.emulateMedia({ forcedColors: 'none' });
+    const diff = reader.getByRole('button', { name: 'Diff', exact: true });
+    await diff.press('Enter');
+    const added = reader.locator('.diff-view .added'), removed = reader.locator('.diff-view .removed');
+    await expect(added).toHaveText('+const note = "new";');
+    await expect(removed).toHaveText('-const note = "old";');
+    await expectReaderContrast(reader.locator('.diff-view span'), 'color', 7);
+    await expectReaderContrast(diff, 'boxShadow', 3);
+    await page.screenshot({ path: testInfo.outputPath('contrast-diff.png'), animations: 'disabled', caret: 'hide' });
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(diff).toHaveCSS('border-bottom-width', '2px');
+    await expect(added).toHaveText('+const note = "new";');
+    await expect(removed).toHaveText('-const note = "old";');
+    await expectReaderContrast(reader.locator('.diff-view span'));
+    await reader.getByRole('button', { name: 'Source', exact: true }).press('Enter');
+    await reader.getByRole('button', { name: 'Edit', exact: true }).press('Enter');
+    const editor = reader.getByRole('textbox', { name: `File text: ${path}` });
+    await expect(editor).toBeFocused();
+    await editor.fill('Keep this file draft — exact');
+    await expectReaderContrast(editor);
+    await expect(editor).toHaveCSS('outline-style', 'solid');
+    await expectReaderContrast(editor, 'outlineColor', 3);
+    await reader.getByRole('button', { name: 'Save', exact: true }).press('Enter');
+    const conflict = reader.getByRole('alert');
+    await expect(conflict).toContainText('The file changed on disk.');
+    await expectReaderContrast(conflict);
+    await expect(reader.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await expect(reader.getByRole('button', { name: 'Copy draft' })).toBeEnabled();
+    await page.emulateMedia({ forcedColors: 'none' });
+    await expectReaderContrast(conflict, 'color', 7);
+    await expectReaderContrast(editor, 'color', 7);
+    await expectReaderContrast(editor, 'borderTopColor', 3);
+    await expect(editor).toHaveValue('Keep this file draft — exact');
+    await expect(composer).toHaveValue('Unsent chat — exact');
+    await expect(page.getByRole('log')).toHaveAttribute('aria-busy', 'true');
+    // Opening Source and explicitly selecting Diff each admits one read; changing rendering preferences admits none.
+    expect(api.requests.filter(request => request.path === '/api/files/content' && request.method === 'GET')).toHaveLength(2);
+    expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(1);
+    expect(api.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
+    await page.screenshot({ path: testInfo.outputPath('contrast-editor-conflict.png'), animations: 'disabled', caret: 'hide' });
   });
 }
 
@@ -1237,8 +1326,14 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await expect(search).toBeFocused();
     await expectReaderContrast(search, 'borderTopColor', 3);
     await expectReaderContrast(search, 'outlineColor', 3);
-    await panel.locator('.file-name').filter({ hasText: 'example.ts' }).hover();
-    await expectReaderContrast(panel.locator('.file-name, .file-mention'));
+    for (const path of ['example.ts', 'README.md']) {
+      const name = panel.locator('.file-name').filter({ hasText: path });
+      const mention = panel.getByRole('button', { name: `Mention ${path}`, exact: true });
+      await name.hover();
+      await expect(mention).toHaveCSS('opacity', '1');
+      await expectReaderContrast(name);
+      await expectReaderContrast(mention);
+    }
     await page.mouse.move(0, 0);
     const selectedRow = panel.locator('.file-name[aria-current="true"]');
     await expectReaderContrast(selectedRow);

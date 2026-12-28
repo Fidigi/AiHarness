@@ -138,7 +138,7 @@ export interface MockApiOptions {
   fileIndexTruncated?: boolean;
   workspaceFiles?: Array<{
     path: string; content: string; language?: string; binary?: boolean; sourceUnavailable?: boolean; tooLarge?: boolean; gitStatus?: string;
-    diff?: string; additions?: number; deletions?: number;
+    diff?: string; additions?: number; deletions?: number; edit?: { base: string };
   }>;
   holdAgentRun?: boolean;
   holdCompaction?: boolean;
@@ -1558,7 +1558,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         path: file.path, name: file.path.split('/').at(-1), size: new TextEncoder().encode(file.content).length,
         modifiedAt: DEFAULT_DATE, language: file.language || 'text', binary: file.binary ?? false,
         lineCount: file.binary ? undefined : file.content.split('\n').length,
-        ...(file.binary ? {} : { content: file.content }),
+        ...(file.binary ? {} : { content: file.content, edit: file.edit }),
       }); return;
     }
     if (url.pathname === '/api/files/download' && method === 'GET') {

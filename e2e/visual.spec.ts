@@ -34,8 +34,9 @@ async function alignSettingsSection(section: Locator): Promise<void> {
   await expect.poll(() => section.evaluate((element, top) => Math.abs(element.closest('.settings-view')!.scrollTop - top), targetScroll)).toBeLessThan(1);
 }
 
-for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 'system-dark']) {
-  test(`shared semantic surfaces: ${theme}`, async ({ page }) => {
+for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 'system-dark', 'reference-contrast-light', 'reference-contrast-dark']) {
+  test(`shared semantic surfaces: ${theme}`, async ({ page }, testInfo) => {
+    const high = theme.includes('contrast'), minimum = high ? 7 : 4.5;
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: theme.endsWith('dark') ? 'dark' : 'light' });
     await page.addInitScript(theme => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
@@ -64,31 +65,34 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await expect(page.locator('.workspace-panel')).toHaveCount(0);
     await expectRoles('body', '--surface-canvas');
     await expectRoles('.main-content', '--surface-panel');
-    await expectRoles('.sidebar, .chat-toolbar, .input-container', '--surface-panel');
+    await expectRoles('.sidebar, .chat-toolbar', high ? '--surface-navigation' : '--surface-panel');
+    await expectRoles('.input-container', '--surface-panel');
     await expectRoles('.input-container textarea', null);
     await expectContrast(page.locator('.composer-frame'), 'borderTopColor', 3);
-    await expectRoles('.composer-controls select', '--surface-panel');
+    if (high) await expectContrast(page.locator('.input-container textarea, .message-content'), 'color', minimum);
+    else await expectRoles('.composer-controls select', '--surface-panel');
     await expectRoles('.message.user .message-content', '--surface-input');
     await expectRoles('.message.assistant .message-content', null);
     await expect(page.locator('.cache-notice')).toHaveCount(1);
     await expect(page.locator('.cache-notice')).toBeInViewport({ ratio: 1 });
-    await expectContrast(page.locator('.cache-notice'));
+    await expectContrast(page.locator('.cache-notice'), 'color', minimum);
     await expectRoles('.cache-notice', '--surface-raised', '--text-secondary');
     await expectRoles('.code-container', '--surface-panel');
     const output = page.locator('.tool-block').last();
     if (await output.getAttribute('open') === null) await output.locator('summary').click();
     await expect(output.locator('[class^="ansi-"]')).toHaveCount(16);
     await expectContrast(output.locator('[class^="ansi-"]'));
-    await expectContrast(page.locator('.message-role, .message-meta, .chat-toolbar small, .composer-setting-scopes'));
-    await expectContrast(page.locator('.code-container .syntax-string, .code-container .syntax-comment, .code-container .syntax-number, .code-container .syntax-keyword'));
+    await expectContrast(page.locator('.message-role, .message-meta, .chat-toolbar small, .composer-setting-scopes'), 'color', minimum);
+    await expectContrast(page.locator('.code-container .syntax-string, .code-container .syntax-comment, .code-container .syntax-number, .code-container .syntax-keyword'), 'color', minimum);
     for (const token of ['string', 'comment', 'number', 'keyword']) {
       await expectRoles(`.code-container .syntax-${token}`, null, `--syntax-${token}`);
     }
-    await expect(page).toHaveScreenshot(`theme-shell-${theme}.png`, { maxDiffPixelRatio: 0.02 });
+    if (high) await page.screenshot({ path: testInfo.outputPath('contrast-transcript.png'), animations: 'disabled', caret: 'hide' });
+    else await expect(page).toHaveScreenshot(`theme-shell-${theme}.png`, { maxDiffPixelRatio: 0.02 });
     await page.keyboard.press('Control+k');
     const activeCommand = page.locator('.global-command-palette-results button.active');
     await expect(activeCommand).toHaveCSS('box-shadow', /inset/);
-    await expectContrast(activeCommand);
+    await expectContrast(activeCommand, 'color', minimum);
     await expectContrast(activeCommand, 'boxShadow', 3);
     await page.keyboard.press('Escape');
     await expect(page.locator('.global-command-palette')).toHaveCount(0);
@@ -100,7 +104,17 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await expectContrast(page.locator('#appearance label, #appearance legend, #appearance .settings-help, #appearance .theme-options label > span'));
     await expectContrast(page.locator('#appearance .theme-options label > span'), 'borderTopColor', 3);
     await expectContrast(page.locator('#appearance input[type=range]'), 'accentColor', 3);
-    await expect(page).toHaveScreenshot(`theme-settings-${theme}.png`, { maxDiffPixelRatio: 0.02 });
+    if (high) {
+      const checked = page.locator('#appearance input:checked');
+      await expect(checked).toHaveValue(theme);
+      await expectContrast(page.locator('#appearance .settings-help, #appearance input:checked + span'), 'color', minimum);
+      await page.emulateMedia({ forcedColors: 'active' });
+      const choice = page.locator('#appearance label:has(input:checked)');
+      await expect(choice.locator('.ui-icon')).toBeVisible();
+      await expect(choice).toHaveCSS('outline-style', 'solid');
+      await expectContrast(choice, 'outlineColor', 3);
+      await page.screenshot({ path: testInfo.outputPath('forced-chooser.png'), animations: 'disabled', caret: 'hide' });
+    } else await expect(page).toHaveScreenshot(`theme-settings-${theme}.png`, { maxDiffPixelRatio: 0.02 });
   });
 }
 

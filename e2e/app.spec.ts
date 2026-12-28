@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures/test-budget';
+import { expectContrast } from './fixtures/contrast';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 
 for (const [locale, width, theme] of [
@@ -259,10 +260,12 @@ for (const width of [320, 1440]) test.describe(`Global feedback ${width}`, () =>
         status: index === 0 ? 'completed' : 'failed',
       })) });
     });
-    await page.addInitScript(() => {
+    const scheme = phone ? 'dark' : 'light';
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript(scheme => {
       localStorage.setItem('ai-harness-locale', 'en');
-      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: 'light' }));
-    });
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: `reference-contrast-${scheme}` }));
+    }, scheme);
     const draft = '  Keep the unsent draft.  ';
     try {
       await page.goto('/chat/feedback?cwd=%2Fworkspace');
@@ -285,7 +288,19 @@ for (const width of [320, 1440]) test.describe(`Global feedback ${width}`, () =>
       finish.resolve();
       await expect(urgent).toContainText('Review child agent needs attention.');
       await expect(polite).toContainText('Readback child agent completed.');
-      await expect(shelf.locator('.status-notice')).toHaveCount(profiles.length);
+      const cards = shelf.locator('.status-notice');
+      await expect(cards).toHaveCount(profiles.length);
+      await expectContrast(cards, 'color', 7);
+      await expectContrast(shelf.locator('.status-notice button'), 'color', 3);
+      await expectContrast(stop, 'color', 7);
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expect(urgent).toContainText('Review child agent needs attention.');
+      await expect(polite).toContainText('Readback child agent completed.');
+      await expectContrast(cards);
+      const close = urgent.getByRole('button', { name: 'Close', exact: true }).first();
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath('forced-feedback.png'), animations: 'disabled', caret: 'hide' });
+      await page.emulateMedia({ forcedColors: 'none' });
       await context.setOffline(true);
       await expect(page.locator('.pwa-status').getByRole('alert')).toContainText('Offline');
       await expect(composer).toBeFocused();
@@ -297,7 +312,6 @@ for (const width of [320, 1440]) test.describe(`Global feedback ${width}`, () =>
           return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
         })).toBe(true);
       }
-      const close = urgent.getByRole('button', { name: 'Close', exact: true }).first();
       await expect(close).toBeInViewport({ ratio: 1 });
       if (phone) {
         const box = (await close.boundingBox())!;
