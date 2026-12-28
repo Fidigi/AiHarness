@@ -20,7 +20,7 @@ function focusableElements(container: HTMLElement): HTMLElement[] {
 export function useFocusTrap(
   active: boolean,
   container: RefObject<HTMLElement | null>,
-  onEscape: () => void,
+  onEscape: () => void | false,
   restoreFocus?: RefObject<HTMLElement | null>,
   shouldRestore?: () => boolean,
 ): void {

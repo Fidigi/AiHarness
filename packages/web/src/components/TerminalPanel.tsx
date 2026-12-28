@@ -346,7 +346,7 @@ export default function TerminalPanel({ placement, place, launcherHost, hideFocu
   const hydrated = useRef(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
-  const returnToLauncher = useRef(false);
+  const hiddenFrom = useRef<TerminalPlacement>(undefined);
   const addButton = useRef<HTMLButtonElement>(null);
   const tabStrip = useRef<HTMLElement>(null);
   const returnToAdd = useRef<AbortController | undefined>(undefined);
@@ -372,9 +372,10 @@ export default function TerminalPanel({ placement, place, launcherHost, hideFocu
     } else if (shown && reader && document.activeElement === document.body && (wasHidden || active)) {
       hosts?.terminal.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
     }
-    if (!open && returnToLauncher.current) {
-      returnToLauncher.current = false;
-      const tab = workspaceTabs?.terminal.parentElement?.querySelector<HTMLButtonElement>('[data-active-file]');
+    if (!open && hiddenFrom.current) {
+      const tab = hiddenFrom.current === 'reader'
+        ? workspaceTabs?.terminal.parentElement?.querySelector<HTMLButtonElement>('[data-active-file]') : undefined;
+      hiddenFrom.current = undefined;
       if (document.activeElement === document.body) {
         [tab, hideFocusTarget?.current, launcher.current].find(target => target?.getClientRects().length)?.focus({ preventScroll: true });
       }
@@ -540,7 +541,7 @@ export default function TerminalPanel({ placement, place, launcherHost, hideFocu
             <Icon name={reader ? 'chevron-down' : 'panels'} />
           </button>
           <button onClick={event => {
-            returnToLauncher.current = document.activeElement === event.currentTarget;
+            hiddenFrom.current = document.activeElement === event.currentTarget ? placement : undefined;
             place();
           }} aria-label={t('terminal.hide')}><Icon name="close" /></button>
         </div>

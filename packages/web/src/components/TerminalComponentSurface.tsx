@@ -103,30 +103,51 @@ export default function TerminalComponentSurface({ frames, blocking, interaction
   const panels = frames.filter(frame => frame.web?.placement === 'panel');
   const shown = panels.find(item => item.id === active) ?? panels.at(-1);
   const [unavailable, setUnavailable] = useState(false);
-  const desktop = !!extensionScope && !unavailable;
+  const [wide, setWide] = useState(() => matchMedia('(min-width: 960px)').matches);
+  const [surface] = useState(() => document.createElement('div'));
+  const dock = useRef<HTMLElement>(null);
+  const moveBefore = (surface as HTMLElement & { moveBefore?(node: Element, before: Element | null): void }).moveBefore;
+  const desktop = wide && !!extensionScope && !unavailable;
   const hasPanels = panels.length > 0;
   const seen = useRef<string[]>([]);
+  useLayoutEffect(() => {
+    const media = matchMedia('(min-width: 960px)');
+    const resize = () => setWide(media.matches);
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
+  useLayoutEffect(() => () => {
+    setExtensionView?.(view => view === extensionScope ? undefined : view);
+  }, [extensionScope, hasPanels, setExtensionView]);
   useLayoutEffect(() => {
     if (!desktop || !hasPanels || !setExtensionView) return;
     let live = true;
     // Reuse the Files asset gate; if loading fails, keep the existing inline surface.
     void loadPanel().then(() => { if (live) setExtensionView(extensionScope); }, () => { if (live) setUnavailable(true); });
-    return () => {
-      live = false;
-      setExtensionView(view => view === extensionScope ? undefined : view);
-    };
+    return () => { live = false; };
   }, [desktop, extensionScope, hasPanels, setExtensionView]);
   useLayoutEffect(() => {
-    if (!desktop) { seen.current = []; return; }
     const newest = panels.at(-1)?.id;
-    if (newest && !seen.current.includes(newest)) {
-      setActive(newest);
-      selectFamilyTab?.('extension');
-    }
+    const fresh = newest && !seen.current.includes(newest);
+    if (fresh) setActive(newest);
+    if (desktop && newest && (fresh || !familyTab && workspaceTabs
+      && !workspaceTabs.extension.parentElement?.querySelector('[data-active-file]'))) selectFamilyTab?.('extension');
     seen.current = panels.map(item => item.id);
   });
 
   const visible = !desktop || familyTab === 'extension';
+  useLayoutEffect(() => () => surface.remove(), [surface]);
+  useLayoutEffect(() => {
+    if (!moveBefore || !hasPanels) return;
+    const parent = (desktop && workspaceTabs?.pane) || dock.current;
+    if (!parent?.isConnected) return;
+    surface.className = desktop ? 'workspace-extension' : 'extension-inline-host';
+    surface.hidden = !visible;
+    if (surface.parentElement === parent) return;
+    // Unlike appendChild, a connected move preserves the sandbox browsing context.
+    if (surface.isConnected) moveBefore.call(parent, surface, null);
+    else parent.append(surface);
+  }, [desktop, hasPanels, moveBefore, surface, visible, workspaceTabs]);
   const select = (id: string) => {
     setActive(id);
     if (desktop) selectFamilyTab?.('extension');
@@ -142,17 +163,18 @@ export default function TerminalComponentSurface({ frames, blocking, interaction
       event.preventDefault(); const target = panels[next]!;
       select(target.id); document.getElementById(`web-tab-${target.id}`)?.focus();
     }}>{item.title}</button>);
+  const content = shown && <ComponentSurface key={shown.id} request={shown} {...props} />;
   return <>
     {blocking && <ComponentSurface key={blocking.id} request={blocking} {...props}
       waitingCount={Math.max(0, frames.length - panels.length + interactionCount - 1)} />}
-    {shown && (!desktop ? <aside className="extension-web-dock">
-      <div role="tablist" aria-label={locale.startsWith('fr') ? 'Panneaux des extensions' : 'Extension panels'}>{tabs}</div>
-      <ComponentSurface key={shown.id} request={shown} {...props} />
-    </aside> : workspaceTabs && <>
-      {createPortal(tabs, workspaceTabs.extension)}
-      {createPortal(<div className="workspace-extension" hidden={!visible}>
-        <ComponentSurface key={shown.id} request={shown} {...props} />
-      </div>, workspaceTabs.pane)}
-    </>)}
+    {shown && <>
+      {(!desktop || moveBefore) && <aside ref={dock} className="extension-web-dock" hidden={desktop}>
+        {!desktop && <div role="tablist" aria-label={locale.startsWith('fr') ? 'Panneaux des extensions' : 'Extension panels'}>{tabs}</div>}
+        {!moveBefore && content}
+      </aside>}
+      {desktop && workspaceTabs && createPortal(tabs, workspaceTabs.extension)}
+      {moveBefore ? createPortal(content, surface) : desktop && workspaceTabs && createPortal(
+        <div className="workspace-extension" hidden={!visible}>{content}</div>, workspaceTabs.pane)}
+    </>}
   </>;
 }

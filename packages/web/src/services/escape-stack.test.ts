@@ -48,6 +48,13 @@ describe('capture Escape ownership', () => {
     const nearest = layer(doc, 'menu', menu); escape(doc);
     expect(nearest.close).toHaveBeenCalledTimes(1); expect(behind.close).not.toHaveBeenCalled(); expect(dialog.close).not.toHaveBeenCalled();
   });
+  it('lets the active modal yield Escape to its editor without falling through to Stop', () => {
+    const doc = new DocumentStub(); const parent = new ElementStub(); const child = new ElementStub(); parent.children = [child];
+    const agent = layer(doc, 'agent'); const outer = layer(doc, 'modal', parent);
+    const inner = layer(doc, 'modal', child, vi.fn(() => false));
+    expect(escape(doc).defaultPrevented).toBe(false); expect(inner.close).toHaveBeenCalledTimes(1);
+    expect(outer.close).not.toHaveBeenCalled(); expect(agent.close).not.toHaveBeenCalled();
+  });
   it('takes the most recently registered sibling and retires leases idempotently', () => {
     const doc = new DocumentStub(); const a = layer(doc, 'modal', new ElementStub()); const b = layer(doc, 'modal', new ElementStub());
     escape(doc); expect(b.close).toHaveBeenCalledTimes(1); expect(a.close).not.toHaveBeenCalled();

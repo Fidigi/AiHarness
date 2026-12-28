@@ -69,7 +69,7 @@ export function registerEscapeLayer(layer: EscapeLayer): () => void {
       const local = deepest(menus) ?? modal;
       const consume = () => { event.preventDefault(); event.stopImmediatePropagation(); };
       if (event.repeat) { if (eligible.length) consume(); return; }
-      if (local) { consume(); local.close(); return; }
+      if (local) { if (local.close() !== false) consume(); return; }
       // A just-committed modal whose layout/effect has not registered yet blocks fallback.
       if (doc.querySelector?.(MODAL_SELECTOR)) { consume(); return; }
       for (const kind of ['navigation', 'agent'] as const) {

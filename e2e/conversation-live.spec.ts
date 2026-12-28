@@ -916,6 +916,22 @@ longJourneyTest('parallel worktrees: reopening B and stopping its run keeps A st
       await expect(childLog.getByText('Live reading prefix. Canonical reading complete.', { exact: true })).toBeInViewport({ ratio: 1 });
       await expect(childPane.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
       await page.screenshot({ path: testInfo.outputPath('parallel-a-child-preview.png'), animations: 'disabled', caret: 'hide' });
+      const maximize = reader.getByRole('button', { name: 'Maximize workspace pane', exact: true });
+      const transcript = await childLog.elementHandle();
+      await expect(maximize).toBeVisible();
+      await maximize.press('Enter');
+      await expect(reader).toHaveClass(/viewer-expanded/);
+      await expect(childTab).toHaveAttribute('aria-selected', 'true');
+      await expect(childLog.getByText('Live reading prefix. Canonical reading complete.', { exact: true })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath('parallel-a-child-maximized.png'), animations: 'disabled', caret: 'hide' });
+      await page.keyboard.press('Escape');
+      await expect(maximize).toBeFocused();
+      expect(await transcript?.evaluate(element => element.isConnected)).toBe(true);
+      for (const width of [820, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(childTab).toHaveAttribute('aria-selected', 'true');
+        await expect(childPane.getByRole('link', { name: 'Open details', exact: true })).toBeInViewport({ ratio: 1 });
+      }
       await fileTab.press('Enter');
       await expect(fileTab).toHaveAttribute('aria-selected', 'true');
       await expect(source).toBeInViewport();
@@ -1531,7 +1547,8 @@ async function openNavigation(page: Page) {
 async function begin(page: Page, mode: string, composerName = 'Message composer') {
   const session = await create(page); const key = session.id;
   if (mode === 'webcard') {
-    await (await getSessionManager()).addMessage(key, { role: 'assistant', content: 'Earlier review. '.repeat(240) });
+    // Ensure the tail actually scrolls at both reader widths, even on a wide desktop.
+    await (await getSessionManager()).addMessage(key, { role: 'assistant', content: 'Earlier review.\n\n'.repeat(48) });
   }
   const connections: string[] = [];
   page.on('request', request => { if (request.url().includes(`/api/agent/sessions/${session.id}/events?`)) connections.push(request.url()); });
@@ -1591,6 +1608,7 @@ export function mount({render}) {
     {tag:'p',text:'Kind '+state.kind+' count '+state.count+' scheme '+theme.scheme},
     {tag:'p',text:result+'; DOM '+typeof document+'; storage '+typeof localStorage},
     {tag:'textarea',label:'Web answer',action:'edit',value},
+    ...(state.kind==='panel'?[{tag:'input',label:'Local panel note'}]:[]),
     {tag:'div',layout:'row',children:[{tag:'button',text:'Increment',action:'add'},{tag:'button',text:'Answer',action:'answer'}]}
   ]});
   probe.then(proof=>{result=proof;if(state)show()});
@@ -1691,7 +1709,31 @@ export function mount({render}) {
         await expect(extension).toHaveAttribute('aria-selected', 'true');
         const frame = await page.locator('iframe[title="Persistent Web panel"]').elementHandle();
         await panel.getByRole('textbox', { name: 'Web answer' }).fill('Unsent guest edit');
+        const note = panel.getByRole('textbox', { name: 'Local panel note', exact: true });
+        await note.fill('Unsubmitted panel note');
         const beforeSwitch = await snapshot();
+        const reader = page.locator('.workspace-panel.viewer-open');
+        const resize = reader.getByRole('separator', { name: 'Resize workspace pane', exact: true });
+        await expect(resize).toHaveAttribute('aria-valuenow', '605');
+        await resize.press('Shift+ArrowLeft');
+        await expect(resize).toHaveAttribute('aria-valuenow', '637');
+        const maximize = reader.getByRole('button', { name: 'Maximize workspace pane', exact: true });
+        await maximize.press('Enter');
+        await expect(reader).toHaveCSS('width', '1440px');
+        await expect(panel.getByRole('textbox', { name: 'Web answer' })).toHaveValue('Unsent guest edit');
+        await page.screenshot({ path: testInfo.outputPath('extension-pane-maximized.png'), animations: 'disabled', caret: 'hide' });
+        await page.keyboard.press('Escape');
+        await expect(maximize).toBeFocused();
+        for (const width of [820, 390, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await expect(panel.getByRole('textbox', { name: 'Web answer' })).toHaveValue('Unsent guest edit');
+          expect(await frame?.evaluate(element => element.isConnected)).toBe(true);
+          if (width < 960) await expect(page.locator('.extension-web-dock iframe')).toBeVisible();
+        }
+        await expect(resize).toHaveAttribute('aria-valuenow', '637');
+        await resize.dblclick();
+        await expect(resize).toHaveAttribute('aria-valuenow', '605');
+        await expect(extension).toHaveAttribute('aria-selected', 'true');
         await composer.press('Control+Shift+F');
         const explorer = page.getByRole('region', { name: 'Workspace explorer', exact: true });
         await expect(explorer).toBeVisible();
@@ -1700,7 +1742,16 @@ export function mount({render}) {
         await expect(page.getByText('Disposable side read marker.', { exact: true })).toBeInViewport();
         await expect(panel.getByRole('textbox', { name: 'Web answer' })).toBeHidden();
         await extension.press('Enter');
-        await expect(panel.getByRole('textbox', { name: 'Web answer' })).toHaveValue('Unsent guest edit');
+        const answer = panel.getByRole('textbox', { name: 'Web answer' });
+        await expect(answer).toHaveValue('Unsent guest edit');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(answer).toHaveValue('Unsent guest edit');
+        await expect(note).toHaveValue('Unsubmitted panel note');
+        await answer.click({ trial: true });
+        await expect(page.getByRole('button', { name: 'Workspace explorer', exact: true })).toHaveAttribute('aria-expanded', 'false');
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await expect(extension).toHaveAttribute('aria-selected', 'true');
+        await expect(strip.getByRole('tab', { name: 'side-read-fixture.txt', exact: true })).toHaveAttribute('aria-selected', 'false');
         expect(await frame?.evaluate(element => element.isConnected)).toBe(true);
         expect(await snapshot()).toEqual(beforeSwitch);
       }
@@ -2932,7 +2983,8 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         await expect(strip.getByRole('tab')).toHaveCount(3);
         await expect(second).toHaveAttribute('aria-selected', 'true');
         if (!fr) {
-          const resize = reader.getByRole('separator', { name: 'Resize file panel' });
+          const resize = reader.getByRole('separator', { name: 'Resize workspace pane', exact: true });
+          await expect(resize).toBeVisible();
           const before = Number(await resize.getAttribute('aria-valuenow'));
           await resize.press('ArrowLeft');
           await expect(resize).toHaveAttribute('aria-valuenow', String(before + 12));
@@ -2941,6 +2993,25 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
           await page.mouse.move(x, y); await page.mouse.down();
           await page.mouse.move(x - 48, y, { steps: 4 }); await page.mouse.up();
           await expect(resize).toHaveAttribute('aria-valuenow', String(before + 60));
+          const maximize = reader.getByRole('button', { name: 'Maximize workspace pane', exact: true });
+          const xterm = await dock.locator('.xterm').elementHandle();
+          const terminalNow = async () => (await page.request.get(`${base}/api/terminals/${terminals[1]}`)).json();
+          const columnsBefore = (await terminalNow()).cols;
+          await maximize.press('Enter');
+          await expect(dock).toHaveCSS('width', `${width - 1}px`);
+          await expect.poll(async () => (await terminalNow()).cols).toBeGreaterThan(columnsBefore);
+          await expect(output).toContainText('SHARED_TWO');
+          await page.screenshot({ path: testInfo.outputPath('terminal-reader-maximized.png'), animations: 'disabled', caret: 'hide' });
+          const escapeInput = page.waitForRequest(request => request.method() === 'POST'
+            && new URL(request.url()).pathname === `/api/terminals/${terminals[1]}/input`);
+          await dock.locator('.xterm-helper-textarea').press('Escape');
+          expect((await escapeInput).postDataJSON()).toEqual({ data: '\u001b' });
+          const restore = reader.getByRole('button', { name: 'Restore workspace pane', exact: true });
+          await restore.focus();
+          await page.keyboard.press('Escape');
+          await expect(maximize).toBeFocused();
+          await expect(resize).toHaveAttribute('aria-valuenow', String(before + 60));
+          expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
           await expect(page.getByText('Live reading prefix.', { exact: true })).toBeInViewport({ ratio: 1 });
           await page.screenshot({ path: testInfo.outputPath('workspace-tabs-desktop.png'), animations: 'disabled', caret: 'hide' });
         }
@@ -2962,7 +3033,9 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         await expect(source).toContainText('Disposable side read marker.');
         expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
         await first.press('Enter');
+        if (!fr) await reader.getByRole('button', { name: 'Maximize workspace pane', exact: true }).press('Enter');
         await moveTerminalToDock(page, fr);
+        await expect(reader.getByRole('dialog')).toHaveCount(0);
         await expect(source).toBeVisible();
         const sidebarHidden = !fr && await page.locator('.app.sidebar-hidden').count() === 1;
         if (sidebarHidden) await page.keyboard.press('Control+Shift+S');

@@ -199,7 +199,6 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const fileTabList = useRef<HTMLDivElement>(null);
   const viewerContent = useRef<HTMLDivElement>(null);
   const parkedScroll = useRef<number | undefined>(undefined);
-  const [sharedTabs, setSharedTabs] = useState(false);
   const terminalTabs = useRef<HTMLSpanElement>(null), sideTabs = useRef<HTMLSpanElement>(null);
   const childTab = useRef<HTMLSpanElement>(null), extensionTabs = useRef<HTMLSpanElement>(null);
   const familyPane = useRef<HTMLDivElement>(null);
@@ -269,21 +268,29 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const managementScope = `${workspaceScope}:${linkedDirectoryNavigation}`;
   const chooseManagement = (action: FileAction) => setManagement({ scope: managementScope, action });
   const hasFiles = openedFiles.length > 0 && workspaceOperationTrusted;
-  const hasExtensions = extensionPanels && workspaceOperationTrusted;
+  const hasExtensions = extensionPanels && window.innerWidth >= 960 && workspaceOperationTrusted;
   const hasTerminal = terminalInReader && workspaceOperationTrusted;
+  // Moving the terminal to the dock must not leave the dock behind a full-screen reader.
+  useLayoutEffect(() => { if (!hasTerminal) setViewerExpanded(false); }, [hasTerminal]);
   const terminalSelected = hasTerminal && familyTab === 'terminal';
   const hasReader = hasFiles || hasExtensions || hasTerminal;
-  useEffect(() => { if (hasTerminal) setSharedTabs(true); }, [hasTerminal]);
   // Folding the docked tree must not unmount the independent reader or its tabs.
   const readerCollapsed = collapsed && (!explorerHost || Boolean(drawerMode));
   const drawerReading = drawerMode === 'files' && drawerReader && hasFiles && !collapsed;
-  const expanded = isOpen && viewerExpanded && hasFiles && !readerCollapsed && (!drawerMode || drawerReading);
-  const shared = isOpen && (hasExtensions || !expanded && (hasTerminal || sharedTabs && hasFiles && !readerCollapsed));
-  const familyVisible = shared && Boolean(familyTab) && (familyTab !== 'extension' || hasExtensions)
+  // Keep the portal destination connected while the extension moves to its compact dock.
+  const shared = extensionPanels && workspaceOperationTrusted || hasTerminal || hasFiles && !readerCollapsed;
+  const familyVisible = isOpen && shared && Boolean(familyTab) && (familyTab !== 'extension' || hasExtensions)
     && (familyTab !== 'terminal' || hasTerminal);
+  const compactExtension = extensionPanels && !hasExtensions && familyTab === 'extension';
+  const expanded = isOpen && !compactExtension && viewerExpanded && (familyVisible || hasFiles && !readerCollapsed) && (!drawerMode || drawerReading);
+  const paneName = familyVisible ? (locale.startsWith('fr') ? 'Panneau du workspace' : 'Workspace pane') : copy.reader;
+  const paneWidthControl = familyVisible ? expanded
+    ? (locale.startsWith('fr') ? 'Restaurer le panneau du workspace' : 'Restore workspace pane')
+    : (locale.startsWith('fr') ? 'Agrandir le panneau du workspace' : 'Maximize workspace pane')
+    : expanded ? t('files.restore') : t('files.maximize');
   const phoneReading = isOpen && (drawerMode ? drawerReading : phone && (familyVisible || showPhoneReader && hasFiles && !collapsed));
   const readerVisible = hasFiles || hasExtensions || familyVisible;
-  const panelVisible = isOpen && (!drawerMode || drawerReading) && (showExplorer || readerVisible);
+  const panelVisible = isOpen && !compactExtension && (!drawerMode || drawerReading) && (showExplorer || readerVisible);
   const readerReadFailed = panelVisible && (!phone || phoneReading) && !familyVisible
     && Boolean(activePath) && !selected && !reading && error === copy.readFailed;
   const tabletOverlay = panelVisible && hasFiles && !readerCollapsed && !expanded && !familyVisible && Boolean(onDismissOverlay);
@@ -306,8 +313,23 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     setViewerExpanded(false);
   };
   const readerModal = expanded || drawerReading;
-  useFocusTrap(readerModal, readerSurface, () => expanded ? setViewerExpanded(false) : backToFiles(), maximizeButton,
-    () => !drawerReading || window.innerWidth <= 640);
+  useFocusTrap(readerModal, readerSurface, () => {
+    if (terminalSelected && document.activeElement?.closest('.terminal-surface')) return false;
+    return expanded ? setViewerExpanded(false) : backToFiles();
+  }, maximizeButton, () => !drawerReading || window.innerWidth <= 640);
+  useLayoutEffect(() => {
+    if (!drawerReading) return;
+    const promote = () => {
+      if (window.innerWidth <= 640) return;
+      if (document.activeElement === readerBack.current) {
+        fileTabList.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+      }
+      onResumeOverlay?.();
+    };
+    // Hand off while the drawer reader still owns the file and its Back button.
+    window.addEventListener('resize', promote, true);
+    return () => window.removeEventListener('resize', promote, true);
+  }, [drawerReading, onResumeOverlay]);
   useEscapeLayer(phoneReading && !readerModal && !terminalSelected, 'navigation', () => {
     if (!readerSurface.current?.contains(document.activeElement)) return false;
     backToFiles();
@@ -799,7 +821,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     className={explorerHost || hasExtensions ? 'workspace-explorer collapsed' : 'workspace-panel collapsed panel-open'}>
     <button ref={expandButton} onClick={() => { focusAfterExpand.current = true; setCollapsed(false); }} aria-label={t('files.expand')}><Icon name="chevron-down" /> <span className="collapsed-label">{t('files.files')}</span></button>
   </section>;
-  if (closed && readerCollapsed && !hasExtensions && !hasTerminal) return !showExplorer ? null : explorerHost ? createPortal(closed, explorerHost) : closed;
+  if (closed && readerCollapsed && !extensionPanels && !hasTerminal) return !showExplorer ? null : explorerHost ? createPortal(closed, explorerHost) : closed;
 
   const shownEntries = listing?.entries.filter(entry => showHidden || !entry.hidden);
   const explorer = closed || <section ref={explorerRef} className="workspace-explorer" role="region" aria-label={t('files.explorer')} hidden={expanded || phoneReading}>
@@ -957,10 +979,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       {showExplorer && !explorerHost && explorer}
       <aside className="workspace-reader" aria-label={copy.reader} hidden={!readerVisible || (phone && !phoneReading)}>
       <div ref={readerSurface} className="reader-surface" role={readerModal ? 'dialog' : undefined}
-        aria-modal={readerModal || undefined} aria-label={readerModal ? copy.reader : undefined} tabIndex={readerModal ? -1 : undefined}>
-      {(selected || hasTerminal) && !expanded && <div className="panel-resizer" role="separator" aria-orientation="vertical"
+        aria-modal={readerModal || undefined} aria-label={readerModal ? paneName : undefined} tabIndex={readerModal ? -1 : undefined}>
+      {readerVisible && !expanded && <div className="panel-resizer" role="separator" aria-orientation="vertical"
         tabIndex={0} aria-valuemin={300} aria-valuemax={viewerMaxWidth} aria-valuenow={visibleViewerWidth}
-        aria-label={t('files.resize')} onPointerDown={beginResize} onDoubleClick={() => resizeViewer()} onKeyDown={event => {
+        aria-label={familyVisible ? locale.startsWith('fr') ? 'Redimensionner le panneau du workspace' : 'Resize workspace pane' : t('files.resize')} onPointerDown={beginResize} onDoubleClick={() => resizeViewer()} onKeyDown={event => {
           const step = event.shiftKey ? 32 : 12;
           const width = event.key === 'ArrowLeft' ? visibleViewerWidth + step
             : event.key === 'ArrowRight' ? visibleViewerWidth - step
@@ -969,7 +991,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           event.preventDefault(); resizeViewer(width);
         }} />}
       {(expanded || phoneReading) && error && !readerReadFailed && <p className="panel-error" role="alert">{error}</p>}
-      {hasReader && <div className="open-file-tabs">
+      {(hasReader || shared) && <div className="open-file-tabs">
         {phoneReading && !terminalSelected && !expanded && showExplorer && <button className="reader-back" ref={readerBack} type="button" onClick={backToFiles}>
           <Icon name="arrow-left" /> {locale.startsWith('fr') ? 'Retour aux fichiers' : 'Back to files'}
         </button>}
@@ -996,9 +1018,10 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           <span className="workspace-tab-slot" ref={extensionTabs} />
         </>}
         </div>
+        {(familyVisible || hasFiles) && <button ref={maximizeButton} data-autofocus data-family={familyVisible || undefined}
+          className="pane-maximize" onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
+          disabled={!familyVisible && !selected && !expanded} aria-label={paneWidthControl}><Icon name={expanded ? 'minimize' : 'maximize'} /></button>}
         {hasFiles && <>
-          <button ref={maximizeButton} data-autofocus onClick={() => setViewerExpanded(value => !value)} aria-pressed={expanded}
-            disabled={familyVisible || !selected && !expanded} aria-label={expanded ? t('files.restore') : t('files.maximize')}><Icon name={expanded ? 'minimize' : 'maximize'} /></button>
           {tabletOverlay && <button type="button" onClick={hideOverlay} aria-label={copy.hideReader}><Icon name="panels" /></button>}
           <button disabled={familyVisible} aria-label={`${copy.close} ${activePath}`} onClick={event => closeFile(activePath, event.currentTarget)}><Icon name="close" /></button>
         </>}

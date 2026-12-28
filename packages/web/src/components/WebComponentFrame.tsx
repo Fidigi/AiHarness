@@ -15,12 +15,17 @@ export default function WebComponentFrame({ sessionId, request, loadingLabel, on
   const [source, setSource] = useState(''), [height, setHeight] = useState(96), [ready, setReady] = useState(false);
   const channel = useRef('');
   const initiated = useRef<Window | null>(null);
+  const sent = useRef<{ revision: number; state: string; palette: string }>(undefined);
   const update = () => {
     const revision = live.current.request.revision, web = live.current.request.web;
     if (!initiated.current || !web || web.unavailable) return;
     const css = getComputedStyle(document.documentElement);
     const theme = { surface: css.getPropertyValue('--surface-panel'), text: css.getPropertyValue('--text-primary'),
       accent: css.getPropertyValue('--text-link'), scheme: css.colorScheme };
+    const palette = JSON.stringify(theme);
+    // Layout writes can mutate the root without changing any guest input.
+    if (sent.current?.revision === revision && sent.current.state === web.state && sent.current.palette === palette) return;
+    sent.current = { revision, state: web.state, palette };
     initiated.current.postMessage({ kind: 'update', channel: channel.current, revision, state: JSON.parse(web.state), theme }, '*');
   };
   useLayoutEffect(() => {
@@ -59,7 +64,7 @@ export default function WebComponentFrame({ sessionId, request, loadingLabel, on
       else fail();
     })().catch(fail);
     return () => {
-      controller.abort(); initiated.current = null;
+      controller.abort(); initiated.current = null; sent.current = undefined;
       window.clearTimeout(timeout); window.removeEventListener('message', listen);
       theme.disconnect(); media.removeEventListener('change', update);
     };

@@ -155,6 +155,22 @@ test('retains the right pane width and active review through split and overlay r
     await page.mouse.move(box.x + box.width / 2 + 37, box.y + box.height / 2, { steps: 4 });
     await page.mouse.up();
     await expect(handle).toHaveAttribute('aria-valuenow', '600');
+    const rail = page.getByRole('separator', { name: 'Resize navigation', exact: true });
+    const stack = page.getByRole('separator', { name: 'Resize Files section', exact: true });
+    const initialHeight = Number(await stack.getAttribute('aria-valuenow'));
+    await rail.press('End');
+    await expect(rail).toHaveAttribute('aria-valuenow', '480');
+    await expect(handle).toHaveAttribute('aria-valuemax', '540');
+    await expect(handle).toHaveAttribute('aria-valuenow', '540');
+    await expect(page.locator('main.main-content')).toHaveCSS('width', '420px');
+    await stack.press('Shift+ArrowUp');
+    await expect(stack).toHaveAttribute('aria-valuenow', String(initialHeight + 32));
+    await expect(handle).toHaveAttribute('aria-valuenow', '540');
+    await rail.press('Enter');
+    await expect(handle).toHaveAttribute('aria-valuenow', '600');
+    await expect(stack).toHaveAttribute('aria-valuenow', String(initialHeight + 32));
+    await stack.dblclick();
+    await expect(stack).toHaveAttribute('aria-valuenow', String(initialHeight));
     const maximize = editor.getByRole('button', { name: 'Maximize file viewer', exact: true });
     const restore = editor.getByRole('button', { name: 'Restore file viewer', exact: true });
     await maximize.press('Enter');
@@ -167,7 +183,7 @@ test('retains the right pane width and active review through split and overlay r
     await expect(maximize).toBeFocused();
     await expect(handle).toHaveAttribute('aria-valuenow', '600');
     await source.focus();
-    for (const width of [960, 820, 390, 1440]) {
+    for (const width of [960, 820, 390, 1920, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(editor.locator('.file-viewer > header')).toContainText('README.md');
       await expect(source).toBeFocused();
@@ -189,6 +205,7 @@ test('retains the right pane width and active review through split and overlay r
         await source.focus();
       }
       if (width < 960) await expect(handle).toBeHidden();
+      if (width === 1920) await expect(handle).toHaveAttribute('aria-valuemax', '1200');
     }
     await expect(handle).toHaveAttribute('aria-valuenow', '600');
     await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
@@ -203,6 +220,30 @@ test('retains the right pane width and active review through split and overlay r
     await handle.dblclick();
     await expect(handle).toHaveAttribute('aria-valuenow', '605');
   } finally { gate.resolve(); }
+});
+
+test.describe('reader opened from the phone drawer', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('promotes its selected file and focus when the rail docks', async ({ page }) => {
+    const api = await installMockApi(page, { sessions: [mockSession('drawer-reflow', 'Drawer reflow')],
+      workspaceFiles: [{ path: 'notes.txt', content: 'Keep this exact file open.' }] });
+    await page.goto('/chat/drawer-reflow?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await draft.fill('Keep this draft');
+    await page.getByRole('button', { name: 'Toggle navigation', exact: true }).tap();
+    const drawer = page.getByRole('dialog', { name: 'Main navigation', exact: true });
+    await drawer.getByRole('button', { name: 'Files navigation', exact: true }).tap();
+    await drawer.getByRole('button', { name: 'notes.txt', exact: true }).tap();
+    const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
+    await expect(reader).toContainText('Keep this exact file open.');
+    await reader.getByRole('button', { name: 'Back to files', exact: true }).focus();
+    await page.setViewportSize({ width: 820, height: 760 });
+    await expect(drawer).toHaveCount(0);
+    await expect(reader.getByRole('tab', { name: 'notes.txt', exact: true, selected: true })).toBeFocused();
+    await expect(reader).toContainText('Keep this exact file open.');
+    await expect(draft).toHaveValue('Keep this draft');
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
+  });
 });
 
 test('explorer distinguishes pending, empty and stale reads without replacing the selected file', async ({ page }) => {

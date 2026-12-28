@@ -40,7 +40,6 @@ function App() {
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
   const [sidebarVisible, setSidebarVisible] = useState(() => readPreferences().sidebarVisible);
   const [files, setFilesOpen] = useState<boolean | { view: string; parked?: true }>(() => !isNarrow && readPreferences().filesOpen);
-  const filesOpen = files === true;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteModal, setPaletteModal] = useState(false);
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
@@ -76,6 +75,10 @@ function App() {
     }
     previousFiles.current = { view: filesView, mount: filesMount, scope: filesScope, entry: location.key };
   }, [filesView, filesMount, filesScope, location.key, location.search]);
+  const [extensionView, setExtensionView] = useState<string>();
+  const extensionPanels = extensionView === filesView;
+  const compactExtension = extensionPanels && isNarrow && familyTab === 'extension';
+  const filesOpen = files === true && !compactExtension;
   const ownedFiles = typeof files === 'object' && files.view === filesView;
   const parkedFiles = ownedFiles && files.parked;
   const closingFiles = isNarrow && ownedFiles && !files.parked;
@@ -84,10 +87,9 @@ function App() {
   const drawerOwnsFiles = drawerFilesView === filesView;
   const filesInRail = isPhone ? drawerMode === 'files' || Boolean(drawerMode && drawerOwnsFiles) : sidebarVisible;
   const showFilesPane = filesMounted || drawerMode === 'files';
-  const [extensionView, setExtensionView] = useState<string>();
-  const extensionPanels = !isNarrow && extensionView === filesView;
   const terminalPlacement = terminal?.workspaceId === workspace?.id ? terminal?.placement : undefined;
   const terminalInReader = terminalPlacement === 'reader';
+  const showWorkspace = filesMounted || terminalInReader || extensionPanels && !isNarrow;
   const placeTerminal = (placement?: TerminalPlacement) => {
     if (!workspace) return;
     setTerminal({ workspaceId: workspace.id, placement });
@@ -130,17 +132,7 @@ function App() {
   useEffect(() => {
     const update = () => {
       setWidth(window.innerWidth);
-      if (window.innerWidth > 640) {
-        // If the drawer owns a visible reader, keep it in the layout when the drawer retires.
-        const reader = document.querySelector('.workspace-panel.drawer-reading');
-        if (reader) {
-          if (document.activeElement?.matches('.reader-back')) {
-            reader.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
-          }
-          setFilesOpen(true);
-        }
-        setSidebarOpen(false);
-      }
+      if (window.innerWidth > 640) setSidebarOpen(false);
     };
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
@@ -265,6 +257,7 @@ function App() {
     }
   };
   const toggleFiles = () => {
+    if (compactExtension) selectFamilyTab(undefined);
     setFilesOpen(!filesOpen);
     setPreferences({ filesOpen: !filesOpen });
   };
@@ -303,7 +296,7 @@ function App() {
       window.removeEventListener('aih-files-toggle', toggleFiles);
       window.removeEventListener('aih-show-files', showFiles);
     };
-  }, [filesOpen, isPhone, navigate, preferences.keybindings, setPreferences, sidebarVisible, workspace?.cwd]);
+  }, [compactExtension, filesOpen, isPhone, navigate, preferences.keybindings, setPreferences, sidebarVisible, workspace?.cwd]);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -372,9 +365,9 @@ function App() {
   const unavailable = workspaceUnavailable && !workspace;
   const chat = <ChatView navigationControl={!isPhone && navigationControl} filesControl={filesControl}
     terminalControl={terminalControl} chooseDraftContext={chooseDraftContext} noticeSlot={setNoticeSlot}
-    workspaceTabs={(filesMounted || extensionPanels || terminalInReader) && filesMount === before.mount ? workspaceTabs : undefined}
+    workspaceTabs={showWorkspace && filesMount === before.mount ? workspaceTabs : undefined}
     familyTab={familyTab} selectFamilyTab={selectFamilyTab}
-    extensionScope={isNarrow ? undefined : filesView} setExtensionView={setExtensionView} />;
+    extensionScope={filesView} setExtensionView={setExtensionView} />;
   return (
     <div className={`app ${sidebarVisible ? '' : 'sidebar-hidden'}`} inert={!!settingsModal || undefined}>
       {isPhone && !location.pathname.startsWith('/settings') && navigationControl}
@@ -408,11 +401,11 @@ function App() {
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
       {!location.pathname.startsWith('/settings') && workspace && (showFilesPane || drawerOwnsFiles || extensionPanels || parkedFiles || terminalInReader) && <WorkspacePanelBoundary key={filesMount}
-        isOpen={showFilesPane || extensionPanels || terminalInReader} terminalInReader={terminalInReader} drawerMode={drawerMode} placementReady={!showFilesPane || !filesInRail || explorerHost !== null}
+        isOpen={showWorkspace || drawerMode === 'files'} terminalInReader={terminalInReader} drawerMode={drawerMode} placementReady={!showFilesPane || !filesInRail || explorerHost !== null}
         explorerHost={filesInRail ? explorerHost : null} tabsRef={setWorkspaceTabs} familyTab={familyTab} selectFamilyTab={selectFamilyTab}
         showExplorer={showFilesPane || Boolean(drawerMode && drawerOwnsFiles) || Boolean(parkedFiles && isTablet && filesInRail)}
         onDismissOverlay={isTablet && filesOpen && terminalPlacement !== 'dock' ? dismissTabletReader : undefined}
-        onResumeOverlay={parkedFiles && isTablet ? () => setFilesOpen(true) : undefined}
+        onResumeOverlay={parkedFiles && isTablet || drawerMode === 'files' ? () => setFilesOpen(true) : undefined}
         extensionPanels={extensionPanels} onRequestClose={() => {
           if (drawerMode === 'files') {
             explorerHost?.closest('.sidebar')?.querySelector<HTMLButtonElement>('.sidebar-views button')?.focus();
