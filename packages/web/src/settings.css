@@ -105,6 +105,12 @@
 .preference-events legend { color: var(--text-secondary); font-size: .78rem; }
 .preference-events label { display: flex; align-items: center; gap: .35rem; }
 .logout-button { margin-top: .7rem; color: var(--status-danger) !important; border-color: var(--status-danger) !important; }
+.access-token-row { display: flex; flex-wrap: wrap; gap: .5rem; max-width: 32rem; }
+#authentication .access-token-row input { flex: 1 1 12rem; min-width: 0; width: auto; }
+.access-session-actions { margin-top: .85rem; border-top: 1px solid var(--border-subtle); }
+@media (pointer: coarse) {
+  #authentication :is(button, input) { min-height: 44px; }
+}
 .settings-dialog .preference-grid label, .settings-dialog .preference-grid select { min-width: 0; }
 .settings-dialog .preference-grid .preference-toggle { display: flex; align-items: center; gap: .5rem; min-height: 24px; }
 .settings-dialog .preference-toggle input { flex: 0 0 auto; margin: 0; }

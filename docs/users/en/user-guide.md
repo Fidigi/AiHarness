@@ -689,6 +689,8 @@ To explore the interface without a key:
 4. keep **Mock** provider in **Settings → Models → AI Provider**;
 5. send `Hello`: the session is only created on the server at this point.
 
+In the trust dialog, **Cancel** leaves the current selection unchanged. **Use without trusting** selects the project but does not approve it: saved history remains readable and you can draft a message, but you cannot send it.
+
 ### Default Workspace and Recovery
 
 The server takes its default from `AI_HARNESS_DEFAULT_CWD` or its launch directory. Relative defaults resolve from that launch directory; `~` denotes the server user's home. Defaults and custom selections undergo the same allowed-directory validation. The sidebar/recent list may shorten home paths to `~`, but the browser saves and revalidates the canonical absolute cwd, never that display label. Selecting a folder does not approve it.

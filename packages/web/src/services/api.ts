@@ -71,11 +71,11 @@ export async function loginWeb(token: string): Promise<ApiResponse<WebAuthStatus
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token }),
     });
-    const data = await response.json().catch(() => ({})) as WebAuthStatus & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    if (!response.ok) return { success: false, code: String(response.status) };
+    const data = await response.json() as WebAuthStatus;
     return { success: true, data: { ...data, required: true } };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Login failed' };
+  } catch {
+    return { success: false };
   }
 }
 

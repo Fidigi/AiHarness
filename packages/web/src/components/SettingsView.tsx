@@ -386,12 +386,17 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
     <>
       <section className="settings-section" id="authentication" hidden={category !== 'general' || generalPanel !== 'authentication'}>
         <h3>{t('settings.serverAuthentication')}</h3>
-        <div className="api-key-input-group">
+        <p id="access-token-scope">{locale.startsWith('fr')
+          ? 'Ce jeton sert uniquement dans cet onglet. L’appliquer ne modifie pas le mot de passe du serveur.'
+          : 'This token is used only in this tab. Applying it does not change the server password.'}</p>
+        <div className="access-token-row">
           <input
             type="password"
             value={authToken}
             placeholder={t('settings.bearerToken')}
             aria-label={t('settings.bearerToken')}
+            aria-describedby="access-token-scope"
+            autoComplete="off"
             onChange={event => { updateAuthToken(event.target.value); setAuthApplied(false); }}
           />
           <button onClick={() => {
@@ -402,10 +407,12 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
             {t('settings.apply')}
           </button>
         </div>
-        <button className="logout-button" onClick={() => void logoutWeb().finally(() => {
-          window.dispatchEvent(new Event('aih-auth-required'));
-        })}>{t('settings.logout')}</button>
         {authApplied && <p role="status">{t('settings.tokenApplied')}</p>}
+        <footer className="access-session-actions">
+          <button className="logout-button" onClick={() => void logoutWeb().finally(() => {
+            window.dispatchEvent(new Event('aih-auth-required'));
+          })}>{t('settings.logout')}</button>
+        </footer>
       </section>
 
       <div hidden={category !== 'models'}>

@@ -689,6 +689,8 @@ Pour découvrir l’interface sans clé :
 4. conservez le provider **Mock** dans **Réglages → Modèles → Provider IA** ;
 5. envoyez `Hello` : la session n’est créée sur le serveur qu’à cet instant.
 
+Dans le dialogue d’approbation, **Annuler** laisse la sélection actuelle inchangée. **Utiliser sans approuver** sélectionne le projet sans lui accorder la confiance : vous pouvez lire l’historique enregistré et rédiger un brouillon, mais pas l’envoyer.
+
 ### Workspace par défaut et récupération
 
 Le serveur utilise `AI_HARNESS_DEFAULT_CWD` ou son dossier de lancement. Un défaut relatif se résout depuis ce dossier ; `~` désigne le home de l’utilisateur du serveur. Défaut et sélection personnalisée passent par la même validation de dossier autorisé. La barre latérale et les dossiers récents peuvent raccourcir un chemin home en `~`, mais le navigateur enregistre et revalide le cwd absolu canonique, jamais cette étiquette. Choisir un dossier ne lui accorde pas la confiance.

@@ -146,6 +146,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   const [worktrees, setWorktrees] = useState<GitWorktree[]>([]);
   const [worktreeOpen, setWorktreeOpen] = useState(false);
   const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceDescriptor>();
+  const [trustBusy, setTrustBusy] = useState(false);
+  const trustRequest = useRef<WorkspaceDescriptor | undefined>(undefined);
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const searchTrigger = useRef<HTMLButtonElement>(null);
@@ -198,6 +200,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   const checkoutSelect = useRef<HTMLSelectElement>(null);
   const worktreeToggle = useRef<HTMLButtonElement>(null);
   const trustDialogRef = useRef<HTMLElement>(null);
+  const workspaceButtonRef = useRef<HTMLButtonElement>(null);
   const pickerDialogRef = useRef<HTMLElement>(null);
   const createFolderDialogRef = useRef<HTMLElement>(null);
   const browseSequence = useRef(0);
@@ -237,7 +240,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
     ?? [workspace, ...recentWorkspaces].find(item => item?.cwd === cwd)?.name ?? cwd.split(/[\\/]/).filter(Boolean).pop() ?? cwd }));
   useEscapeLayer(Boolean(renaming), 'menu', () => { setRenaming(undefined); }, sidebarRef);
   useFocusTrap(modal && !pendingWorkspace && !pickerOpen && !linkedDirectoryOpen, sidebarRef, () => onRequestClose?.());
-  useFocusTrap(Boolean(pendingWorkspace), trustDialogRef, () => setPendingWorkspace(undefined));
+  useFocusTrap(Boolean(pendingWorkspace), trustDialogRef, dismissTrust, workspaceButtonRef);
   useFocusTrap(pickerOpen && !createFolderOpen && !linkedDirectoryOpen, pickerDialogRef, closePicker);
   useFocusTrap(createFolderOpen, createFolderDialogRef, () => setCreateFolderOpen(false));
 
@@ -358,24 +361,44 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
     await activateWorkspace(result.data);
   };
 
-  const trustPendingWorkspace = async () => {
-    if (!pendingWorkspace) return;
+  function dismissTrust() {
+    if (trustRequest.current) return;
+    pendingHandoff.current = undefined;
     setError('');
-    const trust = await setWorkspaceTrust(pendingWorkspace.cwd, true);
-    if (!trust.success || !(trust.data?.operationTrusted ?? trust.data?.trusted)) {
-      setError(trust.error || t('workspace.trustFailed'));
-      return;
+    setPendingWorkspace(undefined);
+  }
+  useEffect(() => () => { trustRequest.current = undefined; }, []);
+  const trustPendingWorkspace = async () => {
+    if (!pendingWorkspace || trustRequest.current) return;
+    trustRequest.current = pendingWorkspace;
+    const address = window.location.href;
+    const current = () => trustRequest.current === pendingWorkspace && window.location.href === address;
+    setTrustBusy(true);
+    setError('');
+    try {
+      const trust = await setWorkspaceTrust(pendingWorkspace.cwd, true);
+      if (!current()) return;
+      if (!trust.success || !(trust.data?.operationTrusted ?? trust.data?.trusted)) {
+        setError(trust.error || t('workspace.trustFailed'));
+        return;
+      }
+      // A fresh descriptor supplies Git metadata that was withheld before consent.
+      const refreshed = await validateWorkspace(pendingWorkspace.cwd);
+      if (!current()) return;
+      if (!refreshed.success || !refreshed.data || !operationTrusted(refreshed.data)) {
+        setError(refreshed.error || t('workspace.trustFailed'));
+        return;
+      }
+      const handoff = pendingHandoff.current;
+      await activateWorkspace(refreshed.data, handoff?.target === pendingWorkspace
+        && handoff.address === address ? handoff.draftId : undefined);
+    } finally {
+      if (trustRequest.current === pendingWorkspace) {
+        trustRequest.current = undefined;
+        setTrustBusy(false);
+        if (window.location.href !== address) dismissTrust();
+      }
     }
-    // The pre-trust descriptor deliberately omits Git metadata. Reread it
-    // instead of inventing a trusted descriptor that loses worktree navigation.
-    const refreshed = await validateWorkspace(pendingWorkspace.cwd);
-    if (!refreshed.success || !refreshed.data || !operationTrusted(refreshed.data)) {
-      setError(refreshed.error || t('workspace.trustFailed'));
-      return;
-    }
-    const handoff = pendingHandoff.current;
-    await activateWorkspace(refreshed.data, handoff?.target === pendingWorkspace
-      && handoff.address === window.location.href ? handoff.draftId : undefined);
   };
 
   const checkoutRequest = useRef(0);
@@ -545,7 +568,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
       <section className="workspace-selector">
         <span className="workspace-label">{t('workspace.label')}</span>
         <div className="workspace-control">
-          <button className="workspace-button" onClick={() => openPicker()} aria-haspopup="dialog" title={workspace?.cwd}>
+          <button ref={workspaceButtonRef} className="workspace-button" onClick={() => openPicker()} aria-haspopup="dialog" title={workspace?.cwd}>
             <span>{projects.find(item => item.cwd === workspace?.cwd)?.name ?? workspace?.name ?? t(workspaceUnavailable ? 'workspace.choose' : 'workspace.loading')}</span>
             <small>{workspace?.git?.branch ?? workspace?.displayPath ?? workspace?.cwd ?? ''}</small>
           </button>
@@ -607,7 +630,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
         )}
       </section>
 
-      {error && <div className="sidebar-error" role="alert">{error}</div>}
+      {error && !pendingWorkspace && <div className="sidebar-error" role="alert">{error}</div>}
 
       <div id="session-search-panel" className="session-search" ref={searchPanel} hidden={!searchOpen}>
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
@@ -758,19 +781,21 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
         onClose={() => setLinkedDirectoryRequest(undefined)} />}
 
       {pendingWorkspace && (
-        <div className="modal-backdrop" role="presentation">
+        <div className="modal-backdrop trust-dialog-backdrop" role="presentation">
           <section ref={trustDialogRef} className="trust-dialog" role="alertdialog" aria-modal="true" tabIndex={-1}
-            aria-labelledby="workspace-trust-title" aria-describedby="workspace-trust-description">
-            <header><h2 id="workspace-trust-title">{t('workspace.trustTitle')}</h2></header>
-            <p id="workspace-trust-description">
-              {t('workspace.trustConfirmation', { path: pendingWorkspace.cwd })}
-            </p>
-            <code>{pendingWorkspace.cwd}</code>
-            {error && <p role="alert">{error}</p>}
+            aria-labelledby="workspace-trust-title" aria-describedby="workspace-trust-description" aria-busy={trustBusy}>
+            <header><h2 id="workspace-trust-title" data-autofocus tabIndex={-1}>{t('workspace.trustTitle')}</h2></header>
+            <div className="trust-dialog-body">
+              <p id="workspace-trust-description">{t('workspace.trustConfirmation', { path: pendingWorkspace.cwd })}</p>
+              {error && <p role="alert">{error}</p>}
+            </div>
             <footer>
-              <button onClick={() => void activateWorkspace(pendingWorkspace)}>{t('workspace.trustWithout')}</button>
-              <button className="primary" data-autofocus onClick={() => void trustPendingWorkspace()}>
-                {t('workspace.trustAction')}
+              <button type="button" aria-disabled={trustBusy} onClick={dismissTrust}>{t('common.cancel')}</button>
+              <button type="button" aria-disabled={trustBusy} onClick={() => {
+                if (!trustRequest.current) void activateWorkspace(pendingWorkspace);
+              }}>{t('workspace.trustWithout')}</button>
+              <button type="button" className="primary" aria-disabled={trustBusy} onClick={() => void trustPendingWorkspace()}>
+                {t(trustBusy ? 'common.loading' : 'workspace.trustAction')}
               </button>
             </footer>
           </section>

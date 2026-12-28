@@ -124,14 +124,17 @@ test.describe('Régression visuelle confiance et PWA', () => {
       await installMockApi(page, { workspaceTrusted: false });
 
       await page.goto('/');
-      if (scenario.width <= 959) {
-        await page.getByRole('button', { name: 'Toggle navigation' }).click();
-      }
+      const navigation = page.getByRole('button', { name: 'Toggle navigation' });
+      if (await navigation.getAttribute('aria-expanded') === 'false') await navigation.click();
       await page.getByRole('button', { name: /Project not trusted/i }).click();
       const dialog = page.getByRole('alertdialog', { name: 'Trust this project?' });
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByRole('button', { name: 'Trust project' })).toBeFocused();
+      await expect(dialog.getByRole('heading', { name: 'Trust this project?' })).toBeFocused();
       await expect(page.getByText(/Offline.*server actions/i)).toBeVisible();
+      await expect.poll(() => dialog.getByRole('button').evaluateAll(buttons => buttons.every(button => {
+        const box = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }))).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
 
       await page.addStyleTag({ content: `

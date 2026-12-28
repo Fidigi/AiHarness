@@ -825,6 +825,16 @@ describe('Web API service', () => {
     ]);
   });
 
+  it('keeps sign-in refusal codes without forwarding server or transport error strings', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(Response.json({ error: 'private fixture diagnostic' }, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ error: 'private rate-limit detail' }, { status: 429 }))
+      .mockRejectedValueOnce(new Error('private transport detail')));
+    await expect(api.loginWeb('synthetic')).resolves.toEqual({ success: false, code: '401' });
+    await expect(api.loginWeb('synthetic')).resolves.toEqual({ success: false, code: '429' });
+    await expect(api.loginWeb('synthetic')).resolves.toEqual({ success: false });
+  });
+
   it('keeps extension view authority opt-in on the session-scoped command wire', async () => {
     const reply = { output: 'preview' };
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(Response.json(reply)));

@@ -1726,6 +1726,7 @@ test.describe('Settings and authentication', () => {
     await authentication.getByPlaceholder('Bearer token').fill('  e2e-token  ');
     await authentication.getByRole('button', { name: 'Apply' }).click();
     await expect(authentication.getByText('Token applied to this tab.')).toBeVisible();
+    await expect(authentication.getByPlaceholder('Bearer token')).toHaveAccessibleDescription(/only in this tab.*does not change the server password/);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem('ai-harness-auth-token'))).toBe('e2e-token');
     expect(await page.evaluate(() => localStorage.getItem('ai-harness-auth-token'))).toBeNull();
 
@@ -2093,13 +2094,40 @@ test.describe('Settings and authentication', () => {
     });
     await page.goto('/chat/protected-session?cwd=%2Fworkspace');
     await expect(page.getByText('Sign in to access this AiHarness server.')).toBeVisible();
-    await page.getByLabel('Access token').fill('incorrect');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    const token = page.getByLabel('Access token');
+    const first = Promise.withResolvers<void>();
+    await page.route('**/api/auth/login', async route => { await first.promise; await route.fallback(); }, { times: 1 });
+    await expect(token).toBeFocused();
+    await token.fill('incorrect');
+    try {
+      await Promise.all([page.waitForRequest('**/api/auth/login'), token.press('Enter')]);
+      await token.press('End'); await token.press('x'); await token.press('Enter');
+      await expect(token).toHaveValue('incorrect');
+    } finally { first.resolve(); }
     await expect(page.getByRole('alert')).toContainText('Invalid credentials');
-    await page.getByLabel('Access token').fill('correct-token');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(token).toBeFocused();
+    await expect(token).toHaveAttribute('aria-invalid', 'true');
+    await token.fill('correct-token');
+    await token.press('Enter');
     await expect(page).toHaveURL(/\/chat\/protected-session\?cwd=%2Fworkspace/);
     await expect(page.getByText('Protected deep link', { exact: true }).first()).toBeVisible();
     expect(api.requests.filter(request => request.path === '/api/auth/login')).toHaveLength(2);
+  });
+
+  test('annonce en français une connexion limitée sans afficher le détail serveur', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'fr'));
+    await installMockApi(page, { authRequired: true });
+    await page.route('**/api/auth/login', route => route.fulfill({ status: 429, json: { error: 'Private fixture diagnostic' } }));
+    await page.goto('/');
+    const token = page.getByLabel('Token d’accès');
+    await token.fill('synthetic-rate-limit');
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Trop de tentatives de connexion. Réessayez plus tard.');
+    await expect(token).toBeFocused();
+    await expect(token).toHaveAttribute('type', 'password');
+    await expect(page.getByRole('button', { name: 'Se connecter' })).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.screenshot({ path: testInfo.outputPath('login-rate-limit-fr-320.png'), animations: 'disabled', caret: 'hide' });
   });
 });

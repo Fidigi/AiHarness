@@ -320,16 +320,36 @@ test.describe('Application shell', () => {
 
     await page.goto('/');
 
-    await page.getByRole('button', { name: /Project not trusted/i }).click();
+    const warning = page.getByRole('button', { name: /Project not trusted/i });
+    await warning.click();
     const dialog = page.getByRole('alertdialog', { name: 'Trust this project?' });
     await expect(dialog).toContainText('/workspace');
     await expect(dialog).toContainText(/execute code and modify files/i);
-    await page.keyboard.press('Escape');
+    await expect(dialog.getByRole('heading', { name: 'Trust this project?' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/workspaces/trust')).toBe(false);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await page.getByRole('button', { name: /Project not trusted/i }).click();
-    await dialog.getByRole('button', { name: 'Trust project' }).click();
+    await expect(warning).toBeFocused();
+    await warning.click();
+    const release = Promise.withResolvers<void>();
+    await page.route('**/api/workspaces/trust', async route => {
+      await release.promise;
+      await route.fulfill({ status: 503, json: { error: 'Synthetic trust refusal.' } });
+    }, { times: 1 });
+    const trust = dialog.getByRole('button', { name: 'Trust project', exact: true });
+    try {
+      await Promise.all([page.waitForRequest('**/api/workspaces/trust'), trust.click()]);
+      await expect(dialog).toHaveAttribute('aria-busy', 'true');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeVisible();
+    } finally { release.resolve(); }
+    await expect(dialog.getByRole('alert')).toHaveText('Synthetic trust refusal.');
+    await expect(page.locator('.sidebar-error')).toHaveCount(0);
+    await expect(trust).toBeFocused();
+    await trust.click();
 
-    await expect(page.getByRole('button', { name: /Project not trusted/i })).toHaveCount(0);
+    await expect(warning).toHaveCount(0);
     expect(api.requests.some(request => request.method === 'POST'
       && request.path === '/api/workspaces/trust'
       && (request.body as { confirm?: boolean })?.confirm === true)).toBe(true);

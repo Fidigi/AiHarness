@@ -1214,7 +1214,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
         ? t('chat.status.toolNamed', { tool: displayToolName(currentRun.activeTool.name) })
         : active
           ? t(`chat.status.${currentRun?.phase}`)
-          : undefined;
+          : workspace && !workspaceOperationTrusted ? t('workspace.untrusted') : undefined;
   const stopLabel = busyCompacting
     ? t('chat.stop.compaction')
     : currentRun?.phase === 'tool'
