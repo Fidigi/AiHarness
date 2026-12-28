@@ -1,12 +1,28 @@
+@media (min-width: 960px) {
+  /* The saved-chat shell spans the workspace; reading still follows its saved width. */
+  .main-content:has(> .chat-view .conversation-actions):not(:has(> .side-chat-panel, > .child-history-panel)) {
+    container-type: inline-size;
+    > .chat-view {
+      max-width: none;
+      padding-inline: max(0px, (100cqi - var(--content-width)) / 2);
+      > .chat-toolbar { margin-inline: min(0px, (var(--content-width) - 100cqi) / 2); }
+    }
+  }
+  .chat-toolbar:has(.conversation-actions) .mobile-menu { border-inline-end: 1px solid var(--border-subtle); }
+  .chat-toolbar:has(.conversation-actions) .mobile-files { border-inline-start: 1px solid var(--border-subtle); }
+}
+@media (max-width: 640px) {
+  .chat-toolbar:has(.conversation-actions) { padding-block: 0; }
+  .chat-toolbar .stop-button { min-height: 44px; }
+}
 .conversation-actions { display: flex; align-items: center; min-width: 0; gap: .2rem; }
-.conversation-actions-list { display: flex; align-items: center; gap: .15rem; }
+.conversation-actions-list { display: flex; align-items: center; }
 .conversation-actions .toolbar-button:has(.session-toolbar-metrics) { display: inline-flex; gap: .35rem; }
 .session-toolbar-metrics { display: flex; align-items: center; gap: .4rem; white-space: nowrap; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .session-toolbar-metrics [data-pressure='elevated'] { color: var(--status-warning); }
 .session-toolbar-metrics [data-pressure='high'] { color: var(--status-danger); }
-.conversation-actions .session-navigation { display: flex; gap: .35rem; }
-.conversation-actions .toolbar-button { padding: .4rem .7rem; }
-.conversation-actions .toolbar-button, .conversation-more { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.conversation-actions .session-navigation { display: flex; }
+.conversation-actions .toolbar-button, .conversation-more { display: inline-grid; place-items: center; min-width: var(--shell-bar-height); min-height: var(--shell-bar-height); padding: 0 .45rem; border: 0; border-inline-start: 1px solid var(--border-subtle); background: transparent; color: var(--text-secondary); cursor: pointer; }
 .conversation-actions button:is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
 .conversation-actions button[aria-expanded="true"] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 @media (forced-colors: active) {
@@ -16,18 +32,17 @@
 @media (pointer: coarse) {
   .conversation-actions .toolbar-button { min-width: 44px; min-height: 44px; }
 }
-.conversation-more, .conversation-action-label, .conversation-stats-compact { display: none; }
+.conversation-more, .conversation-stats-compact { display: none; }
 .conversation-panel-mark { position: absolute; inset: .5rem .5rem auto auto; width: .5rem; height: .4rem; border: 1px solid currentColor; border-radius: 2px; pointer-events: none; }
 @container conversation-toolbar (max-width: 35rem) {
   .conversation-more, .conversation-stats-compact { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
   .conversation-more { position: relative; flex: none; }
   .conversation-stats-compact { border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); padding-inline: .25rem; cursor: pointer; }
   .conversation-actions-list { display: none; }
-  .conversation-actions-list[data-open="true"] { display: flex; position: absolute; z-index: 36; top: 100%; inset-inline: .5rem; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; gap: .15rem; padding: .25rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); box-shadow: 0 8px 24px #0004; }
+  .conversation-actions-list[data-open="true"] { display: flex; position: absolute; z-index: 36; top: 100%; inset-inline-end: 0; max-width: 68%; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; border: 1px solid var(--border-subtle); background: var(--surface-navigation, var(--surface-panel)); box-shadow: 0 4px 12px #0002; }
   .conversation-actions .session-navigation { display: contents; }
-  .conversation-actions .toolbar-button { display: flex; flex: none; gap: .35rem; align-items: center; min-width: 44px; min-height: 44px; justify-content: flex-start; white-space: nowrap; }
+  .conversation-actions .toolbar-button { flex: 0 0 44px; }
   .session-metric-capacity, .session-toolbar-metrics [data-metric='read'] { display: none; }
-  .conversation-action-label { display: inline; }
 }
 @container conversation-toolbar (35rem < width <= 48rem) {
   .session-metric-capacity, .session-toolbar-metrics [data-metric='read'], .session-toolbar-metrics [data-metric='cost'],

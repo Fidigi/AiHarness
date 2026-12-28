@@ -23,6 +23,11 @@
 .workspace-explorer .panel-header-actions button { min-height: 28px; min-width: 28px; border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .panel-tabs { display: flex; gap: .2rem; font-size: .78rem; }
 .panel-tabs button > .ui-icon { display: none; }
+@media (pointer: fine) {
+  .sidebar .workspace-explorer > header { gap: .15rem; padding-block: 0; }
+  .sidebar .panel-header-actions { gap: 0; }
+  .sidebar .file-toolbar { padding-block: .25rem; }
+}
 @media (pointer: coarse) and (641px <= width < 960px) and (height <= 440px) {
   .sidebar .workspace-explorer > header { gap: 0; padding: 0; }
   .sidebar :is(.panel-tabs, .panel-header-actions) { gap: 0; }

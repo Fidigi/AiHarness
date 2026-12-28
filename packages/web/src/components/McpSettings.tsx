@@ -35,6 +35,7 @@ import { readMcpSelection, selectedMcpServer, writeMcpSelection, type McpSelecti
 import { mcpDetailMessage } from './mcp-detail-messages.js';
 import { mcpEntryProblemMessage } from './mcp-entry-messages.js';
 import { mcpToolExposureValue } from './mcp-tool-exposure.js';
+import { Icon } from './Icon';
 import { SettingsRowActions } from './SettingsRowActions';
 
 const PROBLEM_KEYS: Record<McpConfigProblemReason, string> = {
@@ -996,7 +997,7 @@ function McpSettingsPanel({ presented }: { presented: boolean }) {
     </nav>
     <div ref={detailRef} className="mcp-context-detail" hidden={mobile && (overview || !selected)}>
       <button ref={backRef} type="button" className="mcp-context-back" hidden={!mobile}
-        onClick={() => { navigationFocus.current = true; setOverview(true); }}>{mcpDetailMessage(locale, 'back')}</button>
+        onClick={() => { navigationFocus.current = true; setOverview(true); }}><Icon name="chevron-left" />{mcpDetailMessage(locale, 'back')}</button>
       {inventory && groups.flatMap(group => group.servers.map((server, index) => (
             <ServerCard
               server={server}

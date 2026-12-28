@@ -747,10 +747,11 @@ for (const [locale, theme, width, height] of [
       if (phone) {
         const box = (await control.boundingBox())!;
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-        expect(await control.locator('.conversation-action-label').textContent()).toBe(labels[index]);
-      } else {
-        await expect(page.locator('.icon-control-hint')).toHaveText(labels[index]!);
+        await expect(control.locator(':scope > .ui-icon')).toBeVisible();
+        await expect(control).toHaveText('');
       }
+      await expect(control).toHaveAccessibleName(labels[index]!);
+      await expect(page.locator('.icon-control-hint')).toHaveText(labels[index]!);
     }
     await page.screenshot({ path: testInfo.outputPath('toolbar-names.png'), animations: 'disabled', caret: 'hide' });
     if (phone) {

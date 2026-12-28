@@ -65,7 +65,6 @@ export default function ConversationActions({ active, toggle, closeTop, dismissT
     <button type="button" className="toolbar-button" disabled={!run} aria-label={label} aria-expanded={expanded}
       title={metrics ? exact : undefined} aria-description={metrics ? exact : undefined}
       onClick={() => { if (more) close(); run?.(); }}><Icon name={icon} />
-      {more && <span className="conversation-action-label" aria-hidden="true">{label}</span>}
       {!more && metrics}
     </button>;
   return <div className="conversation-actions" onBlur={event => {
@@ -74,7 +73,7 @@ export default function ConversationActions({ active, toggle, closeTop, dismissT
     <button type="button" className="conversation-more" aria-label={t('chat.moreActions')} aria-controls="conversation-actions-list"
       aria-expanded={more} aria-description={panel ? t('chat.openActionPanel', { panel }) : undefined}
       ref={trigger} onClick={() => { if (!more) closeTop(); setMore(!more); }}>
-      <Icon name="more" />{panel && <span className="conversation-panel-mark" aria-hidden="true" />}
+      <Icon name={more ? 'close' : 'more'} />{panel && <span className="conversation-panel-mark" aria-hidden="true" />}
     </button>
     {compactCells && !more && <button type="button" className="conversation-stats-compact" aria-label={t('session.info')}
       aria-expanded={active === 'info'} title={exact} aria-description={exact} onClick={() => toggle('info')}>{cells}</button>}

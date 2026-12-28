@@ -21,6 +21,13 @@ test('shares exact inline usage and Information without showing a retired sessio
   const toolbar = page.locator('.chat-toolbar');
   const infoButton = toolbar.getByRole('button', { name: 'Information', exact: true });
   await expect(infoButton.locator('[data-metric=context]')).toHaveAttribute('data-pressure', 'high');
+  const shell = (await toolbar.boundingBox())!;
+  const column = (await page.locator('main.main-content').boundingBox())!;
+  const transcript = (await page.getByRole('log').boundingBox())!;
+  expect(shell.x).toBeCloseTo(column.x, 0);
+  expect(shell.width).toBeCloseTo(column.width, 0);
+  expect(transcript.width).toBeLessThan(shell.width);
+  expect(transcript.x + transcript.width / 2).toBeCloseTo(shell.x + shell.width / 2, 0);
   await expect(infoButton).toHaveAccessibleDescription(/Input tokens: 1,234.*Cache write tokens: 11.*\$0\.012345.*≈7,600 \/ 8,000 \(95\.0%\)/);
   await page.setViewportSize({ width: 844, height: 630 });
   await expect(toolbar.getByRole('button', { name: 'Workspace explorer', exact: true })).toBeInViewport({ ratio: 1 });
@@ -91,7 +98,19 @@ test.describe('compact saved-chat usage and More', () => {
     const band = toolbar.getByRole('navigation', { name: 'Conversation actions' });
     expect(await band.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     const tools = band.getByRole('button', { name: 'Tools', exact: true });
-    await tools.focus(); await expect(tools).toBeInViewport({ ratio: 1 });
+    expect(await tools.innerText()).toBe('');
+    const target = (await tools.boundingBox())!;
+    expect(target.width).toBeGreaterThanOrEqual(44);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    for (const command of await band.getByRole('button').all()) {
+      if (await command.isDisabled()) continue;
+      await page.keyboard.press('Tab');
+      await expect(command).toBeFocused();
+      if (await command.getAttribute('aria-label') === 'Tools') break;
+    }
+    await expect(tools).toBeFocused();
+    await expect(tools).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.icon-control-hint')).toHaveText('Tools');
     for (const control of [stop, files]) { await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true }); }
     await tools.press('Enter');
     const panel = page.getByRole('region', { name: 'Tools', exact: true });
