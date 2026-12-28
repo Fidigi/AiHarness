@@ -1,4 +1,13 @@
-/* Optional Pi Web palettes. Loaded before paint when saved, or by the Appearance chooser. */
+/* Optional appearance roles. Loaded before paint when saved, or by the Appearance chooser. */
+html body {
+  font-family: var(--font-ui,) -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: var(--ui-weight, 400);
+}
+html .message-content, html .input-container .composer-layout textarea { font-size: var(--chat-size, inherit); }
+@media (max-width: 640px), (pointer: coarse) {
+  html .input-container .composer-layout textarea { font-size: max(16px, var(--chat-size, var(--base-font-size))); }
+}
+
 html[data-theme="reference-mist"], [data-swatch][data-swatch="reference-mist"] {
   --palette-canvas: #f4f8f7;
   --palette-navigation: #e9f0ee;

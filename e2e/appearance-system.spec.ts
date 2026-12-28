@@ -25,6 +25,23 @@ for (const state of [
     .toEqual([state.width, state.font]);
 });
 
+test('validates local typography before the entry without reinterpreting a saved size', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ai-harness-preferences-v1', JSON.stringify({ theme: 'mist', fontSize: 19, contentWidth: 1220 }));
+    localStorage.setItem('ai-harness-typography-v1', JSON.stringify({
+      ui: 'Liberation Serif', mono: 'monospace; color: red', uiWeight: 300, monoWeight: 900, chatSize: 12,
+    }));
+  });
+  await page.route(/\/(?:src\/index\.tsx|assets\/index-[^/]+\.js)(?:\?.*)?$/, route => route.abort());
+  await page.goto('/');
+  await expect(page.locator('#root')).toBeEmpty();
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-theme', 'mist');
+  const values = await root.evaluate(node => ['--base-font-size', '--content-width', '--font-ui', '--font-mono',
+    '--ui-weight', '--font-mono-weight', '--chat-size'].map(name => (node as HTMLElement).style.getPropertyValue(name)));
+  expect(values).toEqual(['19px', '1220px', '"Liberation Serif",', '', '300', '', '12px']);
+});
+
 test('changes the full appearance palette locally without reopening a live file or conversation', async ({ context, page }) => {
   test.setTimeout(60_000);
   const session = mockSession('appearance', 'Appearance fixture', [
@@ -115,4 +132,117 @@ test('changes the full appearance palette locally without reopening a live file 
   expect(requests.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
   expect(requests.requests.some(request => request.path.endsWith('/stop'))).toBe(false);
   expect(settingsApi.requests.filter(request => request.method === 'PATCH' || request.method === 'PUT')).toEqual([]);
+});
+
+test('changes and resets typography locally without losing reading intent', async ({ context, page }, testInfo) => {
+  const text = 'Read this local review without leaving the selected message. '.repeat(5);
+  const session = mockSession('typography', 'Typography review', Array.from({ length: 28 }, (_, index) => ({
+    role: index % 2 ? 'assistant' as const : 'user' as const,
+    content: `Review paragraph ${index + 1}. ${text}${index === 11 ? '\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```ts\nconst line = "review";\n```\n\n[Review file](file:notes.ts#L2)' : ''}`,
+  })));
+  const fixture = { sessions: [session], workspaceFiles: [{ path: 'notes.ts', language: 'typescript', content: '// Review\nconst line = "same file";' }] };
+  const api = await installMockApi(page, fixture);
+  await page.addInitScript(() => {
+    const key = 'ai-harness-preferences-v4';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 4, theme: 'reference-light', fontSize: 18, contentWidth: 1220, filesOpen: false }));
+  });
+  await page.setViewportSize({ width: 2440, height: 900 });
+  await page.goto('/chat/typography?cwd=%2Fworkspace');
+  const body = page.locator('body'), chat = page.locator('.chat-view'), log = page.getByRole('log');
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await composer.fill('Draft before changing fonts — été');
+  await expect(body).toHaveCSS('font-size', '18px');
+  await expect(chat).toHaveCSS('width', '1220px');
+  const table = log.getByRole('table');
+  await expect(table).toHaveCSS('font-size', '17px');
+  const anchor = log.locator('article').filter({ hasText: 'Review paragraph 12.' });
+  await anchor.evaluate(node => {
+    const container = node.closest('[role="log"]')!;
+    container.scrollTop += node.getBoundingClientRect().top - container.getBoundingClientRect().top - 4;
+  });
+  const offset = () => anchor.evaluate(node => node.getBoundingClientRect().top - node.closest('[role="log"]')!.getBoundingClientRect().top);
+  await expect.poll(async () => Math.abs(await offset() - 4)).toBeLessThan(1);
+  const initialOffset = await offset();
+  const retainsAnchor = () => expect.poll(async () => Math.abs(await offset() - initialOffset)).toBeLessThan(1);
+  const widthOfText = () => body.evaluate(node => {
+    const canvas = document.createElement('canvas').getContext('2d')!;
+    canvas.font = `400 20px ${getComputedStyle(node).fontFamily}`;
+    return canvas.measureText('WMWiI Typography: 19329').width;
+  });
+  const systemWidth = await widthOfText();
+
+  const settings = await context.newPage();
+  const settingsApi = await installMockApi(settings, fixture);
+  await settings.goto('/settings#appearance');
+  const appearance = settings.locator('#appearance');
+  const width = appearance.getByRole('slider', { name: /^Content width:/ });
+  const base = appearance.getByRole('slider', { name: /^Font size:/ });
+  const chatSize = appearance.getByRole('slider', { name: /^Conversation text size:/ });
+  const ui = appearance.getByRole('textbox', { name: 'Interface font', exact: true });
+  const mono = appearance.getByRole('textbox', { name: 'Monospace font', exact: true });
+  await chatSize.press('Home');
+  await expect(composer).toHaveCSS('font-size', '12px');
+  await expect(table).toHaveCSS('font-size', '11px');
+  await retainsAnchor();
+  await chatSize.press('End');
+  await expect(composer).toHaveCSS('font-size', '24px');
+  await expect(table).toHaveCSS('font-size', '23px');
+  await expect(body).toHaveCSS('font-size', '18px');
+  await retainsAnchor();
+  await width.press('End');
+  await expect(chat).toHaveCSS('width', '2000px');
+  await width.press('Home');
+  await expect(chat).toHaveCSS('width', '820px');
+  await width.press('ArrowRight');
+  await expect(chat).toHaveCSS('width', '830px');
+  await ui.fill('Audit Unavailable Font 4831'); await ui.press('Enter');
+  await expect(body).toHaveCSS('font-family', /Audit Unavailable Font 4831/);
+  expect(await widthOfText()).toBeCloseTo(systemWidth, 2);
+  await ui.fill('monospace; color: red'); await ui.press('Enter');
+  await expect(ui).toHaveAttribute('aria-invalid', 'true');
+  await expect(body).toHaveCSS('font-family', /Audit Unavailable Font 4831/);
+  await ui.fill('Liberation Serif'); await ui.press('Enter');
+  await expect(ui).toBeFocused();
+  await expect(body).toHaveCSS('font-family', /^"Liberation Serif"/);
+  expect(await widthOfText()).not.toBeCloseTo(systemWidth, 1);
+  await appearance.getByRole('slider', { name: /^Interface font weight:/ }).press('End');
+  await expect(body).toHaveCSS('font-weight', '600');
+  await mono.fill('Liberation Mono'); await mono.press('Enter');
+  await appearance.getByRole('slider', { name: /^Monospace font weight:/ }).press('Home');
+  await expect(anchor.locator('pre code')).toHaveCSS('font-family', /^"Liberation Mono"/);
+  await expect(anchor.locator('.syntax-keyword')).toHaveCSS('font-weight', '600');
+  await expect(anchor.locator('pre code')).toHaveCSS('font-weight', '100');
+  await retainsAnchor();
+  await settings.reload();
+  await expect(ui).toHaveValue('Liberation Serif');
+  await expect(mono).toHaveValue('Liberation Mono');
+  await expect(chatSize).toHaveValue('24');
+  await expect(width).toHaveValue('830');
+  await expect(base).toHaveValue('18');
+  await settings.screenshot({ path: testInfo.outputPath('typography-settings.png'), animations: 'disabled', caret: 'hide' });
+  await anchor.getByRole('link', { name: 'Review file' }).click();
+  const source = page.getByRole('complementary', { name: 'File reader' }).locator('.source-view');
+  await expect(source.locator('code').first()).toHaveCSS('font-family', /^"Liberation Mono"/);
+  await expect(source).toHaveCSS('font-weight', '100');
+  const reset = (label: string) => appearance.getByRole('button', { name: label, exact: true });
+  const resetInterface = reset('Reset interface font');
+  await resetInterface.press('Enter');
+  await expect(resetInterface).toBeFocused();
+  await expect(body).toHaveCSS('font-weight', '400');
+  await expect(source).toHaveCSS('font-family', /^"Liberation Mono"/);
+  await expect(chatSize).toHaveValue('24');
+  await reset('Reset monospace font').press('Enter');
+  await expect(source).toHaveCSS('font-weight', '400');
+  await expect(source).not.toHaveCSS('font-family', /^"Liberation Mono"/);
+  await reset('Reset conversation text size').press('Enter');
+  await expect(composer).toHaveCSS('font-size', '18px');
+  await expect(base).toHaveValue('18');
+  await reset('Reset interface text size').press('Enter');
+  await expect(composer).toHaveCSS('font-size', '14px');
+  await reset('Reset content width').press('Enter');
+  await expect(width).toHaveValue('820');
+  await expect(composer).toHaveValue('Draft before changing fonts — été');
+  expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(1);
+  expect([...api.requests, ...settingsApi.requests].filter(request => request.method === 'PATCH' || request.method === 'PUT'
+    || request.path === '/api/agent/runs' || request.path.endsWith('/stop'))).toEqual([]);
 });

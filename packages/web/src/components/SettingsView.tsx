@@ -46,6 +46,7 @@ import { skillSettingsMessage } from './skill-settings-messages';
 import { providerCredentialsMessage } from './provider-credentials-messages';
 import { modelCatalogMessage } from './model-catalog-messages';
 import { Icon } from './Icon';
+import TypographySettings, { TypographyReset, typographyMessages } from './TypographySettings';
 
 const ProviderUsageSettings = lazy(() => import('./ProviderUsageSettings'));
 const LlamaRouterSettings = lazy(() => import('./LlamaRouterSettings'));
@@ -797,14 +798,21 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
               })}
             </div>)}
           </fieldset>
-          <label>{t('settings.contentWidth', { width: preferences.contentWidth })}
-            <input type="range" min="820" max="2000" step="20" value={preferences.contentWidth}
-              onChange={event => setPreferences({ contentWidth: Number(event.target.value) })} />
-          </label>
-          <label>{t('settings.fontSize', { size: preferences.fontSize })}
-            <input type="range" min="12" max="24" value={preferences.fontSize}
-              onChange={event => setPreferences({ fontSize: Number(event.target.value) })} />
-          </label>
+          <div className="typography-row">
+            <label>{t('settings.contentWidth', { width: preferences.contentWidth })}
+              <input type="range" min="820" max="2000" step="10" value={preferences.contentWidth}
+                onChange={event => setPreferences({ contentWidth: Number(event.target.value) })} />
+            </label>
+            <TypographyReset label={typographyMessages(locale).resetWidth} reset={() => setPreferences({ contentWidth: 820 })} />
+          </div>
+          <div className="typography-row">
+            <label>{t('settings.fontSize', { size: preferences.fontSize })}
+              <input type="range" min="12" max="24" value={preferences.fontSize}
+                onChange={event => setPreferences({ fontSize: Number(event.target.value) })} />
+            </label>
+            <TypographyReset label={typographyMessages(locale).resetBase} reset={() => setPreferences({ fontSize: 14 })} />
+          </div>
+          <TypographySettings locale={locale} interfaceSize={preferences.fontSize} />
         </div>
       </section>
 

@@ -2,11 +2,11 @@
 .files-written strong { color: var(--text-secondary); }
 .files-written button { padding: .25rem .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-link); background: transparent; cursor: pointer; overflow-wrap: anywhere; }
 .tool-output button { padding: 0; border: 0; color: var(--text-link); background: none; font: inherit; text-decoration: underline; cursor: pointer; }
-.reasoning-block summary, .tool-block summary { font: 12px/1.5 var(--font-mono, monospace); }
+.reasoning-block summary, .tool-block summary { font: 12px/1.5 var(--font-mono,) monospace; }
 .tool-block summary { border-radius: inherit; background: var(--surface-raised); }
 .reasoning-block summary:hover, .tool-block summary:hover { background: var(--surface-hover); }
 .reasoning-block summary:focus-visible, .tool-block summary:focus-visible { outline-offset: -2px; }
-.reasoning-block pre, .tool-block pre { font: 12px/1.55 var(--font-mono, monospace); }
+.reasoning-block pre, .tool-block pre { font: var(--font-mono-weight, 400) 12px/1.55 var(--font-mono,) monospace; }
 .reasoning-block pre { color: var(--text-secondary); }
 .process-block-actions { display: flex; flex-wrap: wrap; gap: .3rem; padding: .25rem .4rem; border-top: 1px solid var(--border-subtle); }
 .process-block-actions button { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 4px; color: var(--text-secondary); background: transparent; cursor: pointer; }

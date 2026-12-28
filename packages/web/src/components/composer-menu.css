@@ -9,7 +9,7 @@
 .input-container .composer-menu button:hover { background: var(--surface-hover); }
 .input-container .composer-menu [aria-selected=true] { background: var(--surface-selected); border-inline-start: 3px solid var(--text-link); padding-inline-start: 5px; }
 .composer-menu strong { font-weight: 600; }
-.composer-menu .command-name, .composer-menu .mention-path { font-family: var(--font-mono, monospace); }
+.composer-menu .command-name, .composer-menu .mention-path { font-family: var(--font-mono,) monospace; }
 .composer-menu .mention-path .ui-icon { width: 14px; height: 14px; vertical-align: text-bottom; }
 .composer-menu small, .composer-menu .command-help, .composer-menu .mention-directory { color: var(--text-secondary); }
 .composer-menu .command-help { grid-column: 1 / -1; font-size: .75rem; }

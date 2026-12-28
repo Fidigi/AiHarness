@@ -11,6 +11,7 @@
 .message.user .markdown-content a { text-decoration-thickness: 2px; }
 .markdown-content hr { margin: .8rem 0; border: 0; border-top: 1px solid var(--border-subtle); }
 .code-block { overflow-x: auto; margin: 0; padding: .75rem; text-align: left; white-space: pre; }
+.markdown-content :is(code, pre) { font-family: var(--font-mono,) monospace; font-weight: var(--font-mono-weight, inherit); }
 .inline-code, .math { padding: .1rem .25rem; border-radius: 3px; background: var(--surface-input); }
 .math { display: inline-block; color: inherit; }
 .table-scroll { max-width: 100%; overflow-x: auto; }

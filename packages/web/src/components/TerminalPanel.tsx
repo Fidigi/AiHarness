@@ -93,12 +93,17 @@ function TerminalSurface({ snapshot, hasNotice, onSnapshot, onError, focusOnMoun
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const readFont = () => {
+      const css = getComputedStyle(document.documentElement);
+      return { fontFamily: `${css.getPropertyValue('--font-mono')}"Noto Sans Mono", "JetBrains Mono", Consolas, monospace`,
+        fontSize: (parseInt(css.getPropertyValue('--chat-size'), 10) || 14) - 1,
+        fontWeight: Number(css.getPropertyValue('--font-mono-weight')) || 400 };
+    };
     const terminal = new XtermTerminal({
       cursorBlink: true,
       convertEol: false,
       allowTransparency: true,
-      fontFamily: '"Noto Sans Mono", "JetBrains Mono", Consolas, monospace',
-      fontSize: 13,
+      ...readFont(),
       scrollback: 10_000,
       theme: { ...TERMINAL_THEMES[theme] },
       disableStdin: true,
@@ -145,6 +150,14 @@ function TerminalSurface({ snapshot, hasNotice, onSnapshot, onError, focusOnMoun
     };
     const observer = new ResizeObserver(sendSize);
     observer.observe(container);
+    let refitFrame = 0;
+    const unsubscribeTypography = window.aihTypography?.subscribe(() => {
+      const next = readFont(), current = terminal.options;
+      if (next.fontSize === current.fontSize && next.fontFamily === current.fontFamily && next.fontWeight === current.fontWeight) return;
+      terminal.options = next;
+      cancelAnimationFrame(refitFrame);
+      refitFrame = requestAnimationFrame(sendSize);
+    });
     void document.fonts.ready.then(sendSize);
     sendSize();
 
@@ -284,6 +297,8 @@ function TerminalSurface({ snapshot, hasNotice, onSnapshot, onError, focusOnMoun
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
       observer.disconnect();
+      unsubscribeTypography?.();
+      cancelAnimationFrame(refitFrame);
       window.clearTimeout(resizeTimer);
       input.dispose();
       terminal.dispose();

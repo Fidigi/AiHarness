@@ -144,6 +144,7 @@ describe('Settings locale allocation', () => {
           : entry.key === 'settings.shortcutConflict' ? consumer.source.replace('<small>', '<small id={`shortcut-conflict-${action}`}>')
           : entry.key === 'settings.sessions' ? consumer.source.replace('<h3>', '<h4>').replace('</h3>', '</h4>')
           : entry.key === 'settings.theme' ? consumer.source.replace('<label>', '<legend>') + '</legend>'
+          : ['settings.contentWidth', 'settings.fontSize'].includes(entry.key) ? '  ' + consumer.source
           : name === 'EcosystemSettings.tsx' && ['settings.customProviders.manage', 'settings.customModels.edit', 'settings.customModels.create'].includes(entry.key)
             ? consumer.source.replace('<summary>', '<summary ref={editorSummary}>')
           // Code-mode controls retain their literals in a local selected-detail fragment.

@@ -73,11 +73,65 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         const address = page.url();
         const openName = fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal';
         // Start directly in the alternate dock so the later Files import is still cold.
+        const firstFit = page.waitForResponse(response => /\/api\/terminals\/[^/]+\/resize$/.test(new URL(response.url()).pathname) && response.ok());
         await page.evaluate(() => window.dispatchEvent(new CustomEvent('aih-open-terminal', { detail: { dock: true } })));
         const panel = page.getByRole('region', { name: 'Terminal', exact: true });
         const moveToDock = () => panel.getByRole('button', { name: fr ? 'Déplacer le terminal dans le dock inférieur' : 'Move terminal to lower dock' }).press('Enter');
         await expect(panel.locator('.xterm-rows')).toContainText(/[$#]/);
         await expect.poll(() => created.length).toBe(1); const id = created[0];
+        const rows = panel.locator('.xterm-rows');
+        const gridText = () => panel.locator('header small').textContent();
+        const grid = async () => {
+          const response = await page.request.get(`${base}/api/terminals/${id}`);
+          expect(response.status()).toBe(200);
+          return await response.json() as { cols: number; rows: number; id: string };
+        };
+        await expect(rows).toHaveCSS('font-size', '13px');
+        expect(await (await firstFit).json()).toMatchObject({ id });
+        await expect.poll(async () => {
+          const { cols, rows } = await grid();
+          return (await gridText())?.includes(`${cols}×${rows}`);
+        }).toBe(true);
+        const original = await grid();
+        const witness = await panel.locator('.xterm').elementHandle();
+        const streamCount = cursors.length;
+        const typography = await context.newPage();
+        try {
+          await typography.goto(`${base}/settings#appearance`);
+          const size = typography.getByRole('slider', { name: fr ? /^Taille du texte de la conversation/ : /^Conversation text size/ });
+          await size.press('End');
+          await expect(rows).toHaveCSS('font-size', '23px');
+          await expect(draft).toHaveCSS('font-size', '24px');
+          await expect.poll(async () => (await grid()).cols).toBeLessThan(original.cols);
+          const large = await grid();
+          expect(large.id).toBe(id);
+          expect((await page.request.post(`${base}/api/terminals/${id}/input`, { data: { data: "printf 'TYPE_GRID='; stty size\r" } })).status()).toBe(200);
+          await expect(rows).toContainText(`TYPE_GRID=${large.rows} ${large.cols}`);
+          const mono = typography.getByRole('textbox', { name: fr ? 'Police à chasse fixe' : 'Monospace font', exact: true });
+          await mono.fill('Liberation Mono');
+          await mono.press('Enter');
+          await typography.getByRole('slider', { name: fr ? /^Graisse de la police à chasse fixe/ : /^Monospace font weight/ }).press('End');
+          await expect(rows).toHaveCSS('font-family', /^"Liberation Mono"/);
+          await expect(rows.locator('span:not(.xterm-bold)').first()).toHaveCSS('font-weight', '600');
+          expect((await page.request.post(`${base}/api/terminals/${id}/input`, { data: { data: "printf '\\033[1mTYPE_BOLD\\033[0m\\n'\r" } })).status()).toBe(200);
+          const bold = rows.locator('.xterm-bold').filter({ hasText: 'TYPE_BOLD' });
+          await expect(bold).toHaveCSS('font-weight', '700');
+          await page.screenshot({ path: testInfo.outputPath('large-live-terminal-font.png'), animations: 'disabled', caret: 'hide' });
+          await typography.getByRole('button', { name: fr ? 'Réinitialiser la police à chasse fixe' : 'Reset monospace font', exact: true }).press('Enter');
+          await expect(rows).not.toHaveCSS('font-family', /^"Liberation Mono"/);
+          await size.press('Home');
+          await expect(rows).toHaveCSS('font-size', '11px');
+          await expect(draft).toHaveCSS('font-size', fr ? '16px' : '12px');
+          await expect.poll(async () => (await grid()).cols).toBeGreaterThan(original.cols);
+          await typography.getByRole('button', { name: fr ? 'Réinitialiser la taille du texte de la conversation' : 'Reset conversation text size', exact: true }).press('Enter');
+          await expect(rows).toHaveCSS('font-size', '13px');
+          await expect.poll(async () => (await grid()).cols).toBe(original.cols);
+          await expect(rows).toContainText('TYPE_GRID=');
+          expect(await witness?.evaluate(element => element.isConnected)).toBe(true);
+          expect(created).toEqual([id]);
+          expect(cursors).toHaveLength(streamCount);
+          await expect(draft).toHaveValue(unsent);
+        } finally { await typography.close(); }
         const resultFile = path.join(cwd, 'paste.json');
         const text = 'é😀漢字'.repeat(3_000);
         const framed = Buffer.from('\x1b[200~' + text + '\x1b[201~');

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { appearanceInitScript } from './src/store/appearance.ts';
+import { typographyInitScript } from './src/store/typography.ts';
 
 let appearanceStyles: string;
 export default defineConfig({
@@ -15,7 +16,7 @@ export default defineConfig({
       const version = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
       appearanceStyles = `${config.base}appearance-palettes.css?v=${version}`;
     },
-    transformIndexHtml: () => [{ tag: 'script', injectTo: 'head-prepend', children: appearanceInitScript(appearanceStyles) }],
+    transformIndexHtml: () => [{ tag: 'script', injectTo: 'head-prepend', children: appearanceInitScript(appearanceStyles) + typographyInitScript() }],
   }],
   resolve: {
     alias: [

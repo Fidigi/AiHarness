@@ -32,8 +32,8 @@ function write(cwd: string, sessionId: string, position: SessionScrollPosition):
   }
 }
 
-/** A width change is reflow, not a request to move to a new message. Keep the
- * first visible row relative to this log, without stealing newer input. */
+/** Width and type changes are reflow, not navigation. Keep the first visible
+ * row relative to this log, without stealing newer input. */
 export function trackReadingPosition(log: HTMLElement, cwd: string, sessionId: string, followTool: { current: boolean }, signal: AbortSignal): void {
   let width = log.clientWidth;
   let latest = capture(log);
@@ -53,10 +53,9 @@ export function trackReadingPosition(log: HTMLElement, cwd: string, sessionId: s
     window.clearTimeout(timer);
     timer = window.setTimeout(savePosition, 180);
   };
-  const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
-    const next = log.clientWidth;
-    if (!next || next === width) return;
-    width = next;
+  const reflow = () => {
+    if (!log.clientWidth) return;
+    width = log.clientWidth;
     const { anchorId, anchorOffset, fromBottom } = latest;
     settle?.();
     const restore = () => {
@@ -71,13 +70,18 @@ export function trackReadingPosition(log: HTMLElement, cwd: string, sessionId: s
     };
     restore();
     settle = restoreWhileOwned(log, restore);
+  };
+  const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+    if (log.clientWidth !== width) reflow();
   });
   observer?.observe(log);
+  const unsubscribeTypography = window.aihTypography?.subscribe(reflow);
   log.addEventListener('scroll', onScroll);
   window.addEventListener('pagehide', savePosition);
   signal.addEventListener('abort', () => {
     settle?.();
     observer?.disconnect();
+    unsubscribeTypography?.();
     log.removeEventListener('scroll', onScroll);
     window.removeEventListener('pagehide', savePosition);
     window.clearTimeout(timer);
