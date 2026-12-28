@@ -109,6 +109,7 @@ function TerminalSurface({ snapshot, hasNotice, onSnapshot, onError, focusOnMoun
     let disposed = false;
     let latestSnapshot = snapshot;
     let resizeTimer = 0;
+    let resizing = false, resizePending = false;
     const controller = new AbortController();
 
     const screen = container.querySelector<HTMLElement>('.xterm-screen');
@@ -126,13 +127,19 @@ function TerminalSurface({ snapshot, hasNotice, onSnapshot, onError, focusOnMoun
       const cols = Math.max(20, Math.min(500, Math.floor(width / (grid.width / terminal.cols))));
       const rows = Math.max(5, Math.min(200, Math.floor(height / (grid.height / terminal.rows))));
       if (terminal.cols !== cols || terminal.rows !== rows) terminal.resize(cols, rows);
-      if (!readyRef.current || !runningRef.current || (latestSnapshot.cols === cols && latestSnapshot.rows === rows)) return;
+      if (!readyRef.current || !runningRef.current) return;
+      if (resizing) { resizePending = true; return; }
+      if (latestSnapshot.cols === cols && latestSnapshot.rows === rows) return;
       resizeTimer = window.setTimeout(() => {
-        if (disposed || !readyRef.current || !runningRef.current) return;
+        if (disposed || !readyRef.current || !runningRef.current || !container.clientWidth || !container.clientHeight) return;
+        resizing = true;
         void resizeTerminal(snapshot.id, cols, rows, controller.signal).then(result => {
+          resizing = false;
           if (!disposed && runningRef.current && result.success && result.data?.status === 'running') {
             latestSnapshot = result.data; onSnapshot(result.data);
           }
+          // Refit after acknowledgement, even if the latest layout matches the pre-request size.
+          if (resizePending) { resizePending = false; sendSize(); }
         });
       }, 120);
     };

@@ -3026,6 +3026,30 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         await expect(wide).toHaveAttribute('aria-pressed', 'false');
         await expect.poll(async () => (await dock.boundingBox())!.width).toBe(dockedWidth);
         await expect.poll(fittedColumns).toBe(dockedColumns);
+        if (!fr) {
+          const resizePath = `**/api/terminals/${terminals[0]}/resize`;
+          const held = Promise.withResolvers<void>();
+          const screen = dock.locator('.xterm-screen');
+          const gridWidth = (await screen.boundingBox())!.width;
+          await page.route(resizePath, async route => {
+            if (route.request().postDataJSON().cols !== wideColumns) return route.continue();
+            const response = await route.fetch();
+            await held.promise;
+            await route.fulfill({ response });
+          });
+          try {
+            await wide.press('Enter');
+            await expect.poll(pty).toMatchObject({ cols: wideColumns });
+            await wide.press('Enter');
+            await expect.poll(async () => (await screen.boundingBox())!.width).toBe(gridWidth);
+            expect((await pty()).cols).toBe(wideColumns);
+            held.resolve();
+            await expect.poll(fittedColumns).toBe(dockedColumns);
+          } finally {
+            held.resolve();
+            await page.unroute(resizePath);
+          }
+        }
         expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
         expect(sourceReads).toEqual([]);
         expect(mutations).toEqual([]);
