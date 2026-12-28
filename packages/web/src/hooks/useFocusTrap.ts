@@ -80,12 +80,13 @@ export function useFocusTrap(
         first.focus();
       }
     };
-    document.addEventListener('keydown', handleKeyDown, true);
+    // A nested menu may consume Tab and return focus to its own trigger first.
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       releaseEscape();
       if (!ownedDialog?.isConnected || ownedDialog.getClientRects().length === 0 || container.current !== ownedDialog) invocation.current = null;
       window.cancelAnimationFrame(frame);
-      document.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('focusin', rememberFocus, true);
       // Closing may already have committed a newer explicit destination. Never
       // return over that focus, or over a focusin between cleanup and the frame.

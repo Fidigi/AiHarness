@@ -226,6 +226,88 @@ test.describe('Accessibilité des parcours majeurs', () => {
     await expect(toggle).toBeFocused();
   });
 
+  for (const [locale, width, theme] of [['en', 1440, 'light'], ['fr', 320, 'dark']] as const) {
+    const phone = width === 320;
+    test.describe(`forced-color shell ${locale}/${width}`, () => {
+      test.use({ viewport: { width, height: phone ? 640 : 900 }, hasTouch: phone, isMobile: phone, colorScheme: theme });
+      test('keeps focus and open or selected controls visually distinct', async ({ page }, testInfo) => {
+        await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+        await page.addInitScript(locale => {
+          localStorage.setItem('ai-harness-locale', locale);
+          localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: true }));
+        }, locale);
+        const api = await installMockApi(page, { sessions: [mockSession('forced-shell', 'Checkout review — dossier Orchid')] });
+        await page.goto('/chat/forced-shell?cwd=%2Fworkspace');
+        const composer = page.getByRole('textbox', { name: phone ? 'Zone de rédaction' : 'Message composer', exact: true });
+        const frame = page.locator('.composer-frame');
+        const draft = 'Retain the exact draft — été';
+        await composer.fill(draft);
+        await composer.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(2, 6));
+        await expect(composer).toBeFocused();
+        await expect(frame).toHaveCSS('outline-style', 'solid');
+        await expect(frame).toHaveCSS('outline-width', '2px');
+        const systemHighlight = await page.evaluate(() => {
+          const swatch = document.createElement('span');
+          swatch.style.color = 'Highlight';
+          document.body.append(swatch);
+          const color = getComputedStyle(swatch).color;
+          swatch.remove();
+          return color;
+        });
+        await expect(frame).toHaveCSS('outline-color', systemHighlight);
+        await page.screenshot({ path: testInfo.outputPath('forced-composer.png') });
+        const nav = page.getByRole('button', { name: phone ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true });
+        await nav.focus();
+        await expect(frame).toHaveCSS('outline-style', 'none');
+        if (phone) await nav.press('Enter');
+        const rail = page.getByRole(phone ? 'dialog' : 'complementary', { name: phone ? 'Navigation principale' : 'Main navigation' });
+        const search = rail.getByRole('button', { name: phone ? 'Rechercher dans les conversations' : 'Search conversations', exact: true });
+        await expect(search).toHaveCSS('border-bottom-width', '0px');
+        await search.press('Enter');
+        await expect(rail.getByRole('searchbox')).toBeFocused();
+        await expect(search).toHaveAttribute('aria-expanded', 'true');
+        await expect(search).toHaveCSS('border-bottom-width', '2px');
+        await expect(search).toHaveCSS('border-bottom-style', 'solid');
+        const current = rail.locator('.sidebar-nav li.active');
+        await expect(current.getByRole('link')).toHaveAttribute('aria-current', 'page');
+        await expect(current).toHaveCSS('border-inline-start-width', '3px');
+        if (phone) {
+          const sessions = rail.getByRole('button', { name: 'Navigation des conversations', exact: true });
+          const files = rail.getByRole('button', { name: 'Navigation des fichiers', exact: true });
+          await expect(sessions).toHaveAttribute('aria-pressed', 'true');
+          await expect(sessions).toHaveCSS('border-bottom-width', '2px');
+          await expect(files).toHaveCSS('border-bottom-width', '0px');
+          for (const control of [search, sessions, files]) {
+            await expect(control).toBeInViewport({ ratio: 1 });
+            const { width, height } = (await control.boundingBox())!;
+            expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+          }
+        }
+        await page.screenshot({ path: testInfo.outputPath('forced-shell-search.png') });
+        await page.keyboard.press('Escape');
+        await expect(search).toBeFocused();
+        await expect(search).toHaveAttribute('aria-expanded', 'false');
+        if (phone) {
+          await page.keyboard.press('Escape');
+          await expect(rail).toHaveCount(0);
+          await expect(nav).toBeFocused();
+        } else {
+          const context = page.getByRole('button', { name: 'Context', exact: true });
+          await context.press('Enter');
+          await expect(context).toHaveAttribute('aria-expanded', 'true');
+          await expect(context).toHaveCSS('border-bottom-width', '2px');
+          await page.screenshot({ path: testInfo.outputPath('forced-context.png') });
+          await page.keyboard.press('Escape');
+          await expect(context).toBeFocused();
+          await expect(context).toHaveAttribute('aria-expanded', 'false');
+        }
+        await expect(composer).toHaveValue(draft);
+        expect(await composer.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([2, 6]);
+        expect(api.requests.some(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)(\/|$)/.test(request.path))).toBe(false);
+      });
+    });
+  }
+
   for (const locale of ['en', 'fr'] as const) {
     test(`icon hints preserve keyboard focus, translated names and mode states: ${locale}`, async ({ page }) => {
       await page.addInitScript(theme => {

@@ -49,6 +49,12 @@ for (const [locale, width] of [['en', 1440], ['fr', 320]] as const) test.describ
       await expect(menu).toBeHidden(); await expect(rail).toBeVisible(); await expect(trigger).toBeFocused();
       await trigger.tap(); await expect(menu).toBeVisible();
       await cancel.tap(); await expect(menu).toBeHidden(); await expect(trigger).toBeFocused();
+      await trigger.press('Enter');
+      await expect(menu.locator('[role="menuitem"]:not(:disabled)').first()).toBeFocused();
+      await page.keyboard.press('End'); await expect(cancel).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(menu).toBeHidden(); await expect(trigger).toBeFocused();
+      await expect(rail).toBeVisible();
       await trigger.tap(); await expect(menu).toBeVisible();
     } else {
       const anchor = (await trigger.boundingBox())!;

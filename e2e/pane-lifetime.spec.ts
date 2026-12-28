@@ -261,19 +261,24 @@ for (const coarse of [false, true]) {
       const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
       await composer.fill('Keep busy'); await composer.press('Enter');
       await expect(page.locator('.stop-button')).toBeVisible();
-      await composer.fill('/echo'); await expect(page.locator('.input-container .command-palette')).toBeVisible();
+      const commands = page.getByRole('listbox', { name: 'Commands, prompts, and skills', exact: true });
+      const files = page.getByRole('listbox', { name: 'Workspace files and directories', exact: true });
+      await composer.fill('/echo'); await expect(commands.getByRole('option', { name: /\/echo/ })).toBeVisible();
       expect(await composingEscape(page, '.input-container textarea')).toBe(false);
-      await expect(page.locator('.input-container .command-palette')).toBeVisible(); expect(stops(api)).toHaveLength(0);
+      // Suggestions pause during composition; the draft and run do not.
+      await expect(commands).toHaveCount(0);
+      await expect(composer).toHaveValue('/echo'); expect(stops(api)).toHaveLength(0);
       await composer.evaluate(element => element.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })));
+      await expect(commands.getByRole('option', { name: /\/echo/ })).toBeVisible();
       for (const extra of [{ isComposing: true }, { keyCode: 229 }, { repeat: true }]) {
         await composer.evaluate((element, extra) => element.dispatchEvent(new KeyboardEvent('keydown',
           { key: 'Escape', bubbles: true, cancelable: true, ...extra })), extra);
-        await expect(page.locator('.input-container .command-palette')).toBeVisible(); expect(stops(api)).toHaveLength(0);
+        await expect(commands).toBeVisible(); expect(stops(api)).toHaveLength(0);
       }
-      await composer.press('Escape'); await expect(page.locator('.input-container .command-palette')).toHaveCount(0);
+      await composer.press('Escape'); await expect(commands).toHaveCount(0);
       await expect(composer).toHaveValue('/echo'); expect(stops(api)).toHaveLength(0);
-      await composer.fill('@README'); await expect(page.locator('.file-palette')).toBeVisible();
-      await composer.press('Escape'); await expect(page.locator('.file-palette')).toHaveCount(0);
+      await composer.fill('@README'); await expect(files.getByRole('option', { name: /README\.md/ })).toBeVisible();
+      await composer.press('Escape'); await expect(files).toHaveCount(0);
       await expect(composer).toHaveValue('@README'); expect(stops(api)).toHaveLength(0);
       await composer.press('Escape'); await expect.poll(() => stops(api).length).toBe(1);
       await expect(page.locator('.stop-button')).toHaveCount(0);
@@ -300,8 +305,10 @@ for (const coarse of [false, true]) {
       await escapeProduct(page);
       if (coarse) await page.getByRole('button', { name: 'Toggle navigation' }).click();
       await page.locator('.sidebar-footer').getByRole('button', { name: /Settings/ }).click();
-      await expect(page).toHaveURL(/\/settings/); await expect(page.locator('.settings-view')).toBeVisible();
-      const field = page.locator('.settings-view input').first();
+      await expect(page).toHaveURL(/\/settings/);
+      await selectGeneralSettings(page, 'behavior');
+      const field = page.locator('#defaults').getByLabel('Model', { exact: true });
+      await expect(field).toBeVisible();
       expect(await field.evaluate(element => {
         element.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
         const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }); element.dispatchEvent(event);
