@@ -75,7 +75,7 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
     await expect(notice).toContainText(fr ? 'Hors ligne' : 'Offline');
     const reader = (await files.boundingBox())!;
     expect(reader.y + reader.height).toBeLessThanOrEqual((await notice.boundingBox())!.y);
-    const download = files.locator('.file-viewer footer a[download]');
+    const download = files.getByRole('link', { name: fr ? 'Télécharger' : 'Download', exact: true });
     await expect(download).toBeInViewport({ ratio: 1 });
     await download.click({ trial: true });
     await explorer.evaluate(button => button.addEventListener('focus', () => {
@@ -92,8 +92,11 @@ for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) {
       await desktop.spoken(closeMark, 'Workspace explorer collapsed push button');
       await desktop.key('Return');
       await expect(files).toBeVisible();
-      await desktop.key('shift+Tab');
       const navigation = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+      // The named toolbar controls between Files and navigation also take native focus.
+      for (let step = 0; step < 12 && !(await navigation.evaluate(button => button === document.activeElement)); step++) {
+        await desktop.key('shift+Tab');
+      }
       await expect(navigation).toBeFocused();
       await desktop.key('Escape');
       await expect(files).toHaveCount(0);

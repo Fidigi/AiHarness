@@ -1262,7 +1262,8 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await width.focus(); await width.press('End');
   await expect(width).toBeFocused();
   expect(Number(await width.getAttribute('aria-valuenow'))).toBe(Number(await width.getAttribute('aria-valuemax')));
-  expect((await page.locator('.chat-view').boundingBox())!.width).toBeLessThanOrEqual(360);
+  // The reader's temporary clamp now preserves a 420 px conversation column.
+  expect((await page.locator('.chat-view').boundingBox())!.width).toBeCloseTo(420, 0);
   await expect(family.locator('.subagent-toggle-label')).toBeHidden();
   await expect(family.locator('.subagent-toggle-mobile')).toBeVisible();
   await expect(family.locator('.subagent-toggle-count')).toBeVisible();
@@ -1977,9 +1978,9 @@ test.describe('Narrow child toolbar', () => {
   });
 });
 
-test.describe('Short landscape workspace', () => {
-  test.use({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true });
-  test('keeps Stop, reading and the attached multiline draft usable in a short landscape run', async ({ page }) => {
+for (const viewport of [{ width: 667, height: 320 }, { width: 844, height: 390 }]) test.describe(`Short landscape workspace ${viewport.width}`, () => {
+  test.use({ viewport, hasTouch: true, isMobile: true });
+  test('keeps Stop, reading and the attached multiline draft usable in a short landscape run', async ({ page }, testInfo) => {
     await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: false })));
     const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('landscape', 'Landscape review', [
       { role: 'user', content: 'Keep checkout context visible.' }, { role: 'assistant', content: 'Ready to review.' },
@@ -1999,6 +2000,7 @@ test.describe('Short landscape workspace', () => {
         const box = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       })).toBe(true);
     };
+    await page.screenshot({ path: testInfo.outputPath('attached-draft-landscape.png'), animations: 'disabled', caret: 'hide' });
     await hit(stop); expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await hit(composer); await hit(page.locator('.composer-submit'));
     await hit(page.getByRole('button', { name: 'Open workspace terminal', exact: true }));

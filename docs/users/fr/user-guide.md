@@ -1107,7 +1107,7 @@ Le serveur limite le nombre de PTY, la taille des entrées et les dimensions. Cr
 
 ### Écrans mobiles et tablettes
 
-À 640 px ou moins, le tiroir de navigation permet de basculer entre Conversations et Fichiers. La barre d’outils permet aussi d’ouvrir directement l’explorateur. Sur téléphone tactile, **Retour aux fichiers** ramène du lecteur plein écran au fichier sélectionné. Touchez l’extérieur du tiroir ou appuyez sur `Échap` pour le fermer. Les actions secondaires passent dans la barre d’outils compacte ; les formulaires d’extension préservent la composition IME comme décrit plus haut.
+À 640 px ou moins, le tiroir de navigation permet de basculer entre Conversations et Fichiers. La barre d’outils permet aussi d’ouvrir directement l’explorateur. Sur téléphone tactile, **Retour aux fichiers** ramène du lecteur plein écran au fichier sélectionné. Touchez l’extérieur du tiroir ou appuyez sur `Échap` pour le fermer. Les actions secondaires passent dans la barre d’outils compacte ; les formulaires d’extension préservent la composition IME comme décrit plus haut. Au-delà de 640 px, la navigation peut rester ancrée ; en dessous de 960 px, le lecteur de fichiers s’ouvre par-dessus la conversation. En paysage court et lorsque le clavier mobile est ouvert, les aperçus compacts des pièces jointes laissent de la place au brouillon et aux commandes Envoyer ou Arrêter et Revenir en bas.
 
 Les sessions sont chargées depuis le serveur au démarrage. Plusieurs onglets voient le même stockage serveur après rechargement ; les préférences d’apparence sont synchronisées par les événements du navigateur.
 

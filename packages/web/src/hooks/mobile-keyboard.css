@@ -25,11 +25,19 @@
     max-height: 3lh;
   }
   .chat-view[data-mobile-keyboard="true"] .input-container {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: .2rem;
     flex-shrink: 0;
-    padding: .5rem .75rem max(.75rem, env(safe-area-inset-bottom, 0px));
-  }
-  .chat-view[data-mobile-keyboard="true"] .input-container textarea {
-    max-height: min(160px, calc(var(--mobile-keyboard-height) * .3));
+    padding: .5rem .75rem max(.5rem, env(safe-area-inset-bottom));
+    > :not(.agent-phase, .attachment-previews) { flex-basis: 100%; }
+    .attachment-previews { flex: 1; min-width: 0; padding: 0; }
+    .attachment-previews figure { display: flex; align-items: center; gap: .3rem; flex: none; max-width: 100%; }
+    .attachment-previews img { width: 32px; height: 32px; }
+    .attachment-previews button { position: static; flex: none; }
+    textarea { max-height: clamp(44px, calc(var(--mobile-keyboard-height) * .16), 100px); }
+    .scroll-bottom { display: none; }
+    .scroll-bottom-inline { display: inline-grid; }
   }
   .chat-view[data-mobile-keyboard="true"] .composer-controls {
     flex-wrap: nowrap;

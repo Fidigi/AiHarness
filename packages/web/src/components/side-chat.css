@@ -42,6 +42,12 @@
 .child-history-panel > header a { color: var(--text-link); font-size: .85rem; }
 .child-details-compact { display: none; }
 @media (760px < width <= 959px) {
+  /* The same Files control occupies the space reserved by the adjunct header. */
+  .main-content:has(> .side-chat-panel):not(:has([data-mobile-keyboard='true'])) .mobile-files {
+    position: fixed;
+    inset: 0 0 auto auto;
+    z-index: 38;
+  }
   .side-chat-panel > header { padding-inline-end: 3.55rem; }
   .child-history-panel > header { flex-wrap: nowrap; }
   .child-history-panel > header > div { min-width: 0; overflow-wrap: anywhere; }

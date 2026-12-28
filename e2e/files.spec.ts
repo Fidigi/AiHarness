@@ -1125,8 +1125,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(page.locator('.terminal-panel')).toBeVisible();
     if (viewport.width > 959) await expect(reader.locator('.viewer-path')).toHaveText(longPath);
     else await expect(explorer).toHaveCount(0); // Existing narrow-screen terminal handoff must stay unobscured.
+    const loadedReads = api.requests.filter(request => request.path === '/api/files/content').length;
     await page.getByRole('button', { name: 'Hide terminal', exact: true }).click();
-    if (viewport.width <= 959) await page.getByRole('link', { name: 'Open long path', exact: true }).click();
+    await expect(reader.getByRole('tab', { name: longPath, exact: true, selected: true })).toBeVisible();
+    await expect(reader.locator('.viewer-path')).toHaveText(longPath);
+    expect(api.requests.filter(request => request.path === '/api/files/content')).toHaveLength(loadedReads);
     await reader.getByRole('button', { name: 'Diff', exact: true }).click();
     await expect(reader.locator('.diff-view')).toContainText('+current');
     await reader.getByRole('button', { name: 'Source', exact: true }).click();

@@ -9,7 +9,7 @@ import { mcpFreshProjectInventory, mcpFreshProjectPreviewFixture } from './fixtu
 const key = 'ai-harness-settings-navigation-v1';
 for (const [locale, width] of [['en', 390], ['fr', 320]] as const) test.describe(`Settings home ${locale}/${width}`, () => {
   test.use({ viewport: { width, height: width === 320 ? 640 : 844 }, isMobile: true, hasTouch: true });
-  test('moves through home, category and detail without losing either draft or the held run', async ({ page }) => {
+  test('moves through home, category and detail without losing either draft or the held run', async ({ page }, testInfo) => {
     const fr = locale === 'fr';
     const names = fr ? ['Général', 'Modèles', 'Compétences', 'Outils', 'Plugins', 'Agents enfants', 'MCP']
       : ['General', 'Models', 'Skills', 'Tools', 'Plugins', 'Child agents', 'MCP'];
@@ -48,6 +48,18 @@ for (const [locale, width] of [['en', 390], ['fr', 320]] as const) test.describe
     await expect(up).toBeFocused();
     const token = page.locator('#authentication input[type="password"]');
     await token.fill('SYNTHETIC_VOLATILE_SETTINGS_VALUE');
+    const portrait = page.viewportSize()!;
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(token).toHaveValue('SYNTHETIC_VOLATILE_SETTINGS_VALUE');
+    await expect(token).toBeFocused();
+    for (const action of [up, close]) {
+      await expect(action).toBeInViewport({ ratio: 1 });
+      await action.click({ trial: true });
+    }
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().height <= innerHeight)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('settings-detail-landscape.png'), animations: 'disabled', caret: 'hide' });
+    await page.setViewportSize(portrait);
+    await expect(token).toBeFocused();
     await page.goBack();
     await expect(list).toBeVisible();
     await expect(access).toBeFocused();

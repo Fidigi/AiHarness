@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import './icon-control-hints.css';
 
 const name = (element: HTMLElement) => element.getAttribute('aria-label') || element.getAttribute('title') || '';
 function iconControl(target: EventTarget | null): HTMLElement | null {

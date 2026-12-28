@@ -1102,7 +1102,7 @@ Server limits PTY count, input size and dimensions. Creation, input, resize and 
 
 ### Mobile and Tablet Screens
 
-At 640 px or narrower, the navigation drawer switches between Conversations and Files. The toolbar also offers direct access to the explorer. On touch phones, **Back to files** returns from the full-screen reader to the selected file in the explorer. Tap outside the navigation drawer or press `Escape` to dismiss it. Secondary actions move into the compact toolbar; extension forms preserve IME composition as described above.
+At 640 px or narrower, the navigation drawer switches between Conversations and Files. The toolbar also offers direct access to the explorer. On touch phones, **Back to files** returns from the full-screen reader to the selected file in the explorer. Tap outside the navigation drawer or press `Escape` to dismiss it. Secondary actions move into the compact toolbar; extension forms preserve IME composition as described above. Above 640 px the rail can stay docked, with the file reader opening over the conversation below 960 px. In short landscape and while the mobile keyboard is open, compact attachment previews leave room for the draft, Send or Stop, and Back to bottom.
 
 Sessions load from server at startup. Multiple tabs see same server storage after reload; appearance preferences synchronized via browser events.
 

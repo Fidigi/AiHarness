@@ -387,6 +387,8 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
     expect((await detail.boundingBox())!.height).toBe(expanded);
     await stop.focus();
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(detail).toBeFocused();
     await page.keyboard.press('End');
     await expect.poll(() => detail.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(1);
@@ -620,7 +622,7 @@ test.describe('exact compact composer and retry guards', () => {
     await expect(page.locator('link[rel="stylesheet"][href*="/mobile-keyboard"]')).toHaveCount(0);
     expect(await page.evaluate(() => [document.documentElement.className, document.documentElement.getAttribute('style'), document.body.className, document.body.getAttribute('style')])).toEqual(before);
   });
-  test('compact Mod+Enter keeps newline and IME, attachment submission and actual Stop available', async ({ page }) => {
+  test('compact Mod+Enter keeps newline and IME, attachment submission and actual Stop available', async ({ page }, testInfo) => {
     await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, sendMode: 'mod-enter' })));
     await installViewportSignals(page);
     const api = await installMockApi(page, { sessions: [mockSession('compact-send', 'Compact send')], holdAgentRun: true });
@@ -632,13 +634,32 @@ test.describe('exact compact composer and retry guards', () => {
     await composer.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 229, bubbles: true });
     await expect(composer).toHaveValue('Line one\n');
     expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(0);
-    await page.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'compact.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=', 'base64');
+    await page.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'compact.png', mimeType: 'image/png', buffer: png });
     await expect(page.getByRole('img', { name: 'compact.png' })).toBeVisible();
     await expect(page.locator('button').and(page.getByRole('button', { name: 'Add images', exact: true }))).toBeVisible();
     await composer.press('Control+Enter');
     await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
     expect(api.requests.find(request => request.path === '/api/agent/runs' && request.method === 'POST')?.body).toMatchObject({ blocks: expect.arrayContaining([expect.objectContaining({ type: 'image', name: 'compact.png' })]) });
+    const parked = 'Keep this multiline draft.\n'.repeat(14);
+    await composer.fill(parked);
+    await page.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'parked.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByRole('img', { name: 'parked.png' })).toBeVisible();
+    await composer.focus();
+    await signals(page, { height: 350, offsetTop: 16 });
+    for (const control of [composer, page.locator('.composer-submit'), page.getByRole('button', { name: 'Stop model', exact: true }),
+      page.getByRole('button', { name: 'Remove parked.png', exact: true })]) {
+      expect(await control.evaluate(element => {
+        const box = element.getBoundingClientRect(), view = visualViewport!;
+        return box.top >= view.offsetTop && box.bottom <= view.offsetTop + view.height
+          && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+    }
+    await expect(composer).toBeFocused();
+    await page.screenshot({ path: testInfo.outputPath('compact-attached-draft.png'), animations: 'disabled', caret: 'hide' });
     await page.getByRole('button', { name: 'Stop model', exact: true }).click();
+    await expect(composer).toHaveValue(parked);
+    await expect(page.getByRole('img', { name: 'parked.png' })).toBeVisible();
     await expect.poll(() => api.requests.filter(request => request.path.endsWith('/stop') && request.method === 'POST').length).toBe(1);
     await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeHidden();
   });

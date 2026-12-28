@@ -446,16 +446,27 @@ test.describe('Application shell', () => {
   ]) {
     test(`s’adapte au viewport ${viewport.name}`, async ({ page }) => {
       await page.setViewportSize(viewport);
+      await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
+        version: 4, sidebarVisible: false, filesOpen: false,
+      })));
       await installMockApi(page);
 
       await page.goto('/');
 
       await expect(page.locator('body')).toBeVisible();
       await expect(page.getByRole('button', { name: 'New chat' })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Toggle navigation' }).click();
-      await expect(page.getByRole('dialog', { name: 'Main navigation' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'New chat' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /settings/i })).toBeVisible();
+      const phone = viewport.width <= 640;
+      const toggle = page.getByRole('button', { name: 'Toggle navigation' });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      const navigation = page.getByRole(phone ? 'dialog' : 'complementary', { name: 'Main navigation' });
+      await expect(navigation).toBeVisible();
+      if (!phone) {
+        const rail = (await navigation.boundingBox())!, main = (await page.getByRole('main').boundingBox())!;
+        expect(rail.x + rail.width).toBeLessThanOrEqual(main.x);
+      }
+      await expect(navigation.getByRole('button', { name: 'New chat' })).toBeVisible();
+      await expect(navigation.getByRole('button', { name: /settings/i })).toBeVisible();
       const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(documentWidth).toBeLessThanOrEqual(viewport.width);
     });

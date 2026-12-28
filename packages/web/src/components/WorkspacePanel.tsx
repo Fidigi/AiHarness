@@ -807,9 +807,11 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPopup(undefined);
       }}>
         <div className="panel-tabs">
-          <button className={tab === 'files' ? 'active' : ''} aria-pressed={tab === 'files'} onClick={() => setTab('files')}>{t('files.files')}</button>
+          <button className={tab === 'files' ? 'active' : ''} aria-pressed={tab === 'files'} onClick={() => setTab('files')}>
+            <Icon name="folder" /><span>{t('files.files')}</span>
+          </button>
           <button className={tab === 'changes' ? 'active' : ''} aria-pressed={tab === 'changes'} onClick={() => setTab('changes')}>
-            {t('files.changes')}{!!changes?.length && <> <span className="change-count">({changes.length})</span></>}
+            <Icon name="branch" /><span>{t('files.changes')}{!!changes?.length && <> <span className="change-count">({changes.length})</span></>}</span>
           </button>
         </div>
         <div className="panel-header-actions">

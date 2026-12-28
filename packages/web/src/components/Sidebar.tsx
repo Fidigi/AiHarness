@@ -173,7 +173,9 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   const [railMax, setRailMax] = useState(480);
   const [columnHeight, setColumnHeight] = useState(0);
   const width = Math.max(180, Math.min(railWidth ?? 260, railMax));
-  const filesMax = Math.max(44, columnHeight - 120);
+  // Protect an entire coarse file row under the two-line toolbar on short rails.
+  const sessionsReserve = Math.min(120, Math.max(56, columnHeight - 180));
+  const filesMax = Math.max(44, columnHeight - sessionsReserve);
   const filesMin = Math.min(220, filesMax);
   const height = Math.max(filesMin, Math.min(filesHeight ?? Math.round(columnHeight * .45), filesMax));
   useLayoutEffect(() => {
