@@ -1097,7 +1097,7 @@ Un lien Markdown `file:src/app.ts#L20`, ou un chemin reconnu dans une sortie d�
 
 ### Terminal du workspace
 
-Le bouton à icône de terminal près du composeur (**Ouvrir le terminal du workspace**) ou le raccourci `Ctrl+Maj+T` charge puis ouvre un vrai terminal PTY dans le cwd approuvé ; xterm n’est pas téléchargé avant cette première demande. Chaque onglet possède son propre shell et affiche son état, ses dimensions et son code de sortie. Le bouton `+` crée un autre terminal ; fermer un onglet actif demande confirmation puis tue son processus.
+Le bouton à icône de terminal près du composeur (**Ouvrir le terminal du workspace**) ou le raccourci `Ctrl+Maj+T` charge puis ouvre un vrai terminal PTY dans le cwd approuvé ; xterm n’est pas téléchargé avant cette première demande. Le terminal s’ouvre dans le panneau droit redimensionnable, à côté des onglets de fichiers et de conversation. **Déplacer le terminal dans le dock inférieur** affiche le même terminal en bas sans le redémarrer ; **Déplacer le terminal dans le panneau droit** le ramène à droite. Chaque terminal possède son propre shell. Le bouton `+` crée un autre terminal. **Masquer le terminal** le laisse tourner ; fermer un terminal en cours demande confirmation avant de l’arrêter.
 
 La taille suit le panneau. `Ctrl+Maj+C` copie la sélection xterm et `Ctrl+Maj+V` colle le presse-papiers lorsque le navigateur l’autorise. Les onglets et le terminal actif sont mémorisés dans `sessionStorage` par workspace pour l’onglet navigateur courant. Après un rechargement ou une coupure réseau, le client reprend le journal ANSI à son dernier offset ; il signale explicitement si la partie la plus ancienne a été évincée du journal borné.
 

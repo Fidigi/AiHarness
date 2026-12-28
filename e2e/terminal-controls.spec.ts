@@ -189,6 +189,7 @@ test('aligns the open terminal with chat on both sides of the sidebar breakpoint
   await installTerminalControls(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   const panel = await open(page);
+  await panel.getByRole('button', { name: 'Move terminal to lower dock' }).press('Enter');
   for (const width of [1440, 960, 959, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const chat = page.locator('.main-content');
@@ -217,6 +218,7 @@ for (const [locale, theme, width, height] of [
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme }));
     }, { locale, theme });
     const panel = await open(page, locale);
+    await panel.getByRole('button', { name: fr ? 'Déplacer le terminal dans le dock inférieur' : 'Move terminal to lower dock' }).press('Enter');
     const add = panel.locator('.terminal-add');
     const strip = panel.locator('header nav');
     for (let index = 2; index <= 4; index++) {
@@ -274,6 +276,7 @@ for (const scene of [
         localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: app, filesOpen: false }));
       }, scene);
       const panel = await open(page, scene.locale);
+      await panel.getByRole('button', { name: scene.locale === 'fr' ? 'Déplacer le terminal dans le dock inférieur' : 'Move terminal to lower dock' }).press('Enter');
       await expect(panel.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
       const label = scene.locale === 'fr' ? 'Thème du terminal' : 'Terminal theme';
       await panel.getByLabel(label, { exact: true }).selectOption(scene.terminal);
@@ -286,7 +289,7 @@ for (const scene of [
       await expect(panel.locator('.terminal-extra-keys')).toHaveCount(scene.touch ? 1 : 0);
       if (scene.touch) {
         const controls = panel.locator('header').locator('button, select');
-        await expect(controls).toHaveCount(5);
+        await expect(controls).toHaveCount(6);
         for (const control of await controls.all()) {
           const box = (await control.boundingBox())!;
           expect(box.width).toBeGreaterThanOrEqual(44);

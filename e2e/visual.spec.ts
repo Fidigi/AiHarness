@@ -1209,9 +1209,10 @@ test.describe('Régression visuelle du terminal PTY', () => {
 
       await page.goto('/chat/visual-terminal');
       await page.getByRole('button', { name: 'Open workspace terminal' }).click();
-      const terminal = page.getByRole('region', { name: 'Terminal' });
+      const terminal = page.locator('.workspace-reader').getByRole('region', { name: 'Terminal', exact: true });
       await expect(terminal.locator('.xterm-screen')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
+      await page.mouse.move(0, 0);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`terminal-${scenario.name}.png`, {

@@ -20,6 +20,13 @@ const test = budgetTest.extend({
   }, { auto: true, timeout: 70_000 }],
 });
 test.describe.configure({ mode: 'default', timeout: 60_000 });
+
+const moveTerminalToDock = (page: Page, fr = false) => page.getByRole('button', {
+  name: fr ? 'Déplacer le terminal dans le dock inférieur' : 'Move terminal to lower dock', exact: true,
+}).press('Enter');
+const moveTerminalToReader = (page: Page, fr = false) => page.getByRole('button', {
+  name: fr ? 'Déplacer le terminal dans le panneau droit' : 'Move terminal to right pane', exact: true,
+}).press('Enter');
 let root: string, cwd: string, base: string;
 let host: Awaited<ReturnType<typeof start>>;
 let upstream: ReturnType<typeof createServer>;
@@ -855,8 +862,6 @@ longJourneyTest('parallel worktrees: reopening B and stopping its run keeps A st
     await page.screenshot({ path: testInfo.outputPath('parallel-a-files-terminal.png'), animations: 'disabled', caret: 'hide' });
     const reader = page.locator('.workspace-panel.viewer-open');
     const source = reader.getByText('Exact source A — été', { exact: true });
-    await page.getByRole('button', { name: 'File options', exact: true }).click();
-    await page.getByRole('button', { name: 'Open terminal in workspace tabs', exact: true }).click();
     const strip = reader.getByRole('tablist', { name: 'Workspace tabs', exact: true });
     const fileTab = strip.getByRole('tab', { name: 'checkout-probe.txt', exact: true });
     const terminalTab = strip.getByRole('tab', { name: 'Terminal 1', exact: true });
@@ -904,7 +909,8 @@ longJourneyTest('parallel worktrees: reopening B and stopping its run keeps A st
       const childLog = childPane.getByRole('log');
       const logBox = (await childLog.boundingBox())!;
       expect(logBox.height).toBeGreaterThanOrEqual(64);
-      expect(logBox.y + logBox.height).toBeLessThanOrEqual((await dock.boundingBox())!.y);
+      expect(logBox.y + logBox.height).toBeLessThanOrEqual((await reader.boundingBox())!.y + (await reader.boundingBox())!.height);
+      await expect(dock).toHaveCount(0);
       await page.mouse.move(logBox.x + logBox.width / 2, logBox.y + logBox.height / 2);
       await page.mouse.wheel(0, logBox.height);
       await expect(childLog.getByText('Live reading prefix. Canonical reading complete.', { exact: true })).toBeInViewport({ ratio: 1 });
@@ -2193,6 +2199,7 @@ for (const [locale, theme, width, height, condition] of [
         const dock = page.getByRole('region', { name: 'Terminal', exact: true });
         await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
         const xterm = await dock.locator('.xterm').elementHandle();
+        await moveTerminalToDock(page, fr);
         const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
         const queue = page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true });
         const pane = page.getByRole('region', { name: fr ? 'Messages en attente' : 'Pending agent messages', exact: true });
@@ -2356,6 +2363,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
           if (pathname.startsWith('/api/') && !['GET', 'HEAD'].includes(request.method())
             && pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${pathname}`);
         });
+        await moveTerminalToDock(page, fr);
         const reply = log.locator(`article[id="${target}"]`);
         const copy = reply.getByRole('button', { name: fr ? 'Copier' : 'Copy', exact: true });
         const frame = (await log.boundingBox())!;
@@ -2434,6 +2442,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
           if (/^\/api\/(agent\/(runs|commands)|terminals)(\/|$)/.test(pathname) && request.method() !== 'GET'
             && pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${pathname}`);
         });
+        await moveTerminalToDock(page, fr);
         const original = (await state(page, id)).run;
         expect(original.phase).toBe('streaming');
         await gate(key + '-finish');
@@ -2531,7 +2540,7 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
         const run = (await state(page, id)).run;
         expect(run.phase).toBe('streaming');
         const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/terminals' && response.request().method() === 'POST');
-        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('aih-open-terminal', { detail: { dock: true } })));
         const response = await created;
         expect(response.status()).toBe(201);
         terminalId = (await response.json() as { id: string }).id;
@@ -2788,6 +2797,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
         const dock = page.getByRole('region', { name: 'Terminal', exact: true });
         const rows = dock.locator('.xterm-rows');
         await expect(rows).toContainText(/[$#]/);
+        await moveTerminalToDock(page, fr);
         const xterm = await dock.locator('.xterm').elementHandle();
         const input = async (data: string) => {
           const result = await page.request.post(`${base}/api/terminals/${terminalId}/input`, { data: { data } });
@@ -2891,7 +2901,7 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
             await expect(explorer.getByRole('button', { name: 'side-read-fixture.txt', exact: true })).toBeFocused();
           }
           await explorer.locator('.panel-header-actions button:last-child').click();
-          await explorer.getByRole('button', { name: fr ? 'Ouvrir le terminal dans les onglets' : 'Open terminal in workspace tabs', exact: true }).click();
+          await explorer.getByRole('button', { name: fr ? 'Ouvrir le terminal depuis l’explorateur' : 'Open terminal from file explorer', exact: true }).click();
         };
         const created = async (action: () => Promise<void>) => {
           const response = page.waitForResponse(item => new URL(item.url()).pathname === '/api/terminals' && item.request().method() === 'POST');
@@ -2937,13 +2947,16 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         await file.press('ArrowRight');
         await expect(first).toBeFocused();
         await expect(first).toHaveAttribute('aria-selected', 'true');
-        await expect(file).toHaveAttribute('aria-selected', 'true');
+        await expect(file).toHaveAttribute('aria-selected', 'false');
         await expect(output).toContainText('SHARED_ONE');
         const xterm = await dock.locator('.xterm').elementHandle();
         await first.press('ArrowLeft');
         await expect(file).toBeFocused();
         await expect(source).toContainText('Disposable side read marker.');
         expect(await xterm?.evaluate(element => element.isConnected)).toBe(true);
+        await first.press('Enter');
+        await moveTerminalToDock(page, fr);
+        await expect(source).toBeVisible();
         const sidebarHidden = !fr && await page.locator('.app.sidebar-hidden').count() === 1;
         if (sidebarHidden) await page.keyboard.press('Control+Shift+S');
         const targetWidth = fr ? 844 : width;
@@ -3000,6 +3013,7 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         expect(sourceReads).toEqual([]);
         expect(mutations).toEqual([]);
         if (sidebarHidden) await page.keyboard.press('Control+Shift+S');
+        await moveTerminalToReader(page, fr);
         await file.press('End');
         await expect(second).toBeFocused();
         await page.setViewportSize(fr ? { width: 320, height: 844 } : { width: 844, height: 420 });
@@ -3021,7 +3035,7 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         const list = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(cwd)}`).then(response => response.json());
         expect(list).toHaveLength(2);
         expect(list).toEqual(expect.arrayContaining(terminals.map(terminal => expect.objectContaining({ id: terminal, cwd, status: 'running' }))));
-        await expect(file).toHaveAttribute('aria-selected', 'true');
+        await expect(file).toHaveAttribute('aria-selected', 'false');
         expect(sourceReads).toEqual([]);
         expect(mutations).toEqual([]);
         await file.press('End');
@@ -3040,6 +3054,8 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
         const restoredXterm = await dock.locator('.xterm').elementHandle();
         await first.press('Home');
         await expect(file).toBeFocused();
+        await first.press('Enter');
+        await moveTerminalToDock(page, fr);
         await file.press('Delete');
         await expect(reader).toHaveCount(0);
         await expect(dock.getByRole('button', { name: 'Terminal 1', exact: true })).toBeVisible();
@@ -3105,6 +3121,7 @@ for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440
       const dock = page.getByRole('region', { name: 'Terminal', exact: true });
       await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
       const xterm = await dock.locator('.xterm').elementHandle();
+      await moveTerminalToDock(page, fr);
       await page.evaluate(() => window.dispatchEvent(new Event('aih-show-files')));
       await page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })
         .getByRole('button', { name: 'side-read-fixture.txt', exact: true }).click();
@@ -3314,6 +3331,7 @@ for (const [locale, theme, width, height, hideDock] of [
         if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())
           && pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${pathname}`);
       });
+      await moveTerminalToDock(page, fr);
       const sideName = fr ? 'Chats latéraux' : 'Side chats';
       const open = page.getByRole('button', { name: sideName, exact: true });
       const openSide = async () => {
@@ -3405,7 +3423,10 @@ for (const [locale, theme, width, height, hideDock] of [
         await page.keyboard.press('Escape');
         await expect(pane).toHaveCount(0);
         await expect(mainDraft).toBeFocused();
-        if (hideDock) await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+        if (hideDock) {
+          await page.getByRole('button', { name: fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal', exact: true }).tap();
+          await moveTerminalToDock(page, fr);
+        }
         await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
         await aboveDock(mainDraft);
         await page.screenshot({ path: testInfo.outputPath('side-dock-reopened.png'), animations: 'disabled', caret: 'hide' });

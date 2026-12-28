@@ -426,6 +426,7 @@ for (const [locale, theme, width, height, reduced] of [
     const dock = page.getByRole('region', { name: 'Terminal', exact: true });
     await expect(dock.locator('.xterm-rows')).toContainText('TERMINAL_CONTROLS_READY');
     const xterm = await dock.locator('.xterm').elementHandle();
+    await dock.getByRole('button', { name: fr ? 'Déplacer le terminal dans le dock inférieur' : 'Move terminal to lower dock' }).tap();
     const dockTop = (await dock.boundingBox())!.y;
     await draft.tap();
     await signals(page, { height: reduced, offsetTop: 16 });

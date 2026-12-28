@@ -221,12 +221,12 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   </aside>;
   if (!workspaceTabs) return content;
   return <>
-    {createPortal(tabs.length ? tabs.map(row => <button key={row.id} type="button" role="tab" tabIndex={-1}
+    {createPortal(tabs.length ? tabs.map(row => <button key={row.id} type="button" role="tab" tabIndex={visible && row.id === selected ? 0 : -1}
       aria-controls={paneId} aria-selected={visible && row.id === selected} title={row.title || t('side.title')}
       ref={button => { if (button) tabButtons.current.set(row.id, button); else tabButtons.current.delete(row.id); }}
       onClick={event => { show?.(); select(row.id, event.detail === 0); }}>
       <Icon name="conversation" /> {row.title || t('side.title')}
-    </button>) : <button type="button" role="tab" tabIndex={-1} aria-controls={paneId} aria-selected={visible} onClick={show}>
+    </button>) : <button type="button" role="tab" tabIndex={visible ? 0 : -1} aria-controls={paneId} aria-selected={visible} onClick={show}>
       {t('side.title')}
     </button>, workspaceTabs.side)}
     {createPortal(content, workspaceTabs.pane)}

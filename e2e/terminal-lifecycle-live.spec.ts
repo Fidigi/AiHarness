@@ -72,8 +72,10 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         await draft.fill(unsent);
         const address = page.url();
         const openName = fr ? 'Ouvrir le terminal du workspace' : 'Open workspace terminal';
-        await page.getByRole('button', { name: openName, exact: true }).click();
+        // Start directly in the alternate dock so the later Files import is still cold.
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('aih-open-terminal', { detail: { dock: true } })));
         const panel = page.getByRole('region', { name: 'Terminal', exact: true });
+        const moveToDock = () => panel.getByRole('button', { name: fr ? 'Déplacer le terminal dans le dock inférieur' : 'Move terminal to lower dock' }).press('Enter');
         await expect(panel.locator('.xterm-rows')).toContainText(/[$#]/);
         await expect.poll(() => created.length).toBe(1); const id = created[0];
         const resultFile = path.join(cwd, 'paste.json');
@@ -387,6 +389,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
         expect(dispatches).toEqual([]);
         await launcher.press('Enter');
         await expect(panel.locator('.xterm-rows')).toContainText('TAIL_OFFLINE');
+        await moveToDock();
         expect(created).toEqual([id]);
         await textarea.focus();
         if (fr) {
@@ -423,6 +426,7 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
           await expect(page.locator('.workspace-button small')).toContainText(other);
           await expect(panel).toHaveCount(0);
           await page.getByRole('button', { name: openName, exact: true }).click();
+          await moveToDock();
           await expect(panel.locator('header nav > div')).toHaveCount(1);
           const secondList = await page.request.get(`${base}/api/terminals?cwd=${encodeURIComponent(other)}`).then(response => response.json());
           expect(secondList).toHaveLength(1); expect(secondList[0].cwd).toBe(other);

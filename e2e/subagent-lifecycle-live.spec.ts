@@ -162,13 +162,18 @@ for (const [locale, theme, width, files, height, shared] of [
       expect(launch.status()).toBe(201);
       const { id: terminalId } = await launch.json();
       const dock = page.getByRole('region', { name: 'Terminal', exact: true });
+      const moveToDock = dock.getByRole('button', { name: fr ? 'Déplacer le terminal dans le dock inférieur' : 'Move terminal to lower dock' });
+      const moveToReader = dock.getByRole('button', { name: fr ? 'Déplacer le terminal dans le panneau droit' : 'Move terminal to right pane' });
+      await expect(page.locator('.workspace-reader').getByRole('region', { name: 'Terminal', exact: true })).toBeVisible();
       await expect(dock.locator('.xterm-rows')).toContainText(/[$#]/);
       const xterm = await dock.locator('.xterm').elementHandle();
-      const reads: URL[] = [], writes: string[] = [], fileReads: string[] = [];
+      if (!shared) await moveToDock.press('Enter');
+      const reads: URL[] = [], writes: string[] = [], fileReads: string[] = [], terminalReconnects: string[] = [];
       page.on('request', request => {
         const target = new URL(request.url());
         if (target.pathname === `/api/sessions/${child.childSessionId}/messages`) reads.push(target);
         if (target.pathname === '/api/files/content') fileReads.push(target.searchParams.get('path') ?? '');
+        if (target.pathname === `/api/terminals/${terminalId}/events`) terminalReconnects.push(target.pathname);
         if (target.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())
           && target.pathname !== `/api/terminals/${terminalId}/resize`) writes.push(`${request.method()} ${target.pathname}`);
       });
@@ -179,10 +184,6 @@ for (const [locale, theme, width, files, height, shared] of [
         await page.locator('.chat-view').getByRole('link', { name: 'Read fixture notes', exact: true }).click();
         await expect(selectedFile).toBeVisible();
         await expect(source).toBeInViewport();
-      }
-      if (shared) {
-        await page.getByRole('button', { name: fr ? 'Options des fichiers' : 'File options', exact: true }).click();
-        await page.getByRole('button', { name: fr ? 'Ouvrir le terminal dans les onglets' : 'Open terminal in workspace tabs', exact: true }).click();
       }
       const family = page.locator('.subagent-toggle');
       await family.press('Enter');
@@ -204,6 +205,8 @@ for (const [locale, theme, width, files, height, shared] of [
         const beta = strip.getByRole('tab', { name: 'Side beta', exact: true });
         await expect(strip.getByRole('tab')).toHaveCount(5);
         await expect(childTab).toHaveAttribute('aria-selected', 'true');
+        await expect(childTab).toHaveAttribute('tabindex', '0');
+        await expect(strip.getByRole('tab', { selected: true })).toHaveCount(1);
         await expect(childTab).toBeInViewport({ ratio: 1 });
         const resize = reader.getByRole('separator');
         const initialWidth = Number(await resize.getAttribute('aria-valuenow'));
@@ -218,6 +221,17 @@ for (const [locale, theme, width, files, height, shared] of [
         await expect(source).toBeVisible();
         await file.press('ArrowRight');
         await expect(terminal).toBeFocused();
+        await expect(terminal).toHaveAttribute('aria-selected', 'true');
+        await expect(strip.getByRole('tab', { selected: true })).toHaveCount(1);
+        await moveToDock.press('Enter');
+        await expect(page.locator('.app > .terminal-panel')).toBeVisible();
+        await expect(moveToReader).toBeFocused();
+        await expect(source).toBeVisible();
+        expect(await xterm?.evaluate(node => node.closest('.terminal-panel')?.parentElement?.classList.contains('app'))).toBe(true);
+        await moveToReader.press('Enter');
+        await expect(moveToDock).toBeFocused();
+        await expect(terminal).toHaveAttribute('aria-selected', 'true');
+        expect(await xterm?.evaluate(node => !!node.closest('.workspace-reader'))).toBe(true);
         await beta.press('Enter');
         await expect(page).toHaveURL(sideAddress(1));
         await expect(beta).toBeFocused();
@@ -266,6 +280,7 @@ for (const [locale, theme, width, files, height, shared] of [
           .toEqual([expect.objectContaining({ id: terminalId, cwd: f.cwd, status: 'running' })]);
         expect(reads.map(url => [url.searchParams.get('expectedCwd'), url.searchParams.get('expectedParentId')])).toEqual([[f.cwd, id]]);
         expect(fileReads).toEqual(['AGENTS.md']);
+        expect(terminalReconnects).toEqual([]);
         expect(writes).toEqual([]);
         expect(f.frames).toHaveLength(1);
         return;

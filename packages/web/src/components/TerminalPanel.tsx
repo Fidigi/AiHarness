@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Terminal as XtermTerminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import './terminal-panel.css';
+import type { TerminalPlacement, WorkspaceTabHosts } from './WorkspacePanelBoundary';
 import {
   closeTerminal,
   createTerminal,
@@ -26,6 +27,7 @@ interface StoredTerminalState {
   version: 1;
   open: boolean;
   activeId?: string;
+  placement?: TerminalPlacement;
   ids: string[];
 }
 
@@ -109,12 +111,13 @@ function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
     const controller = new AbortController();
 
     const sendSize = () => {
+      window.clearTimeout(resizeTimer);
+      if (!container.clientWidth || !container.clientHeight) return;
       const width = Math.max(20, Math.floor(container.clientWidth / 8.2));
       const height = Math.max(5, Math.floor(container.clientHeight / 17));
       const cols = Math.min(500, width);
       const rows = Math.min(200, height);
       if (terminal.cols !== cols || terminal.rows !== rows) terminal.resize(cols, rows);
-      window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
         if (disposed || !runningRef.current) return;
         void resizeTerminal(snapshot.id, cols, rows, controller.signal).then(result => {
@@ -288,14 +291,20 @@ function TerminalSurface({ snapshot, onSnapshot, onError, focusOnMount }: {
   </>;
 }
 
-export default function TerminalPanel({ initialOpen = false, launcherHost, hideFocusTarget, tabsHost }: {
-  initialOpen?: boolean; launcherHost: HTMLElement | null; hideFocusTarget?: RefObject<HTMLButtonElement | null>;
-  tabsHost?: HTMLElement | null;
+export default function TerminalPanel({ placement, place, launcherHost, hideFocusTarget, workspaceTabs, selected }: {
+  placement?: TerminalPlacement; place: (placement?: TerminalPlacement) => void;
+  launcherHost: HTMLElement | null; hideFocusTarget?: RefObject<HTMLButtonElement | null>;
+  workspaceTabs?: WorkspaceTabHosts; selected: boolean;
 }) {
   const panelId = useId();
-  const sharedTabs = tabsHost?.isConnected ? tabsHost : undefined;
-  const [wideHost, setWideHost] = useState<HTMLElement>();
-  const fullWidth = !!sharedTabs && wideHost === sharedTabs;
+  const [surface] = useState(() => document.createElement('section'));
+  const dockAnchor = useRef<HTMLSpanElement>(null);
+  const reader = placement === 'reader';
+  const hosts = reader && workspaceTabs?.pane.isConnected ? workspaceTabs : undefined;
+  const open = !!placement;
+  const shown = placement === 'dock' || !!hosts && selected;
+  const [fullWidth, setFullWidth] = useState(false);
+  const moveButton = useRef<HTMLButtonElement>(null);
   const workspace = useSessionStore(state => state.workspace);
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
@@ -306,9 +315,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   const exitDetail = (terminal: TerminalSnapshot) => terminal.exitCode === undefined
     ? '' : ` · ${t('chat.commandExit', { code: terminal.exitCode })}`;
   const initial = useMemo(() => workspace ? readState(workspace.id) : { version: 1 as const, open: false, ids: [] }, [workspace?.id]);
-  const initialOpenRef = useRef(initialOpen);
-  const createOnMountRef = useRef(initialOpen && !initial.open);
-  const [open, setOpen] = useState(initialOpen || initial.open);
+  const createOnMountRef = useRef(open && !initial.open);
   const [terminals, setTerminals] = useState<TerminalSnapshot[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>(initial.activeId);
   const [error, setError] = useState('');
@@ -317,20 +324,41 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   const scope = useRef<AbortController | undefined>(undefined);
   const hydrated = useRef(false);
   const launcher = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
   const returnToLauncher = useRef(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const tabStrip = useRef<HTMLElement>(null);
   const returnToAdd = useRef<AbortController | undefined>(undefined);
   const active = terminals.find(terminal => terminal.id === activeId) ?? terminals[0];
 
+  useLayoutEffect(() => () => surface.remove(), [surface]);
   useLayoutEffect(() => {
-    if (!returnToLauncher.current) return;
-    returnToLauncher.current = false;
-    if (!open && document.activeElement === document.body) {
-      const file = sharedTabs?.parentElement?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
-      (file ?? hideFocusTarget?.current ?? launcher.current)?.focus();
+    // Keep a single portal container: changing its parent does not remount xterm or its PTY stream.
+    const parent = hosts?.pane ?? dockAnchor.current?.parentElement;
+    surface.id = panelId;
+    surface.setAttribute('aria-label', t('terminal.title'));
+    const wasHidden = surface.hidden || !surface.isConnected;
+    surface.hidden = !shown || !workspaceOperationTrusted;
+    surface.className = surface.hidden ? '' : reader ? 'terminal-panel terminal-in-reader' : 'terminal-panel';
+    surface.toggleAttribute('data-full-width', !reader && fullWidth);
+    if (parent && surface.parentElement !== parent) {
+      if (hosts) parent.append(surface);
+      else dockAnchor.current?.after(surface);
     }
-  }, [open, hideFocusTarget, sharedTabs]);
+    if (shown && moveFocus.current) {
+      moveFocus.current = false;
+      moveButton.current?.focus({ preventScroll: true });
+    } else if (shown && reader && document.activeElement === document.body && (wasHidden || active)) {
+      hosts?.terminal.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    }
+    if (!open && returnToLauncher.current) {
+      returnToLauncher.current = false;
+      const tab = workspaceTabs?.terminal.parentElement?.querySelector<HTMLButtonElement>('[data-active-file]');
+      if (document.activeElement === document.body) {
+        [tab, hideFocusTarget?.current, launcher.current].find(target => target?.getClientRects().length)?.focus({ preventScroll: true });
+      }
+    }
+  }, [surface, panelId, t, reader, hosts, shown, open, fullWidth, active?.id, workspaceOperationTrusted, workspaceTabs, hideFocusTarget]);
   useLayoutEffect(() => {
     const controller = returnToAdd.current;
     returnToAdd.current = undefined;
@@ -351,7 +379,7 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
     const observer = new ResizeObserver(reveal);
     observer.observe(strip);
     return () => observer.disconnect();
-  }, [open, active?.id, workspaceOperationTrusted, sharedTabs]);
+  }, [shown, active?.id, workspaceOperationTrusted, hosts]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -364,7 +392,6 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
       return;
     }
     const stored = readState(workspace.id);
-    setOpen(initialOpenRef.current || stored.open);
     setTerminals([]);
     setActiveId(stored.activeId);
     setError('');
@@ -372,7 +399,6 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
     void (async () => {
       const result = await listTerminals(workspace.cwd, controller.signal);
       if (!current) return;
-      initialOpenRef.current = false;
       if (!result.success || !result.data) {
         setLoading(false);
         setTerminals([]);
@@ -401,20 +427,9 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   }, [workspace?.cwd, workspace?.id, workspaceOperationTrusted, t]);
 
   useEffect(() => {
-    const toggle = () => setOpen(value => !value);
-    const show = () => setOpen(true);
-    window.addEventListener('aih-toggle-terminal', toggle);
-    window.addEventListener('aih-open-terminal', show);
-    return () => {
-      window.removeEventListener('aih-toggle-terminal', toggle);
-      window.removeEventListener('aih-open-terminal', show);
-    };
-  }, []);
-
-  useEffect(() => {
     if (!workspace || !workspaceOperationTrusted || !hydrated.current) return;
-    writeState(workspace.id, { version: 1, open, activeId: active?.id, ids: terminals.map(item => item.id) });
-  }, [active?.id, open, terminals, workspace, workspaceOperationTrusted]);
+    writeState(workspace.id, { version: 1, open, placement, activeId: active?.id, ids: terminals.map(item => item.id) });
+  }, [active?.id, open, placement, terminals, workspace, workspaceOperationTrusted]);
 
   const add = async () => {
     const controller = scope.current;
@@ -430,7 +445,6 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
     hydrated.current = true;
     setTerminals(items => [...items.filter(item => item.id !== result.data!.id), result.data!]);
     setActiveId(result.data.id);
-    setOpen(true);
   };
 
   const close = async (terminal: TerminalSnapshot, origin: HTMLButtonElement) => {
@@ -449,25 +463,29 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
   };
 
   if (!workspace || !workspaceOperationTrusted) return null;
-  if (!open) {
-    return launcherHost ? createPortal(<button ref={launcher} className="terminal-launcher" disabled={loading || creating} onClick={() => {
-      if (terminals.length) setOpen(true);
-      else void add();
-    }} aria-label={t('terminal.open')}><Icon name="terminal" /></button>, launcherHost) : null;
-  }
-
-  return (
-    <section id={panelId} className="terminal-panel" aria-label={t('terminal.title')} data-full-width={fullWidth || undefined}>
-      {sharedTabs && createPortal(terminals.map(terminal => (
-        <button key={terminal.id} type="button" role="tab" tabIndex={-1} aria-controls={panelId}
-          aria-selected={terminal.id === active?.id} aria-description={lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
-          onClick={() => setActiveId(terminal.id)}>
-          <Icon name="terminal" /> {terminal.name}
-        </button>
-      )), sharedTabs)}
+  const move = () => {
+    moveFocus.current = surface.contains(document.activeElement);
+    place(reader ? 'dock' : 'reader');
+  };
+  return <>
+    <span ref={dockAnchor} hidden />
+    {!shown && launcherHost && createPortal(<button ref={launcher} className="terminal-launcher" disabled={loading || creating} onClick={() => {
+      place('reader');
+      if (!terminals.length) void add();
+    }} aria-label={t('terminal.open')}><Icon name="terminal" /></button>, launcherHost)}
+    {hosts && createPortal((terminals.length ? terminals : [undefined]).map(terminal => {
+      const current = selected && terminal?.id === active?.id;
+      return <button key={terminal?.id ?? 'empty'} type="button" role="tab" tabIndex={current ? 0 : -1} aria-controls={panelId}
+        aria-selected={current} aria-description={terminal && lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
+        onClick={() => { place('reader'); setActiveId(terminal?.id); }}>
+        <Icon name="terminal" /> {terminal?.name ?? t('terminal.title')}
+        {terminal && <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />}
+      </button>;
+    }), hosts.terminal)}
+    {open && createPortal(<>
       <header>
         <div className="terminal-switcher">
-          {sharedTabs ? active && <button onClick={event => void close(active, event.currentTarget)}
+          {reader ? active && <button onClick={event => void close(active, event.currentTarget)}
             aria-label={t('terminal.close', { name: active.name })}><Icon name="close" /></button>
           : <nav ref={tabStrip} aria-label={t('terminal.tabs')}>
             {terminals.map(terminal => (
@@ -489,22 +507,25 @@ export default function TerminalPanel({ initialOpen = false, launcherHost, hideF
             onChange={event => setTerminalTheme(event.target.value === 'light' ? 'light' : 'dark')}>
             <option value="dark">{controlMessages.dark}</option><option value="light">{controlMessages.light}</option>
           </select>
-          {sharedTabs && <button type="button" className="terminal-width" aria-label={controlMessages.fullWidth}
-            aria-pressed={fullWidth} onClick={() => setWideHost(fullWidth ? undefined : sharedTabs)}>
+          {!reader && (workspaceTabs || fullWidth) && <button type="button" className="terminal-width" aria-label={controlMessages.fullWidth}
+            aria-pressed={fullWidth} onClick={() => setFullWidth(!fullWidth)}>
             <Icon name={fullWidth ? 'minimize' : 'maximize'} />
           </button>}
+          <button ref={moveButton} type="button" onClick={move} aria-label={reader ? lifecycleMessages.moveToDock : lifecycleMessages.moveToReader}>
+            <Icon name={reader ? 'chevron-down' : 'panels'} />
+          </button>
           <button onClick={event => {
             returnToLauncher.current = document.activeElement === event.currentTarget;
-            setOpen(false);
-          }} aria-label={t('terminal.hide')}><Icon name="chevron-down" /></button>
+            place();
+          }} aria-label={t('terminal.hide')}><Icon name="close" /></button>
         </div>
       </header>
       {error && <p className="terminal-error" role="alert">{error}</p>}
-      {active ? <TerminalSurface key={active.id} snapshot={active} focusOnMount={!sharedTabs}
+      {active ? <TerminalSurface key={active.id} snapshot={active} focusOnMount={!reader && shown}
         onSnapshot={next => setTerminals(items => items.map(item => item.id !== next.id ? item
           : item.status !== 'running' && next.status === 'running' ? item : { ...next, lastOffset: Math.max(item.lastOffset, next.lastOffset) }))}
         onError={setError} />
         : <div className="terminal-empty"><p>{t('terminal.empty')}</p><button disabled={loading || creating} onClick={() => void add()}>{t('terminal.new')}</button></div>}
-    </section>
-  );
+    </>, surface)}
+  </>;
 }

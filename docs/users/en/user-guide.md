@@ -1092,7 +1092,7 @@ A Markdown `file:src/app.ts#L20` link or recognized path in tool output opens vi
 
 ### Workspace Terminal
 
-The terminal-icon button near the composer (**Open workspace terminal**) or shortcut Ctrl+Shift+T loads then opens a real PTY terminal in approved cwd; xterm does not download before first request. Each tab has its own shell and displays status, dimensions and exit code. **+** button creates another terminal; closing active tab asks confirmation then kills process.
+The terminal-icon button near the composer (**Open workspace terminal**) or shortcut Ctrl+Shift+T loads then opens a real PTY terminal in approved cwd; xterm does not download before first request. The terminal opens in the resizable right pane, alongside file and conversation tabs. **Move terminal to lower dock** shows the same terminal below the conversation without restarting it; **Move terminal to right pane** brings it back. Each terminal has its own shell. **+** creates another terminal. **Hide terminal** leaves it running; closing a running terminal asks for confirmation before stopping it.
 
 Size follows panel. Ctrl+Shift+C copies xterm selection and Ctrl+Shift+V pastes clipboard when browser allows it. Tabs and active terminal are remembered in `sessionStorage` by workspace for current browser tab. After reload or network cut, client resumes ANSI journal at last offset; explicitly signals if oldest part evicted from bounded journal.
 

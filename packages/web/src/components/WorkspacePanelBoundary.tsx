@@ -6,7 +6,8 @@ import './workspace-panel-boundary.css';
 import { Icon } from './Icon';
 
 export type WorkspaceTabHosts = { terminal: HTMLElement; side: HTMLElement; child: HTMLElement; extension: HTMLElement; pane: HTMLElement };
-export type FamilyTab = 'side' | 'child' | 'extension' | undefined;
+export type FamilyTab = 'side' | 'child' | 'extension' | 'terminal' | undefined;
+export type TerminalPlacement = 'reader' | 'dock';
 
 type PanelProps = {
   isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null;
@@ -14,7 +15,7 @@ type PanelProps = {
   drawerMode?: 'sessions' | 'files';
   tabsRef?: (hosts: WorkspaceTabHosts | undefined) => void;
   familyTab?: FamilyTab; selectFamilyTab?: (tab: FamilyTab) => void;
-  showExplorer?: boolean; extensionPanels?: boolean;
+  showExplorer?: boolean; extensionPanels?: boolean; terminalInReader?: boolean;
 };
 let load: Promise<ComponentType<PanelProps>> | undefined;
 export function loadPanel() {
@@ -100,5 +101,5 @@ export default function WorkspacePanelBoundary({ placementReady, ...props }: Pan
     </>}
     <button type="button" onClick={onRequestClose}>{t('common.cancel')}</button>
   </section>;
-  return explorerHost ? createPortal(placeholder, explorerHost) : placeholder;
+  return explorerHost && props.showExplorer !== false ? createPortal(placeholder, explorerHost) : placeholder;
 }

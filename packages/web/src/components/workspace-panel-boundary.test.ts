@@ -42,7 +42,7 @@ describe('workspace pane load boundary', () => {
     expect(app).not.toContain("from './components/WorkspacePanel'");
     expect(app).toContain('drawerFilesView === filesView');
     expect(app).toContain('const parkedFiles = ownedFiles && files.parked');
-    expect(app).toContain('&& workspace && (showFilesPane || drawerOwnsFiles || extensionPanels || parkedFiles) && <WorkspacePanelBoundary key={filesMount}');
+    expect(app).toContain('&& workspace && (showFilesPane || drawerOwnsFiles || extensionPanels || parkedFiles || terminalInReader) && <WorkspacePanelBoundary key={filesMount}');
     expect(app).toContain('placementReady={!showFilesPane || !filesInRail || explorerHost !== null}');
     expect(app).toContain('workspace?.id, workspace?.cwd, activeSessionId, location.pathname');
     expect(app).toContain('extensionView === filesView');

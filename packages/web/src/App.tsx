@@ -7,7 +7,7 @@ import { flushSync } from 'react-dom';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import ChatView from './components/ChatView';
 import { Icon } from './components/Icon';
-import WorkspacePanelBoundary, { type FamilyTab, type WorkspaceTabHosts } from './components/WorkspacePanelBoundary';
+import WorkspacePanelBoundary, { type FamilyTab, type TerminalPlacement, type WorkspaceTabHosts } from './components/WorkspacePanelBoundary';
 import PwaStatus from './components/PwaStatus';
 import CommandPaletteBoundary from './components/CommandPaletteBoundary';
 import StatusCenter from './components/StatusCenter';
@@ -44,7 +44,7 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteModal, setPaletteModal] = useState(false);
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
-  const [terminalWorkspaceId, setTerminalWorkspaceId] = useState<string>();
+  const [terminal, setTerminal] = useState<{ workspaceId: string; placement?: TerminalPlacement }>();
   const [terminalLauncherHost, setTerminalLauncherHost] = useState<HTMLSpanElement | null>(null);
   const [workspaceTabs, setWorkspaceTabs] = useState<WorkspaceTabHosts>();
   const [familyTab, selectFamilyTab] = useState<FamilyTab>();
@@ -70,8 +70,11 @@ function App() {
   const filesMount = before.view === filesView || (workspaceTabs && before.scope === filesScope
     && location.state?.workspaceTabsFrom === before.entry) ? before.mount : filesView;
   useLayoutEffect(() => {
+    if (filesMount !== previousFiles.current.mount) {
+      selectFamilyTab(tab => new URLSearchParams(location.search).has('side') ? 'side' : tab === 'terminal' ? tab : undefined);
+    }
     previousFiles.current = { view: filesView, mount: filesMount, scope: filesScope, entry: location.key };
-  }, [filesView, filesMount, filesScope, location.key]);
+  }, [filesView, filesMount, filesScope, location.key, location.search]);
   const ownedFiles = typeof files === 'object' && files.view === filesView;
   const parkedFiles = ownedFiles && files.parked;
   const closingFiles = isNarrow && ownedFiles && !files.parked;
@@ -82,6 +85,13 @@ function App() {
   const showFilesPane = filesMounted || drawerMode === 'files';
   const [extensionView, setExtensionView] = useState<string>();
   const extensionPanels = !isNarrow && extensionView === filesView;
+  const terminalPlacement = terminal?.workspaceId === workspace?.id ? terminal?.placement : undefined;
+  const terminalInReader = terminalPlacement === 'reader';
+  const placeTerminal = (placement?: TerminalPlacement) => {
+    if (!workspace) return;
+    setTerminal({ workspaceId: workspace.id, placement });
+    selectFamilyTab(current => placement === 'reader' ? 'terminal' : current === 'terminal' ? undefined : current);
+  };
   const setRun = useSessionStore(state => state.setRun);
   const { t } = useI18n();
   const [preferences, setPreferences] = usePreferences();
@@ -222,31 +232,29 @@ function App() {
 
   useEffect(() => {
     const requestTerminal = (event: Event) => {
-      if (workspace) {
-        if (!(event as CustomEvent).detail?.workspaceTabs && window.innerWidth < 960) {
-          setFilesOpen(false);
-          setSidebarOpen(false);
-        }
-        setTerminalWorkspaceId(workspace.id);
-      }
+      if (!workspace) return;
+      setSidebarOpen(false);
+      const visible = terminalPlacement === 'dock' || terminalInReader && familyTab === 'terminal';
+      placeTerminal(event.type === 'aih-toggle-terminal' && visible ? undefined
+        : (event as CustomEvent).detail?.dock ? 'dock' : 'reader');
     };
     window.addEventListener('aih-toggle-terminal', requestTerminal);
     window.addEventListener('aih-open-terminal', requestTerminal);
-    if (workspace) {
-      try {
-        const raw = sessionStorage.getItem(`ai-harness-terminals-v1:${workspace.id}`);
-        const stored = JSON.parse(raw && raw.length <= 32_768 ? raw : 'null') as {
-          version?: number; open?: boolean; ids?: unknown;
-        } | null;
-        setTerminalWorkspaceId(stored?.version === 1 && stored.open === true && Array.isArray(stored.ids)
-          ? workspace.id : undefined);
-      } catch { setTerminalWorkspaceId(undefined); }
-    } else setTerminalWorkspaceId(undefined);
     return () => {
       window.removeEventListener('aih-toggle-terminal', requestTerminal);
       window.removeEventListener('aih-open-terminal', requestTerminal);
     };
-  }, [location.pathname, workspace?.id]);
+  }, [workspace?.id, terminalPlacement, familyTab]);
+  useEffect(() => {
+    if (!workspace) return;
+    try {
+      const raw = sessionStorage.getItem(`ai-harness-terminals-v1:${workspace.id}`);
+      const stored = JSON.parse(raw && raw.length <= 32_768 ? raw : 'null');
+      if (stored?.version === 1 && stored.open === true && Array.isArray(stored.ids)) {
+        placeTerminal(stored.placement === 'dock' ? 'dock' : 'reader');
+      }
+    } catch { /* Optional storage. */ }
+  }, [workspace?.id]);
 
   const toggleSidebar = () => {
     if (isPhone) setSidebarOpen(value => !value);
@@ -322,6 +330,11 @@ function App() {
     // The real modal owns Escape once loaded; pending imports still cancel here.
     if (paletteOpen) setPaletteOpen(false);
     else if (sidebarOpen) setSidebarOpen(false);
+    else if (terminalInReader && familyTab === 'terminal' && document.activeElement?.closest('.reader-surface')) {
+      if (document.activeElement.closest('.terminal-surface')) return false;
+      flushSync(() => placeTerminal());
+      terminalLauncherHost?.querySelector('button')?.focus();
+    }
     else if (closingFiles) return true;
     else if (filesOpen && isNarrow) {
       const owner = document.activeElement?.closest('.workspace-panel, .workspace-panel-loading');
@@ -346,7 +359,7 @@ function App() {
     if (isPhone) { setDrawerTab('sessions'); setSidebarOpen(true); }
     else setSidebarVisible(true);
   };
-  const terminalControl = !workspace ? null : terminalWorkspaceId === workspace.id
+  const terminalControl = !workspace ? null : terminal?.workspaceId === workspace.id
     ? <span ref={setTerminalLauncherHost} style={{ display: 'contents' }} />
     : <button type="button" className="terminal-launcher" onClick={() => window.dispatchEvent(new Event('aih-open-terminal'))}
       aria-label={t('terminal.open')}><Icon name="terminal" /></button>;
@@ -358,7 +371,7 @@ function App() {
   const unavailable = workspaceUnavailable && !workspace;
   const chat = <ChatView navigationControl={!isPhone && navigationControl} filesControl={filesControl}
     terminalControl={terminalControl} chooseDraftContext={chooseDraftContext}
-    workspaceTabs={(filesMounted || extensionPanels) && filesMount === before.mount ? workspaceTabs : undefined}
+    workspaceTabs={(filesMounted || extensionPanels || terminalInReader) && filesMount === before.mount ? workspaceTabs : undefined}
     familyTab={familyTab} selectFamilyTab={selectFamilyTab}
     extensionScope={isNarrow ? undefined : filesView} setExtensionView={setExtensionView} />;
   return (
@@ -393,20 +406,21 @@ function App() {
         </Routes>
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && (showFilesPane || drawerOwnsFiles || extensionPanels || parkedFiles) && <WorkspacePanelBoundary key={filesMount}
-        isOpen={showFilesPane || extensionPanels} drawerMode={drawerMode} placementReady={!showFilesPane || !filesInRail || explorerHost !== null}
+      {!location.pathname.startsWith('/settings') && workspace && (showFilesPane || drawerOwnsFiles || extensionPanels || parkedFiles || terminalInReader) && <WorkspacePanelBoundary key={filesMount}
+        isOpen={showFilesPane || extensionPanels || terminalInReader} terminalInReader={terminalInReader} drawerMode={drawerMode} placementReady={!showFilesPane || !filesInRail || explorerHost !== null}
         explorerHost={filesInRail ? explorerHost : null} tabsRef={setWorkspaceTabs} familyTab={familyTab} selectFamilyTab={selectFamilyTab}
         showExplorer={showFilesPane || Boolean(drawerMode && drawerOwnsFiles) || Boolean(parkedFiles && isTablet && filesInRail)}
-        onDismissOverlay={isTablet && filesOpen ? dismissTabletReader : undefined}
+        onDismissOverlay={isTablet && filesOpen && terminalPlacement !== 'dock' ? dismissTabletReader : undefined}
         onResumeOverlay={parkedFiles && isTablet ? () => setFilesOpen(true) : undefined}
         extensionPanels={extensionPanels} onRequestClose={() => {
           if (drawerMode === 'files') {
             explorerHost?.closest('.sidebar')?.querySelector<HTMLButtonElement>('.sidebar-views button')?.focus();
             setDrawerTab('sessions');
-          } else { setFilesOpen(false); setPreferences({ filesOpen: false }); }
+          } else { setFilesOpen(false); setPreferences({ filesOpen: false }); if (terminalInReader) placeTerminal(); }
         }} />}
-      {!location.pathname.startsWith('/settings') && workspace && terminalWorkspaceId === workspace.id
-        && <Suspense fallback={null}><TerminalPanel key={workspace.id} initialOpen launcherHost={terminalLauncherHost} tabsHost={workspaceTabs?.terminal}
+      {!location.pathname.startsWith('/settings') && workspace && terminal?.workspaceId === workspace.id
+        && <Suspense fallback={null}><TerminalPanel key={workspace.id} placement={terminalPlacement} place={placeTerminal}
+          launcherHost={terminalLauncherHost} workspaceTabs={workspaceTabs} selected={familyTab === 'terminal'}
           hideFocusTarget={isNarrow && filesMounted ? mobileFiles : undefined} /></Suspense>}
       {paletteOpen && <CommandPaletteBoundary onClose={() => setPaletteOpen(false)} onModalChange={setPaletteModal}
         leaveRef={settingsDiscard} />}

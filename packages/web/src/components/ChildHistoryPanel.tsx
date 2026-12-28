@@ -79,7 +79,7 @@ export default function ChildHistoryPanel({ childId, parentId, cwd, reasoningOpe
   </aside>;
   if (!workspaceTabs) return content;
   return <>
-    {createPortal(<button type="button" role="tab" tabIndex={-1} aria-controls={paneId}
+    {createPortal(<button type="button" role="tab" tabIndex={visible ? 0 : -1} aria-controls={paneId}
       aria-selected={visible} title={childTitle ?? title} onClick={show}><Icon name="bot" /> {childTitle ?? title}</button>, workspaceTabs.child)}
     {createPortal(content, workspaceTabs.pane)}
   </>;

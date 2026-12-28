@@ -75,6 +75,14 @@ describe('Settings locale allocation', () => {
   it('relocates all projected inventoried EN/FR literals byte-for-byte and changes no retained key/value', () => {
     expect(inventory.moved).toHaveLength(228);
     expect(retainedMoved).toHaveLength(226);
+    // VIS-20 relocates exact pane-local labels, not the launcher or shared UI.
+    const paneMessages = [
+      ['./terminal-lifecycle-messages.ts', /^ {4}'terminal\.(?!open')[^']+':/] as const,
+      ['./workspace-reader-messages.ts', /^ {4}'files\.(lines|resize|maximize|restore)':/] as const,
+    ];
+    for (const [file, keys] of paneMessages) {
+      expect(entryLines(source(file))).toEqual((['en', 'fr'] as const).flatMap(locale => inventory.original[locale].lines.filter(line => keys.test(line))));
+    }
     for (const locale of ['en', 'fr'] as const) {
       const eager = entryLines(source(`../i18n/messages/${locale}.ts`));
       const lazy = entryLines(source(`./settings-locale-${locale}.ts`));
@@ -105,7 +113,7 @@ describe('Settings locale allocation', () => {
         ? ["    'chat.completeArgument': 'Complete argument',\n", "    'chat.status.queueing': 'Adding to queue…',\n"]
         : ["    'chat.completeArgument': 'Compléter l’argument',\n", "    'chat.status.queueing': 'Ajout à la file…',\n"];
       const projected = inventory.original[locale].lines.filter(line => !retired.includes(line)
-        && !line.startsWith("    'chat.systemPrompt':")).flatMap(line =>
+        && !paneMessages.some(([, keys]) => keys.test(line)) && !line.startsWith("    'chat.systemPrompt':")).flatMap(line =>
         line.startsWith("    'settings.mcp.exposureLabel':") ? [mcpExposureHelp[locale], mcpRegistrationHelp[locale], line] : [line]).flatMap(withVertexCredentials)
         .flatMap(line => line.startsWith("    'files.search':") ? [line, ...explorerFeedback[locale]] : [line])
         .flatMap(line => line.startsWith("    'auth.failed':") ? [line, basicLogin[locale]] : [line])

@@ -1170,8 +1170,10 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const sideVisible = !childPreview && !!openedSide?.open && (!workspaceTabs || familyTab === 'side');
   const activeSideMember = canOpenSide && sideVisible && sideMember?.view === interactionView ? sideMember.id : undefined;
   const returnToFile = (focus: boolean) => {
-    selectFamilyTab?.(undefined);
-    if (focus) workspaceTabs?.terminal.parentElement?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+    const terminal = workspaceTabs?.terminal.querySelector<HTMLButtonElement>('button');
+    const file = workspaceTabs?.terminal.parentElement?.querySelector<HTMLButtonElement>('[data-active-file]');
+    selectFamilyTab?.(!file && terminal ? 'terminal' : undefined);
+    if (focus) (file ?? terminal ?? textareaRef.current)?.focus({ preventScroll: true });
   };
   const showSideMember = useCallback((id?: string) => setSideMember(id ? { view: interactionView, id } : undefined), [interactionView]);
   const showSide = (open: boolean, id?: string, seed?: string, focusOnOpen?: boolean) => {

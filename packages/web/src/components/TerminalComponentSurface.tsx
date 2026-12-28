@@ -124,7 +124,7 @@ export default function TerminalComponentSurface({ frames, blocking, interaction
   };
   const tabs = panels.map(item => <button key={item.id} id={`web-tab-${item.id}`} type="button" role="tab"
     aria-selected={visible && item === shown} aria-controls={item === shown ? `web-pane-${item.id}` : undefined}
-    tabIndex={item === shown ? 0 : -1} onClick={() => select(item.id)} onKeyDown={desktop ? undefined : event => {
+    tabIndex={visible && item === shown ? 0 : -1} onClick={() => select(item.id)} onKeyDown={desktop ? undefined : event => {
       const index = panels.indexOf(item);
       const next = event.key === 'ArrowLeft' ? (index - 1 + panels.length) % panels.length
         : event.key === 'ArrowRight' ? (index + 1) % panels.length : undefined;
