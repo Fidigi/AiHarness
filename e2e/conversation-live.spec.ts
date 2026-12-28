@@ -1635,6 +1635,7 @@ export function mount({render}) {
         const log = page.getByRole('log');
         try {
           await Promise.all([page.waitForRequest('**/components/*/module?*'), page.reload()]);
+          await expect(card.getByRole('status')).toHaveText('Loading…');
           await expect(card).toBeInViewport({ ratio: 1 });
           await log.hover({ position: { x: 5, y: 5 } }); await page.mouse.wheel(0, -10_000);
           await expect.poll(() => log.evaluate(element => element.scrollTop)).toBe(0);
@@ -1670,6 +1671,7 @@ export function mount({render}) {
       await expect(page.getByRole('dialog', { name: 'Floating Web command' })).toHaveCount(0);
       await command('web-broken');
       const fallback = page.getByRole('dialog', { name: 'Broken Web command' });
+      await expect(fallback).toContainText(fr ? 'Carte Web indisponible. Le rendu natif reste utilisable.' : 'Web card unavailable. The native fallback is still available.');
       await expect(fallback).toContainText('Native fallback 0');
       await fallback.getByRole('button', { name: fr ? 'Annuler' : 'Cancel', exact: true }).click();
       await expect(fallback).toHaveCount(0);

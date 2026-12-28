@@ -333,6 +333,39 @@ for (const scenario of [
   });
 }
 
+test('a short coarse questionnaire keeps the queue and actions outside the scrolling fields', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 320 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await preferences(page, 'dark');
+    const api = await queueFixture(page);
+    await page.goto(`/chat/${sessionId}?cwd=%2Fworkspace`);
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await composer.fill('Draft kept outside the questionnaire');
+    const request: ExtensionInteractionSnapshot = { ...interaction('a'), kind: 'custom', message: 'A longer questionnaire', fields: Array.from({ length: 10 }, (_, index) => ({
+      name: `note_${index}`, label: `Review note ${index + 1}`, type: 'textarea',
+    })) };
+    await api.send([{ data: { action: 'request', request } }, { data: { action: 'request', request: interaction('b') } }]);
+    const dialog = page.getByRole('dialog', { name: 'Request a' });
+    const waiting = dialog.getByRole('status');
+    const submit = dialog.getByRole('button', { name: 'Submit', exact: true });
+    await expect(waiting).toHaveText('1 waiting');
+    await expect(submit).toBeInViewport({ ratio: 1 });
+    const last = dialog.getByRole('textbox', { name: 'Review note 10' });
+    await last.scrollIntoViewIfNeeded();
+    await last.fill('Owned detail — été');
+    await expect(waiting).toBeInViewport({ ratio: 1 });
+    await expect(submit).toBeInViewport({ ratio: 1 });
+    await expect(last).toHaveValue('Owned detail — été');
+    await last.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Request b' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(composer).toHaveValue('Draft kept outside the questionnaire');
+    expect(api.replies).toEqual([{ id: 'a', body: { cancelled: true } }, { id: 'b', body: { cancelled: true } }]);
+  } finally { await context.close(); }
+});
+
 // Append-only: equal-sequence replay must not re-enable the pending response guard.
 test('exact queue: duplicate snapshot preserves draft and pending submission guard', async ({ page }) => {
   await preferences(page);

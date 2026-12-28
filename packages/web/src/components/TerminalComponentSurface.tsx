@@ -19,11 +19,14 @@ function ComponentSurface({ request, sessionId, restoreFocusRef, inlineHost, fol
   request: TerminalComponentSnapshot;
 }) {
   const { t, locale } = useI18n();
-  const [fallback, setFallback] = useState(false), [error, setError] = useState(false);
+  const [fallback, setFallback] = useState<'manual' | 'failed'>(), [error, setError] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const placement = request.web?.placement;
   const panel = placement === 'panel';
   const isolated = !!placement && !fallback && !request.web?.unavailable;
+  const fr = locale.startsWith('fr');
+  const fallbackMessage = fallback === 'manual' ? (fr ? 'Rendu natif actif.' : 'Native fallback active.')
+    : fallback === 'failed' || request.web?.unavailable ? (fr ? 'Carte Web indisponible. Le rendu natif reste utilisable.' : 'Web card unavailable. The native fallback is still available.') : undefined;
   const close = async (signal?: AbortSignal) => {
     try { await onAction(request.id, { cancelled: true }, signal); } catch { setError(true); onFailure(); }
   };
@@ -47,22 +50,28 @@ function ComponentSurface({ request, sessionId, restoreFocusRef, inlineHost, fol
   }, [followTool, inlineHost, isolated, placement]);
 
   if (!isolated && !panel) return <ExtensionInteractionBoundary
-    request={{ id: request.id, kind: 'custom', title: request.title, output: request.output, createdAt: request.createdAt }}
+    request={{ id: request.id, kind: 'custom', title: request.title, message: fallbackMessage, output: request.output, createdAt: request.createdAt }}
     waitingCount={waitingCount} locale={locale} restoreFocusRef={restoreFocusRef} canRestoreFocus={canRestoreFocus} componentPending={request.revision === 0}
     componentInput={keys => onAction(request.id, { keys })} onResolve={async (_result, signal) => close(signal)} t={t} />;
 
   const content = <>
-    {!panel && <h3 id={`web-component-${request.id}`}>{request.title}</h3>}
-    {isolated ? request.revision > 0 && <WebComponentFrame sessionId={sessionId} request={request}
-      onFallback={() => setFallback(true)} onEscape={placement === 'float' ? () => { void close(); } : undefined}
-      onIntent={(webMessage, revision, signal) => onAction(request.id, { webMessage, revision }, signal)} /> : <>
-      <pre className="extension-output">{request.output}</pre>
-      <ComponentKeyboard title={request.title} send={keys => onAction(request.id, { keys })}
-        cancel={() => void close()} errorText={t('chat.extensionInteractionFailed')} disabled={request.revision === 0} />
-    </>}
-    {error && <p role="alert">{t('chat.extensionInteractionFailed')}</p>}
+    {!panel && <header><h3 id={`web-component-${request.id}`}>{request.title}</h3>
+      {waitingCount > 0 && <p className="extension-waiting" role="status">{t('chat.extensionInteraction.waiting', { count: waitingCount })}</p>}
+    </header>}
+    <div className="extension-web-body">
+      {isolated ? request.revision > 0 ? <WebComponentFrame sessionId={sessionId} request={request} loadingLabel={t('common.loading')}
+        onFallback={() => setFallback('failed')} onEscape={placement === 'float' ? () => { void close(); } : undefined}
+        onIntent={(webMessage, revision, signal) => onAction(request.id, { webMessage, revision }, signal)} />
+        : <p className="extension-web-status" role="status">{t('common.loading')}…</p> : <>
+        {fallbackMessage && <p className="extension-web-status" role="status">{fallbackMessage}</p>}
+        <pre className="extension-output">{request.output}</pre>
+        <ComponentKeyboard title={request.title} send={keys => onAction(request.id, { keys })}
+          cancel={() => void close()} errorText={t('chat.extensionInteractionFailed')} disabled={request.revision === 0} />
+      </>}
+      {error && <p className="extension-web-status" role="alert">{t('chat.extensionInteractionFailed')}</p>}
+    </div>
     <footer>
-      {isolated && <button type="button" onClick={() => setFallback(true)}>{locale.startsWith('fr') ? 'Utiliser le rendu natif' : 'Use native fallback'}</button>}
+      {isolated && <button type="button" onClick={() => setFallback('manual')}>{fr ? 'Utiliser le rendu natif' : 'Use native fallback'}</button>}
       <button type="button" data-autofocus onClick={() => void close()}>{t(panel ? 'common.close' : 'common.cancel')}</button>
     </footer>
   </>;
@@ -127,7 +136,8 @@ export default function TerminalComponentSurface({ frames, blocking, interaction
     tabIndex={visible && item === shown ? 0 : -1} onClick={() => select(item.id)} onKeyDown={desktop ? undefined : event => {
       const index = panels.indexOf(item);
       const next = event.key === 'ArrowLeft' ? (index - 1 + panels.length) % panels.length
-        : event.key === 'ArrowRight' ? (index + 1) % panels.length : undefined;
+        : event.key === 'ArrowRight' ? (index + 1) % panels.length
+          : event.key === 'Home' ? 0 : event.key === 'End' ? panels.length - 1 : undefined;
       if (next === undefined) return;
       event.preventDefault(); const target = panels[next]!;
       select(target.id); document.getElementById(`web-tab-${target.id}`)?.focus();

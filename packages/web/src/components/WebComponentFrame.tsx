@@ -3,8 +3,8 @@ import type { TerminalComponentSnapshot } from '@ai-harness/core';
 import { apiFetch } from '../services/api-transport';
 import { webComponentShell } from './web-component-sandbox';
 
-export default function WebComponentFrame({ sessionId, request, onIntent, onFallback, onEscape }: {
-  sessionId: string; request: TerminalComponentSnapshot;
+export default function WebComponentFrame({ sessionId, request, loadingLabel, onIntent, onFallback, onEscape }: {
+  sessionId: string; request: TerminalComponentSnapshot; loadingLabel: string;
   onIntent(message: string, revision: number, signal: AbortSignal): Promise<void>;
   onFallback(): void; onEscape?: () => void;
 }) {
@@ -66,15 +66,18 @@ export default function WebComponentFrame({ sessionId, request, onIntent, onFall
   }, [sessionId, request.id, request.cwd]);
   useLayoutEffect(update, [request.revision]);
 
-  return <div aria-busy={!ready} className="extension-web-frame">
-    {source && <iframe ref={frame} sandbox="allow-scripts" title={request.title} srcDoc={webComponentShell}
-      allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-write 'none'; clipboard-read 'none'"
-      referrerPolicy="no-referrer" height={height} onLoad={() => {
-        const target = frame.current?.contentWindow;
-        if (!target || lifetime.current?.signal.aborted || initiated.current) return;
-        initiated.current = target;
-        target.postMessage({ kind: 'init', channel: channel.current, source }, '*');
-        update();
-      }} />}
-  </div>;
+  return <>
+    {!ready && <p className="extension-web-status" role="status">{loadingLabel}…</p>}
+    <div aria-busy={!ready} className="extension-web-frame">
+      {source && <iframe ref={frame} sandbox="allow-scripts" title={request.title} srcDoc={webComponentShell}
+        allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-write 'none'; clipboard-read 'none'"
+        referrerPolicy="no-referrer" height={height} onLoad={() => {
+          const target = frame.current?.contentWindow;
+          if (!target || lifetime.current?.signal.aborted || initiated.current) return;
+          initiated.current = target;
+          target.postMessage({ kind: 'init', channel: channel.current, source }, '*');
+          update();
+        }} />}
+    </div>
+  </>;
 }
