@@ -555,7 +555,7 @@ for (const [locale, nextLocale, width, theme, refused] of [
       reads.push(new URL(route.request().url()).search);
       started.resolve();
       await gate.promise;
-      if (refused) await route.fulfill({ status: 503, json: { error: 'History refused — été' } });
+      if (refused && reads.length === 1) await route.fulfill({ status: 503, json: { error: 'History refused — été' } });
       else await route.fallback();
     });
     page.on('requestfailed', request => {
@@ -564,6 +564,8 @@ for (const [locale, nextLocale, width, theme, refused] of [
     try {
       await page.goto(address);
       await started.promise;
+      const recovery = page.locator('.history-target-read');
+      await expect(recovery.getByRole('status')).toHaveText(locale === 'fr' ? 'Chargement du message lié…' : 'Loading linked message…');
       if (phone) await page.locator('.mobile-menu').tap();
       await page.locator('.language-selector select').selectOption(nextLocale);
       if (phone) await page.locator('.mobile-menu').tap();
@@ -585,6 +587,17 @@ for (const [locale, nextLocale, width, theme, refused] of [
       expect(reads.map(query => Object.fromEntries(new URLSearchParams(query)))).toEqual([{ limit: '80', around: target }]);
       expect(failures).toEqual([]);
       await page.screenshot({ path: testInfo.outputPath('anchored-history-language.png'), animations: 'disabled', caret: 'hide' });
+      if (refused) {
+        const retry = recovery.getByRole('button', { name: nextLocale === 'fr' ? 'Réessayer' : 'Retry', exact: true });
+        await expect(retry).toBeInViewport({ ratio: 1 });
+        if (phone) expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await retry.press('Enter');
+        await expect(hit).toBeInViewport();
+        await expect(recovery).toHaveCount(0);
+        await expect(page.getByRole('main')).toBeFocused();
+        await expect(draft).toHaveValue('Unsent while reading — été');
+        expect(reads).toEqual([reads[0], reads[0]]);
+      }
     } finally { gate.resolve(); }
   });
 });
@@ -980,13 +993,50 @@ test.describe('Sessions', () => {
     expect(savedEntries).toBeLessThanOrEqual(24);
   });
 
-  test('retire un deep link supprimé du cache et propose une conversation valide', async ({ page }) => {
-    const api = await installMockApi(page, { sessions: [mockSession('available', 'Available conversation')] });
-    await page.goto('/chat/deleted?cwd=%2Fworkspace');
+  test('distinguishes delayed conversation history from an empty saved chat', async ({ page }) => {
+    const session = mockSession('delayed-history', 'Delayed history', [{ role: 'assistant', content: 'Saved reply arrived.' }]);
+    const api = await installMockApi(page, { sessions: [session] });
+    const started = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+    await page.route('**/api/agent/sessions/delayed-history/state?*', async route => {
+      started.resolve(); await finish.promise; await route.fallback();
+    });
+    try {
+      await page.goto('/chat/delayed-history?cwd=%2Fworkspace');
+      await started.promise;
+      await expect(page.getByRole('log').getByRole('status')).toHaveText('Loading…');
+      await expect(page.getByText('No messages yet.', { exact: true })).toHaveCount(0);
+      await page.getByRole('textbox', { name: 'Message composer', exact: true }).fill('Unsent while history arrives');
+    } finally { finish.resolve(); }
+    await expect(page.getByRole('log')).toContainText('Saved reply arrived.');
+    await expect(page.locator('.chat-history-loading')).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toHaveValue('Unsent while history arrives');
+    expect(api.requests.some(r => r.method === 'POST' && r.path === '/api/agent/runs')).toBe(false);
+  });
+
+  for (const cached of [false, true]) test(`retire un deep link supprimé du cache et propose une conversation valide (${cached ? 'catalogue obsolète' : 'absent'})`, async ({ page }) => {
+    const available = mockSession('available', 'Available conversation');
+    const stale = mockSession('deleted', 'Stale conversation', [{ role: 'assistant', content: 'Old reply.' }]);
+    const api = await installMockApi(page, { sessions: cached ? [available, stale] : [available] });
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    let intercepted = 0;
+    if (cached) {
+      const finish = Promise.withResolvers<void>();
+      await page.route('**/api/agent/sessions/deleted/state?*', async route => {
+        intercepted++;
+        await finish.promise;
+        await route.fulfill({ status: 404, json: { error: 'Session not found' } });
+      });
+      await page.goto('/chat/available?cwd=%2Fworkspace');
+      await draft.fill('Keep this other conversation draft');
+      try {
+        await page.locator('.sidebar-nav').getByRole('link', { name: /Stale conversation/ }).click();
+        await expect(page.locator('.chat-toolbar strong')).toHaveText('Stale conversation');
+      } finally { finish.resolve(); }
+    } else await page.goto('/chat/deleted?cwd=%2Fworkspace');
 
     const unavailable = page.getByRole('alert');
     await expect(unavailable.getByRole('heading', { name: 'Conversation unavailable' })).toBeVisible();
-    const stateRequests = () => api.requests.filter(request => request.path === '/api/agent/sessions/deleted/state').length;
+    const stateRequests = () => intercepted + api.requests.filter(request => request.path === '/api/agent/sessions/deleted/state').length;
     await page.waitForTimeout(300);
     const settledRequestCount = stateRequests();
     expect(settledRequestCount).toBeGreaterThan(0);
@@ -995,6 +1045,7 @@ test.describe('Sessions', () => {
     await unavailable.getByRole('button', { name: 'Open an available conversation' }).click();
     await expect(page).toHaveURL(/\/chat\/available/);
     await expect(page.locator('.chat-toolbar strong')).toHaveText('Available conversation');
+    if (cached) await expect(draft).toHaveValue('Keep this other conversation draft');
   });
 
   test('affiche les diagnostics complets de session et l’export', async ({ page }) => {

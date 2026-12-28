@@ -1,21 +1,20 @@
 import type { Message, TokenUsage, TranscriptNotice } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
-import { cacheNoticeText } from './cache-notice-messages';
+import { cacheNoticeText, transcriptCost } from './cache-notice-messages';
+import { Icon } from './Icon';
+import './transcript-notices.css';
 
 export function MessageUsage({ message }: { message: Message }) {
   const { locale } = useI18n();
+  const usage = message.usage;
+  const details = usage && messageUsageDetails(usage, locale);
+  const summary = usage && [usage.totalTokens === undefined ? details : `${usage.totalTokens.toLocaleString(locale)} tokens`,
+    transcriptCost(usage.costUsd)].filter(Boolean).join(' · ');
   return <>
     <time dateTime={message.timestamp.toISOString()}>{message.timestamp.toLocaleTimeString()}</time>
     {message.model && <span>{message.model}</span>}
-    {message.usage && <span title={messageUsageDetails(message.usage, locale)}>{messageUsageSummary(message.usage, locale)}</span>}
+    {summary && <span className="message-usage" title={details || undefined}>{summary}</span>}
   </>;
-}
-
-function messageUsageSummary(usage: TokenUsage, locale: string): string {
-  const hasTokens = usage.totalTokens !== undefined || usage.inputTokens !== undefined || usage.outputTokens !== undefined;
-  const tokens = usage.totalTokens ?? (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0);
-  return [hasTokens ? `${tokens.toLocaleString(locale)} tokens` : '', usage.costUsd !== undefined ? `$${usage.costUsd.toFixed(4)}` : '']
-    .filter(Boolean).join(' · ');
 }
 
 function messageUsageDetails(usage: TokenUsage, locale: string): string {
@@ -34,7 +33,7 @@ export default function CacheNotices({ notices, messageId, locale }: {
   notices: TranscriptNotice[]; messageId: string; locale: string;
 }) {
   return <>{notices.filter(notice => notice.afterEntryId === messageId).map(notice =>
-    <aside key={notice.id} className="notice cache-notice" style={{ color: 'var(--text-primary)' }} role="note" data-notice-kind={notice.kind}>
-      {cacheNoticeText(notice, locale)}
+    <aside key={notice.id} className="cache-notice" role="note" data-notice-kind={notice.kind}>
+      <Icon name={notice.kind === 'cache_warm' ? 'clock' : 'info'} /><span>{cacheNoticeText(notice, locale)}</span>
     </aside>)}</>;
 }

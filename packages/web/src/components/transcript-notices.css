@@ -1,0 +1,5 @@
+.cache-notice { display: flex; align-items: flex-start; gap: .4rem; margin-block-start: .25rem; padding: 4px 8px; border-radius: 5px; background: var(--surface-warning); color: var(--text-primary); font-size: .8rem; line-height: 1.5; overflow-wrap: anywhere; }
+.cache-notice[data-notice-kind="cache_warm"] { background: var(--surface-raised); color: var(--text-secondary); }
+.cache-notice .ui-icon { width: 14px; height: 14px; margin-block-start: 2px; color: var(--status-warning); }
+.cache-notice[data-notice-kind="cache_warm"] .ui-icon { color: inherit; }
+.message-usage { font-variant-numeric: tabular-nums; }

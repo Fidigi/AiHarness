@@ -121,7 +121,8 @@ for (const [locale, theme, width] of [['en', 'light', 1280], ['fr', 'dark', 390]
       await expect(notices).toHaveCount(4);
       await expect(page.locator('[data-notice-kind="summary_cost"]')).toContainText(locale === 'fr' ? 'Coût de la synthèse' : 'Compaction cost');
       await expect(page.locator('[data-notice-kind="reasoning_dropped"]')).toContainText(locale === 'fr' ? 'Blocs de raisonnement écartés : 2' : 'Reasoning items dropped: 2');
-      await expectThemeRoles(page.locator('.cache-notice'), '--surface-danger');
+      await expectThemeRoles(page.locator('.cache-notice[data-notice-kind="cache_warm"]'), '--surface-raised', '--text-secondary');
+      await expectThemeRoles(page.locator('.cache-notice:not([data-notice-kind="cache_warm"])'), '--surface-warning');
       await expectContrast(page.locator('.cache-notice'));
       await expect(page.locator('.cache-notice').first()).toContainText(locale === 'fr' ? 'Cache réchauffé' : 'Cache warmed');
       expect(calls).toBe(0); expect(routes).toBe(0);

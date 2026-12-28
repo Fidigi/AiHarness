@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import type { CSSProperties, Dispatch, FormEvent, KeyboardEvent, ReactNode, SetStateAction } from 'react';
@@ -112,6 +112,7 @@ const ConversationActions = lazy(() => import('./ConversationActions').catch(() 
   return <span role="alert">{t('chat.actionsUnavailable')}</span>;
 } })));
 const CacheNotices = lazy(() => import('./CacheNotices'));
+const HistoryTargetRead = lazy(() => import('./HistoryTargetRead'));
 const ChatLanding = lazy(() => import('./ChatLanding'));
 const TerminalComponentSurface = lazy(() => import('./TerminalComponentSurface'));
 const ExtensionWidgets = lazy<(props: { rows: ExtensionWidget[] }) => ReactNode>(() => import('./TerminalComponentSurface')
@@ -260,13 +261,14 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const [savingDefault, setSavingDefault] = useState(false);
   const [defaultWarning, setDefaultWarning] = useState(false);
   const [selection, setSelection] = useState<CapturedSelection>();
-  const [sessionUnavailable, setSessionUnavailable] = useState<string>();
+  const [unavailableFrame, setSessionUnavailable] = useState<{ view: string; message: string }>();
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [connectionEpoch, reconnect] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const interactionLifetime = useRef(new InteractionViewLifetime());
   const interactionView = interactionLifetime.current.enter(queueInteractionViewKey(workspace?.id, workspace?.cwd, id, location.key,
     { pathname: location.pathname, search: location.search, hash: location.hash }));
+  const sessionUnavailable = unavailableFrame?.view === interactionView ? unavailableFrame.message : undefined;
   // Map selection navigates within this journal; other popovers belong to the exact address.
   const activeTop = top && top.owner === (top.kind === 'map' ? configurationKey : interactionView)
     && (top.kind !== 'agents' || top.familyHost === (sideFamilyHost ?? undefined)) ? top.kind : undefined;
@@ -485,9 +487,8 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   });
 
   useEffect(() => {
-    setSessionUnavailable(undefined);
-    if (currentSession) setActiveSession(currentSession.id);
-  }, [id, currentSession?.id, setActiveSession]);
+    if (currentSession && !sessionUnavailable) setActiveSession(currentSession.id);
+  }, [id, currentSession?.id, sessionUnavailable, setActiveSession]);
 
   const refreshPalette=useCallback(async()=>{
     if(interactionAddressRef.current!==interactionView)return;
@@ -663,20 +664,21 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       // Keep the anchor until the requested page actually changes the message window.
     } else if (container && targetMessageId) {
       const targetKey = `${currentSession?.id ?? ''}:${targetMessageId}`;
-      const target = document.getElementById(targetMessageId);
-      if (target && lastScrolledTarget.current !== targetKey) {
-        target.scrollIntoView({ block: 'center' });
-        lastScrolledTarget.current = targetKey;
-      } else if (virtualized && targetMessageLoaded && lastScrolledTarget.current !== targetKey) {
-        const index = currentSession?.messages.findIndex(message => message.id === targetMessageId) ?? -1;
-        if (index >= 0) {
-          messageVirtualizer.scrollToIndex(index, { align: 'center' });
-          scrollRestoration.current?.();
-          scrollRestoration.current = restoreWhileOwned(container, () => {
-            if (interactionAddressRef.current !== interactionView) return;
-            document.getElementById(targetMessageId)?.scrollIntoView({ block: 'center' });
+      if (lastScrolledTarget.current !== targetKey) {
+        const target = document.getElementById(targetMessageId);
+        const index = !target && virtualized && targetMessageLoaded
+          ? currentSession?.messages.findIndex(message => message.id === targetMessageId) ?? -1 : -1;
+        if (target || index >= 0) {
+          if (index >= 0) messageVirtualizer.scrollToIndex(index, { align: 'center' });
+          const reveal = () => {
+            const anchor = document.getElementById(targetMessageId);
+            if (!anchor || interactionAddressRef.current !== interactionView) return;
+            anchor.scrollIntoView({ block: 'center' });
             lastScrolledTarget.current = targetKey;
-          });
+          };
+          reveal();
+          // Even a mounted row can still move as estimated rows are measured.
+          disposeRestoration = restoreWhileOwned(container, reveal);
         }
       }
     } else if (nearBottomRef.current && nearBottom) {
@@ -692,21 +694,6 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       scrollRestoration.current = disposeRestoration;
     }
   }, [currentSession?.messages, interactionView, messageVirtualizer, nearBottom, targetMessageId, targetMessageLoaded, virtualized]);
-
-  // Presentation language must not retire an in-flight read for the same address.
-  const reportHistoryTargetFailure = useEffectEvent((error?: string) => setNotice(error || t('chat.historyLoadFailed')));
-  useEffect(() => {
-    if (!id || id.startsWith('draft:') || !currentSession || !targetMessageId || targetMessageLoaded) return;
-    const controller = new AbortController();
-    setLoadingHistory(true);
-    void getSessionMessages(id, { around: targetMessageId, limit: 80, signal: controller.signal }).then(result => {
-      if (controller.signal.aborted || interactionAddressRef.current !== interactionView) return;
-      if (result.success && result.data) mergeMessagePage(id, result.data);
-      else reportHistoryTargetFailure(result.error);
-      setLoadingHistory(false);
-    });
-    return () => controller.abort();
-  }, [currentSession?.id, id, interactionView, mergeMessagePage, targetMessageId, targetMessageLoaded]);
 
   useEffect(() => {
     const saved = pendingSessionScroll.current;
@@ -1030,7 +1017,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
           if (!state.success || !state.data) {
             if (/\b404\b|not found|introuvable/i.test(state.error ?? '')) {
               removeSession(id);
-              setSessionUnavailable(state.error || t('chat.sessionUnavailable'));
+              setSessionUnavailable({ view: interactionView, message: state.error || t('chat.sessionUnavailable') });
               break;
             }
             throw new Error(state.error || t('chat.unexpectedError'));
@@ -1068,7 +1055,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
           const message = error instanceof Error ? error.message : t('chat.unexpectedError');
           if (/\b404\b|not found|introuvable/i.test(message)) {
             removeSession(id);
-            setSessionUnavailable(message);
+            setSessionUnavailable({ view: interactionView, message });
             break;
           }
           setNotice(message);
@@ -1981,7 +1968,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     `/chat/${encodeURIComponent(sessionId)}?cwd=${encodeURIComponent(workspace?.cwd ?? '')}`,
   );
 
-  if (!currentSession) {
+  if (!currentSession || sessionUnavailable) {
     const loading = <div className="chat-empty" role="status">{terminalControl}{t('common.loading')}…</div>;
     return <>
       <header className="chat-toolbar">{navigationControl}{filesControl}</header>
@@ -2037,7 +2024,8 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     </div>
   );
 
-  const emptyConversation = !currentSession.messages.length && !historyPage?.total && !active && !starting
+  const historyPending = !currentSession.draft && !currentSession.messages.length && historyPage?.total !== 0;
+  const emptyConversation = !historyPending && !currentSession.messages.length && !historyPage?.total && !active && !starting
     && !busyCompacting && !hasCommands && !manualQueue?.rows.length && !ownedComponents.length
     && !(customRows?.view === interactionView && customRows.items.length);
   return (<>
@@ -2147,6 +2135,10 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       )}
 
       <div className="messages-region">
+      {id && !currentSession.draft && targetMessageId && !targetMessageLoaded && <Suspense fallback={null}>
+        <HistoryTargetRead key={interactionView} id={id} target={targetMessageId} view={interactionView} owner={interactionAddressRef}
+          onPage={mergeMessagePage} setLoading={setLoadingHistory} latest={scrollToBottom} />
+      </Suspense>}
       {activeTop === 'map' && <Suspense fallback={null}>
         <ConversationMinimap id={currentSession.id} messages={currentSession.messages}
           total={historyPage?.total ?? currentSession.messages.length} gaps={historyGaps} current={targetMessageId}
@@ -2174,6 +2166,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
         setSelection({ text: text.slice(0, 10_000), range: selected.getRangeAt(0).cloneRange(),
           view: interactionView, scope: interactionScopeRef.current });
       }}>
+        {historyPending && !targetMessageId && <p className="chat-history-loading" role="status">{t('common.loading')}…</p>}
         {customRows?.view===interactionView && customRows.items.map(row=><div key={row.id} className="extension-custom-message">{row.text}</div>)}
         {historyPage?.hasMoreBefore && currentSession.messages[0] && (
           <div className="history-page-control">
@@ -2252,7 +2245,9 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
             void attachImages(files);
           }
         }}>
-        {emptyConversation && currentSession.draft && <Suspense fallback={null}><ChatLanding draft chooseContext={chooseDraftContext} /></Suspense>}
+        {emptyConversation && <Suspense fallback={null}>
+          <ChatLanding draft={currentSession.draft} savedEmpty={!currentSession.draft} chooseContext={chooseDraftContext} />
+        </Suspense>}
         {!nearBottom && (
           <button type="button" className="scroll-bottom" onClick={scrollToBottom} aria-label={t('chat.backToBottom')}>
             <Icon name="arrow-down" /> {t('chat.backToBottom')}{unseenMessages ? ` (${unseenMessages})` : ''}

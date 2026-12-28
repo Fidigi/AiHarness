@@ -17,10 +17,16 @@ export function cacheNoticeMessages(locale: string) {
   };
 }
 
+export function transcriptCost(cost: number | undefined): string {
+  return typeof cost === 'number' && Number.isFinite(cost) && cost >= 0
+    ? `$${cost.toLocaleString('en-US', { useGrouping: false, maximumSignificantDigits: 21 })}` : '';
+}
+
 export function cacheNoticeText(notice: TranscriptNotice, locale: string): string {
   const text = cacheNoticeMessages(locale);
   if (notice.kind === 'reasoning_dropped') return `${text.dropped} ${notice.count.toLocaleString(locale)}`;
-  const cost = notice.costUsd === undefined ? '' : `$${notice.costUsd.toFixed(5)}`;
+  const cost = notice.kind === 'cache_miss' && notice.costUsd !== undefined
+    ? `≈${transcriptCost(Number(notice.costUsd.toPrecision(12)))}` : transcriptCost(notice.costUsd);
   if (notice.kind === 'summary_cost') return [notice.source === 'compaction' ? text.compact : text.branch,
     notice.tokens === undefined ? '' : `${notice.tokens.toLocaleString(locale)} ${text.tokens}`, cost].filter(Boolean).join(' · ');
   return [notice.kind === 'cache_warm' ? text.warm : text.miss,

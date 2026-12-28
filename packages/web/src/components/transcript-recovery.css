@@ -1,0 +1,14 @@
+.history-target-read, .chat-recovery { color: var(--text-secondary); overflow-wrap: anywhere; }
+.history-target-read { position: absolute; z-index: 11; inset: 6px 16px auto; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: 4px 8px; border: 1px solid var(--border-control); border-radius: 6px; background: var(--surface-panel); font-size: .85em; }
+.history-target-read p { margin: 0; }
+.history-target-read [role="alert"] { color: var(--status-danger); }
+.chat-recovery { max-width: min(calc(100% - 32px), 28rem); padding: 1rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); }
+.chat-recovery h2 { margin: 0; font-size: 1.15em; }
+.chat-recovery p { margin: .5rem 0; }
+.chat-recovery .transcript-recovery-actions { justify-content: center; margin-top: .5rem; }
+.transcript-recovery-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.transcript-recovery-actions button { min-height: 32px; min-width: 32px; padding: .2rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; background: var(--surface-raised); color: var(--text-primary); cursor: pointer; }
+.transcript-recovery-actions [aria-disabled="true"] { color: var(--text-secondary); cursor: wait; }
+@media (pointer: coarse) { .transcript-recovery-actions button { min-width: 44px; min-height: 44px; } }
+.saved-chat-empty { margin: 0 0 .25rem; text-align: center; color: var(--text-secondary); font-size: .85em; }
+@media (max-height: 549px) { .saved-chat-empty { display: none; } }

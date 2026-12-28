@@ -73,7 +73,7 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await expect(page.locator('.cache-notice')).toHaveCount(1);
     await expect(page.locator('.cache-notice')).toBeInViewport({ ratio: 1 });
     await expectContrast(page.locator('.cache-notice'));
-    await expectRoles('.cache-notice', '--surface-danger');
+    await expectRoles('.cache-notice', '--surface-raised', '--text-secondary');
     await expectRoles('.code-container', '--surface-panel');
     const output = page.locator('.tool-block').last();
     if (await output.getAttribute('open') === null) await output.locator('summary').click();

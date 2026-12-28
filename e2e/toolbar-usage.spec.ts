@@ -46,6 +46,28 @@ test('shares exact inline usage and Information without showing a retired sessio
   await expect(infoButton.locator('[data-metric=input], [data-metric=context], [data-metric=cost]')).toHaveCount(0);
 });
 
+test('shows only reported reply counters and exact cost, and distinguishes an empty saved chat', async ({ page }) => {
+  const session = mockSession('reply-accounting', 'Reply accounting', [
+    { role: 'assistant', content: 'Only output is recorded.' },
+    { role: 'assistant', content: 'A tiny charge is recorded.' },
+    { role: 'assistant', content: 'Only cache and a zero cost are recorded.' },
+    { role: 'assistant', content: 'No statistics are recorded.' },
+  ]);
+  session.messages[0]!.usage = { outputTokens: 42 };
+  session.messages[1]!.usage = { totalTokens: 100, cacheWriteTokens: 11, costUsd: 0.00000032 };
+  session.messages[2]!.usage = { cacheReadTokens: 128, costUsd: 0 };
+  const empty = mockSession('empty-accounting', 'Empty saved review', []);
+  await installMockApi(page, { sessions: [session, empty] });
+  await page.goto('/chat/reply-accounting?cwd=%2Fworkspace');
+  const usage = page.getByRole('log').locator('.message-usage');
+  await expect(usage).toHaveText(['42 output', '100 tokens · $0.00000032', '128 cache read · $0']);
+  await expect(usage.nth(1)).toHaveAttribute('title', '11 cache write');
+  await page.locator('.sidebar-nav').getByRole('link', { name: /Empty saved review/ }).click();
+  await expect(page.getByText('No messages yet.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeEnabled();
+  await expect(page.getByRole('log').locator('.message-usage')).toHaveCount(0);
+});
+
 test.describe('compact saved-chat usage and More', () => {
   test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
   test('keeps More locally scrollable and Stop and Files reachable with no draft loss', async ({ page }) => {
