@@ -114,10 +114,7 @@
 .settings-dialog .preference-grid label, .settings-dialog .preference-grid select { min-width: 0; }
 .settings-dialog .preference-grid .preference-toggle { display: flex; align-items: center; gap: .5rem; min-height: 24px; }
 .settings-dialog .preference-toggle input { flex: 0 0 auto; margin: 0; }
-.settings-dialog > .status-center-host { flex-shrink: 0; max-height: 25%; overflow: auto; }
-.settings-dialog .status-center { position: static; width: auto; margin: .75rem; }
-.settings-dialog .status-center:empty { display: none; }
-.settings-dialog .status-notice { box-shadow: none; }
+.settings-dialog > .status-center-host { flex-shrink: 0; }
 @media (max-width: 959px) {
   .settings-backdrop { padding: 0; }
   .settings-dialog { width: 100%; height: 100dvh; border: 0; border-radius: 0; }

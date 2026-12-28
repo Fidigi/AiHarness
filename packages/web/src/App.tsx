@@ -11,7 +11,6 @@ import WorkspacePanelBoundary, { type FamilyTab, type TerminalPlacement, type Wo
 import PwaStatus from './components/PwaStatus';
 import CommandPaletteBoundary from './components/CommandPaletteBoundary';
 import StatusCenter from './components/StatusCenter';
-import { SubagentMonitor } from './components/SubagentMonitor';
 import { useI18n } from './hooks/useI18n';
 import { getAgentRun, getWebAuthStatus, listRunningAgentRuns } from './services/api';
 import { captureCanonicalRunGuard, useSessionStore } from './store/session-store';
@@ -27,6 +26,7 @@ const SettingsView = lazy(() => import('./components/SettingsView'));
 const Sidebar = lazy(() => import('./components/Sidebar'));
 const TerminalPanel = lazy(() => import('./components/TerminalPanel'));
 const IconControlHints = lazy(() => import('./components/IconControlHints'));
+const SubagentMonitor = lazy(() => import('./components/SubagentMonitor').catch(() => ({ default: () => null })));
 
 function App() {
   const [width, setWidth] = useState(() => window.innerWidth);
@@ -44,6 +44,7 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteModal, setPaletteModal] = useState(false);
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
+  const [noticeSlot, setNoticeSlot] = useState<HTMLDivElement | null>(null);
   const [terminal, setTerminal] = useState<{ workspaceId: string; placement?: TerminalPlacement }>();
   const [terminalLauncherHost, setTerminalLauncherHost] = useState<HTMLSpanElement | null>(null);
   const [workspaceTabs, setWorkspaceTabs] = useState<WorkspaceTabHosts>();
@@ -370,7 +371,7 @@ function App() {
     aria-expanded={filesOpen} aria-label={t('files.explorer')}><Icon name="folder" /></button>;
   const unavailable = workspaceUnavailable && !workspace;
   const chat = <ChatView navigationControl={!isPhone && navigationControl} filesControl={filesControl}
-    terminalControl={terminalControl} chooseDraftContext={chooseDraftContext}
+    terminalControl={terminalControl} chooseDraftContext={chooseDraftContext} noticeSlot={setNoticeSlot}
     workspaceTabs={(filesMounted || extensionPanels || terminalInReader) && filesMount === before.mount ? workspaceTabs : undefined}
     familyTab={familyTab} selectFamilyTab={selectFamilyTab}
     extensionScope={isNarrow ? undefined : filesView} setExtensionView={setExtensionView} />;
@@ -424,10 +425,9 @@ function App() {
           hideFocusTarget={isNarrow && filesMounted ? mobileFiles : undefined} /></Suspense>}
       {paletteOpen && <CommandPaletteBoundary onClose={() => setPaletteOpen(false)} onModalChange={setPaletteModal}
         leaveRef={settingsDiscard} />}
-      <SubagentMonitor />
-      <StatusCenter container={settingsModal} />
+      <StatusCenter container={settingsModal ?? noticeSlot} />
       <PwaStatus />
-      <Suspense fallback={null}><IconControlHints /></Suspense>
+      <Suspense fallback={null}><SubagentMonitor /><IconControlHints /></Suspense>
     </div>
   );
 }

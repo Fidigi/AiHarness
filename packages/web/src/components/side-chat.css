@@ -11,23 +11,6 @@
     main:has(+ .workspace-panel.viewer-open) > .child-history-panel > header > button { align-self: start; }
   }
 }
-@media (width > 760px) and (min-height: 550px) {
-  .app:has(> .pwa-status):has(.side-chat-panel):not(:has(> :is(.workspace-panel, .workspace-panel-loading, .terminal-panel), [data-mobile-keyboard='true'])) {
-    display: grid;
-    grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr);
-    & > .main-content { grid-column: 2; }
-    & > .pwa-status {
-      position: static;
-      grid-column: 1 / -1;
-      flex-wrap: wrap;
-      max-width: none;
-      padding-block: .35rem;
-      border-width: 1px 0 0;
-      border-radius: 0;
-      box-shadow: none;
-    }
-  }
-}
 .side-chat-panel {
   display: flex;
   flex-direction: column;

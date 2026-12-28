@@ -28,7 +28,6 @@ function StatusNotice({ notice }: { notice: AppNotice }) {
   return (
     <article
       className={`status-notice ${notice.level}`}
-      role={notice.level === 'error' || notice.level === 'warning' ? 'alert' : 'status'}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -45,7 +44,7 @@ function StatusNotice({ notice }: { notice: AppNotice }) {
   );
 }
 
-/** Move a stable portal host into Settings without restarting notice lifetimes. */
+/** Move the live regions with their cards without restarting notice lifetimes. */
 export default function StatusCenter({ container }: { container: HTMLElement | null }) {
   const { t } = useI18n();
   const notices = useSyncExternalStore(subscribeNotices, getNoticesSnapshot, getNoticesSnapshot);
@@ -57,8 +56,11 @@ export default function StatusCenter({ container }: { container: HTMLElement | n
     return () => host.remove();
   }, [container, host]);
   return createPortal(
-    <aside className="status-center" aria-label={t('status.messages')} aria-live="polite">
-      {notices.map(notice => <StatusNotice key={`${notice.id}:${notice.updatedAt}`} notice={notice} />)}
+    <aside className="status-center" aria-label={t('status.messages')}>
+      {(['alert', 'status'] as const).map(role => <div key={role} role={role} aria-atomic="false">
+        {notices.map(notice => (notice.level === 'error' || notice.level === 'warning') === (role === 'alert')
+          && <StatusNotice key={`${notice.id}:${notice.updatedAt}`} notice={notice} />)}
+      </div>)}
     </aside>, host,
   );
 }

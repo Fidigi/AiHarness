@@ -84,6 +84,7 @@ interface ChatViewProps {
   terminalControl?: ReactNode;
   navigationControl?: ReactNode;
   filesControl?: ReactNode;
+  noticeSlot?: (node: HTMLDivElement | null) => void;
   chooseDraftContext?: (kind: 'project' | 'checkout') => void;
   workspaceTabs?: WorkspaceTabHosts;
   familyTab?: FamilyTab;
@@ -154,7 +155,7 @@ function historyGapMessageIds(session: StoredSession | undefined): Set<string> {
   return gaps;
 }
 
-function ChatView({ onStreamingUpdate, terminalControl, navigationControl, filesControl, chooseDraftContext, workspaceTabs, familyTab, selectFamilyTab,
+function ChatView({ onStreamingUpdate, terminalControl, navigationControl, filesControl, noticeSlot, chooseDraftContext, workspaceTabs, familyTab, selectFamilyTab,
   extensionScope, setExtensionView }: ChatViewProps) {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -1974,6 +1975,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     const loading = <div className="chat-empty" role="status">{terminalControl}{t('common.loading')}…</div>;
     return <>
       <header className="chat-toolbar">{navigationControl}{filesControl}</header>
+      <div ref={noticeSlot} />
       {id && !sessionUnavailable ? loading : <Suspense fallback={loading}>
         <ChatLanding terminalControl={terminalControl} unavailable={id ? sessionUnavailable : undefined} />
       </Suspense>}
@@ -2068,6 +2070,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
         </div>
         {filesControl}
       </header>
+      <div ref={noticeSlot} />
 
       {retry && (
         <section className="retry-status" role="status">

@@ -73,11 +73,11 @@ export default function PwaStatus() {
 
   if (online && !installPrompt && !update) return null;
   return (
-    <aside className="pwa-status" aria-live="polite">
-      {!online && <span>● {t('pwa.offline')}</span>}
+    <aside className="pwa-status">
+      {!online && <span role="alert">● {t('pwa.offline')}</span>}
       {installPrompt && <button onClick={() => void install()}>{t('pwa.install')}</button>}
       {update && <>
-        <span>{t('pwa.updateAvailable')}</span>
+        <span role="status">{t('pwa.updateAvailable')}</span>
         <button onClick={applyUpdate}>{t('pwa.update')}</button>
         <button aria-label={t('common.close')} onClick={() => setUpdate(undefined)}><Icon name="close" /></button>
       </>}

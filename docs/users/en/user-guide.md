@@ -938,7 +938,7 @@ The **Apply** button keeps a compatibility Bearer token in per-tab `sessionStora
 
 The production bundle publishes an installable manifest. In a compatible browser, **Install app** adds AiHarness as a standalone application. The service worker caches only the shell and static resources; `/api` routes and conversation data are never placed in its cache.
 
-Offline, the shell reports that server actions are unavailable and offers a retry. Agents that are already running continue on the server and resynchronize when the network returns. When a new bundle is ready, a banner lets you choose when to activate it rather than silently reloading an active conversation.
+Offline, the shell reports that server actions are unavailable. Agents that are already running continue on the server and resynchronize when the network returns. In chat, warnings and errors appear above routine notifications in a scrollable area below the toolbar, leaving the composer and Stop controls reachable. When a new bundle is ready, **Update now** activates it and reloads the tab. The first service worker installation does not reload the tab.
 
 In preferences, **Web Push** asks for permission only when explicitly enabled. The **completion** and **attention** categories are independent from sound and local notifications. Clicking a notification opens the relevant conversation; a tag prevents duplicates, and the service worker displays nothing when a visible AiHarness client already handles the event. This also covers an iOS home-screen PWA.
 

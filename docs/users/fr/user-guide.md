@@ -938,7 +938,7 @@ Le bouton **Apply** conserve un Bearer token de compatibilité dans `sessionStor
 
 Le bundle de production publie un manifeste installable. Sur un navigateur compatible, **Install app** ajoute AiHarness comme application autonome. Le service worker met seulement en cache le shell et les ressources statiques : les routes `/api` et les données de conversation ne sont jamais placées dans son cache.
 
-Hors ligne, le shell signale que les actions serveur sont indisponibles et propose de réessayer. Les agents déjà lancés continuent côté serveur ; leur état est resynchronisé au retour du réseau. Lorsqu’un nouveau bundle est prêt, une bannière permet de choisir quand l’activer plutôt que de recharger silencieusement une conversation active.
+Hors ligne, l’interface signale que les actions serveur sont indisponibles. Les agents déjà lancés continuent côté serveur ; leur état est resynchronisé au retour du réseau. Dans la conversation, les avertissements et erreurs précèdent les notifications ordinaires dans une zone défilante sous la barre d’outils, sans recouvrir la zone de rédaction ni la commande d’arrêt. Lorsqu’une mise à jour est prête, **Mettre à jour** l’active et recharge l’onglet. La première installation du service worker ne recharge pas l’onglet.
 
 Dans les préférences, **Web Push** demande la permission uniquement lorsque vous activez explicitement l’option. Les catégories **completion** et **attention** sont indépendantes du son et des notifications locales. Un clic ouvre la conversation concernée ; un tag évite les doublons et le service worker n’affiche rien lorsqu’un client AiHarness visible traite déjà l’événement. Cette fonction couvre notamment une PWA installée sur l’écran d’accueil iOS.
 

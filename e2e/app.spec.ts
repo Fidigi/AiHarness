@@ -240,6 +240,91 @@ for (const [locale, width, theme] of [
   });
 });
 
+for (const width of [320, 1440]) test.describe(`Global feedback ${width}`, () => {
+  const phone = width === 320;
+  test.use({ viewport: { width, height: phone ? 480 : 900 }, hasTouch: phone, isMobile: phone });
+
+  test('keeps urgent and successful notices separate from the active run controls', async ({ context, page }, testInfo) => {
+    const api = await installMockApi(page, { sessions: [mockSession('feedback', 'Feedback review')], holdAgentRun: true });
+    const boot = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+    await page.route('**/api/auth/status', async route => {
+      await boot.promise;
+      await route.fallback();
+    });
+    const profiles = ['Readback', 'Review', ...Array.from({ length: 7 }, (_, index) => `${index}-${'A'.repeat(100)}`)];
+    await page.route('**/api/subagents/runs', async route => {
+      await finish.promise;
+      await route.fulfill({ json: profiles.map((profileName, index) => ({
+        id: `audit-child-${index}`, profileName, attention: true,
+        status: index === 0 ? 'completed' : 'failed',
+      })) });
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem('ai-harness-locale', 'en');
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, theme: 'light' }));
+    });
+    const draft = '  Keep the unsent draft.  ';
+    try {
+      await page.goto('/chat/feedback?cwd=%2Fworkspace');
+      const loading = page.locator('.app-loading[role="status"]');
+      await expect(loading).toHaveText('Loading…');
+      await page.screenshot({ path: testInfo.outputPath('initializing.png'), animations: 'disabled' });
+      boot.resolve();
+      const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+      const send = page.getByRole('button', { name: 'Send', exact: true });
+      await composer.fill('Run the synthetic review.');
+      await send.click();
+      const stop = page.getByRole('button', { name: 'Stop model', exact: true });
+      await expect(stop).toBeVisible();
+      await composer.fill(draft);
+      await composer.evaluate((input: HTMLTextAreaElement) => input.setSelectionRange(2, 6));
+      const shelf = page.locator('.status-center');
+      const urgent = shelf.getByRole('alert'), polite = shelf.getByRole('status');
+      await expect(urgent).toBeAttached();
+      await expect(polite).toBeAttached();
+      finish.resolve();
+      await expect(urgent).toContainText('Review child agent needs attention.');
+      await expect(polite).toContainText('Readback child agent completed.');
+      await expect(shelf.locator('.status-notice')).toHaveCount(profiles.length);
+      await context.setOffline(true);
+      await expect(page.locator('.pwa-status').getByRole('alert')).toContainText('Offline');
+      await expect(composer).toBeFocused();
+      expect(await composer.evaluate((input: HTMLTextAreaElement) => [input.selectionStart, input.selectionEnd])).toEqual([2, 6]);
+      expect(await shelf.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
+      for (const control of [composer, stop]) {
+        expect(await control.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        })).toBe(true);
+      }
+      const close = urgent.getByRole('button', { name: 'Close', exact: true }).first();
+      await expect(close).toBeInViewport({ ratio: 1 });
+      if (phone) {
+        const box = (await close.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+      await page.screenshot({ path: testInfo.outputPath('overlap.png'), animations: 'disabled', caret: 'hide' });
+      await context.setOffline(false);
+      await expect(page.locator('.pwa-status')).toHaveCount(0);
+      await expect(composer).toBeFocused();
+      await expect(composer).toHaveValue(draft);
+      await stop.click({ trial: true });
+      await page.screenshot({ path: testInfo.outputPath('reconnected.png'), animations: 'disabled', caret: 'hide' });
+      await close.click();
+      await expect(shelf.locator('.status-notice')).toHaveCount(profiles.length - 1);
+      await expect(polite).toContainText('Readback child agent completed.');
+      await expect(page).toHaveURL(/\/chat\/feedback\?cwd=%2Fworkspace$/);
+      expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+      expect(api.requests.some(request => request.method === 'POST' && request.path.endsWith('/stop'))).toBe(false);
+    } finally {
+      boot.resolve();
+      finish.resolve();
+      await context.setOffline(false);
+    }
+  });
+});
+
 test.describe('Application shell', () => {
   test('expose le manifeste et le fallback hors ligne de la PWA', async ({ request }) => {
     const manifestResponse = await request.get('/manifest.webmanifest');
