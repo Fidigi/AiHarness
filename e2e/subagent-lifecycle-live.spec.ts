@@ -645,8 +645,8 @@ for (const scene of [
           await settings.getByRole('article', { name: 'General purpose', exact: true }).getByRole('button', { name: 'Duplicate', exact: true }).click();
           await selectSubagentProfile(page, 'General purpose copy');
           const copy = settings.getByRole('article', { name: 'General purpose copy', exact: true });
-          await copy.getByRole('button', { name: 'Edit', exact: true }).click();
-          const editor = settings.getByRole('dialog');
+          const editor = copy.locator('.subagent-profile-editor');
+          await expect(editor).toBeVisible();
           await editor.getByLabel('Model', { exact: true }).fill('mock-model');
           await editor.getByRole('combobox', { name: 'Thinking', exact: true }).selectOption('low');
           await editor.getByRole('button', { name: 'Save', exact: true }).click();

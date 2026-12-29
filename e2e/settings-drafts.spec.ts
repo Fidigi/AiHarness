@@ -1372,14 +1372,25 @@ test('Plugin install drafts guard mobile dismissal and clear only after canonica
   } finally { releaseLater(); }
 });
 
-test('MCP import source drafts guard outer dismissal without preview or consent', async ({ page }) => {
+test('MCP Add keeps the source on Back and guards dismissal without preview or consent', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const api = await installMockApi(page);
   await page.goto('/settings#mcp');
   const panel = page.locator('.mcp-import-panel');
   await panel.locator('summary').focus(); await panel.locator('summary').click();
   const source = panel.locator('textarea');
   const value = '{"mcpServers":{"fixture":{"command":"node","args":["noop"],"env":{"KEY":"SYNTHETIC_MCP_SOURCE_DRAFT"}}}}';
-  await source.fill(value); await page.locator('.settings-dialog-header button').click();
+  await source.fill(value);
+  const header = page.locator('.settings-resource-header');
+  await expect(header.getByRole('heading', { name: 'Add MCP server' })).toBeVisible();
+  await expect(page.locator('.mcp-context > nav')).toBeHidden();
+  const back = header.getByRole('button', { name: 'Back to MCP servers', exact: true });
+  await back.click();
+  await expect(page.locator('.mcp-context > nav')).toBeVisible();
+  await expect(panel.locator('summary')).toBeFocused();
+  await panel.locator('summary').press('Enter');
+  await expect(source).toHaveValue(value);
+  await page.locator('.settings-dialog-header button').click();
   const prompt = page.getByRole('alertdialog', { name: 'Discard unsaved Settings edits?', exact: true });
   await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
   await expect(source).toHaveValue(value);
@@ -1395,18 +1406,16 @@ test('Child profile editor drafts survive declined outer dismissal without chang
   const api = await installMockApi(page);
   await page.goto('/settings#subagents'); await selectSubagentProfile(page, 'Explore');
   const section = page.locator('#subagents');
-  await section.getByRole('article', { name: 'Explore', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   const editor = section.locator('.subagent-profile-editor');
+  await expect(section.getByRole('article', { name: 'Explore', exact: true }).locator('.subagent-profile-editor')).toBeVisible();
   await editor.getByLabel('Name', { exact: true }).fill('Temporary profile name');
   await editor.getByLabel('Name', { exact: true }).fill('Explore');
   await page.locator('.settings-dialog-header button').click();
   await expect(page.locator('.settings-dialog')).toHaveCount(0); await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await page.goto('/settings#subagents'); await selectSubagentProfile(page, 'Explore');
-  await section.getByRole('article', { name: 'Explore', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   await editor.getByLabel('Name', { exact: true }).fill('Edited profile draft');
   const prompt = page.getByRole('alertdialog', { name: 'Discard unsaved Settings edits?', exact: true });
   await selectSubagentProfile(page, 'Plan');
-  await section.getByRole('article', { name: 'Plan', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
   await expect(editor.getByLabel('Profile ID', { exact: true })).toHaveValue('explore');
   await expect(editor.getByLabel('Name', { exact: true })).toHaveValue('Edited profile draft');
@@ -1422,10 +1431,8 @@ test('Child profile editor drafts survive declined outer dismissal without chang
   await page.locator('.settings-dialog-header button').click();
   await expect(page.locator('.settings-dialog')).toHaveCount(0); await expect(prompt).toHaveCount(0);
   await page.goto('/settings#subagents'); await selectSubagentProfile(page, 'Edited profile draft');
-  await section.getByRole('article', { name: 'Edited profile draft', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   await editor.getByLabel('Name', { exact: true }).fill('Profile draft to discard');
   await selectSubagentProfile(page, 'Plan');
-  await section.getByRole('article', { name: 'Plan', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Discard edits', exact: true }).click();
   await expect(editor.getByLabel('Profile ID', { exact: true })).toHaveValue('plan');
   await expect(editor.getByLabel('Name', { exact: true })).toHaveValue('Plan');
@@ -1576,7 +1583,7 @@ for (const width of [1280, 390]) test(`Child profile local retirement confirms o
   const discard = prompt.getByRole('button', { name: 'Discard edits', exact: true });
   const openEditor = async () => {
     await selectSubagentProfile(page, 'Explore');
-    await section.getByRole('article', { name: 'Explore', exact: true }).getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(section.getByRole('article', { name: 'Explore', exact: true }).locator('.subagent-profile-editor')).toBeVisible();
   };
   await openEditor();
   if (width === 390) {

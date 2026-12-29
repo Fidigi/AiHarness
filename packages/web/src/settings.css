@@ -73,7 +73,10 @@
 @media (max-width: 959px) {
   .settings-layout:has(.settings-resource-header > h2) > .settings-context-back { display: none; }
   .settings-layout:has(.settings-resource-header > h2) .settings-dialog-header > h2 { visibility: hidden; }
-  .settings-resource-header > button { position: absolute; z-index: 1; inset: 2px auto auto 4px; display: flex; align-items: center; gap: .25rem; min-width: 44px; height: 44px; padding: 0 .25rem; border: 0; border-radius: 4px; background: transparent; color: var(--text-link); cursor: pointer; }
+  .settings-resource-header > button { position: absolute; z-index: 1; inset: 2px auto auto 4px; display: flex; align-items: center; gap: .25rem; min-width: 44px; width: auto; max-width: 72px; height: 44px; padding: 0 .25rem; border: 0; border-radius: 4px; overflow: hidden; white-space: nowrap; background: transparent; color: var(--text-link); cursor: pointer; }
+  .settings-resource-header > button svg { flex: 0 0 auto; }
+  .settings-resource-header > button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .settings-resource-header > button:focus-visible { outline-offset: -3px; }
   .settings-resource-header > h2 { position: absolute; inset: 0 76px auto; display: block; margin: 0; line-height: 48px; font-size: .9375rem; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
 }
 :is(.settings-dialog-header button, .settings-context-back):hover { color: var(--text-primary); background: var(--surface-hover); }
@@ -154,6 +157,14 @@
 .shortcut-grid label.conflict input { border-color: var(--status-danger); }
 .shortcut-grid small { grid-column: 2; color: var(--status-danger); }
 .settings-help { color: var(--text-secondary); font-size: .84rem; }
+.settings-general-index { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-bottom: .75rem; border-bottom: 1px solid var(--border-subtle); }
+.settings-general-index a { display: flex; align-items: center; min-height: 36px; color: var(--text-link); }
+.settings-general-document > :is(.settings-section, .settings-general-index, div:has(> #defaults)) { max-width: 42rem; margin-inline: auto; }
+.settings-general-document > .settings-general-index { flex-wrap: nowrap; overflow-x: auto; }
+.settings-general-document > .settings-general-index a { flex: 0 0 auto; padding-inline: .2rem; }
+@media (max-width: 959px), (pointer: coarse) {
+  .settings-general-index a { min-height: 44px; }
+}
 .general-preferences { max-width: 42rem; padding: 1rem; }
 .general-preferences > h3 { margin-bottom: .6rem; }
 .general-preferences > .settings-help { margin-bottom: .65rem; }
@@ -403,6 +414,11 @@
 .mcp-server-card > .mcp-server-detail[hidden] { display: none; }
 .mcp-context { display: grid; grid-template-columns: minmax(190px, 23%) minmax(0, 1fr); gap: .75rem; align-items: start; }
 .mcp-context > nav { min-width: 0; max-height: 60vh; overflow: auto; padding: .35rem; background: var(--surface-navigation, var(--surface-panel)); }
+.mcp-add-pane { grid-column: 1 / -1; min-width: 0; }
+.mcp-add-pane[data-header="true"] .mcp-import-panel > summary, .mcp-settings-heading[hidden] { display: none; }
+@media (min-width: 960px) {
+  .mcp-add-pane[data-adding="true"] { grid-column: 2; }
+}
 .mcp-context .mcp-scope { margin: 0 0 .4rem; padding: .2rem 0; border: 0; border-radius: 0; }
 .mcp-context legend { padding: 0 .3rem; color: var(--text-secondary); font-size: .75rem; }
 .mcp-server-list { display: grid; }

@@ -10,6 +10,14 @@
 .model-setting-badge { grid-area: 1 / 2; align-self: start; padding: .12em .35em; border-radius: 4px; background: var(--surface-raised); color: var(--text-secondary); font-size: .7rem; }
 .model-catalog-scope { display: grid; gap: .2rem; padding: .5rem .65rem; border-inline-start: 2px solid var(--border-control); background: var(--surface-raised); }
 .model-catalog-scope p { margin: 0; overflow-wrap: anywhere; }
+.provider-model-catalog { min-width: 0; margin-top: .8rem; }
+.provider-model-catalog h4 { margin: 0 0 .45rem; overflow-wrap: anywhere; }
+.provider-model-catalog .model-catalog-row { min-height: 44px; overflow-wrap: anywhere; }
+.provider-model-catalog .model-catalog-identity { min-width: 0; }
+.provider-model-catalog .model-catalog-toolbar { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+@media (min-width: 960px) {
+  #providers[data-provider-document="true"] .credential-context { grid-template-columns: min(240px, 30%) minmax(0, 1fr); }
+}
 #model .resource-batch-report { overflow-wrap: anywhere; }
 #model .resource-batch-report :is([role="status"], [role="alert"], ul) { padding: .35rem .55rem; background: var(--surface-raised); border-radius: 4px; }
 #model .resource-batch-report ul { padding-inline-start: 1.5rem; }

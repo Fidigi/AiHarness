@@ -413,6 +413,16 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
   const refreshWorkspace = useSessionStore(state => state.refreshWorkspace);
   const [selection, setSelection] = useState<(McpSelection & { configKey?: string }) | undefined>(() => readMcpSelection(workspace?.cwd));
   const [overview, setOverview] = useState(!selection);
+  const [adding, setAdding] = useState(false);
+  const addSummary = useRef<HTMLElement>(null);
+  const addBack = useRef<HTMLButtonElement>(null);
+  const addFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!addFocus.current || !presented) return;
+    addFocus.current = false;
+    if (adding) addBack.current?.focus();
+    else addSummary.current?.focus();
+  }, [adding, presented]);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 959px)').matches);
   const navigationRef = useRef<HTMLElement | null>(null);
   const detailRef = useRef<HTMLDivElement | null>(null);
@@ -903,7 +913,13 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
     editState.current = { inventory, disabled: controlsDisabled || Boolean(pendingRemoval) };
   }, [inventory, controlsDisabled, pendingRemoval]);
 
-  const showingDetail = mobile && !overview && Boolean(selected);
+  const showingDetail = !adding && mobile && !overview && Boolean(selected);
+  const addTitle = mcpDetailMessage(locale, 'add');
+  const setImportOpen = (open: boolean) => {
+    if (open) setOverview(true);
+    addFocus.current = mobile;
+    setAdding(open);
+  };
   const back = <button ref={backRef} type="button" className="mcp-context-back"
     onClick={() => { navigationFocus.current = true; setOverview(true); }} aria-label={mcpDetailMessage(locale, 'back')}>
     <Icon name="chevron-left" />{t('settings.category.mcp')}
@@ -911,6 +927,11 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
 
   return <section ref={sectionRef} className="settings-section" id="mcp" tabIndex={-1}>
     {presented && showingDetail && detailHeader && createPortal(<>{back}<h2>{selected!.name}</h2></>, detailHeader)}
+    {presented && adding && mobile && detailHeader && createPortal(<>
+      <button ref={addBack} type="button" disabled={importWriting} onClick={() => setImportOpen(false)}
+        aria-label={mcpDetailMessage(locale, 'back')}><Icon name="chevron-left" />{t('settings.category.mcp')}</button>
+      <h2>{addTitle}</h2>
+    </>, detailHeader)}
     {inventory?.command?.conflict && <p role="status" className="status-warning">
       {t('settings.mcp.commandConflict', { owner: inventory.command.extensionId ?? 'extension' })}
     </p>}
@@ -936,7 +957,7 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
       {mcpDetailMessage(locale, 'unavailable')}
     </p>}
     <div className="mcp-context">
-    <nav ref={navigationRef} tabIndex={-1} aria-label={t('settings.mcp.title')} hidden={mobile && !overview && Boolean(selected)}>
+    <nav ref={navigationRef} tabIndex={-1} aria-label={t('settings.mcp.title')} hidden={mobile && (adding || !overview && Boolean(selected))}>
     {inventory && groups.map(group => {
       const actionable = group.servers.filter(server => server.valid && !server.registration);
       const enableNames = actionable.filter(server => !server.enabled).map(server => server.name);
@@ -964,7 +985,7 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
               aria-current={server === selected ? 'true' : undefined}
               aria-describedby={`${detailPrefix}-${group.scope}-${index}-state`}
               aria-expanded={server === selected && (!mobile || !overview)} aria-controls={`${detailPrefix}-${group.scope}-${index}`}
-              onClick={() => { navigationFocus.current = true; selectServer(server); }}>
+              onClick={() => { setAdding(false); navigationFocus.current = true; selectServer(server); }}>
               <strong>{server.name}</strong>
               <small id={`${detailPrefix}-${group.scope}-${index}-state`}>{server.transport ? t(`settings.mcp.transport.${server.transport}`) : t('settings.mcp.transport.unknown')}
                 {' · '}{t(`settings.mcp.state.${serverState(server)}`)}</small>
@@ -973,7 +994,7 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
       </fieldset>;
     })}
     </nav>
-    <div ref={detailRef} className="mcp-context-detail" hidden={mobile && (overview || !selected)}>
+    <div ref={detailRef} className="mcp-context-detail" hidden={adding || mobile && (overview || !selected)}>
       {showingDetail && !detailHeader && back}
       {inventory && groups.flatMap(group => group.servers.map((server, index) => (
             <ServerCard
@@ -1029,18 +1050,12 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
             />
           )))}
     </div>
-    </div>
-    <div className="mcp-settings-heading">
-      <div>
-        <h3>{t('settings.mcp.title')}</h3>
-        <p className="settings-help">{t('settings.mcp.help')}</p>
-      </div>
-      <button ref={refreshButtonRef} type="button" disabled={loading || controlsDisabled}
-        onClick={() => void load(true)}>{t('common.refresh')}</button>
-    </div>
-    <div hidden={showingDetail && !replacement}>
+    <div className="mcp-add-pane" data-adding={adding} data-header={adding && mobile && !!detailHeader} hidden={showingDetail && !replacement}>
       <McpImportPreview
-        presented={presented}
+        presented={presented && (adding || !!replacement)}
+        open={adding}
+        onOpenChange={setImportOpen}
+        summaryRef={addSummary}
         key={`${workspace?.cwd ?? 'global'}:${(workspace?.operationTrusted ?? workspace?.trusted) ? 'allowed' : 'blocked'}`}
         cwd={workspace?.cwd}
         disabled={Boolean(busy) || Boolean(testing) || Boolean(oauthBusy) || Boolean(pendingRemoval)}
@@ -1050,7 +1065,11 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
             previous.scope === server.scope && previous.name === server.name && previous.configKey === server.configKey
           )));
           // Select one canonical addition/replacement, never a guessed concurrent row.
-          if (changed.length === 1) selectServer(changed[0]!);
+          if (changed.length === 1) {
+            setAdding(false);
+            navigationFocus.current = mobile;
+            selectServer(changed[0]!);
+          }
           setInventory(next);
           void refreshOAuthStatuses(next);
           void refreshWorkspace();
@@ -1061,6 +1080,15 @@ function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; det
         discardGuardRef={importDiscard}
         onReplacementOutcome={finishReplacement}
       />
+    </div>
+    </div>
+    <div className="mcp-settings-heading" hidden={adding}>
+      <div>
+        <h3>{t('settings.mcp.title')}</h3>
+        <p className="settings-help">{t('settings.mcp.help')}</p>
+      </div>
+      <button ref={refreshButtonRef} type="button" disabled={loading || controlsDisabled}
+        onClick={() => void load(true)}>{t('common.refresh')}</button>
     </div>
     {inventory?.files.some(file => file.problems.length > 0) && <details className="mcp-file-diagnostics">
       <summary>{t('settings.mcp.fileDiagnostics')}</summary>

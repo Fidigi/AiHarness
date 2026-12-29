@@ -894,7 +894,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
       <SidebarSeparator axis="x" label={locale.startsWith('fr') ? 'Redimensionner la navigation' : 'Resize navigation'}
         min={180} max={railMax} size={width} change={saveRailWidth} />
       <div className="sidebar-footer">
-        <button type="button" onClick={event => openSettings(event.currentTarget, 'providers')}>
+        <button type="button" onClick={event => openSettings(event.currentTarget, 'models')}>
           <Icon name="bot" /> {fr ? 'Modèles' : 'Models'}</button>
         <button type="button" onClick={event => openSettings(event.currentTarget, 'skills')}>
           <Icon name="file" /> {fr ? 'Compétences' : 'Skills'}</button>

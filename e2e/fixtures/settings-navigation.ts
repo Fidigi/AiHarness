@@ -127,7 +127,7 @@ export async function selectProviderCredential(page: Page, name: string): Promis
   await navigation.getByRole('button', { name, exact: true }).click();
 }
 
-/** Metadata selection is separate from the explicit instruction-read action. */
+/** Select a named installed skill from the contextual inventory. */
 export async function selectInstalledSkill(page: Page, name: string): Promise<void> {
   await selectSettingsCategory(page, 'skills');
   const back = page.getByRole('button', { name: /^(Back to skills|Retour aux compétences)$/u });
@@ -203,8 +203,13 @@ export async function selectSettingsCategory(page: Page, category: keyof typeof 
   if (narrow && !await link.isVisible() && await link.getAttribute('aria-current') !== 'page') {
     const back = page.locator('.settings-context-back');
     const home = page.getByRole('button', { name: /^(Back to Settings|Retour aux réglages)$/u });
-    if (!await home.isVisible()) await back.click();
+    if (!await home.isVisible()) {
+      const detailBack = page.locator('.settings-resource-header > button');
+      if (await detailBack.isVisible()) await detailBack.click();
+      if (!await home.isVisible()) await back.click();
+    }
     await home.click();
+    await expect(link).toBeVisible();
   }
   if (await link.isVisible() && (narrow || await link.getAttribute('aria-current') !== 'page')) await link.click();
   if (narrow) await expect(link).toBeHidden();

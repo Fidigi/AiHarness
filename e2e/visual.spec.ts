@@ -555,7 +555,14 @@ test.describe('Régression visuelle de l’inventaire MCP', () => {
       await section.getByText('Paste and preview a server').click();
       await section.getByLabel('MCP server text').fill('https://docs.example.test/mcp');
       await section.getByRole('button', { name: 'Preview', exact: true }).click();
-      await expect(section.getByRole('article', { name: 'docs-import' })).toBeVisible();
+      const preview = section.getByRole('article', { name: 'docs-import' });
+      await expect(preview).toBeVisible();
+      await expect(preview.getByRole('button', { name: 'Configure global import', exact: true })).toBeVisible();
+      await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`mcp-add-${scenario.name}.png`, {
+        animations: 'disabled', caret: 'hide', fullPage: true, maxDiffPixelRatio: 0.02,
+      });
       await selectMcpServer(page, 'global', 'remote-docs');
       const testedServer = section.getByRole('article', { name: 'remote-docs: Configured', exact: true });
       await expect(testedServer).toBeVisible();
@@ -572,7 +579,6 @@ test.describe('Régression visuelle de l’inventaire MCP', () => {
       if (scenario.width < 960) await page.locator('.settings-resource-header').getByRole('button', { name: 'Back to MCP servers', exact: true }).click();
       await section.getByText('Configuration file diagnostics').click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
-      await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`mcp-inventory-${scenario.name}.png`, {
         animations: 'disabled', caret: 'hide', fullPage: true, maxDiffPixelRatio: 0.02,
@@ -617,7 +623,7 @@ test.describe('Régression visuelle du catalogue de plugins', () => {
       await expect(detail).toHaveAttribute('id', (await choice.getAttribute('aria-controls'))!);
       await expect(choice).toHaveAttribute('aria-current', 'true');
       await expect(choice).toHaveAttribute('aria-expanded', 'true');
-      const back = section.getByRole('button', { name: locale === 'fr' ? 'Retour aux plugins' : 'Back to plugins', exact: true });
+      const back = page.locator('.settings-resource-header').getByRole('button', { name: locale === 'fr' ? 'Retour aux plugins' : 'Back to plugins', exact: true });
       expect(await choice.evaluate(element => parseFloat(getComputedStyle(element).borderLeftWidth))).toBeGreaterThanOrEqual(3);
       if (scenario.width >= 960) {
         await expect(choice).toBeFocused();
@@ -639,10 +645,13 @@ test.describe('Régression visuelle du catalogue de plugins', () => {
         await expect(back).toBeFocused();
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(navigation).toBeHidden();
-        for (const control of [detail.getByRole('button', { name: locale === 'fr'
+        await page.keyboard.press('Tab');
+        await expect(page.locator('.settings-dialog-header button')).toBeFocused();
+        const detailOrder = [detail.getByRole('button', { name: locale === 'fr'
           ? 'Vérifier les mises à jour de @aiharness/review-kit' : 'Check updates for @aiharness/review-kit', exact: true }),
-          detail.getByRole('checkbox'), detail.getByRole('button', { name: locale === 'fr' ? 'Supprimer' : 'Remove', exact: true })]) {
-          await page.keyboard.press('Tab');
+          detail.getByRole('checkbox'), detail.getByRole('button', { name: locale === 'fr' ? 'Supprimer' : 'Remove', exact: true })];
+        for (const [index, control] of detailOrder.entries()) {
+          if (index === 0) await control.focus(); else await page.keyboard.press('Tab');
           await expect(control).toBeFocused();
           await expect(control).toBeInViewport({ ratio: 1 });
           const clearance = await control.evaluate(element => {
@@ -756,7 +765,7 @@ test.describe('Régression visuelle des profils de sous-agents', () => {
       await expect(detail).toHaveAttribute('id', (await choice.getAttribute('aria-controls'))!);
       await expect(choice).toHaveAttribute('aria-current', 'true');
       await expect(choice).toHaveAttribute('aria-expanded', 'true');
-      const back = section.getByRole('button', { name: locale === 'fr' ? 'Retour aux profils' : 'Back to profiles', exact: true });
+      const back = page.locator('.settings-resource-header').getByRole('button', { name: locale === 'fr' ? 'Retour aux profils' : 'Back to profiles', exact: true });
       if (scenario.width >= 960) {
         await expect(choice).toBeFocused();
         await expectThemeRoles(choice, '--surface-selected');
@@ -777,10 +786,12 @@ test.describe('Régression visuelle des profils de sous-agents', () => {
         await expect(back).toBeFocused();
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(navigation).toBeHidden();
-        for (const control of [detail.getByRole('checkbox'),
-          detail.getByRole('button', { name: locale === 'fr' ? 'Modifier' : 'Edit', exact: true }),
-          detail.getByRole('button', { name: locale === 'fr' ? 'Dupliquer' : 'Duplicate', exact: true })]) {
-          await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await expect(page.locator('.settings-dialog-header button')).toBeFocused();
+        const editor = detail.locator('.subagent-profile-editor');
+        const detailOrder = [editor.getByRole('textbox').nth(1), editor.getByRole('combobox').first(), editor.getByRole('textbox').nth(2)];
+        for (const [index, control] of detailOrder.entries()) {
+          if (index === 0) await control.focus(); else await page.keyboard.press('Tab');
           await expect(control).toBeFocused();
           await expect(control).toBeInViewport({ ratio: 1 });
           const clearance = await control.evaluate(element => {
@@ -812,8 +823,8 @@ test.describe('Régression visuelle des profils de sous-agents', () => {
         .toEqual({ group: 'project', selection: 'plan' });
       expect(api.requests.filter(request => request.method !== 'GET' && (
         request.path.startsWith('/api/subagents/') || request.path === '/api/agent/runs'))).toEqual([]);
-      await detail.getByRole('button', { name: locale === 'fr' ? 'Modifier' : 'Edit', exact: true }).click();
-      const editor = section.locator('.subagent-profile-editor'), options = editor.locator('.subagent-editor-options');
+      const editor = detail.locator('.subagent-profile-editor'), options = editor.locator('.subagent-editor-options');
+      await expect(editor).toBeVisible();
       await options.scrollIntoViewIfNeeded();
       await test.info().attach(`profile-options-${scenario.name}`, {
         body: await page.screenshot({ path: test.info().outputPath(`profile-options-${scenario.name}.png`),

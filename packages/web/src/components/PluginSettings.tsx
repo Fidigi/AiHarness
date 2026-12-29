@@ -360,8 +360,13 @@ export function PluginSettings({ presented, detailHeader }: { presented: boolean
         {(!mobileInstall || !detailHeader) && <button type="button" disabled={Boolean(busy)} onClick={closeInstall}>{pluginSettingsMessage(locale, 'back')}</button>}
       </div>;
 
+  const showingDetail = mobile && !overview && !!selected && !adding;
+  const detailBack = <button ref={backRef} type="button" className="plugin-context-back" aria-label={pluginSettingsMessage(locale, 'back')}
+    onClick={() => { navigationFocus.current = true; setOverview(true); }}><Icon name="chevron-left" /><span>{t('settings.category.plugins')}</span></button>;
   return (
     <section className="settings-section plugin-settings" id="plugins">
+      {presented && showingDetail && detailHeader &&
+        createPortal(<>{detailBack}<h2>{selected!.packageName || selected!.source}</h2></>, detailHeader)}
       {presented && mobileInstall && detailHeader && createPortal(<>
         <button type="button" disabled={Boolean(busy)} onClick={closeInstall}><Icon name="chevron-left" />{t('settings.category.plugins')}</button>
         <h2>{addLabel}</h2>
@@ -452,8 +457,7 @@ export function PluginSettings({ presented, detailHeader }: { presented: boolean
         </nav>
         {adding && installPanel}
         <div ref={detailRef} className="plugin-context-detail" hidden={adding || mobile && (overview || !selected)}>
-          <button ref={backRef} type="button" className="plugin-context-back" hidden={!mobile}
-            onClick={() => { navigationFocus.current = true; setOverview(true); }}>{pluginSettingsMessage(locale, 'back')}</button>
+          {showingDetail && !detailHeader && detailBack}
           <div className="plugin-groups">
           {groups.map(({ scope: groupScope, packages: group }) => (
             <fieldset key={groupScope} data-scope={groupScope} data-settings-group={groupScope} hidden={selected?.scope !== groupScope}>

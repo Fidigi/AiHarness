@@ -41,18 +41,35 @@ for (const width of [1440, 320]) test.describe(`Rail Settings shortcuts ${width}
   const phone = width === 320;
   test.use({ viewport: { width, height: 800 }, hasTouch: phone, isMobile: phone });
   test('opens Models and Skills directly and keeps Language in General', async ({ page }) => {
-    await installMockApi(page, { sessions: [mockSession('rail-settings', 'Rail Settings')] });
+    const api = await installMockApi(page, { sessions: [mockSession('rail-settings', 'Rail Settings')],
+      providers: [{ type: 'mock', configured: true }, { type: 'openai', configured: true }] });
     await page.goto('/chat/rail-settings?cwd=%2Fworkspace');
     const draft = page.getByRole('textbox', { name: 'Message composer' });
     await draft.fill('Unsent rail draft');
     const toggle = page.getByRole('button', { name: 'Toggle navigation' });
     const footer = page.locator('.sidebar-footer');
-    for (const [label, section] of [['Models', 'providers'], ['Skills', 'skills']]) {
+    for (const [label, section] of [['Models', 'models'], ['Skills', 'skills']]) {
       if (phone) await toggle.tap();
       const shortcut = footer.getByRole('button', { name: label, exact: true });
       if (phone) await shortcut.tap(); else await shortcut.press('Enter');
       await expect(page).toHaveURL(new RegExp(`#${section}$`));
-      await expect(page.locator(`#${section}`)).toBeVisible();
+      await expect(page.locator(`#${section === 'models' ? 'providers' : section}`)).toBeVisible();
+      if (section === 'models') {
+        const settings = page.locator('#providers');
+        const openAi = settings.getByRole('button', { name: 'OpenAI', exact: true });
+        if (phone) await openAi.tap(); else await openAi.press('Enter');
+        await expect(settings.getByLabel('API key for OpenAI')).toBeVisible();
+        const models = settings.locator('.provider-model-catalog');
+        const choice = models.getByRole('checkbox', { name: /GPT-4o \(Recommended\).*OpenAI/u });
+        await expect(choice).toBeVisible();
+        await expect(models.getByRole('checkbox', { name: /Mock model/u })).toHaveCount(0);
+        expect(api.requests.filter(request => request.method !== 'GET' && /(?:\/api\/config|\/api\/models\/enabled)/u.test(request.path))).toEqual([]);
+        const enabled = await choice.isChecked();
+        await choice.click();
+        await expect(choice).toBeChecked({ checked: !enabled });
+        expect(api.requests.filter(request => request.path === '/api/models/enabled/batch').map(request => request.body))
+          .toEqual([{ projectId: 'workspace-e2e', changes: [{ key: 'openai:gpt-4o', enabled: !enabled }] }]);
+      }
       await closeSettings(page);
       await expect(phone ? toggle : shortcut).toBeFocused();
       await expect(draft).toHaveValue('Unsent rail draft');
@@ -581,13 +598,19 @@ test.describe('Settings and authentication', () => {
     { width: 1280, locale: 'fr', theme: 'dark' },
     { width: 390, locale: 'en', theme: 'light' },
     { width: 390, locale: 'fr', theme: 'dark' },
-  ] as const) test(`Installed skill metadata selection never reads instructions: ${scenario.width}px ${scenario.locale}`, async ({ page }, testInfo) => {
+  ] as const) test(`Installed skill selection reads only trusted instructions: ${scenario.width}px ${scenario.locale}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: scenario.width, height: 844 });
     await page.addInitScript(({ locale, theme }) => {
       localStorage.setItem('ai-harness-locale', locale);
       localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
     }, scenario);
     const api = await installMockApi(page);
+    const reads: string[] = [];
+    await page.route('**/api/skills/content?**', async route => {
+      const key = new URL(route.request().url()).searchParams.get('key')!;
+      reads.push(key);
+      await route.fulfill({ json: { key, relativePath: 'SKILL.md', markdown: `# Synthetic instructions\n${key}` } });
+    });
     const loaded = page.waitForResponse(response => new URL(response.url()).pathname === '/api/skills');
     await page.goto('/settings#skills');
     const catalog = await (await loaded).json() as SkillCatalog;
@@ -595,18 +618,19 @@ test.describe('Settings and authentication', () => {
     const navigation = section.getByRole('navigation', { name: /^(Skills|Compétences)$/u });
     await expect(navigation).toBeVisible();
     const choice = navigation.getByRole('button', { name: 'release-notes', exact: true });
+    expect(reads).toEqual([]);
     await choice.focus(); await choice.press('Enter');
     const detail = page.locator('.skill-context-detail');
     await expect(detail.getByRole('checkbox')).toHaveCount(1);
     await expect(detail.getByRole('checkbox')).toHaveAccessibleName(/release-notes/u);
-    await expect(detail.getByRole('button', { name: /^(Read instructions for|Lire les instructions de) release-notes$/u })).toBeVisible();
-    await expect(section.locator('#skill-content-detail')).toHaveCount(0);
+    await expect(section.locator('#skill-content-detail')).toContainText('global:release-notes:e2e');
+    expect(new Set(reads)).toEqual(new Set(['global:release-notes:e2e']));
     const current = section.getByRole('button', { name: 'release-notes', exact: true, includeHidden: true });
     await expect(current).toHaveAttribute('aria-current', 'true');
     await expect(current).toHaveAttribute('aria-expanded', 'true');
     await expect(current).toHaveCSS('border-left-width', '3px');
     if (scenario.width < 960) {
-      const back = section.getByRole('button', { name: /^(Back to skills|Retour aux compétences)$/u });
+      const back = page.locator('.settings-resource-header').getByRole('button', { name: /^(Back to skills|Retour aux compétences)$/u });
       await expect(back).toBeFocused(); await back.press('Enter');
       for (const control of [choice, back]) {
         await expect(control).toBeFocused();
@@ -616,8 +640,8 @@ test.describe('Settings and authentication', () => {
         const clearance = await control.evaluate(element => {
           const style = getComputedStyle(element), bounds = element.getBoundingClientRect();
           const extent = Math.max(0, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset));
-          return Math.min(...[element.closest('nav') ?? element.closest('.skill-context-detail')!, element.closest('.settings-view')!]
-            .flatMap(owner => {
+          const view = element.closest('.settings-view') ?? element.closest('.settings-dialog')!;
+          return Math.min(...[element.closest('nav') ?? view, view].flatMap(owner => {
               const clip = owner.getBoundingClientRect();
               return [bounds.left - clip.left, clip.right - bounds.right, bounds.top - clip.top, clip.bottom - bounds.bottom];
             })) - extent;
@@ -629,12 +653,20 @@ test.describe('Settings and authentication', () => {
       const list = (await navigation.boundingBox())!, content = (await detail.boundingBox())!;
       expect(list.x + list.width).toBeLessThanOrEqual(content.x);
     }
+    const beforeReturn = reads.length;
     await selectGeneralSettings(page, 'appearance');
     await selectSettingsCategory(page, 'skills');
-    await expect(detail.getByRole('checkbox')).toHaveAccessibleName(/release-notes/u);
+    if (scenario.width < 960) {
+      await expect(choice).toBeVisible();
+      await expect(choice).toHaveAttribute('aria-current', 'true');
+      await expect(choice).toHaveAttribute('aria-expanded', 'false');
+    } else await expect(detail.getByRole('checkbox')).toHaveAccessibleName(/release-notes/u);
+    expect(reads).toHaveLength(beforeReturn);
+    const beforeReload = reads.length;
     await page.reload();
     await expect(detail.getByRole('checkbox')).toHaveAccessibleName(/release-notes/u);
     await expect(section.locator('#skill-content-detail')).toHaveCount(0);
+    expect(reads).toHaveLength(beforeReload);
     const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('ai-harness-settings-navigation-v1')!));
     expect(stored.entries.find((entry: { cwd: string }) => entry.cwd === '/workspace').positions.skills)
       .toEqual({ group: JSON.stringify(['global', '']), selection: 'global:release-notes:e2e' });
@@ -654,7 +686,7 @@ test.describe('Settings and authentication', () => {
       await page.setViewportSize({ width: 390, height: 844 }); await expect(filter).toBeFocused();
       await page.setViewportSize({ width: scenario.width, height: 844 }); await expect(filter).toBeFocused();
     }
-    expect(api.requests.filter(request => request.path === '/api/skills/content')).toEqual([]);
+    expect(reads).toHaveLength(beforeReload);
     expect(api.requests.filter(request => request.method !== 'GET'
       && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
     let releaseWrite!: () => void;
@@ -664,7 +696,7 @@ test.describe('Settings and authentication', () => {
       await detail.getByRole('checkbox').focus(); await page.keyboard.press('Space');
       await expect(current).toBeDisabled();
       if (scenario.width < 960) {
-        const pendingBack = section.getByRole('button', { name: /^(Back to skills|Retour aux compétences)$/u });
+        const pendingBack = page.locator('.settings-resource-header').getByRole('button', { name: /^(Back to skills|Retour aux compétences)$/u });
         await pendingBack.focus(); await pendingBack.press('Enter');
         await expect(navigation).toBeFocused();
         await expect(navigation).toHaveCSS('outline-style', 'solid');
@@ -683,7 +715,7 @@ test.describe('Settings and authentication', () => {
     await page.route('**/api/skills?*', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({
       ...catalog, skills: [
         ...catalog.skills.filter(skill => skill.key !== release.key),
-        { ...release, key: 'project:release-notes:e2e', scope: 'project', source: '.agents/skills', filePath: '.agents/skills/release-notes/SKILL.md' },
+        { ...release, key: 'project:release-notes:e2e', scope: 'project', trusted: false, source: '.agents/skills', filePath: '.agents/skills/release-notes/SKILL.md' },
         { ...release, key: 'package:long-skill:e2e', name: longName, scope: 'package', source: 'fixture:package-skills',
           filePath: `packages/fixture/skills/${longName}/SKILL.md` },
       ],
@@ -695,6 +727,9 @@ test.describe('Settings and authentication', () => {
     await expect(navigation.locator('[aria-current="true"]')).toHaveCount(0);
     await navigation.locator('[data-scope="project"]').getByRole('button', { name: 'release-notes', exact: true }).click();
     await expect(detail.locator('fieldset:visible')).toHaveAttribute('data-scope', 'project');
+    await expect(detail.getByRole('checkbox')).toBeDisabled();
+    await expect(section.locator('#skill-content-detail')).toHaveCount(0);
+    expect(reads).not.toContain('project:release-notes:e2e');
     await selectInstalledSkill(page, longName);
     await expect(detail.getByRole('heading', { name: longName, exact: true })).toBeVisible();
     await expect(detail.getByRole('button', { name: new RegExp(longName, 'u') })).toBeVisible();
@@ -702,8 +737,8 @@ test.describe('Settings and authentication', () => {
     const longCapture = testInfo.outputPath(`skills-long-name-${scenario.width}-${scenario.locale}.png`);
     await page.screenshot({ path: longCapture, animations: 'disabled', caret: 'hide' });
     await testInfo.attach('skills-long-name', { path: longCapture, contentType: 'image/png' });
-    await expect(section.locator('#skill-content-detail')).toHaveCount(0);
-    expect(api.requests.filter(request => request.path === '/api/skills/content')).toEqual([]);
+    await expect(section.locator('#skill-content-detail')).toContainText('package:long-skill:e2e');
+    expect(new Set(reads)).toEqual(new Set(['global:release-notes:e2e', 'package:long-skill:e2e']));
     expect(api.requests.filter(request => request.method !== 'GET'
       && !['/api/workspaces/validate', '/api/mcp/oauth/status', '/api/skills/enabled/batch'].includes(request.path))).toEqual([]);
   });
@@ -1190,10 +1225,14 @@ test.describe('Settings and authentication', () => {
     await importPanel.locator('summary').focus(); await importPanel.locator('summary').click();
     const importSource = section.getByLabel('MCP server text', { exact: true });
     await importSource.fill('SYNTHETIC_MCP_IMPORT_RETARGET_NOT_SAVED');
+    await importPanel.locator('summary').click();
     await edit.click(); await expect(prompt).toBeVisible();
     await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
+    await importPanel.locator('summary').click();
+    await expect(importSource).toBeVisible();
     await expect(importSource).toHaveValue('SYNTHETIC_MCP_IMPORT_RETARGET_NOT_SAVED');
     await expect(section.getByLabel('Replacement MCP server text')).toHaveCount(0);
+    await importPanel.locator('summary').click();
     await edit.click(); await expect(prompt).toBeVisible();
     await prompt.getByRole('button', { name: 'Discard edits', exact: true }).click();
     await expect(section.getByLabel('Replacement MCP server text')).toHaveValue('');
@@ -1542,7 +1581,7 @@ test.describe('Settings and authentication', () => {
       await expect(choice).toHaveCSS('cursor', 'not-allowed');
       const viewport = page.viewportSize()!;
       await page.setViewportSize({ width: 390, height: 844 });
-      const back = section.getByRole('button', { name: 'Back to plugins', exact: true });
+      const back = page.locator('.settings-resource-header').getByRole('button', { name: 'Back to plugins', exact: true });
       await back.focus();
       await back.press('Enter');
       await expect(section.getByRole('navigation')).toBeFocused();
@@ -1694,7 +1733,7 @@ test.describe('Settings and authentication', () => {
       await expect(choice).toHaveCSS('cursor', 'not-allowed');
       const viewport = page.viewportSize()!;
       await page.setViewportSize({ width: 390, height: 844 });
-      const back = section.getByRole('button', { name: 'Back to profiles', exact: true });
+      const back = page.locator('.settings-resource-header').getByRole('button', { name: 'Back to profiles', exact: true });
       await back.focus();
       await back.press('Enter');
       await expect(section.getByRole('navigation')).toBeFocused();
@@ -1728,7 +1767,7 @@ test.describe('Settings and authentication', () => {
     await selectSubagentProfile(page, 'Security review');
     const custom = section.getByRole('article', { name: 'Security review', exact: true });
     await expect(custom).toBeVisible();
-    await expect(custom).toContainText('read, grep');
+    await expect(custom.getByLabel('Tools', { exact: true })).toHaveValue('read, grep');
     await custom.getByRole('button', { name: 'Duplicate' }).click();
     await selectSubagentProfile(page, 'Security review copy');
     await expect(section.getByRole('article', { name: 'Security review copy', exact: true })).toBeVisible();

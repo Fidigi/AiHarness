@@ -196,11 +196,12 @@ test('MCP Test selects its report and excludes add and selection intent while th
     const section = page.locator('#mcp');
     await section.locator('.mcp-import-panel > summary').click();
     await section.locator('#mcp-import-text').fill('https://new.example.test');
-    const preview = section.getByRole('button', { name: 'Preview', exact: true });
+    const preview = section.getByRole('button', { name: 'Preview', exact: true, includeHidden: true });
     await expect(preview).toBeEnabled();
     await selectMcpServer(page, 'global', 'local-tools');
     await section.getByRole('button', { name: 'Test local-tools', exact: true }).click();
     await expect(detail(page, 'global', 'local-tools')).toBeVisible();
+    await expect(preview).toBeHidden();
     await expect(preview).toBeDisabled();
     await expect(button(page, 'project', 'shared')).toBeDisabled();
     await expect(button(page, 'project', 'shared')).toHaveCSS('opacity', '0.5');
@@ -216,6 +217,9 @@ test('MCP Test selects its report and excludes add and selection intent while th
     release();
     await expect(section.getByRole('region', { name: 'Last connection test for local-tools', exact: true })).toBeVisible();
     await expect(preview).toBeEnabled();
+    await section.locator('.mcp-import-panel > summary').click();
+    await expect(preview).toBeVisible();
+    await expect(section.locator('#mcp-import-text')).toHaveValue('https://new.example.test');
   } finally { release(); }
 });
 

@@ -14,7 +14,7 @@ import { generalSettingsPanel, generalSettingsPanels, modelSettingsPanel, modelS
 import { useSessionStore } from '../store/session-store';
 import { useI18n } from '../hooks/useI18n';
 import { SettingsLocaleBoundary } from './SettingsLocaleBoundary';
-import type { ProviderType } from '@ai-harness/core';
+import type { ModelCatalogEntry, ProviderType } from '@ai-harness/core';
 import type { TranslationFunction } from '../i18n/types';
 import {
   getAppUpdateStatus,
@@ -60,11 +60,12 @@ type SaveStatus =
   | { key: string; provider?: ProviderType }
   | { detail: string };
 
-function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, generalPanel, modelPanel, resourceHeader }: {
+function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, generalPanel, modelPanel, providerDocument, resourceHeader }: {
   resourceHeader: HTMLDivElement | null;
   category: SettingsCategory;
-  generalPanel: GeneralSettingsPanel;
+  generalPanel: GeneralSettingsPanel | 'all';
   modelPanel: ModelSettingsPanel;
+  providerDocument: boolean;
   entryRelease: { readonly current: (() => void) | null };
   entryEpoch: string;
   categoryEntry: boolean;
@@ -122,8 +123,9 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
   const [localPermissionRefused, setLocalPermissionRefused] = useState(false);
   const [notificationPending, setNotificationPending] = useState<'local' | 'push'>();
   const [preferences, setPreferences] = usePreferences();
+  const showGeneral = (panel: GeneralSettingsPanel) => category === 'general' && (generalPanel === 'all' || generalPanel === panel);
   useLayoutEffect(() => {
-    if (category === 'general' && generalPanel === 'appearance') loadPaletteStyles();
+    if (category === 'general' && (generalPanel === 'appearance' || generalPanel === 'all')) loadPaletteStyles();
   }, [category, generalPanel]);
   const [credentialSelection, setCredentialSelection] = useState(() => {
     const position = readSettingsNavigation(workspaceCwd).positions.providers;
@@ -136,11 +138,19 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
   const credentialBack = useRef<HTMLButtonElement>(null);
   const credentialFocus = useRef<'navigation' | 'detail' | null>(null);
   const credentialPrefix = useId();
+  const { search } = useLocation();
   const credentialProviders = Object.keys(providers.available).filter(type => [
     'openai', 'anthropic', 'google', 'azure', 'bedrock', 'vertex', 'local', 'mock',
   ].includes(type));
+  const providerChoices = providerDocument
+    ? [...new Set([...credentialProviders, ...Object.keys(providers.available), ...(providers.catalog?.providers.map(group => group.provider) ?? [])])]
+    : credentialProviders;
   const selectedCredential = credentialSelection
-    ? credentialProviders.find(type => type === credentialSelection) : credentialProviders[0];
+    ? providerChoices.find(type => type === credentialSelection) : providerChoices[0];
+  const [providerModelFilter, setProviderModelFilter] = useState('');
+  const providerQuery = providerModelFilter.trim().toLocaleLowerCase();
+  const providerModels = providers.catalog?.providers.find(group => group.provider === selectedCredential)?.models.filter(model =>
+    !providerQuery || model.name.toLocaleLowerCase().includes(providerQuery) || model.id.toLocaleLowerCase().includes(providerQuery)) ?? [];
   const credentialStatus = (type: ProviderType) => type === 'mock' ? 'notRequired'
     : providers.available[type]?.apiKey ? 'configured' : 'missing';
 
@@ -162,6 +172,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
     } else if (credentialMobile && !credentialOverview) credentialBack.current?.focus();
   }, [category, modelPanel, credentialMobile, credentialOverview, selectedCredential]);
   const selectCredential = (selection: string) => {
+    if (selection !== selectedCredential) setProviderModelFilter('');
     setCredentialSelection(selection); setCredentialOverview(false);
     credentialFocus.current = credentialMobile ? 'detail' : null;
     const current = readSettingsNavigation(workspaceCwd);
@@ -234,7 +245,12 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
   const selectedSkillMetadata = skillPosition?.selection
     ? skillMatches.length === 1 ? skillMatches[0] : undefined
     : skillPosition?.group ? skillChoices.find(choice => choice.group === skillPosition.group) : skillChoices[0];
-  const skillDetail = visibleSkillGroups.flatMap(group => group.skills).find(skill => skill.key === selectedSkill);
+  const skillDetail = selectedSkillMetadata?.skill;
+  const showSkillInstructions = category === 'skills' && (!skillMobile || !skillOverview)
+    && skillDetail?.trusted && skillDetail.key === selectedSkill;
+  useLayoutEffect(() => {
+    if (selectedSkill && (category !== 'skills' || !skillDetail?.trusted)) setSelectedSkill(undefined);
+  }, [category, selectedSkill, skillDetail]);
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 959px)');
@@ -254,10 +270,10 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
     } else if (skillMobile && !skillOverview) skillBack.current?.focus();
   }, [category, skillMobile, skillOverview, selectedSkillMetadata]);
 
-  const selectSkillMetadata = (group: string, selection: string) => {
+  const selectSkillMetadata = (group: string, selection: string, trusted: boolean) => {
     const position = { group, selection };
     setSkillPosition(position); setSkillOverview(false);
-    if (selectedSkill !== selection) setSelectedSkill(undefined);
+    setSelectedSkill(trusted ? selection : undefined);
     skillFocus.current = skillMobile ? 'detail' : null;
     const current = readSettingsNavigation(workspaceCwd);
     writeSettingsNavigation(workspaceCwd, {
@@ -386,9 +402,25 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
     }
   };
 
-  return (
-    <>
-      <section className="settings-section" id="authentication" hidden={category !== 'general' || generalPanel !== 'authentication'}>
+  const modelControl = (model: ModelCatalogEntry, provider: string, scopeId: string, id?: string, hidden?: boolean) =>
+    <label key={model.key} id={id} className="model-catalog-row" data-settings-selection={id ? model.key : undefined} hidden={hidden}>
+      <input type="checkbox" checked={model.enabled} disabled={providers.catalogLoading} aria-disabled={batches.busy}
+        aria-describedby={scopeId}
+        aria-label={t('settings.modelCatalog.toggle', { model: model.name, provider: getTypeLabel(provider as ProviderType, t) })}
+        onChange={event => { if (!batches.busy) void batches.save('models', [{ key: model.key, enabled: event.target.checked }]); }} />
+      <span className="model-catalog-identity"><strong>{model.name}</strong><code>{model.id}</code></span>
+      <span className="model-capabilities" aria-label={t('settings.modelCatalog.capabilities')}>
+        {model.capabilities.reasoning && <small>{t('settings.modelCatalog.reasoning')}</small>}
+        {model.capabilities.imageInput && <small>{t('settings.modelCatalog.images')}</small>}
+        {model.capabilities.toolCalls && <small>{t('settings.modelCatalog.tools')}</small>}
+        {model.contextWindow && <small>{model.contextWindow.toLocaleString()} ctx</small>}
+        {model.maxOutputTokens && <small>{model.maxOutputTokens.toLocaleString()} max</small>}
+        {model.pricing?.inputPerMillion !== undefined && <small>${model.pricing.inputPerMillion}/M in</small>}
+        {!model.available && <small className="unavailable">{t('settings.modelCatalog.unavailable')}</small>}
+      </span>
+    </label>;
+
+  const access = <section className="settings-section" id="authentication" hidden={!showGeneral('authentication')}>
         <h3>{t('settings.serverAuthentication')}</h3>
         <p id="access-token-scope">{locale.startsWith('fr')
           ? 'Ce jeton sert uniquement dans cet onglet. L’appliquer ne modifie pas le mot de passe du serveur.'
@@ -417,13 +449,30 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
             window.dispatchEvent(new Event('aih-auth-required'));
           })}>{t('settings.logout')}</button>
         </footer>
-      </section>
+      </section>;
 
+  const skillBackButton = <button ref={skillBack} type="button" className="skill-context-back"
+    aria-label={skillSettingsMessage(locale, 'back')}
+    onClick={() => { skillFocus.current = 'navigation'; setSkillOverview(true); setSelectedSkill(undefined); }}>
+    <Icon name="chevron-left" /><span>{t('settings.category.skills')}</span>
+  </button>;
+
+  const providerHeader = category === 'models' && providerDocument && credentialMobile && !credentialOverview && selectedCredential && resourceHeader;
+  const backToProviders = () => { credentialFocus.current = 'navigation'; setCredentialOverview(true); };
+  return (
+    <>
+      {providerHeader && createPortal(<>
+        <button ref={credentialBack} type="button" aria-label={providerCredentialsMessage(locale, 'back')} onClick={backToProviders}>
+          <Icon name="chevron-left" /><span>{t('settings.category.models')}</span>
+        </button><h2>{providerNames[selectedCredential!] || getTypeLabel(selectedCredential as ProviderType, t)}</h2>
+      </>, providerHeader)}
+      {category === 'skills' && skillMobile && !skillOverview && skillDetail && resourceHeader &&
+        createPortal(<>{skillBackButton}<h2>{skillDetail.name}</h2></>, resourceHeader)}
       <div hidden={category !== 'models'}>
       {/* AI Provider Configuration */}
-      <section className="settings-section" id="providers" hidden={modelPanel !== 'providers'}>
-        <h3>{t('settings.aiProvider')}</h3>
-        <select
+      <section className="settings-section" id="providers" data-provider-document={providerDocument} hidden={modelPanel !== 'providers'}>
+        <h3 hidden={Boolean(providerHeader)}>{t(providerDocument ? 'settings.category.models' : 'settings.aiProvider')}</h3>
+        {!providerDocument && <select
           value={providers.active}
           aria-label={t('settings.selectProvider')}
           onChange={handleProviderChange}
@@ -433,25 +482,25 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
               {providerNames[type] ? `${providerNames[type]} (${type})` : getProviderOptionLabel(type as ProviderType, t)}
             </option>
           ))}
-        </select>
+        </select>}
 
         {/* API Key Configuration */}
         {credentialSelection && !selectedCredential && <p role="status">{providerCredentialsMessage(locale, 'unavailable')}</p>}
         <div className="credential-context">
           <nav ref={credentialNavigation} aria-label={providerCredentialsMessage(locale, 'navigation')} tabIndex={-1}
             hidden={credentialMobile && !credentialOverview && !!selectedCredential}>
-            {credentialProviders.map(type => <button key={type} type="button" aria-label={getTypeLabel(type as ProviderType, t)}
+            {providerChoices.map(type => <button key={type} type="button" aria-label={(providerDocument && providerNames[type]) || getTypeLabel(type as ProviderType, t)}
               aria-current={selectedCredential === type ? 'true' : undefined}
               aria-expanded={selectedCredential === type && (!credentialMobile || !credentialOverview)}
-              aria-controls={`${credentialPrefix}-${type}`} aria-describedby={`${credentialPrefix}-${type}-summary`}
+              aria-controls={credentialProviders.includes(type) ? `${credentialPrefix}-${type}` : selectedCredential === type ? `${credentialPrefix}-models` : undefined} aria-describedby={`${credentialPrefix}-${type}-summary`}
               onClick={() => selectCredential(type)}>
-              <strong>{getTypeLabel(type as ProviderType, t)}</strong>
-              <small id={`${credentialPrefix}-${type}-summary`}>{type} · {providerCredentialsMessage(locale, credentialStatus(type as ProviderType))}</small>
+              <strong>{(providerDocument && providerNames[type]) || getTypeLabel(type as ProviderType, t)}</strong>
+              <small id={`${credentialPrefix}-${type}-summary`}>{type}{credentialProviders.includes(type) && ` · ${providerCredentialsMessage(locale, credentialStatus(type as ProviderType))}`}</small>
             </button>)}
           </nav>
           <div ref={credentialDetail} className="credential-context-detail" hidden={credentialMobile && (credentialOverview || !selectedCredential)}>
-            <button ref={credentialBack} type="button" className="credential-context-back" hidden={!credentialMobile}
-              onClick={() => { credentialFocus.current = 'navigation'; setCredentialOverview(true); }}>{providerCredentialsMessage(locale, 'back')}</button>
+            {!providerHeader && <button ref={credentialBack} type="button" className="credential-context-back" hidden={!credentialMobile}
+              onClick={backToProviders}>{providerCredentialsMessage(locale, 'back')}</button>}
         <div className="api-key-section" data-settings-group="builtin">
           {credentialProviders.map(type => {
             const providerType = type as ProviderType;
@@ -496,12 +545,35 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
             );
           })}
         </div>
-
+          {providerDocument && selectedCredential && <section id={`${credentialPrefix}-models`} className="provider-model-catalog"
+            data-settings-group="builtin" data-settings-selection={selectedCredential}>
+            <h4>{t('settings.modelCatalog.manage')} · {providerNames[selectedCredential] || getTypeLabel(selectedCredential as ProviderType, t)}</h4>
+            <p className="model-catalog-scope" id={`${credentialPrefix}-model-scope`}>
+              {modelCatalogMessage(locale, workspaceId ? 'writesProject' : 'writesGlobal')}
+            </p>
+            <div className="model-catalog-toolbar">
+              <label>{t('settings.modelCatalog.filter')}<input type="search" value={providerModelFilter}
+                onChange={event => setProviderModelFilter(event.target.value)} /></label>
+              <div><button type="button" disabled={providers.catalogLoading || batches.busy} onClick={() => void hydrateModelCatalog(true)}>
+                {t('settings.modelCatalog.refresh')}
+              </button></div>
+            </div>
+            {providers.catalogLoading && <p role="status">{t('common.loading')}…</p>}
+            {providers.catalogError && <p role="alert" className="status-warning">{providers.catalogError}</p>}
+            {providers.catalog && !providers.catalogLoading && !providerModels.length && <p>{t('settings.modelCatalog.empty')}</p>}
+            {(batches.busy || batches.reports.models || batches.errors.models) &&
+              <ResourceBatchReport busy={batches.busy} outcomes={batches.reports.models} error={batches.errors.models}
+                names={new Map(providerModels.map(model => [model.key, model.name]))} />}
+            {providerModels.map(model => modelControl(model, selectedCredential, `${credentialPrefix}-model-scope`))}
+          </section>}
           </div>
         </div>
+        {providerDocument && <nav className="settings-general-index" aria-label={t('settings.modelsNavigation')}>
+          {modelSettingsPanels.map(item => <Link key={item.section} to={{ search, hash: `#${item.section}` }}>{t(item.label)}</Link>)}
+        </nav>}
 
         {/* Active provider status */}
-        <div className="provider-status">
+        <div className="provider-status" hidden={providerDocument}>
           {providers.active === 'mock' ? (
             <span className="status-info">{t('settings.usingMockProvider')}</span>
           ) : providers.active === 'local' ? (
@@ -517,7 +589,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
           )}
         </div>
       </section>
-      {category === 'models' && modelPanel === 'providers' && <Suspense fallback={null}>
+      {category === 'models' && modelPanel === 'providers' && !providerDocument && <Suspense fallback={null}>
         <ProviderUsageSettings key={`${entryEpoch}:${providerReload}:${providerInvalidation}`} />
         <LlamaRouterSettings key={`llama:${entryEpoch}`} />
       </Suspense>}
@@ -615,28 +687,8 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
                   rows={group.models.map(model => ({ key: model.key, enabled: model.enabled }))}
                   disabled={!!providers.catalogLoading || batches.busy}
                   save={changes => batches.save('models', changes)} />
-                {group.models.map((model, index) => (
-                  <label key={model.key} id={`${modelDetailPrefix}-${groupIndex}-${index}`} className="model-catalog-row" data-settings-selection={model.key}
-                    hidden={selectedModelMetadata?.model !== model}>
-                    <input type="checkbox" checked={model.enabled} disabled={providers.catalogLoading} aria-disabled={batches.busy}
-                      aria-describedby={`${modelDetailPrefix}-scope`}
-                      aria-label={t('settings.modelCatalog.toggle', { model: model.name, provider: getTypeLabel(group.provider as ProviderType, t) })}
-                      onChange={event => { if (!batches.busy) void batches.save('models', [{ key: model.key, enabled: event.target.checked }]); }} />
-                    <span className="model-catalog-identity">
-                      <strong>{model.name}</strong>
-                      <code>{model.id}</code>
-                    </span>
-                    <span className="model-capabilities" aria-label={t('settings.modelCatalog.capabilities')}>
-                      {model.capabilities.reasoning && <small>{t('settings.modelCatalog.reasoning')}</small>}
-                      {model.capabilities.imageInput && <small>{t('settings.modelCatalog.images')}</small>}
-                      {model.capabilities.toolCalls && <small>{t('settings.modelCatalog.tools')}</small>}
-                      {model.contextWindow && <small>{model.contextWindow.toLocaleString()} ctx</small>}
-                      {model.maxOutputTokens && <small>{model.maxOutputTokens.toLocaleString()} max</small>}
-                      {model.pricing?.inputPerMillion !== undefined && <small>${model.pricing.inputPerMillion}/M in</small>}
-                      {!model.available && <small className="unavailable">{t('settings.modelCatalog.unavailable')}</small>}
-                    </span>
-                  </label>
-                ))}
+                {group.models.map((model, index) => modelControl(model, group.provider, `${modelDetailPrefix}-scope`,
+                  `${modelDetailPrefix}-${groupIndex}-${index}`, selectedModelMetadata?.model !== model))}
               </fieldset>
             ))}
           </div>
@@ -697,7 +749,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
                   return <button key={skill.key} type="button" disabled={skills.loading || batches.busy}
                     aria-label={skill.name} aria-current={current ? 'true' : undefined}
                     aria-expanded={current && (!skillMobile || !skillOverview)} aria-controls={id} aria-describedby={`${id}-summary`}
-                    onClick={() => selectSkillMetadata(JSON.stringify([group.scope, group.source]), skill.key)}>
+                    onClick={() => selectSkillMetadata(JSON.stringify([group.scope, group.source]), skill.key, skill.trusted)}>
                     <strong>{skill.name}</strong>
                     <small id={`${id}-summary`}>{skillSettingsMessage(locale, skill.modelInvocable ? 'enabled' : 'disabled')}
                       {!skill.trusted && ` · ${t('settings.skills.untrusted')}`}</small>
@@ -707,8 +759,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
             ))}
           </nav>
           <div ref={skillDetailPane} className="skill-context-detail" hidden={skillMobile && (skillOverview || !selectedSkillMetadata)}>
-            <button ref={skillBack} type="button" className="skill-context-back" hidden={!skillMobile}
-              onClick={() => { skillFocus.current = 'navigation'; setSkillOverview(true); }}>{skillSettingsMessage(locale, 'back')}</button>
+            {skillMobile && !resourceHeader && skillBackButton}
             <div className="skill-catalog-groups">
               {visibleSkillGroups.map((group, groupIndex) => (
                 <fieldset key={`${group.scope}:${group.source}`} data-scope={group.scope} data-source={group.source}
@@ -739,21 +790,17 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
                           {!skill.trusted && <small className="unavailable">{t('settings.skills.untrusted')}</small>}
                         </span>
                       </label>
-                      <button type="button" className="skill-instructions-trigger" disabled={skills.loading || batches.busy || !skill.trusted}
+                      <button ref={selectedSkillMetadata?.skill === skill ? skillInvoker : undefined} type="button" className="skill-instructions-trigger" disabled={skills.loading || batches.busy || !skill.trusted}
                         title={t('settings.skills.openInstructions', { skill: skill.name })}
-                        aria-label={t('settings.skills.openInstructions', { skill: skill.name })} aria-expanded={selectedSkill === skill.key}
-                        aria-controls={selectedSkill === skill.key ? 'skill-content-detail' : undefined}
-                        onClick={event => {
-                          skillInvoker.current = event.currentTarget;
-                          setSkillPosition({ group: JSON.stringify([group.scope, group.source]), selection: skill.key });
-                          setSelectedSkill(skill.key);
-                        }}>{t('settings.skills.openInstructions', { skill: skill.name })}</button>
+                        aria-label={t('settings.skills.openInstructions', { skill: skill.name })} aria-expanded={Boolean(showSkillInstructions && skillDetail === skill)}
+                        aria-controls={showSkillInstructions && skillDetail === skill ? 'skill-content-detail' : undefined}
+                        onClick={() => setSelectedSkill(skill.key)}>{t('settings.skills.openInstructions', { skill: skill.name })}</button>
                     </div>
                   ))}
                 </fieldset>
               ))}
             </div>
-            {skillDetail && skillDetail === selectedSkillMetadata?.skill && skills.catalog && <SkillContentPane
+            {showSkillInstructions && skillDetail && skills.catalog && <SkillContentPane
               key={JSON.stringify([skillDetail.key, skills.catalog.cwd, skills.catalog.projectId, skills.catalog.projectTrusted])}
               skillKey={skillDetail.key} name={skillDetail.name} cwd={skills.catalog.cwd} projectId={skills.catalog.projectId}
               onClose={() => { setSelectedSkill(undefined); if (skillInvoker.current?.isConnected) skillInvoker.current.focus(); }} />}
@@ -773,10 +820,10 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
         <PluginSettings key={workspaceId ?? 'default-workspace'} presented={category === 'plugins'} detailHeader={resourceHeader} />
       </Suspense></div>
 
-      <div hidden={category !== 'subagents'}><SubagentSettings presented={category === 'subagents'} /></div>
+      <div hidden={category !== 'subagents'}><SubagentSettings presented={category === 'subagents'} detailHeader={resourceHeader} /></div>
 
       {/* Appearance */}
-      <section className="settings-section general-preferences" id="appearance" hidden={category !== 'general' || generalPanel !== 'appearance'}>
+      <section className="settings-section general-preferences" id="appearance" hidden={!showGeneral('appearance')}>
         <h3>{t('settings.appearance')}</h3>
         <p className="settings-help">{t('settings.browserPreferences')}</p>
         <div className="preference-grid">
@@ -820,7 +867,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
         </div>
       </section>
 
-      <section className="settings-section general-preferences" id="behavior" hidden={category !== 'general' || generalPanel !== 'behavior'}>
+      <section className="settings-section general-preferences" id="behavior" hidden={!showGeneral('behavior')}>
         <h3>{t('settings.behavior')}</h3>
         <p className="settings-help">{t('settings.browserPreferences')}</p>
         <div className="preference-grid">
@@ -836,11 +883,11 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
           <label className="preference-toggle"><input type="checkbox" checked={preferences.selectionActions}
             onChange={event => setPreferences({ selectionActions: event.target.checked })} /> {t('settings.selectionActions')}</label>
         </div>
-        {category === 'general' && generalPanel === 'behavior' && <QueueDeliverySettings />}
+        {showGeneral('behavior') && <QueueDeliverySettings />}
       </section>
-      <div hidden={category !== 'general' || generalPanel !== 'behavior'}><DefaultModelSettings key={`provider-defaults:${providerReload}`} /></div>
+      <div hidden={!showGeneral('behavior')}><DefaultModelSettings key={`provider-defaults:${providerReload}`} /></div>
 
-      <section className="settings-section general-preferences" id="notifications" hidden={category !== 'general' || generalPanel !== 'notifications'}>
+      <section className="settings-section general-preferences" id="notifications" hidden={!showGeneral('notifications')}>
         <h3>{t('settings.notificationPreferences')}</h3>
         <div className="preference-grid">
           <label className="preference-toggle"><input type="checkbox" checked={preferences.sound}
@@ -902,7 +949,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
         </div>
       </section>
 
-      <section className="settings-section general-preferences" id="shortcuts" hidden={category !== 'general' || generalPanel !== 'behavior'}>
+      <section className="settings-section general-preferences" id="shortcuts" hidden={!showGeneral('behavior')}>
         <h3>{t('settings.shortcuts')}</h3>
         <p className="settings-help">{t('settings.shortcutsHelp')}</p>
         <div className="shortcut-grid">
@@ -934,7 +981,8 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
       <div hidden={category !== 'mcp'}><McpSettings presented={category === 'mcp'} detailHeader={resourceHeader} /></div>
 
       {/* About */}
-      <section className="settings-section general-preferences about" id="about" hidden={category !== 'general' || generalPanel !== 'about'}>
+      {access}
+      <section className="settings-section general-preferences about" id="about" hidden={!showGeneral('about')}>
         <h3>{t('settings.about')}</h3>
         <p>{t('settings.aboutDescription')}</p>
         <section className="settings-section" id="sessions">
@@ -1077,10 +1125,11 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
   const entryRelease = useRef<(() => void) | null>(null);
   const categories = useRef<HTMLElement>(null);
   const contextualNavigation = useRef<HTMLElement>(null);
+  const generalIndex = useRef<HTMLElement>(null);
   const contextBack = useRef<HTMLButtonElement>(null);
   const [resourceHeader, setResourceHeader] = useState<HTMLDivElement | null>(null);
   const contextFocus = useRef(false);
-  const [overview, setOverview] = useState(false);
+  const [generalOverview, setGeneralOverview] = useState(false);
   const [detailKey, setDetailKey] = useState<string>();
   const cwd = workspace?.cwd;
   const { hash, pathname, search, state, key } = useLocation();
@@ -1089,34 +1138,41 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
   const section = hash.replace(/^#/, '');
   // Peer storage writes may refresh metadata, never this mounted category choice.
   const initial = useMemo(() => readSettingsNavigation(cwd, readPreferences().lastSettingsSection), [cwd, hash]);
-  const activeSection = isSettingsSection(section) ? section : initial.section;
+  const providerDocument = section === 'models';
+  const activeSection = section === 'general' ? 'appearance' : providerDocument ? 'providers' : isSettingsSection(section) ? section : initial.section;
   const category = settingsSectionCategory[activeSection];
-  const panels = category === 'general' ? generalSettingsPanels : category === 'models' ? modelSettingsPanels : [];
+  const generalDocument = category === 'general' && (!section || section === 'general' || state === 'settings-general-document');
+  const panels = category === 'general' && !generalDocument ? generalSettingsPanels : category === 'models' && !providerDocument ? modelSettingsPanels : [];
   const panel = category === 'models' ? modelSettingsPanel(activeSection) : generalSettingsPanel(activeSection);
-  const lastNavigation = useRef({ key, category, panel });
+  const lastNavigation = useRef({ key, category, panel, generalDocument });
   const categoryEntry = state === 'settings-category';
   const home = state === 'home' && detailKey !== key;
-  const categoryList = !!panels.length && (overview || categoryEntry && detailKey !== key);
+  const categoryList = !!panels.length && (category === 'general' ? generalOverview : categoryEntry && detailKey !== key);
   const backToList = !!panels.length && !categoryList;
   const narrow = () => window.matchMedia('(max-width: 959px)').matches;
   const address = (section: string) => `${pathname}${search}#${section}`;
   const categorySection = (item: typeof settingsCategories[number]) => category === item.id ? activeSection
     : initial.categories?.[item.id] ?? item.section;
-  const selectSection = (target: string, fromCategory = false) => {
+  const selectSection = (target: string) => {
     // Give a remembered /settings entry a stable Back target before leaving it.
-    if (!isSettingsSection(section)) navigate(address(activeSection), { replace: true });
-    navigate(address(target), { state: fromCategory ? 'settings-detail' : null });
+    if (!isSettingsSection(section) && section !== 'general' && !providerDocument) navigate(address(activeSection), { replace: true });
+    navigate(address(target));
   };
   const selectCategory = (item: typeof settingsCategories[number]) => {
-    if (home && narrow()) {
-      navigate(address(categorySection(item)), { state: item.id === 'general' || item.id === 'models' ? 'settings-category' : 'settings-resource' });
+    if (item.id === 'general') {
+      if (section !== 'general' || home) navigate(address('general'), { state: home && narrow() ? 'settings-resource' : null });
+    } else if (item.id === 'models') {
+      if (!providerDocument || home) navigate(address('models'), { state: home && narrow() ? 'settings-resource' : null });
+    } else if (home && narrow()) {
+      navigate(address(categorySection(item)), { state: 'settings-resource' });
     } else if (item.id !== category) selectSection(categorySection(item));
   };
   const back = () => {
     if (backToList) {
-      if (state === 'settings-detail') navigate(-1);
-      else { contextFocus.current = true; setOverview(true); }
-    } else if (state === 'settings-category' || state === 'settings-resource') navigate(-1);
+      contextFocus.current = true;
+      if (category === 'general') setGeneralOverview(true);
+      else navigate(address(activeSection), { state: 'settings-category' });
+    } else if (state === 'settings-resource') navigate(-1);
     else navigate(`${pathname}${search}`, { state: 'home' });
   };
   const categoryTitle = t(`settings.category.${category}`);
@@ -1125,17 +1181,24 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
   // Keep navigation/focus ownership across a trust refresh; retire all forms,
   // pending local results and mounted sections before the replacement commits.
   const context = JSON.stringify([workspace?.id, cwd, workspace?.trusted, workspace?.operationTrusted]);
-  useLayoutEffect(() => { setOverview(false); setDetailKey(undefined); }, [context, key]);
+  useLayoutEffect(() => { setGeneralOverview(false); setDetailKey(undefined); }, [context, key]);
+  useLayoutEffect(() => {
+    if (!generalDocument) return;
+    if (!section || section === 'general') root.current?.scrollTo(0, 0);
+    else root.current?.querySelector(`#${generalSettingsPanel(activeSection)}`)?.scrollIntoView({ block: 'start' });
+  }, [generalDocument, section, activeSection]);
   useLayoutEffect(() => {
     const previous = lastNavigation.current;
     const moved = previous.key !== key || contextFocus.current;
-    lastNavigation.current = { key, category, panel };
+    lastNavigation.current = { key, category, panel, generalDocument };
     contextFocus.current = false;
     if (!moved || inactive || !narrow()) return;
     const nav = contextualNavigation.current;
     const origin = previous.category === category && nav?.querySelector<HTMLElement>(`a[href$="#${previous.panel}"]`);
     const target = home ? categories.current?.querySelector<HTMLElement>(`[data-category="${previous.category}"]`)
-      : categoryList ? origin || nav?.querySelector<HTMLElement>('[aria-current="page"]') : contextBack.current;
+      : generalDocument && section === 'general' && previous.generalDocument
+        ? generalIndex.current?.querySelector<HTMLElement>(`a[href$="#${previous.panel}"]`) ?? contextBack.current
+        : categoryList ? origin || nav?.querySelector<HTMLElement>('[aria-current="page"]') : contextBack.current;
     const focused = document.activeElement;
     // Browser history can reset fragment focus after the React commit.
     const frame = requestAnimationFrame(() => {
@@ -1143,7 +1206,7 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
         && target?.getClientRects().length && !target.closest('[inert]')) target.focus();
     });
     return () => cancelAnimationFrame(frame);
-  }, [key, home, categoryList, category, panel, inactive]);
+  }, [key, home, categoryList, category, panel, inactive, generalDocument, section]);
   useLayoutEffect(() => {
     if (!root.current) return;
     const entryReady = new Promise<void>(resolve => { entryRelease.current = resolve; });
@@ -1176,7 +1239,7 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
       <h2><span className="settings-wide-title">{t('settings.title')}</span><span className="settings-narrow-title">{narrowTitle}</span></h2>
       <button type="button" data-settings-entry-focus onClick={onClose} aria-label={t('common.close')}><Icon name="close" /></button>
       <nav className="settings-categories" ref={categories} aria-label={t('settings.categories')}>
-        {settingsCategories.map(item => <Link key={item.id} to={address(categorySection(item))} data-category={item.id} aria-current={category === item.id ? 'page' : undefined}
+        {settingsCategories.map(item => <Link key={item.id} to={address(item.id === 'general' || item.id === 'models' ? item.id : categorySection(item))} data-category={item.id} aria-current={category === item.id ? 'page' : undefined}
           onClick={event => {
             if (!event.defaultPrevented && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
               event.preventDefault(); selectCategory(item);
@@ -1192,18 +1255,24 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
           aria-current={panel === item.section ? 'page' : undefined}
           onClick={event => {
             if (!event.defaultPrevented && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-              event.preventDefault(); contextFocus.current = categoryList; setOverview(false);
-              selectSection(item.section, state === 'settings-category' && categoryList && narrow());
+              event.preventDefault(); contextFocus.current = categoryList; setGeneralOverview(false);
+              selectSection(item.section);
             }
           }}>{t(item.label)}</Link>)}
       </nav>
       <div className="settings-detail">
-        <div className="settings-view" ref={root} onFocusCapture={() => {
+        <div className={`settings-view${generalDocument ? ' settings-general-document' : ''}`} ref={root} onFocusCapture={() => {
           // Desktop form focus takes precedence if the window narrows again.
           if (home || categoryList) setDetailKey(key);
-          setOverview(false);
-        }}><SettingsView key={context} category={category}
-          generalPanel={generalSettingsPanel(activeSection)} modelPanel={modelSettingsPanel(activeSection)}
+          if (generalOverview) setGeneralOverview(false);
+        }}>
+          {generalDocument && <nav ref={generalIndex} className="settings-general-index" aria-label={t('settings.generalNavigation')}>
+            {generalSettingsPanels.map(item => <Link key={item.section} to={address(item.section)} state="settings-general-document"
+              aria-current={panel === item.section ? 'location' : undefined}>{t(item.label)}</Link>)}
+          </nav>}
+          <SettingsView key={context} category={category}
+          generalPanel={generalDocument ? 'all' : generalSettingsPanel(activeSection)} modelPanel={modelSettingsPanel(activeSection)}
+          providerDocument={providerDocument}
           entryRelease={entryRelease} entryEpoch={JSON.stringify([cwd, hash])} categoryEntry={categoryEntry} resourceHeader={home ? null : resourceHeader} /></div>
       </div>
     </div>
