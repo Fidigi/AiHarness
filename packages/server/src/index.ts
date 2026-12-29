@@ -1166,7 +1166,7 @@ export function createApp(config?: ServerConfig): express.Application {
     });
   });
 
-  /** GET /api/sessions/:id/export - Download a complete transcript without client-side assembly. */
+  /** GET /api/sessions/:id/export - Download a complete transcript or view inert HTML in a new tab. */
   asyncGet('/api/sessions/:id/export', async (req: Request, res: Response): Promise<void> => {
     res.setHeader('Cache-Control', 'no-store');
     const sm = (await servicesPromise).sessionManager;
@@ -1180,6 +1180,18 @@ export function createApp(config?: ServerConfig): express.Application {
       res.status(400).json({ error: 'Invalid export format.' });
       return;
     }
+    const inline = req.query.inline === '1';
+    if (req.query.inline !== undefined && (!inline || req.query.format !== undefined || req.query.includeOpaqueContinuations !== undefined)) {
+      res.status(400).json({ error: 'Invalid inline export option.' });
+      return;
+    }
+    if (inline) {
+      const cwd = req.query.expectedCwd;
+      if (typeof cwd !== 'string' || !cwd || Buffer.byteLength(cwd) > 4_096 || UNSAFE_SESSION_TEXT.test(cwd)) {
+        res.status(400).json({ error: 'Invalid expected checkout.' }); return;
+      }
+      if (session.cwd !== cwd) { res.status(409).json({ error: 'Conversation checkout changed.', code: 'SESSION_CHECKOUT_CHANGED' }); return; }
+    }
     const format = req.query.format === 'markdown' ? 'markdown' : 'json';
     if (req.query.includeOpaqueContinuations !== undefined
       && (format !== 'json' || typeof req.query.includeOpaqueContinuations !== 'string'
@@ -1191,6 +1203,28 @@ export function createApp(config?: ServerConfig): express.Application {
     let payload: string;
     let continuationWarning: string | undefined;
     try {
+      if (inline) {
+        const escape = (value: string) => redactor.redact(value).replace(/[&<>]/g, character => (
+          character === '&' ? '&amp;' : character === '<' ? '&lt;' : '&gt;'
+        ));
+        const title = escape(session.title || 'Session');
+        const chunks = [`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:56rem;margin:auto;padding:1rem}article{border-block-start:1px solid GrayText;padding-block:1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>${title}</h1>`];
+        let bytes = Buffer.byteLength(chunks[0]!) + 7;
+        for (const message of session.messages) {
+          const chunk = `<article><strong>${escape(message.role)}</strong><pre>${escape(message.content)}</pre></article>`;
+          bytes += Buffer.byteLength(chunk);
+          if (bytes > maximumBytes) {
+            res.status(413).json({ error: 'Session export exceeds its size limit.' });
+            return;
+          }
+          chunks.push(chunk);
+        }
+        res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.type('html').send(chunks.join('') + '</main>');
+        return;
+      }
       if (format === 'json') {
         const exported = serializeSessionForExport(session, {
           includeOpaqueContinuations: req.query.includeOpaqueContinuations === 'true',

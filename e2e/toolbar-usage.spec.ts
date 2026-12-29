@@ -142,7 +142,7 @@ test.describe('compact saved-chat usage and More', () => {
     const target = (await tools.boundingBox())!;
     expect(target.width).toBeGreaterThanOrEqual(44);
     expect(target.height).toBeGreaterThanOrEqual(44);
-    for (const command of await band.getByRole('button').all()) {
+    for (const command of await band.getByRole('button').or(band.getByRole('link')).all()) {
       if (await command.isDisabled()) continue;
       await page.keyboard.press('Tab');
       await expect(command).toBeFocused();
@@ -150,8 +150,13 @@ test.describe('compact saved-chat usage and More', () => {
     }
     await expect(tools).toBeFocused();
     await expect(tools).toBeInViewport({ ratio: 1 });
+    await more.dispatchEvent('pointerover', { pointerType: 'mouse' });
+    await expect(tools).toBeFocused();
     await expect(page.locator('.icon-control-hint')).toHaveText('Tools');
-    for (const control of [stop, files]) await expect(control).toBeHidden();
+    await expect(files).toBeHidden();
+    await expect(toolbar.getByRole('button', { name: 'Stop model', exact: true })).toHaveCount(0);
+    await expect(stop).toBeInViewport({ ratio: 1 });
+    await stop.click({ trial: true });
     const strip = (await toolbar.boundingBox())!, commands = (await band.boundingBox())!;
     expect(commands.y).toBeGreaterThanOrEqual(strip.y);
     expect(commands.y + commands.height).toBeLessThanOrEqual(strip.y + strip.height);

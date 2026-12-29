@@ -11,9 +11,15 @@
   .chat-toolbar:has(.conversation-actions) .mobile-menu { border-inline-end: 1px solid var(--border-subtle); }
   .chat-toolbar:has(.conversation-actions) .mobile-files { border-inline-start: 1px solid var(--border-subtle); }
 }
+@media (min-width: 960px), (max-width: 480px) {
+  .chat-toolbar:has(.conversation-actions):not(:has(.subagent-parent-link)) {
+    .chat-toolbar-actions { margin-inline-start: 0; }
+    .chat-toolbar-title { order: 1; }
+    .mobile-files { order: 2; }
+  }
+}
 @media (max-width: 640px) {
   .chat-toolbar:has(.conversation-actions) { padding-block: 0; }
-  .chat-toolbar .stop-button { min-height: 44px; }
 }
 .conversation-actions { display: flex; align-items: center; min-width: 0; gap: .2rem; }
 .conversation-actions-list { display: flex; align-items: center; }
@@ -22,8 +28,19 @@
 .session-toolbar-metrics [data-pressure='elevated'] { color: var(--status-warning); }
 .session-toolbar-metrics [data-pressure='high'] { color: var(--status-danger); }
 .conversation-actions .session-navigation { display: flex; }
+.conversation-secondary { display: none; }
+.conversation-actions-list[data-open="true"] .conversation-secondary { display: flex; position: absolute; z-index: 36; top: 100%; inset-inline-end: 0; border: 1px solid var(--border-subtle); background: var(--surface-navigation, var(--surface-panel)); }
+.conversation-actions a.toolbar-button { text-decoration: none; }
+.conversation-actions .toolbar-label { display: none; }
+@container conversation-toolbar (min-width: 64rem) {
+  .conversation-actions .toolbar-button:has(> .toolbar-label) { display: flex; align-items: center; gap: .35rem; padding-inline: .7rem; }
+  .conversation-actions .toolbar-label { display: inline; font-size: .75rem; white-space: nowrap; }
+}
+@container conversation-toolbar (width > 35rem) {
+  .conversation-actions[data-secondary="false"] .conversation-more { display: none; }
+}
 .conversation-actions .toolbar-button, .conversation-more { display: inline-grid; place-items: center; min-width: var(--shell-bar-height); min-height: var(--shell-bar-height); padding: 0 .45rem; border: 0; border-inline-start: 1px solid var(--border-subtle); background: transparent; color: var(--text-secondary); cursor: pointer; }
-.conversation-actions button:is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
+.conversation-actions :is(a, button):is(:hover, :focus-visible) { color: var(--text-primary); background: var(--surface-hover); }
 .conversation-actions button[aria-expanded="true"] { background: var(--surface-selected); box-shadow: inset 0 -2px var(--text-link); }
 @media (forced-colors: active) {
   .conversation-actions button[aria-expanded="true"] { border-block-end: 2px solid ButtonText; }
@@ -32,33 +49,33 @@
 @media (pointer: coarse) {
   .conversation-actions .toolbar-button { min-width: 44px; min-height: 44px; }
 }
-.conversation-more, .conversation-stats-compact { display: none; }
+.conversation-more { position: relative; flex: none; }
+.conversation-stats-compact { display: none; }
 .conversation-panel-mark { position: absolute; inset: .5rem .5rem auto auto; width: .5rem; height: .4rem; border: 1px solid currentColor; border-radius: 2px; pointer-events: none; }
 .conversation-title-error { position: absolute; z-index: 36; top: 100%; inset-inline: .5rem; padding: .5rem; border: 1px solid var(--status-danger); background: var(--surface-danger); color: var(--status-danger); overflow-wrap: anywhere; }
 @container conversation-toolbar (max-width: 35rem) {
   .conversation-more, .conversation-stats-compact { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
-  .conversation-more { position: relative; flex: none; }
   .conversation-stats-compact { border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); padding-inline: .25rem; cursor: pointer; }
   .conversation-actions-list { display: none; }
   .conversation-actions-list[data-open="true"] { display: flex; position: absolute; z-index: 36; top: 100%; inset-inline-end: 0; max-width: 68%; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; border: 1px solid var(--border-subtle); background: var(--surface-navigation, var(--surface-panel)); box-shadow: 0 4px 12px #0002; }
-  .conversation-actions .session-navigation { display: contents; }
+  .conversation-actions .session-navigation, .conversation-actions-list[data-open="true"] .conversation-secondary { display: contents; }
   .conversation-actions .toolbar-button { flex: 0 0 44px; }
   .session-metric-capacity, .session-toolbar-metrics [data-metric='read'] { display: none; }
 }
 @media (max-width: 480px) {
+  .chat-toolbar:has(.conversation-actions) .chat-toolbar-actions { gap: 0; }
   .chat-toolbar:has(.conversation-actions-list[data-open="true"]) {
     flex-wrap: nowrap;
-    :is(.chat-toolbar-title, .mobile-files, .stop-button) { display: none; }
+    :is(.chat-toolbar-title, .mobile-files) { display: none; }
     :is(.chat-toolbar-actions, .conversation-actions) { flex: 1; min-width: 0; gap: 0; }
     .conversation-actions-list[data-open="true"] { position: static; flex: 1; max-width: none; height: 44px; border: 0; box-shadow: none; scrollbar-width: none; }
   }
 }
 @container conversation-toolbar (35rem < width <= 48rem) {
-  .session-metric-capacity, .session-toolbar-metrics [data-metric='read'], .session-toolbar-metrics [data-metric='cost'],
-  .chat-toolbar:has(.stop-button, .subagent-parent-link) .session-toolbar-metrics { display: none; }
+  .conversation-actions-list .session-toolbar-metrics > span:not([data-metric='context']), .session-metric-capacity { display: none; }
 }
 @container conversation-toolbar (max-width: 24rem) {
-  .chat-toolbar:has(.stop-button, .subagent-parent-link) .conversation-stats-compact { display: none; }
+  .chat-toolbar:has(.subagent-parent-link) .conversation-stats-compact { display: none; }
 }
 @container conversation-toolbar (max-width: 20rem) {
   .session-toolbar-metrics:has([data-metric='input'], [data-metric='output'], [data-metric='context']) [data-metric='cost'] { display: none; }

@@ -56,15 +56,9 @@
 .retry-status { display: flex; gap: .55rem; align-items: baseline; padding: .45rem 1.25rem; border-bottom: 1px solid var(--status-warning); color: var(--status-warning); background: var(--surface-warning); font-size: .78rem; }
 .retry-status strong { white-space: nowrap; }
 .retry-status span, .reply-evidence.error { max-height: 4.5rem; overflow: auto; overflow-wrap: anywhere; }
-.stop-button { padding: .4rem .7rem; border: 1px solid var(--status-danger); border-radius: 6px; color: var(--status-danger); background: var(--surface-danger); cursor: pointer; }
-.stop-compact { display: none; }
 @media (max-width: 380px) {
-  .stop-button { min-height: 44px; min-width: 44px; padding-inline: .25rem; }
-  .stop-button span:first-child { display: none; }
-  .stop-compact { display: inline; }
-  /* Keep the native conversation identity readable beside five full-size controls. */
-  .chat-toolbar:has(.stop-button, .subagent-parent-link) { flex-wrap: wrap; }
-  .chat-toolbar:has(.stop-button, .subagent-parent-link) .chat-toolbar-title { order: 1; flex-basis: 100%; }
+  .chat-toolbar:has(.subagent-parent-link) { flex-wrap: wrap; }
+  .chat-toolbar:has(.subagent-parent-link) .chat-toolbar-title { order: 1; flex-basis: 100%; }
 }
 .extension-interaction-pending { position: relative; flex-shrink: 0; max-height: min(30vh, 220px); overflow: auto; overflow-wrap: anywhere; margin: .5rem 1.5rem 0; padding: 1rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); }
 .tool-progress-fallback { flex-shrink: 0; min-width: 0; max-height: min(36vh, 420px); overflow: auto; margin: .5rem 0; padding: .75rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-panel); overflow-wrap: anywhere; }
@@ -166,7 +160,7 @@ body > .status-center-host { position: fixed; z-index: 85; inset: 3.5rem 1rem au
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 
-.stop-button { white-space: nowrap; }
+.composer-controls .stop-button { padding: .4rem .6rem; border: 1px solid var(--status-danger); border-radius: 6px; color: var(--status-danger); background: var(--surface-danger); cursor: pointer; white-space: nowrap; }
 
 /* Keep a long attached draft from shrinking the header out of a short viewport. */
 @media (max-height: 420px) {
@@ -214,7 +208,7 @@ body > .status-center-host { position: fixed; z-index: 85; inset: 3.5rem 1rem au
 }
 @media (max-width: 640px), (pointer: coarse) {
   .input-container .composer-layout textarea { font-size: max(16px, var(--base-font-size)); }
-  .input-container .composer-submit, .composer-controls :is(.attach-button, .queue-mode), .attachment-previews button, .composer-setting-scopes summary { min-width: 44px; min-height: 44px; }
+  .input-container .composer-submit, .composer-controls :is(.attach-button, .queue-mode, .stop-button), .attachment-previews button, .composer-setting-scopes summary { min-width: 44px; min-height: 44px; }
 }
 
 @media (max-width: 420px) {

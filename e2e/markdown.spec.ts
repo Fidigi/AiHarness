@@ -360,6 +360,7 @@ test('file preview and noninteractive minimap share currency, CJK and math seman
   await page.goto('/chat/markdown-preview');
   const chat = page.locator('.message.assistant .markdown-content');
   await expect(chat.locator('.katex')).toHaveCount(1);
+  await page.getByRole('button', { name: 'More conversation actions', exact: true }).click();
   await page.getByRole('button', { name: 'Conversation map', exact: true }).click();
   const minimap = page.locator('.conversation-minimap');
   await expect(minimap.locator('.markdown-compact').filter({ hasText: 'Price:' })).toContainText('Price: $20/month Plus a $6 fee. Formula: 2 + 2 = 4.');

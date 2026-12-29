@@ -2257,6 +2257,52 @@ for (const [locale, theme, width, height] of [
   });
 });
 
+test('toolbar history, Diagnostics and direct side creation preserve the held parent', async ({ page }) => {
+  const { id, key } = await begin(page, 'plain');
+  const toolbar = page.locator('.chat-toolbar');
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await expect(page.getByRole('log')).toContainText('Live reading prefix.');
+  const run = (await state(page, id)).run;
+  const address = page.url();
+  await draft.fill('Keep this parent draft — été');
+  const writes: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/api/') && !['GET', 'HEAD'].includes(request.method())) writes.push(path);
+  });
+  const historyOpened = page.context().waitForEvent('page');
+  const history = toolbar.getByRole('link', { name: 'Full history', exact: true });
+  await expect(history).toHaveAttribute('rel', 'noopener noreferrer');
+  await history.press('Enter');
+  const tab = await historyOpened;
+  await expect(tab.locator('article').first()).toContainText(`plain:${id}`);
+  expect(new URL(tab.url()).searchParams.get('expectedCwd')).toBe(cwd);
+  expect(await tab.evaluate(() => window.opener)).toBeNull();
+  await tab.close();
+  const diagnostics = toolbar.getByRole('button', { name: 'Diagnostics', exact: true });
+  await diagnostics.press('Enter');
+  const diagnostic = page.getByRole('complementary', { name: 'Diagnostics', exact: true });
+  await expect(diagnostic).toContainText('Model is responding');
+  await expect(diagnostic).not.toContainText(cwd);
+  await expect(diagnostic).not.toContainText(id);
+  await page.keyboard.press('Escape');
+  await expect(diagnostics).toBeFocused();
+  await expect(diagnostic).toHaveCount(0);
+  await expect(page).toHaveURL(address);
+  expect(writes).toEqual([]);
+  await toolbar.getByRole('button', { name: /^Conversation family/ }).press('Enter');
+  const family = page.getByRole('complementary', { name: 'Conversation family', exact: true });
+  await family.getByRole('button', { name: 'New side chat', exact: true }).press('Enter');
+  const side = page.getByRole('textbox', { name: 'Side chat message', exact: true });
+  await expect(side).toBeFocused();
+  await expect(draft).toHaveValue('Keep this parent draft — été');
+  expect(writes).toEqual([`/api/sessions/${id}/side-chats`]);
+  expect((await state(page, id)).run).toMatchObject({ id: run.id, phase: 'streaming' });
+  await expect(page.locator('.composer-controls').getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
+  await gate(key + '-finish');
+  await expect(page.getByRole('log').first()).toContainText('Canonical reading complete.');
+});
+
 test('native phone pending queue recall and clear leave the held model running', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { id, key } = await begin(page, 'plain');
@@ -5028,6 +5074,7 @@ for (const query of ['before', 'around']) test(`native late ${query} page is ret
     await expect(page).toHaveURL(new RegExp('/chat/' + other.id));
     await page.locator(`.sidebar-nav a.session-main[href^="/chat/${source.id}?"]`).click();
     await expect(page).toHaveURL(new RegExp('/chat/' + source.id + '\\?'));
+    await page.getByRole('button', { name: 'More conversation actions', exact: true }).click();
     await page.getByRole('button', { name: 'Conversation map', exact: true }).click();
     const count = page.locator('.conversation-minimap header'); const before = await count.textContent();
     const composer = page.getByRole('textbox', { name: 'Message composer', exact: true }); await composer.fill('New view intent'); await composer.focus();

@@ -742,33 +742,37 @@ for (const [locale, theme, width, height] of [
       : ['Branches', 'Generate title', 'Context', 'Tools', 'Previous conversation', 'Next conversation', 'Side chats', 'Conversation map', 'Information'];
     const panelIndexes = [0, 2, 3, 8, 7];
     const commands = labels.map(name => actions.getByRole('button', { name, exact: true, includeHidden: true }));
+    const historyLabel = fr ? 'Historique complet' : 'Full history';
+    const history = actions.getByRole('link', { name: historyLabel, exact: true, includeHidden: true });
+    const diagnostics = actions.getByRole('button', { name: 'Diagnostics', exact: true, includeHidden: true });
+    if (!phone) for (const index of [4, 5, 7]) await expect(commands[index]!).toBeHidden();
     await family.focus();
-    if (phone) {
+    await page.keyboard.press('Tab');
+    await expect(more).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(actions.getByRole('button')).toHaveCount(10);
+    const ordered = [[history, historyLabel], ...[1, 2, 3].map(i => [commands[i]!, labels[i]!] as const), [diagnostics, 'Diagnostics'],
+      ...[0, 6, 4, 5, 7, 8].map(i => [commands[i]!, labels[i]!] as const)] as const;
+    for (const [control, label] of ordered) {
       await page.keyboard.press('Tab');
-      await expect(more).toBeFocused();
-      await page.keyboard.press('Enter');
-      await expect(more).toHaveAttribute('aria-expanded', 'true');
-    }
-    await expect(actions.getByRole('button')).toHaveCount(9);
-    for (const [index, control] of commands.entries()) {
-      await page.keyboard.press('Tab');
-      await expect(control, labels[index]).toBeFocused();
+      await expect(control, label).toBeFocused();
       await expect(control).toBeEnabled();
       if (phone) {
         const box = (await control.boundingBox())!;
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
         await expect(control.locator(':scope > .ui-icon')).toBeVisible();
-        await expect(control).toHaveText('');
+        expect(await control.innerText()).toBe('');
       }
-      await expect(control).toHaveAccessibleName(labels[index]!);
-      await expect(page.locator('.icon-control-hint')).toHaveText(labels[index]!);
+      await expect(control).toHaveAccessibleName(label);
+      const visibleLabel = control.locator('.toolbar-label:visible');
+      if (await visibleLabel.count()) await expect(visibleLabel).toHaveText(label);
+      else await expect(page.locator('.icon-control-hint')).toHaveText(label);
     }
     await page.screenshot({ path: testInfo.outputPath('toolbar-names.png'), animations: 'disabled', caret: 'hide' });
-    if (phone) {
-      await page.keyboard.press('Escape');
-      await expect(more).toHaveAttribute('aria-expanded', 'false');
-      await expect(more).toBeFocused();
-    }
+    await page.keyboard.press('Escape');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(more).toBeFocused();
     const activate = async (control: typeof family, exitsStrip = false) => {
       if (phone) {
         if (await more.getAttribute('aria-expanded') === 'false') await more.tap();
@@ -779,7 +783,10 @@ for (const [locale, theme, width, height] of [
         })).toBe(true);
         await control.tap();
         await expect(more).toHaveAttribute('aria-expanded', String(!exitsStrip));
-      } else await control.press('Enter');
+      } else {
+        if (!(await control.isVisible())) await more.press('Enter');
+        await control.press('Enter');
+      }
     };
     const branches = page.getByRole('navigation', { name: labels[0], exact: true });
     const context = page.getByRole('region', { name: labels[2], exact: true });
@@ -854,7 +861,8 @@ for (const [locale, theme, width, height, touch] of [
     const button = actions.getByRole('button', { name: infoName, exact: true });
     await expect(button).toBeVisible();
     await expect(actions.getByRole('button', { name: fr ? 'Générer le titre' : 'Generate title', exact: true })).toBeVisible();
-    await expect(actions.getByRole('button')).toHaveCount(9);
+    await expect(actions.getByRole('button')).toHaveCount(7);
+    await expect(actions.getByRole('link', { name: fr ? 'Historique complet' : 'Full history' })).toBeVisible();
     await page.mouse.move(0, height - 1);
     await page.screenshot({ path: testInfo.outputPath('wide-toolbar.png'), animations: 'disabled', caret: 'hide' });
     const targets = await actions.getByRole('button').evaluateAll(elements => elements.map(element => {
@@ -1324,9 +1332,10 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await expect.poll(async () => Math.round((await toolbar.boundingBox())!.width)).toBe(575);
   const information = toolbar.getByRole('button', { name: 'Information', exact: true });
   await expect(information).toBeInViewport({ ratio: 1 });
-  const [informationBox, stopBox] = await Promise.all([information.boundingBox(), stop.boundingBox()]);
-  expect(informationBox!.x + informationBox!.width).toBeLessThanOrEqual(stopBox!.x);
+  await expect(toolbar.getByRole('button', { name: 'Stop model', exact: true })).toHaveCount(0);
+  await expect(page.locator('.composer-controls').getByRole('button', { name: 'Stop model', exact: true })).toBeInViewport({ ratio: 1 });
   await information.click({ trial: true });
+  await stop.click({ trial: true });
   await expect(reader).toContainText('Reader fixture');
   await stop.focus(); await page.keyboard.press('Enter');
   await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).length).toBe(1);
@@ -1334,7 +1343,8 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await reader.getByRole('button', { name: 'Close file notes.md', exact: true }).press('Enter');
   await expect(reader).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');
   await expect(family.locator('.subagent-toggle-label')).toBeVisible();
-  await expect(more).toBeHidden();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(toolbar.getByRole('button', { name: 'Previous conversation', exact: true })).toHaveCount(0);
   await expect(toolbar.getByRole('button', { name: 'Information', exact: true })).toBeVisible();
 });
 
@@ -1939,7 +1949,8 @@ test('keeps the complete Stop target clear of the explorer at 320px in French', 
     if (trigger === '.conversation-more') {
       expect(panel.y).toBe(strip.y);
       expect(panel.y + panel.height).toBeLessThanOrEqual(strip.y + strip.height);
-      await expect(stop).toBeHidden();
+      await expect(stop).toBeInViewport({ ratio: 1 });
+      await stop.click({ trial: true });
       await expect(explorer).toBeHidden();
     } else {
       expect(panel.y).toBeGreaterThanOrEqual(strip.y + strip.height);
@@ -1954,13 +1965,14 @@ test('keeps the complete Stop target clear of the explorer at 320px in French', 
   await stop.click({ trial: true });
   await explorer.click();
   const [stopBox, explorerBox] = await Promise.all([stop.boundingBox(), explorer.boundingBox()]);
-  expect(stopBox!.x + stopBox!.width).toBeLessThanOrEqual(explorerBox!.x);
+  expect(stopBox!.y).toBeGreaterThanOrEqual(explorerBox!.y + explorerBox!.height);
   expect(stopBox!.width).toBeGreaterThanOrEqual(44); expect(stopBox!.height).toBeGreaterThanOrEqual(44);
   await stop.click({ trial: true });
   await explorer.click({ trial: true });
   await expect(stop).toHaveText('Arrêter', { useInnerText: true });
   await page.setViewportSize({ width: 420, height: 844 });
-  await expect(stop).toHaveText('Arrêter le modèle', { useInnerText: true });
+  await expect(stop).toHaveText('Arrêter', { useInnerText: true });
+  await expect(stop).toHaveAccessibleName('Arrêter le modèle');
   await page.setViewportSize({ width: 320, height: 844 });
   await stop.click();
   await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).length).toBe(1);
@@ -1980,7 +1992,7 @@ test.describe('Narrow child toolbar', () => {
     await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
     await draft.fill('Brouillon de l’enfant');
     const toolbar = page.locator('.chat-toolbar');
-    const stop = toolbar.getByRole('button', { name: 'Arrêter le modèle', exact: true });
+    const stop = page.locator('.composer-controls').getByRole('button', { name: 'Arrêter le modèle', exact: true });
     const back = toolbar.getByRole('button', { name: 'Revenir à l’agent parent', exact: true });
     const family = toolbar.locator('.subagent-toggle');
     const more = toolbar.locator('.conversation-more');

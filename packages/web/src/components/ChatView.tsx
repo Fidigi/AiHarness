@@ -1207,6 +1207,19 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       }
     }
   };
+  const startSide = async (seed?: string) => {
+    if (!currentSession || !canOpenSide || openingSide.current) return;
+    const controller = new AbortController(); openingSide.current = controller; setNotice(undefined);
+    try {
+      const { createSideChat } = await import('../services/side-chat');
+      const side = await createSideChat(currentSession.id, controller.signal);
+      const state = useSessionStore.getState();
+      if (controller.signal.aborted || interactionAddressRef.current !== interactionView || state.activeSessionId !== currentSession.id) return;
+      showSide(true, side.id, seed, seed === undefined);
+      if (seed !== undefined && state.drafts[currentSession.id] === input) setDraft(currentSession.id, '');
+    } catch (error) { if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('side.unavailable')); }
+    finally { if (openingSide.current === controller) openingSide.current = undefined; }
+  };
   useEffect(() => () => { openingSide.current?.abort(); openingSide.current = undefined; }, [interactionView]);
   useEffect(() => {
     const side = currentSession?.sideChat;
@@ -1547,17 +1560,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     const sideCommand = !stagedEdit ? /^\/side(?:\s+([\s\S]*))?$/u.exec(content) : null;
     if (sideCommand) {
       if (!canOpenSide || attachments.length) { setNotice(t('side.unavailable')); return; }
-      if (openingSide.current) return;
-      const controller = new AbortController(); openingSide.current = controller; setNotice(undefined);
-      try {
-        const { createSideChat } = await import('../services/side-chat');
-        const side = await createSideChat(currentSession.id, controller.signal);
-        const state = useSessionStore.getState();
-        if (controller.signal.aborted || interactionAddressRef.current !== interactionView || state.activeSessionId !== currentSession.id) return;
-        showSide(true, side.id, sideCommand[1]);
-        if (state.drafts[currentSession.id] === input) setDraft(currentSession.id, '');
-      } catch (error) { if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : t('side.unavailable')); }
-      finally { if (openingSide.current === controller) openingSide.current = undefined; }
+      await startSide(sideCommand[1] ?? '');
       return;
     }
     if (historyMutation.current) return;
@@ -2061,27 +2064,26 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
           {currentSession.activeNavigationLabel && <small>{currentSession.activeNavigationLabel}</small>}
         </div>
         <div className="chat-toolbar-actions">
+          {/* Reveal the saved actions together so late Family assets cannot move another target mid-click. */}
           {!currentSession.draft && <Suspense fallback={null}><SubagentPanel open={activeTop === 'agents'}
             toggle={() => void openTop('agents')} close={dismissTop} parentSessionId={currentSession.metadata?.subagent === true && currentSession.parentId
               ? currentSession.parentId
               : currentSession.id}
             parentLinkId={currentSession.metadata?.subagent === true ? currentSession.parentId : undefined}
             activeSide={activeSideMember} activePreview={childPreview} host={sideFamilyHost}
+            newSide={canOpenSide ? () => { dismissTop(); void startSide(); } : undefined}
             openSide={canOpenSide && !childPreview && !sideVisible ? focus => { closeTop(); showSide(true, undefined, undefined, focus); } : undefined}
             preview={canOpenSide ? child => {
               closeTop();
               setPreview({ view: workspaceTabs ?? interactionView, child });
               if (workspaceTabs) selectFamilyTab?.('child');
-            } : undefined} /></Suspense>}
-          {!currentSession.draft && <Suspense fallback={null}><ConversationActions key={configurationKey} active={activeTop}
+            } : undefined} />
+          <ConversationActions key={configurationKey} active={activeTop}
             session={currentSession} branch={workspace?.git?.branch} busy={active || starting || busyCompacting}
             toggle={kind => void openTop(kind)} closeTop={closeTop} dismissTop={dismissTop} navigation={sessions.length > 1}
             previous={previousSession && (() => navigateToSession(previousSession.id))} next={nextSession && (() => navigateToSession(nextSession.id))}
             side={canOpenSide ? () => showSide(!sideVisible) : undefined}
             sideOpen={sideVisible} map={(historyPage?.total ?? currentSession.messages.length) > 8} /></Suspense>}
-          {(active || compacting) && <button key={compacting ? manualQueue?.id ?? 'compact' : currentRun?.id} className="stop-button" aria-label={stopLabel} disabled={compacting && !canPark} onClick={() => void stop()}>
-            <span>{stopLabel}</span><span className="stop-compact">{t(busyCompacting ? 'common.cancel' : 'chat.stop')}</span>
-          </button>}
         </div>
         {filesControl}
       </header>
@@ -2485,6 +2487,10 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
               <option value="follow-up">{t('chat.followUp')}</option>
             </select>
           )}
+          {(active || compacting) && <button type="button" key={compacting ? manualQueue?.id ?? 'compact' : currentRun?.id}
+            className="stop-button" aria-label={stopLabel} disabled={compacting && !canPark} onClick={() => void stop()}>
+            {t(busyCompacting ? 'common.cancel' : 'chat.stop')}
+          </button>}
         </div>
         <button className="composer-submit" type="submit" disabled={!canSend} aria-label={active || compacting ? t('chat.queue') : t('chat.send')}>
           <Icon name={starting || queueing ? 'clock' : active || compacting ? 'plus' : 'arrow-right'} /><span>{starting || queueing ? '…' : active || compacting ? t('chat.queue') : t('chat.send')}</span>

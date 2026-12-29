@@ -940,7 +940,7 @@ test.describe('Régression visuelle des historiques paginés', () => {
       const actions = scenario.width <= 959
         ? page.getByRole('navigation', { name: 'Conversation actions' })
         : page.locator('.chat-toolbar-actions');
-      if (scenario.width <= 959) await page.getByRole('button', { name: 'More conversation actions' }).click();
+      await page.getByRole('button', { name: 'More conversation actions', exact: true }).click();
       await actions.getByRole('button', { name: 'Conversation map' }).click();
       const map = page.getByRole('complementary', { name: 'Conversation map' });
       await expect(map).toContainText('160 of 180 loaded');

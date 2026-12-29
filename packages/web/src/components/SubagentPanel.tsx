@@ -4,6 +4,7 @@ import type { SubagentRunSnapshot } from '@ai-harness/core';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useI18n } from '../hooks/useI18n';
 import { Icon } from './Icon';
+import './side-chat-entry-locale';
 import './subagent-panel.css';
 export { default as ChildHistoryPanel } from './ChildHistoryPanel';
 import { acknowledgeSubagentRun, listSubagentRuns, stopSubagentRun } from '../services/api';
@@ -101,7 +102,7 @@ function terminal(status: SubagentRunSnapshot['status']): boolean {
   return ['completed', 'failed', 'stopped'].includes(status);
 }
 
-interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void; activeSide?: string; activePreview?: string; openSide?: (focus: boolean) => void; host?: HTMLElement | null }
+interface SubagentPanelProps { parentSessionId: string; parentLinkId?: string; open: boolean; toggle: () => void; close: () => void; preview?: (childId: string) => void; activeSide?: string; activePreview?: string; openSide?: (focus: boolean) => void; newSide?: () => void; host?: HTMLElement | null }
 
 export function SubagentPanel(props: SubagentPanelProps) {
   const workspace = useSessionStore(state => state.workspace);
@@ -174,13 +175,16 @@ function ScopedSubagentPanel(props: SubagentPanelProps) {
       <button className={`subagent-toggle ${attention ? 'attention' : ''}`} aria-expanded={props.open}
         aria-label={`${family} · ${t('subagents.panel')}: ${runs.length}`}
         aria-description={attention ? `${t('session.attention')}: ${attention}` : undefined} onClick={() => void openPanel()}>
-        <span className="subagent-toggle-label">{family}</span>
+        <span className="subagent-toggle-label">Agents</span>
         <span className="subagent-toggle-mobile"><Icon name="bot" /></span>
         <span className="subagent-toggle-count">{runs.length}</span>{attention > 0 && <b>{attention}</b>}
       </button>
       {props.open && (
         <aside className="subagent-panel" aria-label={family}>
-          <header><strong>{family}</strong><button onClick={props.close} aria-label={t('common.close')}><Icon name="close" /></button></header>
+          <header><strong>{family}</strong><div className="family-actions">
+            {props.newSide && <button type="button" aria-label={t('side.new')} onClick={props.newSide}><Icon name="plus" /> {t('side.new')}</button>}
+            <button type="button" onClick={props.close} aria-label={t('common.close')}><Icon name="close" /></button>
+          </div></header>
           {workspace && (workspace.operationTrusted ?? workspace.trusted) && <FamilyMembers parent={props.parentSessionId}
             cwd={workspace.cwd} workspaceId={workspace.id} current={!props.parentLinkId} activeSide={props.activeSide}
             close={props.close} openSide={props.openSide} />}

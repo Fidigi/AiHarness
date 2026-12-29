@@ -23,15 +23,16 @@ import ToolProgressBoundary from './ToolProgressBoundary';
 import { applyToolProgress } from './tool-progress-state';
 import { readSidePreference, writeSidePreference } from './side-view';
 import { sessionLinkTo } from './session-address';
+import './side-chat-entry-locale';
 import './side-chat.css';
 
 registerFeatureLocaleMessages({
-  en: { 'side.new': 'New side chat', 'side.empty': 'No side chats yet.', 'side.boundary': 'Side chat starts here',
+  en: { 'side.empty': 'No side chats yet.', 'side.boundary': 'Side chat starts here',
     'side.closeTab': 'Close this side tab', 'side.closedTabs': 'No open side tabs. Select a side chat in Conversation family.',
     'side.missing': 'This side conversation is no longer available.', 'side.prompt': 'Side chat message', 'side.stop': 'Stop side chat', 'side.close': 'Close side chat panel',
     'side.remove': 'Delete side chat', 'side.confirm': 'Delete this side conversation?',
     'side.disconnected': 'Side chat disconnected. Reconnecting…', 'side.running': 'Side chat running' },
-  fr: { 'side.new': 'Nouveau chat latéral', 'side.empty': 'Aucun chat latéral.', 'side.boundary': 'Le chat latéral commence ici',
+  fr: { 'side.empty': 'Aucun chat latéral.', 'side.boundary': 'Le chat latéral commence ici',
     'side.closeTab': 'Fermer cet onglet latéral', 'side.closedTabs': 'Aucun onglet latéral ouvert. Choisissez un chat dans Famille de conversations.',
     'side.missing': 'Cette conversation latérale n’est plus disponible.', 'side.prompt': 'Message du chat latéral', 'side.stop': 'Arrêter le chat latéral', 'side.close': 'Fermer le panneau latéral',
     'side.remove': 'Supprimer le chat latéral', 'side.confirm': 'Supprimer cette conversation latérale ?',
@@ -141,6 +142,15 @@ export default function SideChatPanel({ cwd, viewKey, parentId, targetId, target
   useEffect(() => {
     if (listed && !missing) writeSidePreference(`${viewKey}:selected`, selected);
   }, [selected, listed, missing, viewKey]);
+  const focusedCreated = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!visible || !focusOnOpen || !targetId || selected !== targetId || focusedCreated.current === targetId) return;
+    focusedCreated.current = targetId;
+    const focus = document.activeElement;
+    if (focus === document.body || focus === closeButton.current || focus?.matches('.subagent-toggle')) {
+      pane.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus({ preventScroll: true });
+    }
+  }, [visible, focusOnOpen, targetId, selected]);
   useEffect(() => {
     onSelection(selected);
     return () => onSelection(undefined);

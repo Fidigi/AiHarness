@@ -245,6 +245,16 @@
 }
 @media (max-width: 640px) {
   .workspace-panel.panel-open { left: 0; width: 100vw !important; }
+  /* Keep the same composer Stop reachable below the explorer, without covering its last row. */
+  .app:has(.composer-controls .stop-button) > .workspace-panel.panel-open:not(.phone-reading, .viewer-expanded, .collapsed) {
+    bottom: calc(44px + env(safe-area-inset-bottom));
+  }
+  .app:has(> .workspace-panel.panel-open:not(.phone-reading, .viewer-expanded, .collapsed)) .input-container:has(.stop-button) {
+    container-type: normal;
+  }
+  .app:has(> .workspace-panel.panel-open:not(.phone-reading, .viewer-expanded, .collapsed)) .composer-controls .stop-button {
+    position: fixed; z-index: 39; inset: auto 0 env(safe-area-inset-bottom) 0; height: 44px; margin: 0; border-radius: 0;
+  }
   .workspace-panel.panel-open.phone-reading:not(.viewer-expanded) { top: 0; z-index: 47; border-inline-start: 0; }
   .app:has(> .workspace-panel.drawer-reading) > :is(.sidebar, .mobile-backdrop),
   .app:has(> .workspace-panel.phone-reading) > :is(main, .mobile-menu, .mobile-files) { display: none; }

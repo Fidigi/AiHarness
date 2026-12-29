@@ -348,7 +348,8 @@ for (const [locale, width, theme] of [
     await page.goto('/chat/map-targets?cwd=%2Fworkspace');
     const name = fr ? 'Carte de la conversation' : 'Conversation map';
     const trigger = page.getByRole('button', { name, exact: true });
-    if (touch) await page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' }).tap();
+    const more = page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' });
+    if (touch) await more.tap(); else await more.press('Enter');
     await trigger.press('Enter');
     const map = page.getByRole('complementary', { name, exact: true });
     const close = map.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
@@ -506,7 +507,8 @@ for (const [locale, width, theme] of [
     });
     await page.goto('/chat/gap-touch?cwd=%2Fworkspace#gap-touch-message-21');
     await expect(page.locator('#gap-touch-message-21')).toContainText(`${prefix} 21`);
-    if (touch) await page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' }).tap();
+    const more = page.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions' });
+    if (touch) await more.tap(); else await more.press('Enter');
     const mapName = fr ? 'Carte de la conversation' : 'Conversation map';
     await page.getByRole('button', { name: mapName, exact: true }).click();
     const map = page.getByRole('complementary', { name: mapName, exact: true });
@@ -1027,6 +1029,7 @@ test.describe('Sessions', () => {
     expect(await page.locator('.message').count()).toBeLessThan(45);
     expect(api.requests.some(request => request.path === '/api/sessions/long-history/messages')).toBe(true);
 
+    await page.getByRole('button', { name: 'More conversation actions', exact: true }).click();
     await page.getByRole('button', { name: 'Conversation map' }).first().click();
     const minimap = page.getByRole('complementary', { name: 'Conversation map' });
     await expect(minimap).toContainText('160 of 400 loaded');
@@ -1062,13 +1065,17 @@ test.describe('Sessions', () => {
 
     await page.goto('/?cwd=%2Fworkspace');
     await expect(page).toHaveURL(/\/chat\/navigation-two\?cwd=%2Fworkspace$/);
-    await page.getByRole('button', { name: 'Previous conversation' }).click();
+    const more = page.getByRole('button', { name: 'More conversation actions', exact: true });
+    const previous = page.getByRole('button', { name: 'Previous conversation', exact: true });
+    const next = page.getByRole('button', { name: 'Next conversation', exact: true });
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await previous.click();
     await expect(page).toHaveURL(/\/chat\/navigation-one/);
-    await expect(page.getByRole('button', { name: 'Previous conversation' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Next conversation' }).click();
-    await page.getByRole('button', { name: 'Next conversation' }).click();
+    await more.click(); await expect(previous).toBeDisabled(); await next.click();
+    await more.click(); await next.click();
     await expect(page).toHaveURL(/\/chat\/navigation-three/);
-    await expect(page.getByRole('button', { name: 'Next conversation' })).toBeDisabled();
+    await more.click(); await expect(next).toBeDisabled();
   });
 
   test('restaure la position de lecture virtualisée après navigation et rechargement', async ({ page }) => {
@@ -1108,10 +1115,11 @@ test.describe('Sessions', () => {
     });
     await expect.poll(savedScroll).toMatchObject({ anchorId: anchor!.id, anchorOffset: anchor!.offset });
 
-    await page.getByRole('button', { name: 'Next conversation' }).click();
+    const more = page.getByRole('button', { name: 'More conversation actions', exact: true });
+    await more.click(); await page.getByRole('button', { name: 'Next conversation' }).click();
     await expect(page).toHaveURL(/\/chat\/scroll-other/);
     await expect.poll(savedScroll).toMatchObject({ anchorId: anchor!.id });
-    await page.getByRole('button', { name: 'Previous conversation' }).click();
+    await more.click(); await page.getByRole('button', { name: 'Previous conversation' }).click();
     await expect(page).toHaveURL(/\/chat\/scroll-session/);
     const anchorDrift = () => conversation.evaluate((element, saved) => {
       const item = document.getElementById(saved.id);

@@ -2103,6 +2103,22 @@ describe('combined Web server', () => {
     const exported = await fetch(`${baseUrl}/api/sessions/${created.id}/export?format=markdown`);
     expect(exported.headers.get('content-disposition')).toContain('attachment');
     expect(await exported.text()).toContain('needle in the transcript');
+    await fetch(`${baseUrl}/api/sessions/${created.id}/messages`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'user', content: '<review & notes>' }),
+    });
+    const inlineUrl = `${baseUrl}/api/sessions/${created.id}/export?inline=1`;
+    const inline = await fetch(`${inlineUrl}&expectedCwd=${encodeURIComponent(webRoot)}`);
+    expect(inline.status).toBe(200);
+    expect(inline.headers.get('content-type')).toContain('text/html');
+    expect(inline.headers.get('content-disposition')).toBeNull();
+    expect(inline.headers.get('cache-control')).toBe('no-store');
+    expect(inline.headers.get('content-security-policy')).toContain("default-src 'none'");
+    const html = await inline.text();
+    expect(html).toContain('<pre>&lt;review &amp; notes&gt;</pre>');
+    expect(html).not.toContain('<review & notes>');
+    expect((await fetch(inlineUrl)).status).toBe(400);
+    expect((await fetch(`${inlineUrl}&expectedCwd=${encodeURIComponent(path.join(webRoot, 'other'))}`)).status).toBe(409);
     await fetch(`${baseUrl}/api/sessions/${created.id}`, { method: 'DELETE' });
   });
 

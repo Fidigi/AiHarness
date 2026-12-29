@@ -56,7 +56,7 @@ test.describe('Phone composer', () => {
     await expect(more).toBeFocused();
     await input.fill('Run from this conversation');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
-    const stop = page.locator('.chat-toolbar').getByRole('button', { name: 'Stop model', exact: true });
+    const stop = form.getByRole('button', { name: 'Stop model', exact: true });
     await expect(stop).toBeInViewport({ ratio: 1 });
     await expect.poll(center).toBeGreaterThan(700);
     await input.fill('/review');

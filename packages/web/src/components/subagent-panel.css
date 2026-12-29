@@ -8,17 +8,20 @@
 .side-chat-panel > header .side-family-host .subagent-toggle-label { display: none; }
 .side-chat-panel > header .subagent-switcher { position: static; }
 .side-chat-panel > header .side-family-host .subagent-panel { inset-inline: .65rem; max-height: min(60dvh, calc(var(--mobile-keyboard-height, 100dvh) - 8rem)); }
+@media (min-width: 960px) {
+  .chat-toolbar .subagent-switcher { position: static; }
+  .chat-toolbar .subagent-switcher > .subagent-panel { top: 100%; inset-inline: 0 auto; width: min(420px, 100%); }
+}
+@container conversation-toolbar (35rem < width <= 48rem) {
+  .chat-toolbar .subagent-toggle-label { display: none; }
+  .chat-toolbar .subagent-toggle-mobile { display: inline; }
+}
 @container conversation-toolbar (max-width: 35rem) {
   .subagent-toggle .subagent-toggle-label { display: none; }
   .subagent-toggle .subagent-toggle-mobile { display: inline; }
   .chat-toolbar .subagent-switcher { position: static; }
   .chat-toolbar .subagent-switcher > .subagent-panel { position: absolute; top: 100%; inset-inline: .5rem; width: auto; }
   .subagent-panel > header strong { white-space: normal; overflow-wrap: anywhere; }
-}
-@container conversation-toolbar (35rem < width <= 48rem) {
-  /* A split reader must not let toolbar commands overlap the live run's Stop button. */
-  .chat-toolbar:has(.stop-button) .subagent-toggle-label { display: none; }
-  .chat-toolbar:has(.stop-button) .subagent-toggle-mobile { display: inline; }
 }
 .subagent-toggle, .subagent-parent-link { position: relative; min-height: 2rem; padding: .42rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
 .subagent-toggle { display: inline-flex; align-items: center; gap: .35rem; }
@@ -46,7 +49,7 @@
 .saved-children small { color: var(--text-secondary); }
 @media (pointer: coarse) { .saved-children button { min-height: 44px; } }
 .subagent-panel > header, .subagent-run > header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.subagent-panel > header > button { padding: .15rem .45rem; }
+.family-actions { display: flex; align-items: center; gap: .25rem; }
 .subagent-run-list { display: grid; gap: .55rem; margin-top: .6rem; }
 .subagent-run { padding: .65rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--surface-raised); }
 .subagent-run.attention { border-color: var(--status-warning); }
@@ -58,10 +61,10 @@
 .subagent-progress progress { width: 100%; }
 .subagent-progress small { color: var(--text-secondary); }
 .subagent-run > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; margin-top: .5rem; }
-.subagent-run > footer button, .subagent-panel > header > button { min-height: 1.9rem; padding: .3rem .5rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
-.subagent-run > footer button:hover, .subagent-panel > header > button:hover { background: var(--surface-hover); }
+.subagent-run > footer button, .family-actions button { min-height: 1.9rem; padding: .3rem .5rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
+.subagent-run > footer button:hover, .family-actions button:hover { background: var(--surface-hover); }
 @media (pointer: coarse) {
-  .subagent-switcher > button, .subagent-run > footer button, .subagent-panel > header > button { min-width: 44px; min-height: 44px; }
+  .subagent-switcher > button, .subagent-run > footer button, .family-actions button { min-width: 44px; min-height: 44px; }
 }
 @media (max-width: 959px) {
   .subagent-parent-link { max-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -76,6 +79,8 @@
   }
 }
 @media (max-width: 480px) {
+  .chat-toolbar .subagent-toggle { width: 44px; min-height: 44px; justify-content: center; padding: 0; }
+  .chat-toolbar .subagent-toggle-count { position: absolute; inset: 2px 2px auto auto; min-width: 0; padding: 0 .2rem; font-size: .6rem; pointer-events: none; }
   .chat-toolbar .subagent-parent-link { min-width: 44px; padding-inline: .2rem; }
   .subagent-parent-link > span:first-child { display: none; }
   .subagent-parent-compact { display: inline; }
