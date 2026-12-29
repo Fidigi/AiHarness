@@ -21,6 +21,11 @@ for (const [locale, width, theme] of [
     if (touch) await page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true }).tap();
     const picker = page.getByRole('combobox', { name: fr ? 'Worktree Git' : 'Git worktree', exact: true });
     const create = page.getByRole('button', { name: fr ? 'Créer un worktree' : 'Create a worktree', exact: true });
+    if (!touch) await page.getByRole('button', { name: fr ? 'Navigation par onglets' : 'Tabbed navigation', exact: true }).press('Enter');
+    await expect(picker).toBeHidden();
+    const files = page.getByRole('button', { name: fr ? 'Navigation des fichiers' : 'Files navigation', exact: true });
+    if (touch) await files.tap(); else await files.press('Enter');
+    await expect(page.locator('#sidebar-files').getByRole('combobox', { name: fr ? 'Worktree Git' : 'Git worktree', exact: true })).toBeVisible();
     await expect(picker.locator('option')).toHaveText(fr ? ['main · Principal', 'review/docs · Lié'] : ['main · Main checkout', 'review/docs · Linked']);
     await expect(picker).toHaveValue('/workspace');
     await page.screenshot({ path: testInfo.outputPath('checkout.png'), animations: 'disabled', caret: 'hide' });
@@ -354,6 +359,8 @@ test.describe('Workspaces et worktrees', () => {
     await expect(worktree).toBeFocused(); await page.keyboard.press('Escape');
     await expect(more).toBeFocused(); await expect(composer).toHaveValue('Draft for the linked checkout');
     await page.setViewportSize(desktop);
+    await expect(files).toHaveAttribute('aria-expanded', 'false');
+    await files.click();
     await page.getByRole('button', { name: 'Create a worktree' }).click();
     const confirmations: string[] = [];
     let force = false;

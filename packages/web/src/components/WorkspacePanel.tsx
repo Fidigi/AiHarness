@@ -546,7 +546,9 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
     const match = revealInExplorer ? rawPath.match(/^(.*?)(?:#L(\d+))?$/i) : undefined;
     const filePath = match?.[1] || rawPath;
     const line = requestedLine ?? (match?.[2] ? Number(match[2]) : undefined);
-    if (onResumeOverlay) {
+    // A phone drawer already owns its reader. Only tablet resume or the
+    // resize handoff may promote it to the independent workspace pane.
+    if (onResumeOverlay && drawerMode !== 'files') {
       onResumeOverlay();
       if (selected?.path === filePath && !line && (!requestedTab || requestedTab === viewerTab)) return;
       parkedScroll.current = undefined;

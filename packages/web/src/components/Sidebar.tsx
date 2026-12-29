@@ -333,7 +333,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   };
   useEffect(() => {
     if (inactive || !draftContext) return;
-    if (mode === 'files') { setNavigationMode('sessions'); return; }
+    if (draftContext === 'checkout' && mode !== 'files') { selectView('files'); return; }
     if (draftContext === 'project') openPicker(true);
     else checkoutSelect.current?.focus();
     consumeDraftContext?.(undefined);
@@ -535,39 +535,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
     if (activeDeleted || location.pathname.includes(encodeURIComponent(id)) || location.pathname.includes(id)) navigate(`/${query}`);
   };
 
-  return (
-    <aside ref={sidebarRef} className={`sidebar ${isOpen ? 'open' : ''}`} aria-label={t('sidebar.label')}
-      {...(modal ? { role: 'dialog', 'aria-modal': true, tabIndex: -1 } : {})}
-      aria-hidden={inactive || undefined} inert={inactive || undefined}>
-      <div className="sidebar-header">
-        {mode === 'stacked' ? <h1>AiHarness</h1> : <div className="sidebar-views" role="group" aria-label={t('sidebar.label')}>
-          <button type="button" aria-pressed={mode === 'sessions'} aria-label={fr ? 'Navigation des conversations' : 'Conversation navigation'}
-            aria-controls="sidebar-sessions" onClick={() => selectView('sessions')}><Icon name="conversation" />
-            <span className="sidebar-view-label">{t('sidebar.sessions')}</span>
-          </button>
-          <button type="button" aria-pressed={mode === 'files'} disabled={!workspace} aria-label={fr ? 'Navigation des fichiers' : 'Files navigation'}
-            aria-controls="sidebar-files" onClick={() => selectView('files')}><Icon name="folder" />
-            <span className="sidebar-view-label">{t('files.files')}</span>
-          </button>
-        </div>}
-        <div className="sidebar-header-actions">
-          <button type="button" onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" />
-            <span className="sidebar-new-label">{fr ? 'Nouveau' : 'New'}</span>
-          </button>
-          {mode !== 'files' && <>
-            <button type="button" ref={searchTrigger} aria-expanded={searchOpen} aria-controls="session-search-panel"
-              aria-label={t('session.search')} onClick={() => setSearchOpen(!searchOpen)}><Icon name="search" /></button>
-            <button type="button" aria-pressed={libraryView === 'recent'} aria-label={fr ? 'Conversations récentes' : 'Recent conversations'}
-              onClick={() => chooseLibraryView(libraryView === 'recent' ? 'project' : 'recent')}><Icon name="clock" /></button>
-          </>}
-          {!modal && !inactive && <button type="button" aria-label={fr ? 'Navigation par onglets' : 'Tabbed navigation'} aria-pressed={mode !== 'stacked'}
-            onClick={() => setNavigationMode(mode === 'stacked' ? 'sessions' : 'stacked')}><Icon name="panels" /></button>}
-        </div>
-      </div>
-
-      <div className="sidebar-column" data-mode={mode} ref={column}>
-      <div id="sidebar-sessions" className="sidebar-sessions" hidden={mode === 'files'}>
-      <section className="workspace-selector">
+  const projectControls = <section className="workspace-selector">
         <span className="workspace-label">{t('workspace.label')}</span>
         <div className="workspace-control">
           <button ref={workspaceButtonRef} className="workspace-button" onClick={() => openPicker()} aria-haspopup="dialog" title={workspace?.cwd}>
@@ -621,7 +589,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
         )}
         {checkoutError && <p role="alert">{checkoutError}</p>}
         {worktreeOpen && workspace?.git && operationTrusted(workspace) && (
-          <WorktreeForm key={JSON.stringify([workspace.cwd, location.key])} cwd={workspace.cwd} close={closeWorktree} active={!inactive && mode !== 'files'}
+          <WorktreeForm key={JSON.stringify([workspace.cwd, location.key])} cwd={workspace.cwd} close={closeWorktree} active={!inactive && mode !== 'sessions'}
             topLevel={workspace.git.root === workspace.cwd}
             create={form => selectCheckout(() => createWorktree({ cwd: workspace.cwd, ...form }), t('workspace.worktreeCreateFailed'))}>
             {worktrees.filter(tree => !tree.main && tree.locked === undefined && tree.path !== workspace.cwd).map(tree => (
@@ -630,9 +598,42 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
             ))}
           </WorktreeForm>
         )}
-      </section>
+      </section>;
+
+  return (
+    <aside ref={sidebarRef} className={`sidebar ${isOpen ? 'open' : ''}`} aria-label={t('sidebar.label')}
+      {...(modal ? { role: 'dialog', 'aria-modal': true, tabIndex: -1 } : {})}
+      aria-hidden={inactive || undefined} inert={inactive || undefined}>
+      <div className="sidebar-header">
+        {mode === 'stacked' ? <h1>AiHarness</h1> : <div className="sidebar-views" role="group" aria-label={t('sidebar.label')}>
+          <button type="button" aria-pressed={mode === 'sessions'} aria-label={fr ? 'Navigation des conversations' : 'Conversation navigation'}
+            aria-controls="sidebar-sessions" onClick={() => selectView('sessions')}><Icon name="conversation" />
+            <span className="sidebar-view-label">{t('sidebar.sessions')}</span>
+          </button>
+          <button type="button" aria-pressed={mode === 'files'} disabled={!workspace} aria-label={fr ? 'Navigation des fichiers' : 'Files navigation'}
+            aria-controls="sidebar-files" onClick={() => selectView('files')}><Icon name="folder" />
+            <span className="sidebar-view-label">{t('files.files')}</span>
+          </button>
+        </div>}
+        <div className="sidebar-header-actions">
+          <button type="button" onClick={handleCreate} title={t('sidebar.newChat')} aria-label={t('sidebar.newChat')}><Icon name="plus" />
+            <span className="sidebar-new-label">{fr ? 'Nouveau' : 'New'}</span>
+          </button>
+          {mode !== 'files' && <>
+            <button type="button" ref={searchTrigger} aria-expanded={searchOpen} aria-controls="session-search-panel"
+              aria-label={t('session.search')} onClick={() => setSearchOpen(!searchOpen)}><Icon name="search" /></button>
+            <button type="button" aria-pressed={libraryView === 'recent'} aria-label={fr ? 'Conversations récentes' : 'Recent conversations'}
+              onClick={() => chooseLibraryView(libraryView === 'recent' ? 'project' : 'recent')}><Icon name="clock" /></button>
+          </>}
+          {!modal && !inactive && <button type="button" aria-label={fr ? 'Navigation par onglets' : 'Tabbed navigation'} aria-pressed={mode !== 'stacked'}
+            onClick={() => setNavigationMode(mode === 'stacked' ? 'sessions' : 'stacked')}><Icon name="panels" /></button>}
+        </div>
+      </div>
 
       {error && !pendingWorkspace && <div className="sidebar-error" role="alert">{error}</div>}
+      <div className="sidebar-column" data-mode={mode} ref={column}>
+      <div id="sidebar-sessions" className="sidebar-sessions" hidden={mode === 'files'}>
+      {!workspace && projectControls}
 
       <div id="session-search-panel" className="session-search" ref={searchPanel} hidden={!searchOpen}>
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
@@ -763,12 +764,16 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
               </li>
             );
           }} />
+        {workspace && <button type="button" className="sidebar-open-project" aria-haspopup="dialog" onClick={() => openPicker()}>
+          <Icon name="folder" />{fr ? 'Ouvrir un autre projet…' : 'Open another project…'}
+        </button>}
       </nav>
 
       </div>
       <div id="sidebar-files" className="sidebar-files-section" hidden={mode === 'sessions'} style={{ height }}>
         <SidebarSeparator axis="y" label={locale.startsWith('fr') ? 'Redimensionner la section Fichiers' : 'Resize Files section'}
           min={filesMin} max={filesMax} size={height} change={saveFilesHeight} />
+        {workspace && projectControls}
         <div className="sidebar-files-slot" ref={explorerHostRef} />
       </div>
       </div>
