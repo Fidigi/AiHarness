@@ -374,8 +374,6 @@ export function PluginSettings({ presented, detailHeader }: { presented: boolean
         {catalog && <span className="plugin-generation">{t('settings.plugins.generation', { generation: catalog.generation })}</span>}
       </div>}
 
-      <div hidden={mobileInstall}>{catalog && presented && <PluginReleaseNotes key={`${context.cwd}:${context.projectId}:${workspace?.trusted}`} cwd={context.cwd} projectId={context.projectId} locale={locale} revision={catalog.updatedAt} />}</div>
-
       {catalog && !catalog.projectResourcesLoaded && (
         <p className="status-warning plugin-trust-notice" role="status">{t('settings.plugins.untrustedProject')}</p>
       )}
@@ -386,25 +384,6 @@ export function PluginSettings({ presented, detailHeader }: { presented: boolean
           <input type="search" value={filter} aria-label={t('settings.plugins.filter')}
             onChange={event => setFilter(event.target.value)} />
         </label>
-        <div className="plugin-toolbar-actions">
-          <button type="button" disabled={Boolean(busy) || !(catalog?.packages.some(pkg => pkg.canCheckForUpdates && !pkg.configurationSource))}
-            onClick={() => void check()}>
-            {busy === 'check:all' ? t('settings.plugins.checking') : t('settings.plugins.checkAll')}
-          </button>
-          {availableUpdates.length > 0 && (
-            <button type="button" className="primary" disabled={Boolean(busy)} onClick={() => void runAction('update')}>
-              {busy === 'update:all'
-                ? t('settings.plugins.updating')
-                : t('settings.plugins.updateAll', { count: availableUpdates.length })}
-            </button>
-          )}
-          <button type="button" disabled={Boolean(busy) || !catalog} onClick={() => void reload()}>
-            {busy === 'reload' ? t('settings.plugins.reloading') : t('settings.plugins.reload')}
-          </button>
-          <button type="button" disabled={Boolean(busy)} onClick={() => void load(true)}>
-            {busy === 'refresh' ? t('common.loading') : t('settings.plugins.refresh')}
-          </button>
-        </div>
       </div>
 
       <div className="plugin-feedback" aria-live="polite">
@@ -440,6 +419,14 @@ export function PluginSettings({ presented, detailHeader }: { presented: boolean
           return (
             <fieldset key={groupScope}>
               <legend>{t(`settings.plugins.scope.${groupScope}`)}</legend>
+              {group.map((pkg, index) => <button key={pkg.key} type="button" className="plugin-context-choice" disabled={Boolean(busy)}
+                aria-label={pkg.packageName || pkg.source} aria-current={pkg === selected ? 'true' : undefined}
+                aria-expanded={pkg === selected && (!mobile || !overview)} aria-controls={`${detailPrefix}-${groupScope}-${index}`}
+                aria-describedby={`${detailPrefix}-${groupScope}-${index}-state`}
+                onClick={() => { setAdding(false); navigationFocus.current = mobile; selectPackage(pkg); }}>
+                <strong>{pkg.packageName || pkg.source}</strong>
+                <small id={`${detailPrefix}-${groupScope}-${index}-state`}>{pkg.source} · {t(`settings.plugins.status.${pkg.status}`)}</small>
+              </button>)}
               <div className="plugin-group-actions" role="group"
                 aria-label={t('settings.plugins.groupActions', { scope: t(`settings.plugins.scope.${groupScope}`) })}>
                 <button type="button" disabled={Boolean(busy) || enableCount === 0}
@@ -457,14 +444,6 @@ export function PluginSettings({ presented, detailHeader }: { presented: boolean
                     : t('settings.plugins.disableAll', { count: disableCount })}
                 </button>
               </div>
-              {group.map((pkg, index) => <button key={pkg.key} type="button" className="plugin-context-choice" disabled={Boolean(busy)}
-                aria-label={pkg.packageName || pkg.source} aria-current={pkg === selected ? 'true' : undefined}
-                aria-expanded={pkg === selected && (!mobile || !overview)} aria-controls={`${detailPrefix}-${groupScope}-${index}`}
-                aria-describedby={`${detailPrefix}-${groupScope}-${index}-state`}
-                onClick={() => { setAdding(false); navigationFocus.current = mobile; selectPackage(pkg); }}>
-                <strong>{pkg.packageName || pkg.source}</strong>
-                <small id={`${detailPrefix}-${groupScope}-${index}-state`}>{pkg.source} · {t(`settings.plugins.status.${pkg.status}`)}</small>
-              </button>)}
             </fieldset>
           );
         })}
@@ -585,6 +564,29 @@ export function PluginSettings({ presented, detailHeader }: { presented: boolean
             </div>
           </fieldset>
         )}
+      </div>
+
+      <div hidden={mobileInstall}>
+        <div className="plugin-toolbar-actions">
+          <button type="button" disabled={Boolean(busy) || !(catalog?.packages.some(pkg => pkg.canCheckForUpdates && !pkg.configurationSource))}
+            onClick={() => void check()}>
+            {busy === 'check:all' ? t('settings.plugins.checking') : t('settings.plugins.checkAll')}
+          </button>
+          {availableUpdates.length > 0 && (
+            <button type="button" className="primary" disabled={Boolean(busy)} onClick={() => void runAction('update')}>
+              {busy === 'update:all'
+                ? t('settings.plugins.updating')
+                : t('settings.plugins.updateAll', { count: availableUpdates.length })}
+            </button>
+          )}
+          <button type="button" disabled={Boolean(busy) || !catalog} onClick={() => void reload()}>
+            {busy === 'reload' ? t('settings.plugins.reloading') : t('settings.plugins.reload')}
+          </button>
+          <button type="button" disabled={Boolean(busy)} onClick={() => void load(true)}>
+            {busy === 'refresh' ? t('common.loading') : t('settings.plugins.refresh')}
+          </button>
+        </div>
+        {catalog && presented && <PluginReleaseNotes key={`${context.cwd}:${context.projectId}:${workspace?.trusted}`} cwd={context.cwd} projectId={context.projectId} locale={locale} revision={catalog.updatedAt} />}
       </div>
 
       {catalog && (

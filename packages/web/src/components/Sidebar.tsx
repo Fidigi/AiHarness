@@ -231,7 +231,8 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   const query = useMemo(() => workspace ? `?cwd=${encodeURIComponent(workspace.cwd)}` : '', [workspace]);
   const settingsOpener = useRef<HTMLButtonElement>(null);
   const openSettings = (opener: HTMLButtonElement, section?: string) => {
-    settingsOpener.current = opener;
+    // The Settings home uses the app's normal modal focus return; direct shortcuts own theirs.
+    settingsOpener.current = section ? opener : null;
     navigate(`/settings${query}${section ? `#${section}` : ''}`, { state: section ? undefined : 'home' });
   };
   useLayoutEffect(() => {

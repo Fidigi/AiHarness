@@ -681,7 +681,6 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
         {skills.loading && <p role="status">{t('common.loading')}…</p>}
         {skills.error && <p role="alert" className="status-warning">{skills.error}</p>}
         {!skills.loading && skills.catalog && visibleSkillGroups.length === 0 && <p>{t('settings.skills.empty')}</p>}
-        <SkillRegistryPanel presented={category === 'skills'} />
         <ResourceBatchReport busy={batches.busy} outcomes={batches.reports.skills} error={batches.errors.skills}
           names={new Map(skills.catalog?.skills.map(skill => [skill.key, skill.name] as const))} />
         {!skills.loading && skills.catalog && skillPosition && !selectedSkillMetadata
@@ -760,6 +759,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
               onClose={() => { setSelectedSkill(undefined); if (skillInvoker.current?.isConnected) skillInvoker.current.focus(); }} />}
           </div>
         </div>
+        <SkillRegistryPanel presented={category === 'skills'} />
       </section>
 
       <div hidden={category !== 'tools'}><ToolSettingsPanel presented={category === 'tools'} /></div>
