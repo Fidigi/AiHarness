@@ -31,6 +31,9 @@ test.describe('phone reader', () => {
     await files.press('Enter');
     await expect(files).toBeFocused();
     await expect(drawer.getByRole('navigation', { name: 'Conversations' })).toBeHidden();
+    await expect(search).toBeHidden();
+    await tree.getByRole('button', { name: 'Search files', exact: true }).tap();
+    await expect(search).toBeFocused();
     await search.fill('review');
     await row.press('Enter');
     await expect(back).toBeFocused();

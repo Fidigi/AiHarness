@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type Ref } from 'react';
-import type { GitWorktree, WorkspaceDescriptor } from '@ai-harness/core';
+import type { GitWorktree, SidebarChange, WorkspaceDescriptor } from '@ai-harness/core';
 import { useSidebarOrganisation } from '../hooks/useSidebarOrganisation';
 import { organisedSessions, organisationMessages, sidebarFamilyId } from './sidebar-organisation';
 import SidebarProjects from './SidebarProjects';
@@ -13,10 +13,7 @@ import {
   browseWorkspace,
   createWorkspaceDirectory,
   createWorktree,
-  deleteSession,
-  getFileManagerAvailability,
   listWorktrees,
-  openWorkspaceInFileManager,
   removeWorktree,
   searchSessions,
   setWorkspaceTrust,
@@ -27,13 +24,16 @@ import { useI18n } from '../hooks/useI18n';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { sidebarReadCovers, useSessionStore } from '../store/session-store';
-import LanguageSelector from './LanguageSelector';
-import { Icon } from './Icon';
+import { Icon, IconGlyph } from './Icon';
+import { railGlyphs } from './rail-glyphs';
 import { linkedDirectoryMessages } from './linked-directory-messages';
 import { workspaceFeedback } from './workspace-feedback';
 import LinkedDirectoryBoundary from './LinkedDirectoryBoundary';
 import { isPlainLinkActivation, projectLinkTo, SessionLink, sessionLinkTo, type SessionContextMenuHook } from './session-links';
 import { sessionLinkMessages } from './session-link-messages';
+import { followCheckoutLink } from './checkout-navigation';
+import { deleteSession } from '../services/session-deletion';
+import { getFileManagerAvailability, openWorkspaceInFileManager } from '../services/workspace-file-manager';
 
 import SessionRowCopyMenu from './SessionRowCopyMenu';
 import SessionRowStatus from './SessionRowStatus';
@@ -50,6 +50,7 @@ interface SidebarProps {
   onRequestClose?: () => void;
   explorerHostRef?: Ref<HTMLDivElement>;
   drawerMode?: 'sessions' | 'files';
+  initialFiles?: boolean;
   onDrawerTab?: (tab: 'sessions' | 'files') => void;
   /** Host presentation hook only; default native context menus remain intact. */
   onSessionContextMenu?: SessionContextMenuHook;
@@ -88,8 +89,17 @@ function operationTrusted(workspace: WorkspaceDescriptor): boolean {
   return workspace.operationTrusted ?? workspace.trusted;
 }
 
+const unreadStorage = 'ai-harness-sidebar-unread-v1';
+function loadUnreadMarks(): string[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(unreadStorage) ?? '[]');
+    return Array.isArray(stored) ? stored.filter((key): key is string => typeof key === 'string').slice(-500) : [];
+  } catch { return []; }
+}
+const unreadKey = (cwd: string | undefined, id: string | null | undefined) => JSON.stringify([cwd, id]);
+
 function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consumeDraftContext, onRequestClose, onSessionContextMenu, explorerHostRef,
-  drawerMode, onDrawerTab }: SidebarProps) {
+  drawerMode, onDrawerTab, initialFiles }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const linkedDirectoryNavigation = JSON.stringify([location.key, location.pathname, location.search, location.hash]);
@@ -107,7 +117,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   const activeSessionId = useSessionStore(state => state.activeSessionId);
   const { t, locale } = useI18n();
   const fr = locale.startsWith('fr');
-  const [navigationMode, setNavigationMode] = useState<'stacked' | 'sessions' | 'files'>('stacked');
+  const [navigationMode, setNavigationMode] = useState<'stacked' | 'sessions' | 'files'>(initialFiles ? 'files' : 'stacked');
   const mode = drawerMode ?? (inactive ? 'stacked' : navigationMode);
   const selectView = (tab: 'sessions' | 'files') => {
     if (drawerMode) onDrawerTab?.(tab);
@@ -150,16 +160,20 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   const trustRequest = useRef<WorkspaceDescriptor | undefined>(undefined);
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
   const searchPanel = useRef<HTMLDivElement>(null);
+  const sessionPane = useRef<HTMLDivElement>(null);
+  const listScroll = useRef<{ entry: string; top: number } | undefined>(undefined);
   useLayoutEffect(() => {
     if (searchOpen) searchPanel.current?.querySelector('input')?.focus();
+    else if (sessionPane.current && listScroll.current?.entry === location.key) {
+      sessionPane.current.scrollTop = listScroll.current.top;
+      listScroll.current = undefined;
+    }
   }, [searchOpen]);
-  useEscapeLayer(searchOpen && !inactive && mode !== 'files', 'menu', () => {
-    setSearchOpen(false);
-    searchTrigger.current?.focus();
-  }, searchPanel);
-  const [scope, setScope] = useState<'project' | 'all'>('project');
+  useEscapeLayer(searchOpen && searchFocused && !inactive && mode !== 'files', 'menu', () => setSearch(''), searchPanel);
+  const [scope, setScope] = useState<'project' | 'all'>('all');
+  const searching = searchOpen && search.trim().length >= 2;
   const searchScope = workspace ? scope : 'all';
   const dirty = useSessionStore(s => Object.values(s.drafts).some(Boolean) || Object.values(s.attachments).some(items => items.length > 0));
   const [searchResults, setSearchResults] = useState<SessionSearchResult[]>([]);
@@ -215,16 +229,58 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   const autoNameAbortRef = useRef<AbortController | undefined>(undefined);
 
   const query = useMemo(() => workspace ? `?cwd=${encodeURIComponent(workspace.cwd)}` : '', [workspace]);
+  const settingsOpener = useRef<HTMLButtonElement>(null);
+  const openSettings = (opener: HTMLButtonElement, section?: string) => {
+    settingsOpener.current = opener;
+    navigate(`/settings${query}${section ? `#${section}` : ''}`, { state: section ? undefined : 'home' });
+  };
+  useLayoutEffect(() => {
+    if (location.pathname.startsWith('/settings') || !settingsOpener.current) return;
+    const opener = settingsOpener.current;
+    settingsOpener.current = null;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body && !document.activeElement?.matches('.input-container textarea, main.main-content')) return;
+      const target = opener.isConnected && !opener.closest('[inert], [hidden]') && opener.getClientRects().length
+        ? opener : document.querySelector<HTMLElement>('.mobile-menu');
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [location.pathname]);
   const selectedSessionId = sessionIdFromPathname(location.pathname) ?? activeSessionId;
+  const [unreadMarks, setUnreadMarks] = useState(loadUnreadMarks);
+  const markUnread = (key: string, marked: boolean) => {
+    const marks = loadUnreadMarks().filter(item => item !== key);
+    if (marked) marks.push(key);
+    const next = marks.slice(-500);
+    setUnreadMarks(next);
+    try { localStorage.setItem(unreadStorage, JSON.stringify(next)); } catch { /* Optional storage. */ }
+  };
+  useEffect(() => {
+    const key = unreadKey(workspace?.cwd, selectedSessionId);
+    if (loadUnreadMarks().includes(key)) markUnread(key, false);
+  }, [workspace?.cwd, selectedSessionId]);
+  useEffect(() => {
+    const sync = (event: StorageEvent) => { if (!event.key || event.key === unreadStorage) setUnreadMarks(loadUnreadMarks()); };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   const organisation = useSidebarOrganisation(!inactive && (!modal || isOpen));
   const reads = useMemo(() => new Map(organisation.state?.reads?.map(receipt => [receipt.sessionId, receipt])), [organisation.state?.reads]);
   useEffect(() => { if (reads.size) useSessionStore.getState().acceptSidebarReads(reads); }, [reads, sessions]);
   const organisationCopy = organisationMessages(locale);
   const organisationPanel = useRef<HTMLDetailsElement>(null);
+  const openOrganisation = (projects = false) => {
+    const panel = organisationPanel.current;
+    if (!panel) return;
+    panel.open = true;
+    const detail = projects ? panel.querySelector<HTMLDetailsElement>('.sidebar-projects') : panel;
+    if (detail) { detail.open = true; detail.querySelector('summary')?.focus(); }
+  };
   const [manageFamilies, setManageFamilies] = useState(false);
   const [libraryView, setLibraryView] = useState<LibraryView>('project');
-  const chooseLibraryView = (view: LibraryView) => {
-    setLibraryView(view); setSelectedFamilies([]); setRenaming(undefined);
+  const [archiveProject, setArchiveProject] = useState<string>();
+  const chooseLibraryView = (view: LibraryView, project?: string) => {
+    setLibraryView(view); setArchiveProject(project); setSelectedFamilies([]); setRenaming(undefined);
   };
   const [libraryRefresh, setLibraryRefresh] = useState(0);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>([]);
@@ -232,9 +288,24 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
   const singleFamily = selectedFamilies.length === 1 && (sessions.find(row => row.id === selectedFamilies[0])
     ?? sessions.find(row => sidebarFamilyId(row) === selectedFamilies[0]));
   const runningLocal = useMemo(() => new Set(Object.keys(runs).filter(id => !['completed','failed','stopped'].includes(runs[id]!.phase))), [runs]);
-  const selectedRunning = sessions.some(session => selectedFamilies.includes(sidebarFamilyId(session)) && (runningLocal.has(session.id) || session.attention));
-  const localRows = organisedSessions(sessions, runs, organisation.state, libraryView === 'archive', selectedSessionId ?? undefined);
+  const protectedFamilies = new Set(sessions.filter(session => runningLocal.has(session.id) || session.attention).map(sidebarFamilyId));
+  const selectedRunning = selectedFamilies.some(id => protectedFamilies.has(id));
+  // The grouped library filters visible rows; keep its local archive inventory too.
+  const localRows = organisedSessions(sessions, runs, organisation.state, !!workspace || libraryView === 'archive', selectedSessionId ?? undefined);
   const familyState = new Map(organisation.state?.families.map(item => [item.id, item]));
+  const canOrganise = organisation.state && !organisation.error && !organisation.busy;
+  const changeRow = (id: string, change: SidebarChange) => {
+    const row = () => sidebarRef.current?.querySelector(`li[data-sidebar-session="${CSS.escape(id)}"]`);
+    const current = row();
+    const next = current?.nextElementSibling ?? current?.previousElementSibling;
+    void organisation.mutate(change).then(() => requestAnimationFrame(() => {
+      if (document.activeElement !== document.body || sidebarRef.current?.closest('[inert], [hidden]')) return;
+      const target = row()?.querySelector<HTMLElement>('.session-row-copy > button')
+        ?? (next?.isConnected ? next.querySelector<HTMLElement>('.session-main') : null)
+        ?? sidebarRef.current?.querySelector<HTMLElement>('.sidebar-nav .session-main, .sidebar-organisation > summary');
+      if (target?.getClientRects().length && !target.closest('[inert], [hidden]')) target.focus({ preventScroll: true });
+    }));
+  };
   const projects = [...new Set([
     ...(organisation.state?.projects.map(item => item.cwd) ?? []),
     ...(workspace ? [workspace.cwd] : []), ...recentWorkspaces.map(item => item.cwd),
@@ -303,6 +374,10 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
     if (id) navigate(`/chat/${encodeURIComponent(id)}${query}`);
   };
 
+  const insertQuote = (id: string, cwd?: string) => {
+    window.dispatchEvent(new CustomEvent('aih-focus-prompt', { detail: { id, cwd } }));
+    onRequestClose?.();
+  };
   const closeOnPlainLink = (event: MouseEvent<HTMLAnchorElement>) => {
     if (isPlainLinkActivation(event)) onRequestClose?.();
   };
@@ -469,16 +544,16 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
     await browse(result.data.path);
   };
 
-  const openFileManager = async () => {
-    if (!workspace || fileManagerOpening) return;
+  const openFileManager = async (cwd = workspace?.cwd) => {
+    if (!cwd || fileManagerOpening) return;
     setFileManagerOpening(true);
     setError('');
-    const result = await openWorkspaceInFileManager(workspace.cwd);
+    const result = await openWorkspaceInFileManager(cwd);
     setFileManagerOpening(false);
     if (!result.success) setError(t('workspace.fileManagerFailed'));
   };
 
-  const commitRename = async (id: string) => {
+  const commitRename = async (id: string, expectedCwd?: string) => {
     const title = renameValue.trim();
     if (!title) return;
     if (id.startsWith('draft:')) {
@@ -486,12 +561,19 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
       setRenaming(undefined);
       return;
     }
-    const result = await updateSession(id, { title });
+    const result = await updateSession(id, { title, expectedCwd });
     if (result.success) {
-      renameLocal(id, title);
-      setRenaming(undefined);
+      if (expectedCwd) setLibraryRefresh(value => value + 1);
+      else renameLocal(id, title);
+      setRenaming(current => current === id ? undefined : current);
     } else setError(result.error || t('session.renameFailed'));
   };
+  const renameForm = (id: string, cwd?: string) => renaming === id && <form className="session-rename" onSubmit={event => {
+    event.preventDefault(); void commitRename(id, cwd);
+  }}>
+    <input autoFocus value={renameValue} aria-label={t('session.rename')} onChange={event => setRenameValue(event.target.value)} />
+    <button type="submit" aria-label={t('common.save')}><Icon name="check" /></button>
+  </form>;
 
   const generateTitle = async (id: string) => {
     if (autoNaming) return;
@@ -511,23 +593,24 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
     }
   };
 
-  const remove = async (id: string, title: string) => {
+  const remove = async (id: string, title: string, expectedCwd?: string) => {
     if (!window.confirm(t('session.deleteConfirmation', { title }))) return;
     let cascade = false;
     let descendantIds: string[] = [];
     if (!id.startsWith('draft:')) {
-      let result = await deleteSession(id);
+      let result = await deleteSession(id, false, expectedCwd);
       if (!result.success && result.data?.requiresCascade) {
         descendantIds = result.data.descendants?.map(descendant => descendant.id) ?? [];
         if (!window.confirm(t('session.deleteBranchesConfirmation', { title, count: descendantIds.length }))) return;
         cascade = true;
-        result = await deleteSession(id, true);
+        result = await deleteSession(id, true, expectedCwd);
       }
       if (!result.success) {
         setError(result.error || t('session.deleteFailed'));
         return;
       }
     }
+    if (expectedCwd) { setLibraryRefresh(value => value + 1); return; }
     const activeDeleted = activeSessionId === id || descendantIds.includes(activeSessionId ?? '');
     removeSession(id);
     descendantIds.forEach(removeSession);
@@ -620,8 +703,12 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
             <span className="sidebar-new-label">{fr ? 'Nouveau' : 'New'}</span>
           </button>
           {mode !== 'files' && <>
-            <button type="button" ref={searchTrigger} aria-expanded={searchOpen} aria-controls="session-search-panel"
-              aria-label={t('session.search')} onClick={() => setSearchOpen(!searchOpen)}><Icon name="search" /></button>
+            <button type="button" aria-expanded={searchOpen} aria-controls="session-search-panel"
+              aria-label={t('session.search')} onClick={event => {
+                if (searchOpen) event.currentTarget.focus();
+                else if (sessionPane.current) listScroll.current = { entry: location.key, top: sessionPane.current.scrollTop };
+                setSearchOpen(!searchOpen);
+              }}><Icon name="search" /></button>
             <button type="button" aria-pressed={libraryView === 'recent'} aria-label={fr ? 'Conversations récentes' : 'Recent conversations'}
               onClick={() => chooseLibraryView(libraryView === 'recent' ? 'project' : 'recent')}><Icon name="clock" /></button>
           </>}
@@ -632,38 +719,42 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
 
       {error && !pendingWorkspace && <div className="sidebar-error" role="alert">{error}</div>}
       <div className="sidebar-column" data-mode={mode} ref={column}>
-      <div id="sidebar-sessions" className="sidebar-sessions" hidden={mode === 'files'}>
+      <div id="sidebar-sessions" className="sidebar-sessions" ref={sessionPane} hidden={mode === 'files'}>
       {!workspace && projectControls}
 
       <div id="session-search-panel" className="session-search" ref={searchPanel} hidden={!searchOpen}>
         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+          onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
           placeholder={t('session.search')} aria-label={t('session.search')} title={searchHint} />
         <button onClick={() => { void hydrateSessions(); void organisation.refresh(); setLibraryRefresh(n => n + 1); }} aria-label={locale.startsWith('fr') ? 'Actualiser les conversations' : 'Refresh conversations'}><Icon name="refresh" /></button>
       </div>
-      {searchOpen && search.trim().length >= 2 && (
+      {searching && (
         <div className="search-results" aria-live="polite">
-          <select aria-label={locale.startsWith('fr') ? 'Périmètre de recherche' : 'Search scope'} value={searchScope}
-            onChange={event => setScope(event.target.value === 'all' ? 'all' : 'project')}>
-            <option value="project" disabled={!workspace}>{locale.startsWith('fr') ? 'Ce projet' : 'This project'}</option>
-            <option value="all">{locale.startsWith('fr') ? 'Tous les projets' : 'All projects'}</option>
-          </select>
-          <small>{searchStatus === 'loading' ? `${t('common.loading')}…` : searchStatus === 'failed'
-            ? (locale.startsWith('fr') ? 'La recherche a échoué.' : 'Search failed.') : t('session.searchCount', { count: searchResults.length })}</small>
-          {searchStatus === 'truncated' && <small>{locale.startsWith('fr') ? 'Recherche partielle.' : 'Partial search results.'}</small>}
+          <div className="search-result-summary">
+            <select aria-label={fr ? 'Périmètre de recherche' : 'Search scope'} value={searchScope}
+              onChange={event => setScope(event.target.value === 'all' ? 'all' : 'project')}>
+              <option value="project" disabled={!workspace}>{fr ? 'Ce projet' : 'This project'}</option>
+              <option value="all">{fr ? 'Tous les projets' : 'All projects'}</option>
+            </select>
+            <small>{searchStatus === 'loading' ? `${t('common.loading')}…` : searchStatus === 'failed'
+              ? (fr ? 'La recherche a échoué.' : 'Search failed.') : t('session.searchCount', { count: searchResults.length })}</small>
+            {searchStatus === 'truncated' && <small>{fr ? 'Recherche partielle.' : 'Partial search results.'}</small>}
+          </div>
           <ul>
             {searchResults.map((result, index) => (
               <li key={`${result.sessionId}:${result.messageId ?? 'title'}:${index}`}>
                 <SessionLink className="session-search-link" sessionId={result.parentSessionId ?? result.sessionId} cwd={result.cwd || workspace?.cwd}
                   messageId={result.messageId} sideChatId={result.parentSessionId ? result.sessionId : undefined}
                   reloadDocument={!!result.cwd && result.cwd !== workspace?.cwd}
-                  target={dirty && result.cwd && result.cwd !== workspace?.cwd ? '_blank' : undefined}
-                  rel={dirty && result.cwd && result.cwd !== workspace?.cwd ? 'noopener noreferrer' : undefined}
-                  onClick={closeOnPlainLink} onSessionContextMenu={result.parentSessionId ? undefined : onSessionContextMenu}>
+                  onClick={result.cwd && result.cwd !== workspace?.cwd ? event => followCheckoutLink(event, onRequestClose) : closeOnPlainLink}
+                  onSessionContextMenu={result.parentSessionId ? undefined : onSessionContextMenu}>
                   <strong>{result.field === 'title' ? highlightExcerpt(result, search.trim()) : result.title || t('sidebar.untitled')}</strong>
-                  {result.field === 'content' && <span>{highlightExcerpt(result, search.trim())}</span>}
-                  <small>
-                    {result.cwd}
-                    <time dateTime={result.updatedAt}>{relativeDate(new Date(result.updatedAt), locale)}</time>
+                  {result.field === 'content' && <span className="search-result-excerpt">{highlightExcerpt(result, search.trim())}</span>}
+                  <small className="search-result-meta">
+                    <span title={result.cwd}>{result.cwd?.split(/[\\/]/).filter(Boolean).at(-1) ?? result.cwd}</span>
+                    <time dateTime={result.updatedAt} aria-label={relativeDate(new Date(result.updatedAt), locale)}>
+                      {relativeDate(new Date(result.updatedAt), locale, true)}
+                    </time>
                   </small>
                 </SessionLink>
               </li>
@@ -672,42 +763,41 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
         </div>
       )}
 
-      <details className="sidebar-organisation" ref={organisationPanel}>
-        <summary>{organisationCopy.title}</summary>
-        <div className="session-library-views">
-          {(['project','recent','archive'] as const).map((view,index) => <button type="button" key={view}
-            aria-pressed={libraryView===view} onClick={() => chooseLibraryView(view)}>
-            {[organisationCopy.projectsView, organisationCopy.recentView, organisationCopy.archiveView][index]}
-          </button>)}
-        </div>
-        <label><input type="checkbox" checked={manageFamilies} onChange={event => { setManageFamilies(event.target.checked); setSelectedFamilies([]); }} />{organisationCopy.manage}</label>
-        <div className="organisation-actions">
-          {(['pin', 'unpin', 'archive', 'restore'] as const).map(action => <button key={action}
-            disabled={!organisation.state || organisation.busy || !selectedFamilies.length || !!organisation.error || action === 'archive' && selectedRunning}
-            onClick={() => void organisation.mutate({ kind: 'families', ids: selectedFamilies,
-              ...(['pin', 'unpin'].includes(action) ? { pinned: action === 'pin' } : { archived: action === 'archive' }) })}>
-            {organisationCopy[action]}</button>)}
-        </div>
-        <small aria-live="polite">{singleFamily ? `${organisationCopy.selectedFamily}: ${singleFamily.title || t('sidebar.untitled')}`
-          : `${selectedFamilies.length} ${organisationCopy.selected}`}</small>
-        <button disabled={organisation.busy} onClick={() => void organisation.refresh()}>{organisationCopy.reload}</button>
-        {organisation.undoToken && <button disabled={organisation.busy} onClick={() => void organisation.mutate()}>{organisationCopy.undo}</button>}
-        {organisation.error && <p role="alert">{organisationCopy[organisation.error]}</p>}
-        <SidebarProjects projects={projects} cwd={workspace?.cwd} dirty={dirty} locale={locale} disabled={!organisation.state || organisation.busy || !!organisation.error}
-          onChange={change => void organisation.mutate(change)} onRequestClose={onRequestClose} />
-      </details>
-
-      <nav className="sidebar-nav" aria-label={t('sidebar.sessions')}>
+      <nav className="sidebar-nav" aria-label={t('sidebar.sessions')} hidden={searching}>
         <ProjectLibrary key={JSON.stringify([workspace?.id, workspace?.cwd, workspace?.operationTrusted])} workspace={workspace} selected={selectedSessionId}
           inactive={inactive || (!workspace && !workspaceUnavailable)} refresh={libraryRefresh} organisation={organisation.state}
-          view={libraryView} local={localRows} runningLocal={runningLocal} dirty={dirty} create={handleCreate} renderLocal={session => {
+          view={libraryView} local={localRows} runningLocal={runningLocal} dirty={dirty} create={handleCreate} onRequestClose={onRequestClose}
+          foreign={{ renameForm, change: canOrganise ? changeRow : undefined,
+            isUnread: (cwd, id) => unreadMarks.includes(unreadKey(cwd, id)),
+            toggleUnread: (cwd, id) => markUnread(unreadKey(cwd, id), !unreadMarks.includes(unreadKey(cwd, id))),
+            edit: (id, title) => { setRenaming(id); setRenameValue(title); },
+            remove: (id, title, cwd) => void remove(id, title, cwd),
+            insert: workspace && operationTrusted(workspace) && selectedSessionId && !runningLocal.has(selectedSessionId) ? insertQuote : undefined }}
+          changeProject={canOrganise ? change => void organisation.mutate(change) : undefined}
+          openFileManager={fileManagerAvailable ? cwd => void openFileManager(cwd) : undefined}
+          onDeleteProjectSessions={ids => {
+            const active = useSessionStore.getState().activeSessionId;
+            ids.forEach(removeSession); setLibraryRefresh(value => value + 1);
+            if (active && ids.includes(active)) navigate(`/${query}`);
+          }}
+          archiveProject={archiveProject} openArchive={project => {
+            chooseLibraryView('archive', project);
+            requestAnimationFrame(() => sidebarRef.current?.querySelector<HTMLElement>('.library-section > summary, .sidebar-organisation > summary')?.focus());
+          }}
+          openFiles={() => {
+            selectView('files');
+            requestAnimationFrame(() => sidebarRef.current?.querySelector<HTMLElement>('#sidebar-files .workspace-button')?.focus());
+          }} organiseProjects={() => openOrganisation(true)} renderLocal={session => {
             const run = runs[session.id];
             const active = session.id === selectedSessionId;
-            const family = familyState.get(sidebarFamilyId(session));
+            const familyId = sidebarFamilyId(session);
+            const family = familyState.get(familyId);
+            const key = unreadKey(session.cwd || workspace?.cwd, session.id);
+            const unreadMarked = unreadMarks.includes(key);
             const title = session.title || t('sidebar.untitled');
             const metadata = `${session.messagePage?.total ?? session.messages.length} · ${relativeDate(session.updatedAt, locale, true)}`;
             const running = run && !['completed', 'failed', 'stopped'].includes(run.phase);
-            const unread = session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id));
+            const unread = unreadMarked || session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id));
             const contents = <>
               <span className="session-title-text">{title}</span>
               <span className="session-meta">
@@ -716,25 +806,13 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
                 {session.attention && <SessionRowStatus state="attention" />}
                 {running && <SessionRowStatus state="running" />}
                 {unread && <SessionRowStatus state="unread" />}
-                <small className={running || unread || session.attention ? 'visually-hidden' : undefined}>{metadata}</small>
+                <small className={running || unread || session.attention ? 'visually-hidden' : undefined}>
+                  {libraryView === 'recent' ? workspace?.git?.projectName || workspace?.name || metadata : metadata}</small>
               </span>
             </>;
             return (
-              <li key={session.id} className={active ? 'active' : ''}>
-                {renaming === session.id ? (
-                  <form className="session-rename" onSubmit={event => {
-                    event.preventDefault();
-                    void commitRename(session.id);
-                  }}>
-                    <input
-                      autoFocus
-                      value={renameValue}
-                      aria-label={t('session.rename')}
-                      onChange={event => setRenameValue(event.target.value)}
-                    />
-                    <button type="submit" aria-label={t('common.save')}><Icon name="check" /></button>
-                  </form>
-                ) : (
+              <li key={session.id} data-sidebar-session={session.id} className={active ? 'active' : ''}>
+                {renameForm(session.id) || (
                   <div className="session-row">
                     {manageFamilies && !session.draft && <input type="checkbox" className="family-selector"
                       aria-label={`${organisationCopy.select}: ${session.title || t('sidebar.untitled')}`}
@@ -753,10 +831,20 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
                     <div className="session-actions">
                       <SessionRowCopyMenu session={session} inactive={inactive} onRequestClose={onRequestClose}
                         rename={() => { setRenaming(session.id); setRenameValue(session.title || ''); }}
-                        organiseFamily={!organisation.state || organisation.error || organisation.busy ? undefined : () => {
-                          setSelectedFamilies([sidebarFamilyId(session)]); setManageFamilies(true);
-                          const panel = organisationPanel.current!; panel.open = true; panel.querySelector('summary')?.focus();
-                        }} generating={Boolean(autoNaming)} autoName={() => void generateTitle(session.id)}
+                        pinned={family?.pinned} archived={family?.archived} unreadMarked={unreadMarked}
+                        toggleUnread={() => markUnread(key, !unreadMarked)}
+                        togglePin={canOrganise ? () => changeRow(session.id, { kind: 'families', ids: [familyId], pinned: !family?.pinned }) : undefined}
+                        toggleArchive={canOrganise && (family?.archived || !protectedFamilies.has(familyId))
+                          ? () => changeRow(session.id, { kind: 'families', ids: [familyId], archived: !family?.archived }) : undefined}
+                        organiseFamily={canOrganise ? () => {
+                          setSelectedFamilies([familyId]); setManageFamilies(true);
+                          openOrganisation();
+                        } : undefined}
+                        canFork={Boolean(workspace && operationTrusted(workspace) && !session.attention && !running
+                          && !session.sideChat && session.metadata?.subagent !== true)}
+                        insert={session.id !== selectedSessionId && workspace && operationTrusted(workspace) && !session.sideChat
+                          && session.cwd === workspace.cwd && !runningLocal.has(selectedSessionId ?? '') ? () => insertQuote(session.id) : undefined}
+                        generating={Boolean(autoNaming)} autoName={() => void generateTitle(session.id)}
                         remove={() => void remove(session.id, session.title || t('sidebar.untitled'))} />
                     </div>
                   </div>
@@ -768,7 +856,32 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
           <Icon name="folder" />{fr ? 'Ouvrir un autre projet…' : 'Open another project…'}
         </button>}
       </nav>
-
+      <details className="sidebar-organisation" ref={organisationPanel} hidden={searching}>
+        <summary>{organisationCopy.title}</summary>
+        <div className="session-library-views">
+          {(['project','recent','archive'] as const).map((view,index) => <button type="button" key={view}
+            aria-pressed={libraryView===view} onClick={() => chooseLibraryView(view)}>
+            {[organisationCopy.projectsView, organisationCopy.recentView, organisationCopy.archiveView][index]}
+          </button>)}
+        </div>
+        <label><input type="checkbox" checked={manageFamilies} onChange={event => { setManageFamilies(event.target.checked); setSelectedFamilies([]); }} />{organisationCopy.manage}</label>
+        <div className="organisation-actions">
+          {(['pin', 'unpin', 'archive', 'restore'] as const).map(action => <button key={action}
+            disabled={!organisation.state || organisation.busy || !selectedFamilies.length || !!organisation.error || action === 'archive' && selectedRunning}
+            onClick={() => void organisation.mutate({ kind: 'families', ids: selectedFamilies,
+              ...(['pin', 'unpin'].includes(action) ? { pinned: action === 'pin' } : { archived: action === 'archive' }) })}>
+            {organisationCopy[action]}</button>)}
+        </div>
+        <small aria-live="polite">{singleFamily ? `${organisationCopy.selectedFamily}: ${singleFamily.title || t('sidebar.untitled')}`
+          : `${selectedFamilies.length} ${organisationCopy.selected}`}</small>
+        <button disabled={organisation.busy} onClick={() => void organisation.refresh()}>{organisationCopy.reload}</button>
+        <SidebarProjects projects={projects} cwd={workspace?.cwd} dirty={dirty} locale={locale} disabled={!organisation.state || organisation.busy || !!organisation.error}
+          onChange={change => void organisation.mutate(change)} onRequestClose={onRequestClose} />
+      </details>
+      <div className="sidebar-organisation-feedback" hidden={searching || !organisation.undoToken && !organisation.error}>
+        {organisation.undoToken && <button disabled={organisation.busy} onClick={() => void organisation.mutate()}>{organisationCopy.undo}</button>}
+        {organisation.error && <p role="alert">{organisationCopy[organisation.error]}</p>}
+      </div>
       </div>
       <div id="sidebar-files" className="sidebar-files-section" hidden={mode === 'sessions'} style={{ height }}>
         <SidebarSeparator axis="y" label={locale.startsWith('fr') ? 'Redimensionner la section Fichiers' : 'Resize Files section'}
@@ -780,8 +893,12 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
       <SidebarSeparator axis="x" label={locale.startsWith('fr') ? 'Redimensionner la navigation' : 'Resize navigation'}
         min={180} max={railMax} size={width} change={saveRailWidth} />
       <div className="sidebar-footer">
-        <LanguageSelector />
-        <button onClick={() => navigate(`/settings${query}`, { state: 'home' })}><Icon name="settings" /> {t('common.settings')}</button>
+        <button type="button" onClick={event => openSettings(event.currentTarget, 'providers')}>
+          <Icon name="bot" /> {fr ? 'Modèles' : 'Models'}</button>
+        <button type="button" onClick={event => openSettings(event.currentTarget, 'skills')}>
+          <Icon name="file" /> {fr ? 'Compétences' : 'Skills'}</button>
+        <button type="button" onClick={event => openSettings(event.currentTarget)}>
+          <IconGlyph d={railGlyphs.settings} /> {t('common.settings')}</button>
       </div>
 
       {linkedDirectoryOpen && workspace && <LinkedDirectoryBoundary key={JSON.stringify([workspace.cwd, linkedDirectoryNavigation])} cwd={workspace.cwd}

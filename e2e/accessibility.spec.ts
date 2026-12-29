@@ -310,19 +310,19 @@ test.describe('Accessibilité des parcours majeurs', () => {
 
   for (const locale of ['en', 'fr'] as const) {
     test(`icon hints preserve keyboard focus, translated names and mode states: ${locale}`, async ({ page }) => {
-      await page.addInitScript(theme => {
-        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme, filesOpen: true, sidebarVisible: true }));
+      await page.addInitScript(locale => {
+        localStorage.setItem('ai-harness-locale', locale);
+        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: locale === 'en' ? 'light' : 'dark', filesOpen: true, sidebarVisible: true }));
         localStorage.setItem('ai-harness-sidebar-width', '210');
-      }, locale === 'en' ? 'light' : 'dark');
+      }, locale);
       await installMockApi(page, { sessions: [mockSession('hints', 'Icon hints')],
         workspaceFiles: [{ path: 'hint.md', content: '# Hint' }, { path: 'binary.bin', content: '', binary: true }] });
       await page.goto('/chat/hints');
-      await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption(locale);
-      const language = page.getByRole('combobox', { name: locale === 'en' ? 'Language' : 'Langue', exact: true });
+      const skills = page.locator('.sidebar-footer').getByRole('button', { name: locale === 'en' ? 'Skills' : 'Compétences', exact: true });
       const newChat = page.getByRole('button', { name: locale === 'en' ? 'New chat' : 'Nouvelle conversation', exact: true });
       const hint = page.locator('.icon-control-hint');
       const rail = page.getByRole('complementary', { name: locale === 'en' ? 'Main navigation' : 'Navigation principale' });
-      await language.focus(); await page.keyboard.press('Tab');
+      await skills.focus(); await page.keyboard.press('Tab');
       await expect(rail.getByRole('button', { name: locale === 'en' ? 'Settings' : 'Réglages', exact: true })).toBeFocused();
       const search = rail.getByRole('button', { name: locale === 'en' ? 'Search conversations' : 'Rechercher dans les conversations', exact: true });
       await search.focus(); await page.keyboard.press('Shift+Tab');

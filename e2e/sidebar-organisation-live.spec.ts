@@ -60,6 +60,7 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       const organiseFork = async (archivedOnly = false) => {
         const fork = sidebar.getByRole('link', { name: /Related fork/ }).first();
         await fork.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
+        if (mobile) await sidebar.getByRole('menuitem', { name: 'More native actions', exact: true }).click();
         const organise = sidebar.getByRole('menuitem', { name: 'Organise this family', exact: true });
         await expect(organise).toBeVisible(); await organise.click();
         await expect(summary).toBeFocused(); await expect(rootSelector).toBeChecked();
@@ -68,7 +69,26 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
         else await expect(cloneSelector).not.toBeChecked();
         await expect(sidebar.locator('.sidebar-organisation [aria-live]')).toContainText('Root conversation');
       };
-      await organiseFork(); expect(orgWrites).toEqual([]);
+      const direct = async (label: 'Pin' | 'Archive', key: 'p' | 'a') => {
+        const row = sidebar.locator('.sidebar-nav li').filter({ hasText: 'Related fork' }).first();
+        await row.getByRole('link').focus();
+        await row.getByRole('button', { name: 'Conversation actions', exact: true }).press('Enter');
+        const action = sidebar.getByRole('menuitem', { name: label, exact: true });
+        await expect(action).toHaveAttribute('aria-keyshortcuts', key.toUpperCase());
+        if (mobile) await action.click(); else await action.press(key);
+      };
+      await direct('Pin', 'p');
+      await expect(sidebar.getByLabel('Pinned', { exact: true })).toHaveCount(2);
+      expect(orgWrites.at(-1)).toMatchObject({ change: { kind: 'families', ids: [source.id], pinned: true } });
+      await sidebar.getByRole('button', { name: 'Undo organisation', exact: true }).click();
+      await expect(sidebar.getByLabel('Pinned', { exact: true })).toHaveCount(0);
+      await direct('Archive', 'a');
+      await expect(sidebar.locator('.sidebar-nav li')).toHaveCount(1);
+      expect(orgWrites.at(-1)).toMatchObject({ change: { kind: 'families', ids: [source.id], archived: true } });
+      await sidebar.getByRole('button', { name: 'Undo organisation', exact: true }).click();
+      await expect(sidebar.locator('.sidebar-nav li')).toHaveCount(3);
+      const writesBeforeOrganising = orgWrites.length;
+      await organiseFork(); expect(orgWrites).toHaveLength(writesBeforeOrganising);
       const pin = sidebar.getByRole('button', { name: 'Pin', exact: true });
       await expect(pin).toBeEnabled();
       // Native keyboard activation, including on the narrow modal sidebar.
@@ -100,21 +120,21 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await sidebar.getByRole('button', { name: 'Undo organisation', exact: true }).click();
       await expect(sidebar.getByLabel('Archived', { exact: true })).toHaveCount(2);
       await sidebar.getByRole('button',{name:'Projects',exact:true}).click();
-      await sidebar.getByText('Organise projects', { exact: true }).click();
+      await sidebar.locator('.sidebar-projects > summary').click();
       await sidebar.getByRole('button', { name: 'Project display name: Shared project', exact: true }).click();
       await sidebar.getByRole('textbox', { name: 'Project display name', exact: true }).fill('Team workspace');
       await sidebar.getByRole('button', { name: 'Save display name', exact: true }).click();
       await expect(sidebar.locator('.workspace-button')).toContainText('Team workspace');
       await sidebar.getByRole('button', { name: 'Move project down: Team workspace', exact: true }).click();
       await expect(sidebar.locator('.sidebar-projects li').first()).toContainText('Other workspace');
-      const groups = sidebar.locator('.library-project > header button[aria-expanded]');
+      const groups = sidebar.locator('.library-project-toggle');
       await expect(groups).toHaveText(['Other workspace', 'Team workspace']);
       await expect(sidebar.getByLabel('Pinned', { exact: true })).toHaveCount(0);
       await expect(sidebar.locator('.sidebar-nav [aria-current="page"]')).toContainText('Independent clone');
       const second = await peer.newPage();
       await second.goto(`${base}/?cwd=${encodeURIComponent(cwd)}`);
       await expect(second.locator('.workspace-button')).toContainText('Team workspace');
-      await expect(second.locator('.library-project > header button[aria-expanded]')).toHaveText(['Other workspace', 'Team workspace']);
+      await expect(second.locator('.library-project-toggle')).toHaveText(['Other workspace', 'Team workspace']);
       expect((await (await peer.request.get(`${base}/api/sessions/ui-state`)).json()).families).toEqual([{ id: source.id, pinned: false, archived: true, archivedAt:expect.any(Number) }]);
       for (const [file, bytes] of journals) expect(await readFile(path.join(dataDir, 'sessions', file), 'utf8')).toBe(bytes);
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
@@ -124,8 +144,23 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark'] as con
       await expect(current).toBeFocused(); await expect(current).toBeInViewport();
       await expect(sidebar).toHaveScreenshot(`sidebar-${mobile ? 'mobile' : 'desktop'}-${theme}.png`, { maxDiffPixelRatio: 0.02,
         mask: [sidebar.locator('.workspace-button small')] });
+      // The project menu changes presentation, not workspace or family state.
+      const writesBeforeGrouping = orgWrites.length;
+      const projectActions = sidebar.getByRole('button', { name: 'Project actions: Team workspace', exact: true });
+      const other = groups.filter({ hasText: 'Other workspace' });
+      await projectActions.press('Enter');
+      await sidebar.getByRole('menuitem', { name: 'Expand all projects', exact: true }).click();
+      await expect(other).toHaveAttribute('aria-expanded', 'true');
+      await projectActions.press('Enter');
+      await sidebar.getByRole('menuitem', { name: 'Collapse other projects', exact: true }).click();
+      await expect(other).toHaveAttribute('aria-expanded', 'false');
+      await projectActions.press('Enter');
+      await sidebar.getByRole('menuitem', { name: 'View archived · 1', exact: true }).click();
+      const archive = sidebar.locator('.library-section > summary');
+      await expect(archive).toHaveText('Team workspace · 2');
+      await expect(archive).toBeFocused();
+      expect(orgWrites).toHaveLength(writesBeforeGrouping);
       // Native session anchor navigation preserves archives and closes the mobile modal.
-      await sidebar.getByRole('button',{name:'Archived',exact:true}).click();
       await sidebar.locator('.sidebar-nav').getByRole('link', { name: /Root conversation/ }).first().click();
       await expect(page).toHaveURL(new RegExp(`/chat/${source.id}`));
       if (mobile) await expect(page.getByRole('button', { name: 'Toggle navigation', exact: true })).toHaveAttribute('aria-expanded', 'false');
@@ -393,6 +428,86 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
     }
   });
 }
+
+test('direct project menu keeps checked batches and Files scoped to the named project', async ({ page }) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-project-menu-'));
+  const cwd = path.join(root, 'origin'), team = path.join(root, 'team');
+  await mkdir(cwd); await mkdir(team);
+  const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR'] as const;
+  const previous = names.map(name => process.env[name]);
+  process.env.AI_HARNESS_AUTH_TOKEN = 'sidebar-project-user'; process.env.AI_HARNESS_ADMIN_TOKEN = 'sidebar-project-admin';
+  process.env.AI_HARNESS_AGENT_DIR = path.join(root, 'agent');
+  try {
+    const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd,
+      allowedRoots: [root], webRoot: path.resolve('packages/web/dist'), enableMockProvider: true });
+    const base = `http://127.0.0.1:${server.port}`;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'en'));
+    expect((await page.request.post(`${base}/api/auth/login`, { data: { token: 'sidebar-project-admin' } })).status()).toBe(200);
+    expect((await page.request.post(`${base}/api/workspaces/trust`, { data: { cwd: team, confirm: true } })).ok()).toBe(true);
+    const create = async (target: string, title: string) => {
+      const response = await page.request.post(`${base}/api/sessions`, { data: { cwd: target, title } });
+      expect(response.status()).toBe(201); return response.json();
+    };
+    const parent = await create(team, 'Team root');
+    const fork = await page.request.post(`${base}/api/sessions/${parent.id}/fork`, { data: { title: 'Team branch' } });
+    expect(fork.status()).toBe(201); const child = await fork.json();
+    const source = await create(cwd, 'Original conversation');
+    const address = `${base}/chat/${source.id}?cwd=${encodeURIComponent(cwd)}`;
+    await page.goto(address);
+    const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await composer.fill('Draft stays in origin');
+    const rail = page.locator('.sidebar'), groups = rail.locator('.library-project-toggle');
+    const menu = async (name: string) => {
+      await rail.getByRole('button', { name: `Project actions: ${name}`, exact: true }).press('Enter');
+      const popover = rail.getByRole('menu', { name: `Project actions: ${name}`, exact: true });
+      await expect(popover).toBeVisible(); return popover;
+    };
+    await expect(groups).toHaveCount(2);
+    const beforeRename = await groups.allTextContents();
+    await (await menu('team')).getByRole('menuitem', { name: 'Rename…', exact: true }).click();
+    await rail.getByRole('textbox', { name: 'Project name', exact: true }).fill('Team display');
+    await rail.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(groups).toHaveText(beforeRename.map(name => name.trim() === 'team' ? 'Team display' : name));
+    const teamFirst = beforeRename[0]!.trim() === 'team';
+    await (await menu('Team display')).getByRole('menuitem', { name: `Move ${teamFirst ? 'down' : 'up'}`, exact: true }).click();
+    await expect(teamFirst ? groups.last() : groups.first()).toHaveText('Team display');
+    await (await menu('Team display')).getByRole('menuitem', { name: 'Pin project', exact: true }).click();
+    await expect(groups.first()).toContainText('Team display');
+    await expect(groups.first().getByLabel('Pinned', { exact: true })).toBeVisible();
+    await (await menu('Team display')).getByRole('menuitem', { name: 'Open in Files', exact: true }).click();
+    await expect(rail.locator('.workspace-button')).toContainText('Team display');
+    await expect(rail.getByRole('region', { name: 'Workspace explorer', exact: true })).toBeVisible();
+    await expect(rail.getByRole('button', { name: 'Files navigation', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.goBack(); await expect(page).toHaveURL(address); await expect(composer).toHaveValue('Draft stays in origin');
+    const archive = (await menu('Team display')).getByRole('menuitem', { name: 'Archive all conversations · 1', exact: true });
+    await archive.click();
+    const view = (await menu('Team display')).getByRole('menuitem', { name: 'View archived · 1', exact: true });
+    await view.click();
+    await expect(rail.getByRole('link', { name: /Team root/ })).toBeVisible();
+    await expect(rail.getByRole('link', { name: /Team branch/ })).toBeVisible();
+    await rail.getByRole('button', { name: 'Undo organisation', exact: true }).click();
+    await rail.locator('.sidebar-organisation > summary').click();
+    await rail.getByRole('button', { name: 'Projects', exact: true }).click();
+    const deletion = (await menu('Team display')).getByRole('menuitem', { name: 'Delete all conversations… · 2', exact: true });
+    await deletion.click();
+    await expect(rail.getByRole('status').filter({ hasText: 'Delete 2 conversations in “Team display”' })).toBeVisible();
+    const cancel = rail.getByRole('menuitem', { name: 'Cancel deletion', exact: true });
+    await expect(cancel).toBeFocused(); await page.keyboard.press('Enter');
+    await expect(cancel).toBeHidden();
+    expect((await page.request.get(`${base}/api/sessions/${parent.id}`)).status()).toBe(200);
+    await (await menu('Team display')).getByRole('menuitem', { name: 'Delete all conversations… · 2', exact: true }).click();
+    await rail.getByRole('menuitem', { name: 'Delete 2 conversations', exact: true }).click();
+    await expect.poll(async () => (await page.request.get(`${base}/api/sessions/${child.id}`)).status()).toBe(404);
+    expect((await page.request.get(`${base}/api/sessions/${parent.id}`)).status()).toBe(404);
+    expect((await page.request.get(`${base}/api/sessions/${source.id}`)).status()).toBe(200);
+    await expect(page).toHaveURL(address); await expect(composer).toHaveValue('Draft stays in origin');
+  } finally {
+    await stop();
+    for (const [index, name] of names.entries()) { if (previous[index] === undefined) delete process.env[name]; else process.env[name] = previous[index]; }
+    await rm(root, { force: true, recursive: true });
+  }
+});
 
 test('visible transcript reads clear an older badge in a second browser, never a newer reply', async ({ page, browser }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-sidebar-read-'));

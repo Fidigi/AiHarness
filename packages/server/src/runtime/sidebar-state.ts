@@ -17,6 +17,9 @@ function text(value: unknown, max: number): value is string {
   return typeof value === 'string' && !!value.trim() && Buffer.byteLength(value) <= max
     && !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
 }
+const projectOrder = (value: unknown): value is string[] => Array.isArray(value) && value.length > 0 && value.length <= 256
+  && value.every(cwd => text(cwd, 4096)) && new Set(value).size === value.length;
+
 export function parseSidebarChange(value: unknown): SidebarChange {
   const invalid = (): never => { throw sidebarError(400, 'invalid-sidebar-change'); };
   if (!record(value)) return invalid();
@@ -29,11 +32,20 @@ export function parseSidebarChange(value: unknown): SidebarChange {
       || (value.pinned !== undefined && typeof value.pinned !== 'boolean')
       || (value.archived !== undefined && typeof value.archived !== 'boolean')) return invalid();
   } else if (value.kind === 'project') {
-    if (Object.keys(value).some(key => !['kind', 'cwd', 'name'].includes(key))
-      || !text(value.cwd, 4096) || (value.name !== null && !text(value.name, 120))) return invalid();
+    if (Object.keys(value).some(key => !['kind', 'cwd', 'name', 'pinned', 'order'].includes(key)) || !text(value.cwd, 4096)
+      || value.order !== undefined && (!projectOrder(value.order) || typeof value.cwd !== 'string' || !value.order.includes(value.cwd))
+      || (value.pinned === undefined ? value.name !== null && !text(value.name, 120)
+        : typeof value.pinned !== 'boolean' || value.name !== undefined)) return invalid();
   } else if (value.kind === 'move-project') {
     if (Object.keys(value).some(key => !['kind', 'cwd', 'before'].includes(key))
       || !text(value.cwd, 4096) || (value.before !== null && !text(value.before, 4096))) return invalid();
+  } else if (value.kind === 'order-projects') {
+    if (Object.keys(value).some(key => !['kind', 'cwds'].includes(key)) || !projectOrder(value.cwds)) return invalid();
+  } else if (value.kind === 'archive-project') {
+    if (Object.keys(value).some(key => !['kind', 'cwd', 'projectId', 'ids', 'older', 'protect'].includes(key)) || !text(value.cwd, 4096)
+      || value.protect !== undefined && (!Array.isArray(value.protect) || value.protect.length > 100 || !value.protect.every(id => text(id, 256)))
+      || !text(value.projectId, 4100) || typeof value.older !== 'boolean' || !Array.isArray(value.ids) || !value.ids.length || value.ids.length > 100
+      || !value.ids.every(id => text(id, 256) && !id.startsWith('draft:')) || new Set(value.ids).size !== value.ids.length) return invalid();
   } else return invalid();
   return structuredClone(value) as unknown as SidebarChange;
 }
@@ -51,7 +63,8 @@ function validateState(value: unknown): SidebarState {
   for (const item of value.projects) {
     if (!record(item) || !text(item.cwd, 4096) || !path.isAbsolute(item.cwd)
       || (item.name !== undefined && !text(item.name, 120))
-      || Object.keys(item).some(key => !['cwd', 'name'].includes(key))) throw sidebarError(503, 'invalid-sidebar-state');
+      || (item.pinned !== undefined && typeof item.pinned !== 'boolean')
+      || Object.keys(item).some(key => !['cwd', 'name', 'pinned'].includes(key))) throw sidebarError(503, 'invalid-sidebar-state');
   }
   if (new Set(value.families.map(item => item.id)).size !== value.families.length
     || new Set(value.projects.map(item => item.cwd)).size !== value.projects.length) throw sidebarError(503, 'invalid-sidebar-state');
@@ -100,12 +113,17 @@ export class SidebarStateStore {
       return receipt;
     });
   }
-  async mutate(revision: unknown, change?: SidebarChange, undoToken?: string, authorize?: () => void): Promise<SidebarMutationResult> {
+  async mutate(revision: unknown, change?: SidebarChange, undoToken?: string, authorize?: () => void | Promise<void>): Promise<SidebarMutationResult> {
     if (!text(revision, 64)) throw sidebarError(400, 'invalid-sidebar-revision');
     return this.withLock(async (before, verify) => {
       if (before.revision !== revision) throw sidebarError(409, 'sidebar-state-conflict');
       for (const [token, entry] of this.undo) if (entry.expires <= Date.now()) this.undo.delete(token);
       let state = structuredClone(before);
+      const reorder = (cwds: string[]) => {
+        const registered = new Map(state.projects.map(item => [item.cwd, item]));
+        const order = new Set(cwds);
+        state.projects = [...cwds.map(cwd => registered.get(cwd) ?? { cwd }), ...state.projects.filter(row => !order.has(row.cwd))];
+      };
       if (undoToken) {
         const entry = this.undo.get(undoToken);
         if (!entry || entry.revision !== revision) throw sidebarError(409, 'sidebar-undo-expired');
@@ -127,12 +145,18 @@ export class SidebarStateStore {
           state.families = state.families.filter(item => item.id !== id);
           if (row.pinned || row.archived) state.families.push(row);
         }
-      } else if (change) {
+      } else if (change?.kind === 'order-projects') {
+        reorder(change.cwds);
+      } else if (change?.kind === 'project' || change?.kind === 'move-project') {
         const project = state.projects.find(item => item.cwd === change.cwd) ?? { cwd: change.cwd };
         if (change.kind === 'project') {
-          if (change.name === null) delete project.name;
+          if (change.pinned !== undefined) {
+            if (change.pinned) project.pinned = true;
+            else delete project.pinned;
+          } else if (change.name === null) delete project.name;
           else project.name = change.name.trim();
           if (!state.projects.some(item => item.cwd === change.cwd)) state.projects.push(project);
+          if (change.order) reorder(change.order);
         } else if (change.cwd !== change.before) {
           state.projects = state.projects.filter(item => item.cwd !== change.cwd);
           if (change.before && !state.projects.some(item => item.cwd === change.before)) state.projects.push({ cwd: change.before });
@@ -141,7 +165,11 @@ export class SidebarStateStore {
         }
       } else throw sidebarError(400, 'invalid-sidebar-change');
       state.revision = randomUUID();
-      await this.write(state, async () => { await verify(); authorize?.(); });
+      await this.write(state, async () => {
+        await verify();
+        const check = authorize?.();
+        if (check) { await check; await verify(); }
+      });
       if (undoToken) { this.undo.delete(undoToken); return { state }; }
       while (this.undo.size >= 100) this.undo.delete(this.undo.keys().next().value!);
       const token = randomUUID();

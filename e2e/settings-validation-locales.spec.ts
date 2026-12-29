@@ -3,7 +3,7 @@ import { expect, test } from './fixtures/test-budget.js';
 import { installMockApi } from './fixtures/mock-api.js';
 import { mcpStateInventory } from './fixtures/mcp.js';
 import { selectMcpServer } from './fixtures/mcp-navigation';
-import { closeSettings } from './fixtures/settings-navigation';
+import { openLanguageSettings, selectSettingsCategory } from './fixtures/settings-navigation';
 import { describeMcpConfigEntry, type McpEntryProblemReason } from '../packages/core/src/mcp/config-inventory.js';
 
 const cases: Array<[McpEntryProblemReason, string, unknown, string]> = [
@@ -79,13 +79,12 @@ for (const locale of ['en', 'fr'] as const) for (const mobile of [false, true]) 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect((await new AxeBuilder({ page }).include('#mcp').analyze()).violations).toEqual([]);
     if (!mobile) {
-      await closeSettings(page);
-      const language = page.getByRole('combobox', { name: locale === 'fr' ? 'Langue' : 'Language', exact: true });
+      const language = await openLanguageSettings(page);
       await language.focus();
       await language.selectOption(locale === 'fr' ? 'en' : 'fr');
       await expect(page.locator('html')).toHaveAttribute('lang', locale === 'fr' ? 'en' : 'fr');
       await expect(page.getByRole('combobox', { name: locale === 'fr' ? 'Language' : 'Langue', exact: true })).toBeFocused();
-      await page.getByRole('button', { name: /^(Settings|Réglages)$/u }).click();
+      await selectSettingsCategory(page, 'mcp');
       await selectMcpServer(page, 'global', 'enabled');
       await expect(section.locator('.mcp-server-detail:not([hidden]) .mcp-diagnostics'))
         .toContainText(locale === 'fr' ? 'Enabled must be a boolean.' : 'L’état d’activation doit être un booléen.');

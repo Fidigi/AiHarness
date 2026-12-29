@@ -731,7 +731,8 @@ export function createApp(config?: ServerConfig): express.Application {
   // Detached agent, workspace and scoped non-secret configuration routes.
   const readEpoch = crypto.randomUUID();
   app.use('/api/agent', requireCapability('chat'), createAgentRouter(servicesPromise, readEpoch));
-  const sidebar = createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch);
+  const sideMutations = new Set<string>();
+  const sidebar = createSidebarRouter(servicesPromise, path.join(dataDir, 'sidebar-state.json'), readEpoch, sideMutations);
   activeSidebar = sidebar;
   app.use('/api/workspaces', requireCapability('workspace:read'), createWorkspaceRouter(servicesPromise, config?.fileManager, sidebar.projectPaths));
   app.use('/api/files', requireCapability('files:read'), createFileRouter(servicesPromise, sidebar.projectPaths));
@@ -774,7 +775,6 @@ export function createApp(config?: ServerConfig): express.Application {
   // ===================================================================
 
   app.use('/api/sessions/ui-state', sidebar.router);
-  const sideMutations = new Set<string>();
 
   /** GET /api/sessions - List sessions, optionally as metadata-only summaries. */
   asyncGet('/api/sessions', async (req: Request, res: Response): Promise<void> => {
@@ -998,6 +998,10 @@ export function createApp(config?: ServerConfig): express.Application {
   app.use('/api/sessions/:id', (req: Request, res: Response, next: NextFunction) => {
     if (!isValidSessionId(req.params.id)) {
       res.status(400).json({ error: 'Invalid session ID.' });
+      return;
+    }
+    if (req.method === 'POST' && /^\/(?:fork|clone|recover)\/?$/.test(req.path) && sideMutations.has(req.params.id)) {
+      res.status(409).json({ code: 'SESSION_BUSY', error: 'The conversation is busy.' });
       return;
     }
     next();
@@ -1355,12 +1359,30 @@ export function createApp(config?: ServerConfig): express.Application {
     });
   });
 
+  // Catalogue actions name the checkout in addition to the session. A catalogued
+  // path is not a trust grant, nor may it resolve to a different directory.
+  const matchesCatalogueSource = async (services: RuntimeServices, id: string, expected: unknown, fork = false) => {
+    if (expected === undefined) return true;
+    if (typeof expected !== 'string' || Buffer.byteLength(expected) > 4_096 || UNSAFE_SESSION_TEXT.test(expected)) return false;
+    if (await services.workspaceManager.resolve(expected, { kind: 'directory' }).catch(() => undefined) !== expected) return false;
+    if (fork) {
+      const trust = await services.trustManager.getStatus(expected, { includeContextFiles: false });
+      if (trust.decision !== true || trust.decisionError !== undefined) return false;
+    }
+    const source = services.sessionManager.get(id);
+    return source?.cwd === expected && !readSideChat(source) && source.metadata?.subagent !== true;
+  };
+
   /** PATCH /api/sessions/:id - Rename a session */
   asyncPatch('/api/sessions/:id', async (req: Request, res: Response): Promise<void> => {
     const services = await servicesPromise;
     const sm = services.sessionManager;
     const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
       ? req.body as Record<string, unknown> : {};
+    if (body.expectedCwd !== undefined && (Object.keys(body).some(key => key !== 'title' && key !== 'expectedCwd')
+      || !await matchesCatalogueSource(services, req.params.id, body.expectedCwd))) {
+      res.status(409).json({ error: 'Conversation checkout changed.', code: 'SESSION_CHECKOUT_CHANGED' }); return;
+    }
     const run = services.agentRuntime.getSessionRun(req.params.id);
     if (body.activeLeafId !== undefined && run
       && (!['completed', 'failed', 'stopped'].includes(run.phase) || !run.completedAt)) {
@@ -1504,7 +1526,11 @@ export function createApp(config?: ServerConfig): express.Application {
     const locks: string[] = [], releases: Array<() => void> = [];
     try {
       const { id } = req.params;
-      const { sessionManager: sm, agentRuntime: runtime } = await servicesPromise;
+      const services = await servicesPromise, { sessionManager: sm, agentRuntime: runtime } = services;
+      const expected = req.query.expectedCwd;
+      if (expected !== undefined && !await matchesCatalogueSource(services, id, expected)) {
+        res.status(409).json({ error: 'Conversation checkout changed.', code: 'SESSION_CHECKOUT_CHANGED' }); return;
+      }
       const sessions = sm.list();
       const descendantIds = new Set<string>([id]);
       let discovered = true;
@@ -1518,6 +1544,11 @@ export function createApp(config?: ServerConfig): express.Application {
         }
       }
       const descendants = sessions.filter(session => session.id !== id && descendantIds.has(session.id));
+      if (expected !== undefined && (descendants.some(session => session.cwd !== expected)
+        || runtime.listRunning().some(run => descendantIds.has(run.sessionId))
+        || sessions.some(session => descendantIds.has(session.id) && session.commands?.some(command => command.status === 'running')))) {
+        res.status(409).json({ error: 'This deletion includes a running or out-of-checkout conversation.', code: 'SESSION_BUSY' }); return;
+      }
       if (descendants.length > 0 && req.query.cascade !== 'true') {
         res.status(409);
         sendBoundedJson(res, {
@@ -1562,8 +1593,8 @@ export function createApp(config?: ServerConfig): express.Application {
     const lifetime = sessionCopyRequest(req, res);
     try {
       const { id } = req.params;
-      const { messageIndex, messageId, before, title: rawTitle } = (req.body ?? {}) as {
-        messageIndex?: number; messageId?: string; before?: boolean; title?: string;
+      const { messageIndex, messageId, before, title: rawTitle, expectedCwd } = (req.body ?? {}) as {
+        messageIndex?: number; messageId?: string; before?: boolean; title?: string; expectedCwd?: string;
       };
       if (before !== undefined && (typeof before !== 'boolean' || typeof messageId !== 'string' || messageIndex !== undefined)) {
         res.status(400).json({ error: 'Invalid fork position.' });
@@ -1576,7 +1607,10 @@ export function createApp(config?: ServerConfig): express.Application {
         return;
       }
 
-      const sm = (await servicesPromise).sessionManager;
+      const services = await servicesPromise, sm = services.sessionManager;
+      if (expectedCwd !== undefined && !await matchesCatalogueSource(services, id, expectedCwd, true)) {
+        res.status(409).json({ error: 'Conversation checkout is unavailable or untrusted.', code: 'SESSION_CHECKOUT_CHANGED' }); return;
+      }
       let session: Session | null | undefined = sm.get(id);
 
       // Try loading from store if not in memory

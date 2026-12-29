@@ -715,9 +715,11 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
       const cwd = await services.workspaceManager.resolve(stringValue(request.query.cwd, 'cwd', { max: 4096 })!, { kind: 'directory' });
       if (!await services.trustManager.isTrusted(cwd)) throw Object.assign(new Error('Checkout is not trusted.'), { status: 409 });
       const workspace = await services.workspaceManager.describe(cwd, true);
-      const { preview } = await previewSessionQuote(services, request.params.sessionId, cwd, workspace.id);
+      const sourceCwd = stringValue(request.query.sourceCwd, 'sourceCwd', { optional: true, max: 4096 });
+      const quote = await previewSessionQuote(services, request.params.sessionId, cwd, workspace.id, sourceCwd);
+      await quote.check();
       response.setHeader('Cache-Control', 'no-store');
-      response.json(preview);
+      response.json(quote.preview);
     } catch (error) { next(error); }
   }));
 
@@ -883,7 +885,8 @@ export function createAgentRouter(servicesPromise: Promise<RuntimeServices>, rea
         maxToolRounds: integerValue(body.maxToolRounds, 8, 1, 32) });
       current();checkInput();checkSessionReload(services,session.id);
       if (quotes) {
-        quotes.check();
+        await quotes.check();
+        current(); checkInput(); checkSessionReload(services, session.id);
         const quotedInput = input + quotes.suffix;
         if (Buffer.byteLength(quotedInput) > 100_000) throw Object.assign(new Error('Message and conversation quotes exceed the input budget.'), { status: 413 });
         if (blocks?.length) {

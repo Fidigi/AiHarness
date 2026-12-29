@@ -301,13 +301,16 @@ test.describe('Régression visuelle du cycle de vie des sessions', () => {
 
       await page.goto('/chat/visual-lifecycle');
       const address = page.url();
-      if (scenario.width <= 959) await page.getByRole('button', { name: 'Toggle navigation' }).click();
+      const navigation = page.getByRole('button', { name: 'Toggle navigation', exact: true });
+      if (await navigation.getAttribute('aria-expanded') === 'false') await navigation.click();
       const row = page.locator('.session-row').filter({ has: page.locator('a.session-main[aria-current="page"]') });
       const actions = row.getByRole('button', { name: 'Conversation actions', exact: true });
       await expect(row.locator('.session-title-text')).toHaveText('Lifecycle parent');
       await row.hover();
       await actions.click();
       const generate = page.getByRole('menuitem', { name: 'Generate title', exact: true });
+      const more = page.getByRole('menuitem', { name: 'More native actions', exact: true });
+      if (scenario.width <= 640) await more.click();
       await generate.click();
       await expect(row.locator('.session-title-text')).toHaveText('Generated conversation title');
       await expect(page.locator('.chat-toolbar').getByText('Generated conversation title', { exact: true })).toBeVisible();
@@ -317,7 +320,9 @@ test.describe('Régression visuelle du cycle de vie des sessions', () => {
       expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
       await row.hover();
       await actions.click();
+      if (scenario.width <= 640) { await expect(generate).toBeHidden(); await more.click(); }
       await expect(generate).toBeInViewport({ ratio: 1 });
+      if (scenario.width <= 640) await more.click();
       await expect(page.getByRole('link', { name: 'Nested branch' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Nested branch' })).toHaveAttribute('href', '/chat/visual-lifecycle-child?cwd=%2Fworkspace');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);

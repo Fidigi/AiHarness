@@ -565,6 +565,8 @@ export enum ProviderType {
 export interface SessionQuoteSelection {
   sessionId: string;
   revision: string;
+  /** Explicit foreign source checkout; absence binds the source to the destination checkout. */
+  sourceCwd?: string;
 }
 
 export interface SessionQuotePreview extends SessionQuoteSelection {

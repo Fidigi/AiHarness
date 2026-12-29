@@ -5,6 +5,7 @@
 import { lazy, Suspense, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import './modal-backdrop.css';
 import '../settings.css';
+import LanguageSelector from './LanguageSelector';
 import './model-settings.css';
 import { createPortal } from 'react-dom';
 import { Link, useBlocker, useLocation, useNavigate } from 'react-router-dom';
@@ -45,7 +46,8 @@ import { SkillContentPane } from './SkillContentPane';
 import { skillSettingsMessage } from './skill-settings-messages';
 import { providerCredentialsMessage } from './provider-credentials-messages';
 import { modelCatalogMessage } from './model-catalog-messages';
-import { Icon } from './Icon';
+import { Icon, IconGlyph } from './Icon';
+import { railGlyphs } from './rail-glyphs';
 import TypographySettings, { TypographyReset, typographyMessages } from './TypographySettings';
 
 const ProviderUsageSettings = lazy(() => import('./ProviderUsageSettings'));
@@ -778,6 +780,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
         <h3>{t('settings.appearance')}</h3>
         <p className="settings-help">{t('settings.browserPreferences')}</p>
         <div className="preference-grid">
+          <LanguageSelector />
           <fieldset className="theme-options">
             <legend>{t('settings.theme')}</legend>
             {themeRows.map(row => <div key={row[0]}>
@@ -975,7 +978,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
           </a>
           <span>•</span>
           <a href="https://github.com/Fidigi/AiHarness" target="_blank" rel="noopener noreferrer">
-            <Icon name="star" /> {t('settings.starOnGitHub')}
+            <IconGlyph d={railGlyphs.star} /> {t('settings.starOnGitHub')}
           </a>
         </div>
       </section>
@@ -1179,7 +1182,7 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
               event.preventDefault(); selectCategory(item);
             }
           }}>
-          <Icon name={item.icon} />{t(`settings.category.${item.id}`)}<span className="settings-home-chevron"><Icon name="chevron-right" /></span>
+          {item.id === 'general' ? <IconGlyph d={railGlyphs.settings} /> : <Icon name={item.icon} />}{t(`settings.category.${item.id}`)}<span className="settings-home-chevron"><Icon name="chevron-right" /></span>
         </Link>)}
       </nav>
     </header>
@@ -1293,7 +1296,7 @@ function SettingsDialog({ onClose, onEscape, onModalChange, suspended, leaveRef 
 }
 
 function LocalizedSettingsView(props: SettingsDialogProps) {
-  return <SettingsLocaleBoundary><SettingsDialog {...props} /></SettingsLocaleBoundary>;
+  return <SettingsLocaleBoundary onClose={props.onClose}><SettingsDialog {...props} /></SettingsLocaleBoundary>;
 }
 
 export default LocalizedSettingsView;

@@ -46,6 +46,17 @@ export async function selectGeneralSettings(page: Page, panel: keyof typeof gene
   await navigation.getByRole('link', { name: generalNames[panel] }).click();
 }
 
+/** Reach Language by the same General/Appearance path as the rail's Settings entry. */
+export async function openLanguageSettings(page: Page): Promise<Locator> {
+  if (new URL(page.url()).pathname !== '/settings') {
+    const toggle = page.getByRole('button', { name: /^(Toggle navigation|Afficher ou masquer la navigation)$/u });
+    if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+    await page.locator('.sidebar-footer').getByRole('button', { name: /^(Settings|Réglages)$/u }).click();
+  }
+  await selectGeneralSettings(page, 'appearance');
+  return page.getByRole('combobox', { name: /^(Language|Langue)$/u });
+}
+
 const modelNames = {
   providers: /^(AI Provider|Provider IA)$/u,
   'provider-lifecycle': /^(Provider connections and custom providers|Connexions fournisseur et fournisseurs personnalisés)$/u,

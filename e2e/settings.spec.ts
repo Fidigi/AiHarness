@@ -37,6 +37,34 @@ function customModelFixtures(): CustomModelDefinition[] {
   }));
 }
 
+for (const width of [1440, 320]) test.describe(`Rail Settings shortcuts ${width}`, () => {
+  const phone = width === 320;
+  test.use({ viewport: { width, height: 800 }, hasTouch: phone, isMobile: phone });
+  test('opens Models and Skills directly and keeps Language in General', async ({ page }) => {
+    await installMockApi(page, { sessions: [mockSession('rail-settings', 'Rail Settings')] });
+    await page.goto('/chat/rail-settings?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: 'Message composer' });
+    await draft.fill('Unsent rail draft');
+    const toggle = page.getByRole('button', { name: 'Toggle navigation' });
+    const footer = page.locator('.sidebar-footer');
+    for (const [label, section] of [['Models', 'providers'], ['Skills', 'skills']]) {
+      if (phone) await toggle.tap();
+      const shortcut = footer.getByRole('button', { name: label, exact: true });
+      if (phone) await shortcut.tap(); else await shortcut.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`#${section}$`));
+      await expect(page.locator(`#${section}`)).toBeVisible();
+      await closeSettings(page);
+      await expect(phone ? toggle : shortcut).toBeFocused();
+      await expect(draft).toHaveValue('Unsent rail draft');
+    }
+    if (phone) await toggle.tap();
+    await expect(footer.getByRole('combobox')).toHaveCount(0);
+    await footer.getByRole('button', { name: 'Settings', exact: true }).click();
+    await selectGeneralSettings(page, 'appearance');
+    await expect(page.getByRole('combobox', { name: 'Language', exact: true })).toHaveValue('en');
+  });
+});
+
 test.describe('Settings and authentication', () => {
   test('présente les fournisseurs hydratés et le nombre de sessions', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('ai-harness-transport', 'websocket'));

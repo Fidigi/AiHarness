@@ -17,14 +17,15 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
   const last = Math.max(0, Math.ceil(rows.length / size) - 1), page = Math.min(browsing && browsing.selected === selected ? browsing.page : home, last);
   useEffect(() => {
     if (inactive || !last || page !== home || index < 0) return;
-    const row = list.current?.querySelector<HTMLElement>('li.active .session-main');
-    const scrollport = list.current?.closest('.sidebar-sessions');
-    if (!row || !scrollport) return;
-    if (focusSelection.current) { row.focus({ preventScroll: true }); focusSelection.current = false; }
+    const group = list.current, row = group?.querySelector('li.active');
+    const scrollport = group?.closest('.sidebar-sessions');
+    if (!group || !row || !scrollport) return;
+    if (focusSelection.current) { row.querySelector<HTMLElement>('.session-main')?.focus({ preventScroll: true }); focusSelection.current = false; }
     // The lazy Files slot can shrink the list after the initial deep-link reveal.
     let previousHeight = 0;
     const reveal = () => {
       const item = row.getBoundingClientRect(), box = scrollport.getBoundingClientRect();
+      if (!item.height || !box.height) return; // Search can hide this tree before the new selection is painted.
       const wasVisible = !previousHeight || (item.bottom > box.top && item.top < box.top + previousHeight);
       previousHeight = box.height;
       if (!wasVisible) return; // Don't pull a manually scrolled list back to the selection.
@@ -34,6 +35,7 @@ export default function CheckoutRows<T extends { id: string }>({ rows, selected,
     reveal();
     const resize = new ResizeObserver(reveal);
     resize.observe(scrollport);
+    resize.observe(group);
     return () => resize.disconnect();
   }, [inactive, last, page, home, index, selected]);
   const start = page * size;

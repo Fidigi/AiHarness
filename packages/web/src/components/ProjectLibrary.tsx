@@ -1,26 +1,40 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { SessionLibraryCheckout, SessionLibraryPage, SidebarState, WorkspaceDescriptor } from '@ai-harness/core';
+import type { SessionLibraryCheckout, SessionLibraryPage, SidebarChange, SidebarState, WorkspaceDescriptor } from '@ai-harness/core';
 import { apiFetch } from '../services/api-transport';
 import { useI18n } from '../hooks/useI18n';
 import { SessionLink } from './session-links';
 import { Icon } from './Icon';
 import CheckoutRows from './CheckoutRows';
 import SessionRowStatus from './SessionRowStatus';
-import SessionRowMenu from './SessionRowMenu';
-import { sessionLinkMessages } from './session-link-messages';
+import ProjectGroupMenu from './ProjectGroupMenu';
+import ForeignSessionMenu from './ForeignSessionMenu';
 import type { StoredSession } from '../store/session-store';
 import { organisationMessages, sidebarFamilyId } from './sidebar-organisation';
+import { followCheckoutLink } from './checkout-navigation';
 
 type LibraryRow = SessionLibraryCheckout['sessions'][number];
 type LocatedRow = LibraryRow & { checkout: SessionLibraryCheckout; local?: StoredSession };
+interface ForeignActions {
+  change?: (id: string, change: SidebarChange) => void;
+  isUnread: (cwd: string, id: string) => boolean;
+  toggleUnread: (cwd: string, id: string) => void;
+  edit: (id: string, title: string) => void;
+  renameForm: (id: string, cwd: string) => ReactNode;
+  remove: (id: string, title: string, cwd: string) => void;
+  insert?: (id: string, cwd: string) => void;
+}
 export type LibraryView = 'project' | 'recent' | 'archive';
 
 /** A catalogue is not the active session store. Follow foreign links through normal cwd bootstrap. */
-export default function ProjectLibrary({ workspace, selected, inactive, refresh, organisation, view, local, runningLocal, dirty, create, renderLocal }: {
+export default function ProjectLibrary({ workspace, selected, inactive, refresh, organisation, view, local, runningLocal, dirty,
+  create, renderLocal, openFiles, openFileManager, changeProject, onDeleteProjectSessions, organiseProjects, archiveProject, openArchive, onRequestClose, foreign }: {
   workspace: WorkspaceDescriptor | null; selected?: string | null; inactive: boolean; refresh: number; organisation?: SidebarState;
   view: LibraryView; local: StoredSession[]; runningLocal: ReadonlySet<string>; dirty: boolean; create: () => void;
   renderLocal: (session: StoredSession) => ReactNode;
+  openFiles: () => void; openFileManager?: (cwd: string) => void; changeProject?: (change: SidebarChange) => void;
+  onDeleteProjectSessions: (ids: string[]) => void; organiseProjects: () => void;
+  archiveProject?: string; openArchive: (project: string) => void; onRequestClose?: () => void; foreign: ForeignActions;
 }) {
   const { t, locale } = useI18n(), fr = locale.startsWith('fr');
   const [pages, setPages] = useState<SessionLibraryPage[]>([]), [failedOffset, setFailedOffset] = useState<number>(), [busy, setBusy] = useState(false);
@@ -109,54 +123,90 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
     const at = row.activityAt ?? 0;
     return (row.running || at >= today ? 0 : at >= yesterday ? 1 : at >= week ? 2 : 3) === index;
   })}));
-  const projectName = (members: SessionLibraryCheckout[]) => projects.find(project => project.name
-    && members.some(item => item.cwd === project.cwd))?.name ?? members[0]!.projectName;
+  const saved = (members: SessionLibraryCheckout[]) => projects.find(project => members.some(item => item.cwd === project.cwd));
+  const projectName = (members: SessionLibraryCheckout[]) => saved(members)?.name ?? members[0]!.projectName;
+  const ordered = [...groups].sort((a, b) => Number(!!saved(b[1])?.pinned) - Number(!!saved(a[1])?.pinned));
+  const anchor = (members: SessionLibraryCheckout[]) => members.find(row => row.cwd === saved(members)?.cwd && !row.missing)
+    ?? members.find(row => !row.missing) ?? members[0]!;
+  const movable = ordered.filter(([, members]) => !anchor(members).missing);
+  const projectOrder = [...groups.values()].map(anchor).filter(checkout => !checkout.missing).map(checkout => checkout.cwd);
+  const move = (key: string, delta: number) => {
+    const index = movable.findIndex(([id]) => id === key), next = movable[index + delta];
+    if (!changeProject || index < 0 || !next || !!saved(next[1])?.pinned !== !!saved(movable[index]![1])?.pinned) return;
+    return () => {
+      const cwds = movable.map(([, members]) => anchor(members).cwd);
+      [cwds[index], cwds[index + delta]] = [cwds[index + delta]!, cwds[index]!];
+      changeProject({ kind: 'order-projects', cwds });
+    };
+  };
   const archiveTime = (row: LocatedRow) => families.get(row.familyId)?.archivedAt ?? 0;
+  const archivedRows = (members: SessionLibraryCheckout[]) => members.flatMap(checkout => located.get(checkout.cwd) ?? [])
+    .filter(row => archived(row) && !runningFamilies.has(row.familyId));
   const archiveGroups = view === 'archive' ? [...groups].flatMap(([key,members]) => {
-    const rows = members.flatMap(checkout => located.get(checkout.cwd) ?? []).filter(row => archived(row) && !runningFamilies.has(row.familyId))
-      .sort((a,b) => archiveTime(b)-archiveTime(a));
+    if (archiveProject && archiveProject !== key) return [];
+    const rows = archivedRows(members).sort((a,b) => archiveTime(b)-archiveTime(a));
     return rows.length ? [{key,label:projectName(members),rows}] : [];
   }).sort((a,b) => archiveTime(b.rows[0]!)-archiveTime(a.rows[0]!)) : [];
   const render = (row: LocatedRow) => {
     if (row.local) return renderLocal(row.local);
     const { checkout } = row;
-    const title = row.title || t('sidebar.untitled');
-    return <li key={row.id}><div className="session-row"><SessionLink className="session-main" title={`${title} · ${checkout.cwd}`}
-      sessionId={row.id} cwd={checkout.cwd} reloadDocument target={dirty ? '_blank' : undefined} rel={dirty ? 'noopener noreferrer' : undefined}>
-      <span className="session-title-text">{title}</span>
-      <span className="session-meta">
-        {row.running ? <SessionRowStatus state="running" /> : view !== 'project' || pinned(row) ? <small>{checkout.projectName}</small> : null}
-        {dirty && <Icon name="external-link" />}
-      </span>
-    </SessionLink><div className="session-actions">
-      <SessionRowMenu inactive={inactive} resetKey={dirty} title={title}>{dismiss => <>
-        {!dirty && <SessionLink reloadDocument role="menuitem" sessionId={row.id} cwd={checkout.cwd} onClick={dismiss}>
-          <Icon name="conversation" /> {fr ? 'Ouvrir la conversation' : 'Open conversation'}</SessionLink>}
-        <SessionLink reloadDocument role="menuitem" sessionId={row.id} cwd={checkout.cwd} target="_blank" rel="noopener noreferrer" onClick={dismiss}>
-          {sessionLinkMessages(locale).sessionTab}</SessionLink>
-        </>}</SessionRowMenu>
-      </div></div></li>;
+    const { id, familyId, running } = row, { cwd, missing } = checkout;
+    const title = row.title || t('sidebar.untitled'), unread = foreign.isUnread(cwd, id);
+    const isPinned = pinned(row), isArchived = archived(row), change = foreign.change;
+    return <li key={id} data-sidebar-session={id}>{foreign.renameForm(id, cwd) || <div className="session-row">
+      <SessionLink className="session-main" title={`${title} · ${cwd}`} sessionId={id} cwd={cwd} reloadDocument
+        onClick={event => followCheckoutLink(event, onRequestClose)}>
+        <span className="session-title-text">{title}</span>
+        <span className="session-meta">
+          {isPinned && <span aria-label={copy.pinned}>★</span>}
+          {isArchived && <span aria-label={copy.archived}>▤</span>}
+          {running ? <SessionRowStatus state="running" /> : unread ? <SessionRowStatus state="unread" />
+            : view !== 'project' || isPinned ? <small>{checkout.projectName}</small> : null}
+        </span>
+      </SessionLink><div className="session-actions">
+        <ForeignSessionMenu {...{ id, cwd, title, inactive, unread }} pinned={isPinned} archived={isArchived}
+          toggleUnread={() => foreign.toggleUnread(cwd, id)} rename={!missing ? () => foreign.edit(id, row.title || '') : undefined}
+          remove={!missing && !runningFamilies.has(familyId) ? () => foreign.remove(id, title, cwd) : undefined}
+          fork={!missing && !running} insert={!missing && foreign.insert ? () => foreign.insert?.(id, cwd) : undefined}
+          pin={change ? () => change(id, { kind: 'families', ids: [familyId], pinned: !isPinned }) : undefined}
+          archive={change && (isArchived || !runningFamilies.has(familyId))
+            ? () => change(id, { kind: 'families', ids: [familyId], archived: !isArchived }) : undefined} />
+      </div>
+    </div>}</li>;
   };
   const rowsView = (rows: LocatedRow[], label: string) => <CheckoutRows rows={rows} cwd={label} selected={selected} inactive={inactive} incomplete={more !== undefined}>{render}</CheckoutRows>;
   const section = (key: string, label: string, rows: LocatedRow[]) => <details className="library-section" open key={key}>
     <summary>{label} · {rows.length}</summary>{rowsView(rows,label)}</details>;
   return <>
-    {dirty && [...byCwd.keys()].some(cwd => cwd !== workspace?.cwd) && <small className="library-note">{fr
-      ? 'Les autres répertoires s’ouvrent dans un nouvel onglet pour conserver vos brouillons.'
-      : 'Other checkouts open in a new tab to keep your drafts.'}</small>}
     {view !== 'archive' && pinnedRows.length > 0 && section('pinned',copy.pinnedView,pinnedRows)}
     {view === 'recent' && recentGroups.filter(group => group.rows.length).map(group => section(group.label,group.label,group.rows))}
     {view === 'archive' && (archiveGroups.length ? archiveGroups.map(group => section(group.key,group.label,group.rows))
       : <small className="library-note">{copy.noArchives}</small>)}
-    {view === 'project' && [...groups].map(([key, members]) => {
-      const current = members.some(row => row.cwd === workspace?.cwd);
+    {view === 'project' && ordered.map(([key, members]) => {
+      const current = currentGroup === key;
       const open = expanded.get(key) ?? current;
+      const keys = [...groups.keys()];
+      const isExpanded = (group: string) => expanded.get(group) ?? group === currentGroup;
+      const archiveCount = new Set(archivedRows(members).map(row => row.familyId)).size;
+      const name = projectName(members);
+      const target = anchor(members), savedProject = saved(members), pinned = !!savedProject?.pinned;
+      const protect = [...(selected ? [selected] : []), ...members.flatMap(checkout => located.get(checkout.cwd) ?? [])
+        .filter(row => row.local?.attention || row.local?.unread || foreign.isUnread(row.checkout.cwd, row.id)).map(row => row.id)];
       return <section className="library-project" key={key}>
-        <header><button type="button" aria-expanded={open} onClick={() => setExpanded(old => new Map(old).set(key, !open))}>
-          <Icon name={open ? 'chevron-down' : 'chevron-right'} /> {projectName(members)}</button>{members.length === 1 && plus(members[0]!)}</header>
+        <header><button type="button" className="library-project-toggle" aria-expanded={open} onClick={() => setExpanded(old => new Map(old).set(key, !open))}>
+          <Icon name={open ? 'chevron-down' : 'chevron-right'} /> {name}{pinned && <span aria-label={copy.pinned}> ★</span>}</button>{members.length === 1 && plus(target)}
+          <ProjectGroupMenu {...{ name, pinned, inactive, archiveCount, protect }} renamed={!!savedProject?.name} cwd={target.cwd} missing={target.missing} projectId={key}
+            order={projectOrder.length <= 256 ? projectOrder : undefined}
+            change={changeProject} openFiles={current ? openFiles : undefined} onDelete={onDeleteProjectSessions}
+            fileManager={openFileManager && !target.missing ? () => openFileManager(target.cwd) : undefined}
+            moveUp={move(key, -1)} moveDown={move(key, 1)}
+            collapse={keys.some(group => group !== key && isExpanded(group)) ? () => setExpanded(new Map(keys.map(group => [group, group === key]))) : undefined}
+            expand={!keys.every(isExpanded) ? () => setExpanded(new Map(keys.map(group => [group, true]))) : undefined}
+            openArchive={() => openArchive(key)} organise={organiseProjects} />
+        </header>
         {open && members.map(checkout => <div key={checkout.cwd} className="library-checkout">
-          <header><small title={checkout.cwd}>{checkout.branch || checkout.cwd}{checkout.missing && ` · ${fr ? 'Introuvable' : 'Unavailable'}`}</small>
-            {members.length > 1 && plus(checkout)}</header>
+          {(members.length > 1 || checkout.missing) && <header><small title={checkout.cwd}>{checkout.branch || checkout.cwd}{checkout.missing && ` · ${fr ? 'Introuvable' : 'Unavailable'}`}</small>
+            {members.length > 1 && plus(checkout)}</header>}
           {rowsView((located.get(checkout.cwd) ?? []).filter(live),checkout.cwd)}
         </div>)}
       </section>;

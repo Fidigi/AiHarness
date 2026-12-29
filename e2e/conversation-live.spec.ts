@@ -9,6 +9,12 @@ import { getSessionManager, start, stop } from '../packages/server/dist/index.js
 import { expect, test as budgetTest, useServerReadBudget, type Page } from './fixtures/test-budget';
 import { installViewportSignals, signals } from './fixtures/viewport-signals';
 import { expectContrast } from './fixtures/contrast';
+import { closeSettings, openLanguageSettings } from './fixtures/settings-navigation';
+
+async function selectLiveLocale(page: Page, locale: 'en' | 'fr') {
+  await (await openLanguageSettings(page)).selectOption(locale);
+  await closeSettings(page);
+}
 
 // Real emitted Web, Express, disk extensions, Core and JSONL. Only the upstream
 // model is deterministic. Offline mode drops the browser transport, not the run.
@@ -422,6 +428,20 @@ for (const fr of [false, true]) test.describe(`native conversation quotes ${fr ?
     await expect(picker).toHaveCount(0);
     await expect(composer).toHaveValue('Draft that stays unchanged #');
     await expect(composer).toBeFocused();
+    // The rail takes the same authorized quote path without rewriting the draft.
+    const railToggle = page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true });
+    if (await railToggle.getAttribute('aria-expanded') === 'false') await railToggle.click();
+    const sourceRow = page.locator('.sidebar-nav li').filter({ hasText: title });
+    const rowActions = sourceRow.getByRole('button', { name: fr ? 'Actions de conversation' : 'Conversation actions', exact: true });
+    if (fr) await rowActions.tap(); else { await sourceRow.hover(); await rowActions.press('Enter'); }
+    const insert = page.getByRole('menuitem', { name: fr ? 'Insérer dans le chat' : 'Insert into chat', exact: true });
+    if (fr) await insert.tap(); else await insert.press('i');
+    const direct = page.locator('.session-quote-items');
+    await expect(direct).toContainText('Selected final answer.');
+    await expect(direct).not.toContainText(/PRIVATE|UNSELECTED SIBLING/);
+    await expect(composer).toHaveValue('Draft that stays unchanged #');
+    expect(manager.get(target.id)?.messages).toEqual([]);
+    await direct.getByRole('button', { name: fr ? `Retirer la citation: ${title}` : `Remove quote: ${title}` }).click();
     const choose = async () => {
       await composer.fill('Draft #');
       await expect(picker).toBeVisible();
@@ -518,6 +538,50 @@ test('native quote HTTP bounds, unavailable sources and checkout refusal', async
   expect(calls.has(target.id)).toBe(false);
 });
 
+test('foreign row Insert adds an exact quote without sending and rechecks the source checkout on Send', async ({ page }) => {
+  const other = await mkdtemp(path.join(root, 'rail-quote-source-'));
+  const trust = (allow: boolean) => page.request.fetch(`${base}/api/workspaces/trust`, { method: allow ? 'POST' : 'DELETE', data: { cwd: other, confirm: true } });
+  expect((await trust(true)).status()).toBe(200);
+  const target = await create(page, 'Rail quote destination'), source = await create(page, 'Rail quote foreign source', other);
+  const manager = await getSessionManager();
+  await manager.update(target.id, { providerConfig: { type: 'reading-upstream', model: 'reading-model' }, model: 'reading-model', autoCompaction: false });
+  await manager.addMessage(source.id, { role: 'user', content: 'Exact synthetic foreign background.' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('ai-harness-locale', 'en'));
+  await page.goto(`${base}/chat/${target.id}?cwd=${encodeURIComponent(cwd)}`);
+  await openNavigation(page);
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const draft = `quote:rail-${target.id}`;
+  await composer.fill(draft);
+  await page.getByRole('button', { name: path.basename(other), exact: true }).click();
+  const row = page.locator(`li[data-sidebar-session="${source.id}"]`);
+  await row.getByRole('link').focus();
+  await row.getByRole('button', { name: 'Conversation actions', exact: true }).press('Enter');
+  const insert = page.getByRole('menuitem', { name: 'Insert into chat', exact: true });
+  await expect(insert).toHaveAttribute('aria-keyshortcuts', 'I'); await expect(insert).toBeEnabled();
+  const fetched = page.waitForResponse(response => new URL(response.url()).pathname === `/api/agent/session-quotes/${source.id}`);
+  await insert.press('i');
+  const previewResponse = await fetched; expect(previewResponse.status()).toBe(200);
+  const preview = await previewResponse.json(); expect(preview).toMatchObject({ sourceCwd: other, sessionId: source.id });
+  expect(preview.text).toContain('Exact synthetic foreign background.');
+  await expect(page.getByRole('button', { name: 'Remove quote: Rail quote foreign source' })).toBeVisible();
+  await expect(composer).toHaveValue(draft); await expect(composer).toBeFocused();
+  expect(manager.get(target.id)?.messages).toEqual([]);
+  const run = () => page.waitForResponse(response => new URL(response.url()).pathname === '/api/agent/runs');
+  expect((await trust(false)).status()).toBe(200);
+  const refused = run(); await page.getByRole('button', { name: 'Send', exact: true }).click();
+  expect((await refused).status()).toBe(404);
+  await expect(composer).toHaveValue(draft);
+  expect(manager.get(target.id)?.messages).toEqual([]);
+  expect((await trust(true)).status()).toBe(200);
+  await gate(`rail-${target.id}-finish`);
+  const accepted = run(); await page.getByRole('button', { name: 'Send', exact: true }).click();
+  expect((await accepted).status()).toBe(202);
+  await expect.poll(async () => (await state(page, target.id)).run.phase).toBe('completed');
+  expect(userTexts(JSON.parse(promptBodies.get(`rail-${target.id}`)!).messages))
+    .toEqual([draft + '\n\n' + preview.text.split('\n').map((line: string) => '    ' + line).join('\n')]);
+});
+
 test('a thousand saved conversations reveal the selected checkout row without fetching neighboring histories', async ({ page }) => {
   const checkout = await mkdtemp(path.join(root, 'large-library-')), manager = await getSessionManager();
   const ids: string[] = [];
@@ -581,7 +645,7 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(group.locator('a.session-main')).toHaveAccessibleName('Later unpinned conversation');
   const pins = library.locator('.library-section').filter({ hasText: 'Pinned conversations' });
   const link = pins.getByRole('link', { name: /Library destination/ });
-  await expect(link).toHaveAccessibleName(`${title} ${path.basename(other)}`);
+  await expect(link).toHaveAccessibleName(`${title} Pinned ${path.basename(other)}`);
   await expect(link).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await composer.fill('Draft stays in the source checkout');
@@ -596,15 +660,17 @@ test('project library follows exact checkout links and creates only a local proj
   await expect(composer).toHaveValue('Draft stays in the source checkout'); await organise.click();
   await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
   const search = page.getByRole('searchbox', { name: 'Search conversations', exact: true });
+  await search.fill('destination Library');
+  const found = page.locator('.search-results .session-search-link');
+  await expect(found).toBeVisible();
   const scoped = page.waitForResponse(r => r.url().includes('/api/sessions/search?') && new URL(r.url()).searchParams.get('scope') === 'project');
-  await search.fill('destination Library'); expect((await scoped).ok()).toBe(true);
+  await page.getByRole('combobox', { name: 'Search scope' }).selectOption('project'); expect((await scoped).ok()).toBe(true);
   await expect(page.locator('.search-results')).toContainText('0 results');
   await page.getByRole('combobox', { name: 'Search scope' }).selectOption('all');
-  const found = page.locator('.search-results .session-search-link');
   await expect(found).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
-  await expect(found).toHaveAttribute('target', '_blank'); await expect(found.locator('mark')).toHaveText('destination');
+  await expect(found).not.toHaveAttribute('target', '_blank'); await expect(found.locator('mark')).toHaveText('destination');
   await search.fill('');
-  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).not.toHaveAttribute('target', '_blank');
   const targetReadsOrWrites: string[] = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
@@ -616,9 +682,10 @@ test('project library follows exact checkout links and creates only a local proj
   const menu = page.getByRole('menu', { name: 'Conversation actions' });
   await expect(menu.getByText(title, { exact: true })).toBeVisible();
   const openTab = menu.getByRole('menuitem', { name: 'Open conversation in a new tab' });
-  await expect(openTab).toBeFocused(); await expect(openTab).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
+  await expect(menu.getByRole('menuitem', { name: 'Unpin', exact: true })).toBeFocused();
+  await expect(openTab).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
   await expect(openTab).toHaveAttribute('rel', /noopener/);
-  await expect(menu.getByRole('menuitem')).toHaveCount(1);
+  await expect(menu.getByRole('menuitem')).toHaveCount(8);
   await page.keyboard.press('Escape'); await expect(actions).toBeFocused();
   await page.keyboard.press('Enter');
   expect(targetReadsOrWrites).toEqual([]);
@@ -631,11 +698,7 @@ test('project library follows exact checkout links and creates only a local proj
   }
   finally { await popup.close(); }
   await expect(composer).toHaveValue('Draft stays in the source checkout');
-  await composer.fill(''); await link.hover(); await actions.click();
-  const openHere = menu.getByRole('menuitem', { name: 'Open conversation', exact: true });
-  await expect(openHere).not.toHaveAttribute('target', '_blank');
-  await expect(openHere).toHaveAttribute('href', `/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
-  await page.keyboard.press('Escape'); await link.click();
+  await link.click();
   await expect(page).toHaveURL(`${base}/chat/${target.id}?cwd=${encodeURIComponent(other)}`);
   await expect(page.locator('.chat-toolbar small').first()).toHaveText(other);
   await openNavigation(page);
@@ -1989,12 +2052,7 @@ export default api => api.registerTool({ name: 'packaged_review', description: '
       const { id, key } = await begin(page, packaged ? 'packaged' : 'questionnaire');
       runKey = key;
       const address = page.url();
-      if (fr) {
-        if (phone) await page.locator('.mobile-menu').tap();
-        else await openNavigation(page);
-        await page.locator('.language-selector select').selectOption(locale);
-        if (phone) await page.locator('.mobile-menu').tap();
-      }
+      if (fr) await selectLiveLocale(page, locale);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
       await draft.fill('Keep this draft — été');
@@ -2125,12 +2183,7 @@ for (const [locale, theme, width, height] of [
   test('tabs to the owned history download without sending the draft', async ({ page }, testInfo) => {
     const { id, key } = await begin(page, 'plain');
     const fr = locale === 'fr';
-    if (fr) {
-      if (phone) await page.locator('.mobile-menu').tap();
-      else await openNavigation(page);
-      await page.locator('.language-selector select').selectOption(locale);
-      if (phone) await page.locator('.mobile-menu').tap();
-    }
+    if (fr) await selectLiveLocale(page, locale);
     await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await gate(key + '-finish');
@@ -2243,11 +2296,7 @@ for (const [locale, theme, width, height, condition] of [
       const { id, key, connections } = await begin(page, 'queued');
       let terminalId: string | undefined;
       try {
-        if (fr) {
-          await page.locator('.mobile-menu').tap();
-          await page.locator('.language-selector select').selectOption(locale);
-          await page.locator('.mobile-menu').tap();
-        }
+        if (fr) await selectLiveLocale(page, locale);
         await page.emulateMedia({ colorScheme: theme });
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         const log = page.getByRole('log');
@@ -2485,11 +2534,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
       let terminalId: string | undefined;
       try {
         const fr = locale === 'fr';
-        if (fr) {
-          await page.locator('.mobile-menu').tap();
-          await page.locator('.language-selector select').selectOption(locale);
-          await page.locator('.mobile-menu').tap();
-        }
+        if (fr) await selectLiveLocale(page, locale);
         await page.emulateMedia({ colorScheme: theme });
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -2590,11 +2635,7 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
       let terminalId: string | undefined;
       try {
         const fr = locale === 'fr';
-        if (fr) {
-          await page.locator('.mobile-menu').tap();
-          await page.locator('.language-selector select').selectOption(locale);
-          await page.locator('.mobile-menu').tap();
-        }
+        if (fr) await selectLiveLocale(page, locale);
         await page.emulateMedia({ colorScheme: theme });
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
@@ -2847,11 +2888,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
       const fr = locale === 'fr';
       let terminalId: string | undefined;
       try {
-        if (fr) {
-          await page.locator('.mobile-menu').tap();
-          await page.locator('.language-selector select').selectOption(locale);
-          await page.locator('.mobile-menu').tap();
-        }
+        if (fr) await selectLiveLocale(page, locale);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.getByRole('log')).toContainText('Live reading prefix.');
         const address = page.url();
@@ -2945,11 +2982,7 @@ for (const [locale, theme, width] of [['fr', 'light', 390], ['en', 'dark', 1440]
       const terminals: string[] = [];
       try {
         const fr = locale === 'fr';
-        if (fr) {
-          await page.locator('.mobile-menu').tap();
-          await page.locator('.language-selector select').selectOption(locale);
-          await page.locator('.mobile-menu').tap();
-        }
+        if (fr) await selectLiveLocale(page, locale);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.getByRole('log')).toContainText('Live reading prefix.');
         const address = page.url();
@@ -3225,7 +3258,7 @@ for (const [locale, theme, width] of [['fr', 'light', 1060], ['en', 'dark', 1440
     let terminalId: string | undefined;
     try {
       await openNavigation(page);
-      if (locale === 'fr') await page.locator('.language-selector select').selectOption(locale);
+      if (locale === 'fr') await selectLiveLocale(page, locale);
       await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const fr = locale === 'fr';
@@ -3408,9 +3441,7 @@ commandAssetTest('native phone command Stop cancels only the explicit shell comm
   expect(calls.get(key)).toBe(1);
   await expect.poll(async () => (await (await page.request.get(`${base}/api/sessions/${id}`)).json()).commands?.[0]?.exitCode).toBe(130);
   await page.reload();
-  await page.getByRole('button', { name: 'Toggle navigation', exact: true }).click();
-  await page.locator('.language-selector select').selectOption('fr');
-  await page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true }).click();
+  await selectLiveLocale(page, 'fr');
   const saved = page.locator('.message.command');
   await expect(saved.locator('.message-role')).toHaveText(commandText);
   await expect(saved.locator('pre')).toHaveText(output);
@@ -3431,11 +3462,7 @@ for (const [locale, theme, width, height, hideDock] of [
     let terminalId: string | undefined;
     try {
       if (!phone) await openNavigation(page);
-      if (fr) {
-        if (phone) await page.locator('.mobile-menu').tap();
-        await page.locator('.language-selector select').selectOption(locale);
-        if (phone) await page.locator('.mobile-menu').tap();
-      }
+      if (fr) await selectLiveLocale(page, locale);
       await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.getByRole('log')).toContainText('Live reading prefix.');
@@ -3586,11 +3613,7 @@ for (const [locale, theme, width, height] of [
     const { id, key } = await begin(page, 'sideparent');
     const sideKey = `landscape-side-${key}`;
     try {
-      if (fr) {
-        await page.locator('.mobile-menu').tap();
-        await page.locator('.language-selector select').selectOption(locale);
-        await page.locator('.mobile-menu').tap();
-      }
+      if (fr) await selectLiveLocale(page, locale);
       await expect(page.locator('.chat-view').getByRole('log')).toContainText('Live reading prefix.');
       const address = page.url();
       const parentRun = (await state(page, id)).run;
@@ -3931,11 +3954,7 @@ for (const [locale, theme, width, height] of [['fr', 'light', 320, 640], ['en', 
       });
       try {
         await page.goto(`${sideAddress(a)}&sideMessage=${encodeURIComponent(old!)}`);
-        if (fr) {
-          await page.locator('.mobile-menu').tap();
-          await page.locator('.language-selector select').selectOption(locale);
-          await page.locator('.mobile-menu').tap();
-        }
+        if (fr) await selectLiveLocale(page, locale);
         const pane = page.getByRole('complementary', { name: fr ? 'Chats latéraux' : 'Side chats', exact: true });
         const log = pane.getByRole('log');
         const editor = pane.getByRole('textbox', { name: fr ? 'Message du chat latéral' : 'Side chat message', exact: true });

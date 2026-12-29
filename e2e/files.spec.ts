@@ -287,6 +287,7 @@ test('explorer distinguishes pending, empty and stale reads without replacing th
   await expect(reader.locator('.source-view code')).toHaveText('Keep this file selected.');
   const reads = api.requests.filter(request => request.path === '/api/files/content').length;
   const search = panel.getByRole('searchbox');
+  await panel.getByRole('button', { name: 'Search files', exact: true }).press('Enter');
   try {
     await search.fill('waiting');
     await expect(panel.getByRole('status')).toHaveText('Searching files…');
@@ -466,6 +467,7 @@ test('nested disclosures refresh canonical rows and retire older expansion respo
   await expect(keep).toBeVisible();
   await expect(keep).toHaveAttribute('aria-current', 'true');
   await root.click();
+  await panel.getByRole('button', { name: 'Search files', exact: true }).press('Enter');
   await panel.getByRole('searchbox', { name: 'Search files', exact: true }).fill('keep.ts');
   await panel.locator('.file-tree').getByRole('button', { name: `${folder}/keep.ts`, exact: true }).click();
   await panel.getByRole('button', { name: 'Clear search', exact: true }).click();
@@ -500,6 +502,8 @@ for (const locale of ['en', 'fr']) test(`file search feedback and stale-result r
   const panel = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer' });
   const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader' });
   const search = panel.locator('input[type="search"]');
+  const disclosure = panel.getByRole('button', { name: fr ? 'Rechercher des fichiers' : 'Search files', exact: true });
+  if (await disclosure.isVisible()) await disclosure.press('Enter');
   await search.fill('ready');
   await expect(panel.locator('.file-tree').getByRole('button', { name: 'stale.txt', exact: true })).toBeVisible();
   await search.fill('old');
@@ -852,13 +856,22 @@ for (const [locale, width, height, theme] of [
     if (width === 390) await backToFiles(page, fr);
     const explorer = page.getByRole('region', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
     const search = explorer.getByRole('searchbox', { name: fr ? 'Rechercher des fichiers' : 'Search files', exact: true });
+    const disclosure = explorer.getByRole('button', { name: fr ? 'Rechercher des fichiers' : 'Search files', exact: true });
+    const docked = width > 640;
+    if (docked) {
+      await expect(search).toBeHidden();
+      // The tablet reader has a backdrop over the rail, which is not a real
+      // pointer target until that reader is parked. Exercise the keyboard path.
+      await disclosure.press('Enter');
+      await expect(search).toBeFocused();
+    }
     await expect(search).toBeInViewport({ ratio: 1 });
     await page.mouse.move(0, height - 1);
     await page.screenshot({ path: testInfo.outputPath('explorer-search.png'), animations: 'disabled', caret: 'hide' });
     if (touch) {
       const box = (await search.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
-      await page.touchscreen.tap(box.x + 8, box.y + box.height - 2);
+      if (!docked) await page.touchscreen.tap(box.x + 8, box.y + box.height - 2);
     } else await search.focus();
     await expect(search).toBeFocused();
     await search.pressSequentially('other');
@@ -867,6 +880,14 @@ for (const [locale, width, height, theme] of [
     await expect(explorer.getByRole('button', { name: 'notes.txt', exact: true })).toHaveCount(0);
     await expect(search).toHaveValue('other');
     await expect(search).toBeFocused();
+    if (docked) {
+      await search.press('Escape');
+      await expect(search).toBeHidden();
+      await expect(disclosure).toBeFocused();
+      await disclosure.press('Enter');
+      await expect(search).toHaveValue('other');
+      await expect(search).toBeFocused();
+    }
     const clear = explorer.getByRole('button', { name: fr ? 'Effacer la recherche' : 'Clear search', exact: true });
     await page.keyboard.press('Tab');
     await expect(clear).toBeFocused();
@@ -1322,6 +1343,8 @@ for (const theme of ['light', 'dark', 'mist', 'rose', 'pine', 'system-light', 's
     await expect(reader.locator('.target-line .syntax-string')).toBeVisible();
     await expectReaderContrast(reader.locator('.target-line .syntax-string, .target-line .syntax-keyword, .target-line .syntax-comment'));
     const search = panel.locator('input[type=search]');
+    const disclosure = panel.locator('button[aria-controls$="-search"]');
+    if (await disclosure.isVisible()) await disclosure.press('Enter');
     await search.focus();
     await expect(search).toBeFocused();
     await expectReaderContrast(search, 'borderTopColor', 3);

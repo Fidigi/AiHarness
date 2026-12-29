@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from './api';
 import { compactSession } from './compaction-queue';
+import { deleteSession } from './session-deletion';
+import { getFileManagerAvailability, openWorkspaceInFileManager } from './workspace-file-manager';
 import { getFileContent } from './workspace-file-content';
 import {
   appendSessionMessage,
@@ -9,7 +11,6 @@ import {
   cloneSession,
   createSubagentProfile,
   createSession,
-  deleteSession,
   forkSession,
   getAgentRun,
   getAppUpdateStatus,
@@ -993,8 +994,8 @@ describe('Web API service', () => {
     await expect(api.validateWorkspace('./A & B')).resolves.toEqual({ success: true, data: selected });
     await expect(api.browseWorkspace(cwd, true)).resolves.toEqual({ success: true, data: listing });
     await expect(api.createWorkspaceDirectory(cwd, 'docs')).resolves.toEqual({ success: false, ...mkdirRefusal });
-    await expect(api.getFileManagerAvailability(signal)).resolves.toEqual({ success: true, data: availability });
-    await expect(api.openWorkspaceInFileManager(cwd)).resolves.toEqual({ success: true });
+    await expect(getFileManagerAvailability(signal)).resolves.toEqual({ success: true, data: availability });
+    await expect(openWorkspaceInFileManager(cwd)).resolves.toEqual({ success: true });
     expect(fetchMock.mock.calls).toEqual([
       ['/api/workspaces/default', { credentials: 'same-origin', headers: {} }],
       ['/api/workspaces/validate', expect.objectContaining({ method: 'POST', body: JSON.stringify({ cwd: './A & B' }) })],

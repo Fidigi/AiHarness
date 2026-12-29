@@ -15,7 +15,7 @@ type Activation = typeof activations[number];
 async function openNavigation(page: Page) {
   const toggle = page.getByRole('button', { name: /^(Toggle navigation|Afficher ou masquer la navigation)$/ });
   if (page.viewportSize()!.width < 960 && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
-  await expect(page.locator('.workspace-button')).toBeVisible();
+  await expect(page.locator('.sidebar-nav')).toBeVisible();
 }
 
 /** Genuine Server-owned sessions. No provider/runtime/API/link data is fabricated. */
@@ -116,8 +116,9 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
         await page.keyboard.press('Escape'); expect(page.url()).toBe(original); await openNavigation(page);
       }
     } else if (activation === 'project') {
-      await page.getByRole('button', { name: /^(Workspace actions|Actions de l’espace de travail)$/ }).click();
-      const project = page.getByRole('link', { name: /^(Open project in a new tab|Ouvrir le projet dans un nouvel onglet)$/ });
+      const group = page.locator('.library-project').filter({ has: page.locator('[aria-current="page"]') });
+      await group.getByRole('button', { name: /^(Project actions|Actions du projet): / }).press('Enter');
+      const project = page.getByRole('menuitem', { name: /^(Open project in a new tab|Ouvrir le projet dans un nouvel onglet)$/ });
       const popupPromise = page.context().waitForEvent('page'); await project.click(); const popup = await popupPromise;
       try {
         await expect.poll(() => new URL(popup.url()).searchParams.get('cwd')).toBe(cwd);

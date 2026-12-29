@@ -1,22 +1,44 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { SessionQuotePreview } from '@ai-harness/core';
 import type { StoredSession } from '../store/session-store';
-import { apiFetch } from '../services/api-transport';
+import { fetchSessionQuote } from '../services/session-quotes';
 import { useComposerMenuSpace } from './ComposerSuggestions';
 import './session-quotes.css';
 
-export default function SessionQuotes({ open, items, sessions, sessionId, cwd, fr, busy, onAdd, onRemove }: {
+export default function SessionQuotes({ open, direct, items, sessions, sessionId, cwd, fr, busy, onAdd, onRemove }: {
   open: boolean;
+  direct?: readonly [string, string, string?];
   items: readonly SessionQuotePreview[];
   sessions: readonly StoredSession[];
   sessionId: string;
   cwd: string;
   fr: boolean;
   busy: boolean;
-  onAdd: (quote: SessionQuotePreview) => void;
+  onAdd: (quote: SessionQuotePreview, fromRail?: boolean) => void;
   onRemove: (sessionId: string) => void;
 }) {
+  const latest = useRef({ onAdd, items });
+  latest.current = { onAdd, items };
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    if (!direct) return;
+    const controller = new AbortController();
+    const [, source, sourceCwd] = direct;
+    const admitted = source !== sessionId && items.length < 3 && !items.some(quote => quote.sessionId === source)
+      && (sourceCwd && sourceCwd !== cwd || sessions.some(row => row.id === source && row.cwd === cwd
+        && !row.draft && !row.sideChat && row.metadata?.subagent !== true));
+    if (!admitted) return;
+    setUnavailable(false);
+    void fetchSessionQuote(source, cwd, controller.signal, sourceCwd).then(quote => {
+      if (!controller.signal.aborted && latest.current.items.length < 3
+        && !latest.current.items.some(item => item.sessionId === source)) latest.current.onAdd(quote, true);
+    }).catch(() => {
+      if (!controller.signal.aborted) setUnavailable(true);
+    });
+    return () => controller.abort();
+  }, [direct, cwd, sessionId]);
   return <>
+    {unavailable && <p role="alert">{fr ? 'Citation indisponible.' : 'Quote unavailable.'}</p>}
     {open && <QuotePicker {...{ fr, cwd, sessionId, sessions, items, onAdd }} />}
     {items.length > 0 && <div className="session-quote-items">
       {items.map(item => <div key={item.sessionId}>
@@ -54,9 +76,7 @@ function QuotePicker({ fr, cwd, sessionId, sessions, items, onAdd }: {
     request.current = controller;
     setPending(true); setFailed(false); setPreview(undefined);
     try {
-      const response = await apiFetch(`/api/agent/session-quotes/${encodeURIComponent(id)}?${new URLSearchParams({ cwd })}`, { signal: controller.signal });
-      if (!response.ok) throw new Error('Unavailable quote');
-      const quote: SessionQuotePreview = await response.json();
+      const quote = await fetchSessionQuote(id, cwd, controller.signal);
       if (!controller.signal.aborted) {
         focusPreview.current = document.activeElement === invoker;
         setPreview(quote);

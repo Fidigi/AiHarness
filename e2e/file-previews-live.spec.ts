@@ -516,6 +516,8 @@ for (const scenario of [
       await expect(tail).toBeInViewport({ ratio: 1 });
       expect(await tree.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
       const search = explorer.getByRole('searchbox');
+      const disclose = explorer.getByRole('button', { name: fr ? 'Rechercher des fichiers' : 'Search files', exact: true });
+      if (await disclose.isVisible()) await disclose.press('Enter');
       await search.fill('catalogue-item');
       await expect(tree.getByRole('button', { name: /^catalogue\/catalogue-item-\d{3}\.txt$/ })).toHaveCount(100);
       const limited = tree.getByRole('status').filter({ hasText: fr ? 'Résultats potentiellement incomplets' : 'Search results may be incomplete' });

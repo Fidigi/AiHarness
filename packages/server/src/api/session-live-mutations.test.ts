@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { MockProvider } from '@ai-harness/core';
@@ -85,6 +86,81 @@ describe('live session snapshots', () => {
       if (runId) await services.agentRuntime.wait(runId);
       stream.mockRestore();
     }
+  });
+
+  it('pins catalogue mutations to the exact checkout, explicit fork trust and separate cascade confirmation', async () => {
+    const cwd = path.join(root, 'second-checkout'); await mkdir(cwd);
+    await services.trustManager.refuse(cwd); // The fixture's trusted root would otherwise grant inherited trust.
+    const source = await services.sessionManager.create({ cwd, title: 'Foreign source' });
+    const session = `/api/sessions/${source.id}`;
+    await services.sessionManager.addMessage(source.id, { role: 'user', content: 'Foreign source question' });
+    expect((await request(session, 'PATCH', { title: 'Wrong', expectedCwd: root })).status).toBe(409);
+    expect((await request(`${session}?expectedCwd=${encodeURIComponent(root)}`, 'DELETE')).status).toBe(409);
+    expect((await request(`${session}/fork`, 'POST', { expectedCwd: cwd })).status).toBe(409);
+    expect(source.title).toBe('Foreign source');
+    expect((await request('/api/workspaces/trust', 'POST', { cwd, confirm: true })).status).toBe(200);
+    expect((await request(session, 'PATCH', { title: 'Renamed foreign source', expectedCwd: cwd })).status).toBe(200);
+    const response = await request(`${session}/fork`, 'POST', { expectedCwd: cwd });
+    expect(response.status).toBe(201);
+    const fork = await response.json() as { id: string; cwd: string; parentId: string };
+    expect(fork).toMatchObject({ cwd, parentId: source.id });
+    const deleteUrl = `${session}?expectedCwd=${encodeURIComponent(cwd)}`;
+    const refusal = await request(deleteUrl, 'DELETE');
+    expect(refusal.status).toBe(409);
+    expect(await refusal.json()).toMatchObject({ code: 'CASCADE_CONFIRMATION_REQUIRED', descendants: [{ id: fork.id }] });
+    expect((await request(`${deleteUrl}&cascade=true`, 'DELETE')).status).toBe(200);
+    expect(services.sessionManager.get(source.id)).toBeUndefined();
+    expect(services.sessionManager.get(fork.id)).toBeUndefined();
+  });
+
+  it('plans project batches across trusted worktrees without writing to other projects or accepting a stale confirmation', async () => {
+    const main = path.join(root, 'batch-main'), linked = path.join(root, 'batch-linked'), outside = path.join(root, 'batch-unrelated');
+    await mkdir(main); await mkdir(outside);
+    execFileSync('git', ['init', '-qb', 'main', main]);
+    execFileSync('git', ['-C', main, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'Fixture']);
+    execFileSync('git', ['-C', main, 'worktree', 'add', '-qb', 'linked', linked]);
+    const projectId = (await services.workspaceManager.gitInfo(main))?.projectId;
+    expect(projectId).toBeTruthy();
+    const old = await services.sessionManager.create({ cwd: main, title: 'Older root' });
+    old.createdAt = new Date(Date.now() - 8 * 86_400_000);
+    const sibling = await services.sessionManager.create({ cwd: linked, title: 'Worktree sibling' });
+    const unrelated = await services.sessionManager.create({ cwd: outside, title: 'Unrelated root' });
+    const batch = '/api/sessions/ui-state/project-batch';
+    const preview = async (protect?: string) => {
+      const query = new URLSearchParams({ cwd: main, projectId: projectId! }); if (protect) query.append('protect', protect);
+      const result = await request(`${batch}?${query}`);
+      expect(result.status).toBe(200); return result.json();
+    };
+    const initial = await preview();
+    expect(initial).toMatchObject({ count: 2, archiveCount: 2, olderIds: [old.id] });
+    expect(new Set(initial.deleteIds)).toEqual(new Set([old.id, sibling.id]));
+    expect(await preview(old.id)).toMatchObject({ archiveIds: [sibling.id], olderIds: [] });
+    const late = await services.sessionManager.create({ cwd: linked, title: 'After preview' });
+    const deleteWith = (ids: string[]) => request(batch, 'DELETE', { cwd: main, projectId, ids });
+    expect((await deleteWith(initial.deleteIds)).status).toBe(409);
+    expect((await deleteWith([unrelated.id])).status).toBe(409);
+    expect(services.sessionManager.get(old.id)).toBeDefined();
+    const ui = '/api/sessions/ui-state', revision = (await (await request(ui)).json()).revision;
+    const result = await request(ui, 'POST', { revision, change: { kind: 'archive-project', cwd: main, projectId, ids: initial.olderIds, older: true } });
+    expect(result.status).toBe(200);
+    const changed = await result.json();
+    expect(changed.state.families).toEqual(expect.arrayContaining([expect.objectContaining({ id: old.id, archived: true })]));
+    expect((await preview()).archived).toBe(1);
+    expect((await request(ui, 'POST', { revision: changed.state.revision, undoToken: changed.undoToken })).status).toBe(200);
+    const exact = (await preview()).deleteIds as string[];
+    expect(new Set(exact)).toEqual(new Set([old.id, sibling.id, late.id]));
+    const release = services.agentRuntime.reserveManualCompaction(late)!;
+    try { expect((await deleteWith(exact)).status).toBe(409); expect(services.sessionManager.get(old.id)).toBeDefined(); }
+    finally { release(); }
+    await services.sessionManager.addCommand(late.id, { command: 'synthetic held', cwd: linked, status: 'running' });
+    expect((await deleteWith(exact)).status).toBe(409);
+    const latest = await preview();
+    expect(latest).toMatchObject({ count: 2, kept: 1 });
+    const committed = await deleteWith(latest.deleteIds);
+    expect(committed.status).toBe(200); expect(await committed.json()).toMatchObject({ deletedIds: latest.deleteIds, complete: true });
+    expect(services.sessionManager.get(unrelated.id)).toBe(unrelated);
+    expect(services.sessionManager.get(late.id)).toBe(late);
+    expect(await preview()).toMatchObject({ count: 0, kept: 1 });
   });
 
   it('clones a persisted message prefix without severing its interleaved command ancestry', async () => {

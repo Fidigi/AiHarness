@@ -433,7 +433,7 @@ export function mockSession(
   };
 }
 
-export async function installMockApi(page: Page, options: MockApiOptions = {}): Promise<MockApiController> {
+export async function installMockApi(transport: Pick<Page, 'route'>, options: MockApiOptions = {}): Promise<MockApiController> {
   const workspace = {
     ...WORKSPACE,
     trusted: options.workspaceTrusted ?? true,
@@ -636,7 +636,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     },
   };
 
-  await page.route('**/api/**', async route => {
+  await transport.route('**/api/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
@@ -1739,9 +1739,12 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       controller.sessions.unshift(session);
       await fulfillJson(route, session, 201); return;
     }
+    if (url.pathname === '/api/sessions/ui-state' && method === 'GET') {
+      await fulfillJson(route, { version: 1, revision: 'mock-sidebar', families: [], projects: [] }); return;
+    }
     if (url.pathname === '/api/sessions/search' && method === 'GET') {
       const query = (url.searchParams.get('q') || '').toLowerCase();
-      const cwd = url.searchParams.get('cwd');
+      const cwd = url.searchParams.get('scope') === 'all' ? null : url.searchParams.get('cwd');
       const results = controller.sessions.filter(session => !cwd || session.cwd === cwd).flatMap(session => session.messages
         .filter(message => message.content.toLowerCase().includes(query))
         .map(message => ({ sessionId: session.id, messageId: message.id, title: session.title, cwd: session.cwd, updatedAt: session.updatedAt, excerpt: message.content, matchStart: message.content.toLowerCase().indexOf(query), matchLength: query.length, field: 'content' })));

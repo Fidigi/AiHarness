@@ -11,8 +11,11 @@ for (const scenario of [
 ]) test(`${scenario.locale}/${scenario.theme}/${scenario.width}: real row copy captures non-message leaf, retains source and native keyboard/menu ownership`, async ({ page }) => {
   const f = await fixture(page, scenario.locale, scenario.theme, scenario.width, true);
   try {
-    const { invoker, item } = await openMenu(f, page); await expect(item).toBeFocused();
+    const { invoker, item } = await openMenu(f, page);
     const menu = page.getByRole('menu', { name: menuName });
+    await menu.press('End'); // Delete, or the focusable Cancel on the phone sheet.
+    if (scenario.width <= 640) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp'); await expect(item).toBeFocused();
     const origin = await menu.evaluate(element => { const rect = element.getBoundingClientRect(); return [rect.x, rect.y]; });
     if (scenario.width > 640) expect(origin).toEqual(origin.map(value => Math.round(value)));
     const beforeCapture = await page.evaluate(() => ({ now: Date.now(), perf: performance.now() }));
@@ -33,7 +36,7 @@ for (const scenario of [
     const accessibility = await new AxeBuilder({ page }).include('.sidebar').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(accessibility.violations).toEqual([]);
     await page.keyboard.press('Escape'); await expect(item).not.toBeVisible(); await expect(invoker).toBeFocused();
-    await page.keyboard.press('Enter'); await expect(item).toBeVisible();
+    await openMenu(f, page); await expect(item).toBeVisible();
     const response = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === `/api/sessions/${f.source.id}/clone`);
     await item.click(); const actual = await response; expect(actual.status()).toBe(201);
     const copy = await actual.json() as { id: string };

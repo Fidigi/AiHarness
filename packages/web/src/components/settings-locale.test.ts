@@ -134,7 +134,7 @@ describe('Settings locale allocation', () => {
         expect(allowed.has(name)).toBe(true);
         // AUDIT-1 changes glyphs/grouping/alignment, not locale ownership/copy.
         const projectedSource = entry.key === 'settings.starOnGitHub'
-          ? consumer.source.replace('⭐', '<Icon name="star" />')
+          ? consumer.source.replace('⭐', '<IconGlyph d={railGlyphs.star} />')
           : entry.key === 'settings.documentation' ? consumer.source.replace('📖', '<Icon name="file" />')
           : entry.key === 'settings.push.unsupported' ? "            {!pushAvailable ? t('settings.push.unsupported')"
           : entry.key === 'settings.push.configuring' ? "              : notificationPending === 'push' ? t('settings.push.configuring') : pushStatus?.text}"

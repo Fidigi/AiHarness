@@ -23,17 +23,18 @@
 .workspace-explorer .panel-header-actions button { min-height: 28px; min-width: 28px; border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .panel-tabs { display: flex; gap: .2rem; font-size: .78rem; }
 .panel-tabs button > .ui-icon { display: none; }
+.sidebar .workspace-explorer > header { flex-wrap: nowrap; gap: .15rem; padding-block: 0; }
+.sidebar :is(.panel-tabs, .panel-header-actions) { gap: 0; }
+.sidebar .panel-tabs { white-space: nowrap; }
+.sidebar .panel-header-actions { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.sidebar .panel-header-actions > button { flex: none; }
+.sidebar .file-toolbar { padding-block: .2rem; }
 @media (pointer: fine) {
-  .sidebar .workspace-explorer > header { gap: .15rem; padding-block: 0; }
-  .sidebar .panel-header-actions { gap: 0; }
-  .sidebar .file-toolbar { padding-block: .25rem; }
+  .sidebar .workspace-explorer .panel-header-actions > button { min-width: 24px; }
 }
-@media (pointer: coarse) and (641px <= width < 960px) and (height <= 440px) {
-  .sidebar .workspace-explorer > header { gap: 0; padding: 0; }
-  .sidebar :is(.panel-tabs, .panel-header-actions) { gap: 0; }
+@media (pointer: coarse) {
   .sidebar .panel-tabs button > .ui-icon { display: inline-block; }
   .sidebar .panel-tabs button > span { position: absolute; clip-path: inset(50%); }
-  .sidebar .file-toolbar { padding-block: .2rem; }
 }
 .change-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .panel-tabs button, .file-viewer nav button { padding: .4rem .35rem; border: 0; border-radius: 4px; color: var(--text-secondary); background: transparent; cursor: pointer; }
@@ -42,6 +43,7 @@
   :is(.panel-tabs, .file-viewer nav, .viewer-actions) button[aria-pressed="true"] { border-block-end: 2px solid ButtonText; }
 }
 .file-toolbar { display: flex; gap: .3rem; padding: .45rem; }
+.file-toolbar[hidden] { display: none; }
 .file-toolbar input[type="search"] { min-width: 0; flex: 1; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-input); }
 .file-toolbar input::placeholder { color: var(--text-secondary); }
 .file-toolbar button { display: grid; place-items: center; min-width: 32px; min-height: 32px; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); cursor: pointer; }

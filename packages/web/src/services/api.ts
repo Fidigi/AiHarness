@@ -168,11 +168,6 @@ export interface WorkspaceBrowseResponse {
   truncated?: boolean;
 }
 
-export interface FileManagerAvailability {
-  available: boolean;
-  reason?: 'remote-request' | 'unsupported-platform';
-}
-
 /** Provider configuration from backend */
 export interface ApiProvider {
   type: string;
@@ -775,6 +770,7 @@ export async function updateSession(
     toolPreset?: string | null;
     autoCompaction?: boolean | null;
     activeLeafId?: string;
+    expectedCwd?: string;
   },
 ): Promise<ApiResponse<ApiSession>> {
   try {
@@ -816,37 +812,6 @@ export async function autoNameSession(
     return { success: true, data };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Failed to generate session title' };
-  }
-}
-
-export interface DeleteSessionResult {
-  deletedCount?: number;
-  requiresCascade?: boolean;
-  descendants?: Array<{ id: string; title?: string }>;
-}
-
-/** Delete a session, surfacing branch descendants before an explicit cascade. */
-export async function deleteSession(sessionId: string, cascade = false): Promise<ApiResponse<DeleteSessionResult>> {
-  try {
-    const query = cascade ? '?cascade=true' : '';
-    const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}${query}`, { method: 'DELETE' });
-    const payload = await response.json().catch(() => ({})) as {
-      error?: string; code?: string; deletedCount?: number; descendants?: Array<{ id: string; title?: string }>;
-    };
-    if (response.status === 409 && payload.code === 'CASCADE_CONFIRMATION_REQUIRED') {
-      return {
-        success: false,
-        error: payload.error || 'Cascade confirmation required',
-        data: { requiresCascade: true, descendants: payload.descendants ?? [] },
-      };
-    }
-    if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-    return { success: true, data: { deletedCount: payload.deletedCount } };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to delete session',
-    };
   }
 }
 
@@ -983,33 +948,6 @@ export async function createWorkspaceDirectory(parent: string, name: string): Pr
     return { success: true, data: { path: data.path } };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Failed to create directory' };
-  }
-}
-
-export async function getFileManagerAvailability(signal?: AbortSignal): Promise<ApiResponse<FileManagerAvailability>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/workspaces/file-manager`, { signal, cache: 'no-store' });
-    const data = await response.json().catch(() => ({})) as FileManagerAvailability & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'File manager availability failed' };
-  }
-}
-
-export async function openWorkspaceInFileManager(cwd: string): Promise<ApiResponse<void>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/workspaces/file-manager`, {
-      method: 'POST',
-      cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cwd }),
-    });
-    const data = await response.json().catch(() => ({})) as { error?: string; code?: string };
-    if (!response.ok) return { success: false, error: data.error || `HTTP ${response.status}`, code: data.code };
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Failed to open the file manager' };
   }
 }
 

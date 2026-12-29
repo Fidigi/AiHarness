@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
+import { closeSettings, openLanguageSettings } from './fixtures/settings-navigation';
 
 for (const [locale, width] of [['en', 1440], ['fr', 320]] as const) test.describe(`Conversation row menu ${locale}/${width}`, () => {
   const phone = width === 320;
@@ -86,6 +87,38 @@ for (const [locale, width] of [['en', 1440], ['fr', 320]] as const) test.describ
   });
 });
 
+test('rail letter actions mark unread and fork the exact saved source without sending', async ({ page }) => {
+  const source = mockSession('rail-source', 'Rail source', [{ role: 'user', content: 'Persisted source turn' }]);
+  const api = await installMockApi(page, { sessions: [source, mockSession('rail-destination', 'Destination')] });
+  await page.goto('/chat/rail-destination?cwd=%2Fworkspace');
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  const row = page.locator('.sidebar-nav li[data-sidebar-session="rail-source"]');
+  const open = async () => {
+    await row.hover();
+    await row.getByRole('button', { name: 'Conversation actions', exact: true }).press('Enter');
+  };
+  await open();
+  const unread = page.getByRole('menuitem', { name: 'Mark as unread', exact: true });
+  await expect(unread).toHaveAttribute('aria-keyshortcuts', 'U');
+  await unread.press('u');
+  const status = row.getByRole('img', { name: 'Unread activity', exact: true });
+  await expect(status).toBeVisible();
+  await page.reload();
+  await expect(status).toBeVisible();
+  await composer.fill('Draft untouched by rail actions');
+  await open();
+  await page.getByRole('menuitem', { name: 'Fork', exact: true }).press('f');
+  await expect(page).toHaveURL(/\/chat\/e2e-session-\d+\?cwd=%2Fworkspace$/);
+  await expect(page.getByText('Persisted source turn', { exact: true })).toBeVisible();
+  expect(api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/fork')).map(request => request.path))
+    .toEqual(['/api/sessions/rail-source/fork']);
+  expect(api.requests.some(request => request.method === 'POST' && request.path === '/api/agent/runs')).toBe(false);
+  await row.getByRole('link').click();
+  await expect(status).toHaveCount(0);
+  await page.getByRole('link', { name: /Destination/ }).click();
+  await expect(composer).toHaveValue('Draft untouched by rail actions');
+});
+
 for (const [locale, width, theme] of [
   ['en', 1440, 'light'], ['fr', 1440, 'dark'], ['fr', 320, 'light'], ['en', 390, 'dark'],
 ] as const) test.describe(`Sidebar search targets ${locale} ${width} ${theme}`, () => {
@@ -132,7 +165,13 @@ for (const [locale, width, theme] of [
     await refreshed;
     await expect(selected).toContainText(title);
     await expect(page).toHaveURL(/\/chat\/search-targets\?cwd=%2Fworkspace$/);
+    const global = page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.pathname === '/api/sessions/search' && url.searchParams.get('scope') === 'all';
+    });
     await search.fill('Orchid');
+    await global;
+    await expect(selected).toBeHidden();
     const hits = page.locator('.search-results').getByRole('link');
     await expect(hits).toHaveCount(2);
     const titleHit = hits.nth(0), contentHit = hits.nth(1);
@@ -146,17 +185,22 @@ for (const [locale, width, theme] of [
     await expect(contentHit.locator(':scope > span')).toHaveText(excerpt);
     await expect(contentHit.locator(':scope > span mark')).toHaveText('Orchid');
     for (const hit of [titleHit, contentHit]) {
-      await expect(hit.locator('small')).toContainText('/workspace');
+      const project = hit.locator('small > span');
+      await expect(project).toHaveText('workspace'); await expect(project).toHaveAttribute('title', '/workspace');
       const date = hit.locator('small time');
       await expect(date).toHaveAttribute('datetime', '2026-10-01T10:00:00.000Z');
-      await expect(date).toHaveText(fr ? 'il y a 2 heures' : '2 hours ago');
+      await expect(date).toHaveAttribute('aria-label', fr ? 'il y a 2 heures' : '2 hours ago');
+      await expect(date).toHaveText(fr ? '-2 h' : '2h ago');
       await expect(date).toHaveCSS('display', 'block');
-      await expect(hit.locator('small span')).toHaveCount(0);
+      await expect(hit.locator('small span')).toHaveCount(1); // The only span is the checkout label, never a repeated excerpt.
     }
     await expect(search).toBeFocused();
     await expect(page).toHaveURL(/\/chat\/search-targets\?cwd=%2Fworkspace$/);
-    await search.clear();
+    await search.press('Escape');
+    await expect(search).toHaveValue('');
+    await expect(search).toBeFocused();
     await expect(hits).toHaveCount(0);
+    await expect(selected).toBeVisible();
     await page.emulateMedia({ forcedColors: 'active' });
     const link = selected.getByRole('link');
     await expect(link).toHaveAttribute('aria-current', 'page');
@@ -572,9 +616,8 @@ for (const [locale, nextLocale, width, theme, refused] of [
       await started.promise;
       const recovery = page.locator('.history-target-read');
       await expect(recovery.getByRole('status')).toHaveText(locale === 'fr' ? 'Chargement du message lié…' : 'Loading linked message…');
-      if (phone) await page.locator('.mobile-menu').tap();
-      await page.locator('.language-selector select').selectOption(nextLocale);
-      if (phone) await page.locator('.mobile-menu').tap();
+      await (await openLanguageSettings(page)).selectOption(nextLocale);
+      await closeSettings(page);
       await expect(page.locator('html')).toHaveAttribute('lang', nextLocale);
       const draft = page.getByRole('textbox', { name: nextLocale === 'fr' ? 'Zone de rédaction' : 'Message composer', exact: true });
       await draft.fill('Unsent while reading — été');
@@ -606,6 +649,86 @@ for (const [locale, nextLocale, width, theme, refused] of [
       }
     } finally { gate.resolve(); }
   });
+});
+
+for (const storageBlocked of [false, true]) test(`foreign checkout navigation ${storageBlocked ? 'keeps unparkable drafts in the original tab' : 'opens search matches in place and restores the parked draft'}`, async ({ page }) => {
+  const source = mockSession('foreign-origin', 'Origin conversation');
+  const target = { ...mockSession('foreign-hit', 'Foreign conversation', [{ role: 'user', content: 'Orchid foreign result' }]),
+    cwd: '/other', workspaceId: 'workspace-e2e-other' };
+  const fixture = await installMockApi(page.context(), { sessions: [source, target] });
+  await page.route('**/api/workspaces/session-library?*', route => route.fulfill({ json: { checkouts: [{
+    cwd: target.cwd, projectId: 'other', projectName: 'Another project', missing: false,
+    sessions: fixture.sessions.filter(row => row.cwd === target.cwd)
+      .map(row => ({ id: row.id, familyId: row.id, title: row.title, running: false })),
+  }] } }));
+  if (storageBlocked) await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === sessionStorage) throw new DOMException('Storage unavailable', 'QuotaExceededError');
+      write.call(this, key, value);
+    };
+  });
+  await page.goto(`/chat/${source.id}?cwd=%2Fworkspace`);
+  const address = page.url(), draft = 'Never send this draft — été';
+  const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await composer.fill(draft);
+  const foreignAddress = new RegExp(`/chat/${target.id}\\?cwd=%2Fother`);
+  if (storageBlocked) {
+    await page.getByRole('button', { name: 'Another project', exact: true }).click();
+    const popup = page.context().waitForEvent('page');
+    await page.locator('.sidebar-nav').getByRole('link', { name: target.title }).click();
+    const opened = await popup;
+    await expect(opened).toHaveURL(foreignAddress);
+    await expect(opened.getByRole('log')).toContainText('Orchid foreign result');
+    expect(page.url()).toBe(address);
+    await opened.close();
+  } else {
+    await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search conversations' }).fill('Orchid');
+    await page.locator('.search-results').getByRole('link').click();
+    await expect(page).toHaveURL(foreignAddress);
+    await expect(page.getByRole('log')).toContainText('Orchid foreign result');
+    expect(page.context().pages()).toEqual([page]);
+    await page.goBack();
+    await expect(page).toHaveURL(address);
+    await expect(composer).toHaveValue(draft);
+    const group = page.getByRole('button', { name: 'Another project', exact: true });
+    const expandGroup = async () => { if (await group.getAttribute('aria-expanded') === 'false') await group.click(); };
+    await expandGroup();
+    const row = page.locator(`li[data-sidebar-session="${target.id}"]`);
+    const openMenu = async () => {
+      await row.hover();
+      await row.getByRole('button', { name: 'Conversation actions' }).click();
+      await expect(page.getByRole('menuitem', { name: 'Pin', exact: true })).toBeFocused();
+    };
+    await openMenu(); await page.keyboard.press('u');
+    await expect(row.getByRole('img', { name: 'Unread activity', exact: true })).toBeVisible();
+    await openMenu(); await page.keyboard.press('r');
+    await page.getByRole('textbox', { name: 'Rename conversation', exact: true }).fill('Renamed foreign conversation');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(row.getByRole('link')).toContainText('Renamed foreign conversation');
+    expect(fixture.requests.find(request => request.method === 'PATCH' && request.path === `/api/sessions/${target.id}`)?.body)
+      .toEqual({ title: 'Renamed foreign conversation', expectedCwd: '/other' });
+    await openMenu(); page.once('dialog', dialog => dialog.dismiss()); await page.keyboard.press('d');
+    await expect(row).toBeVisible();
+    expect(fixture.requests.filter(request => request.method === 'DELETE' && request.path === `/api/sessions/${target.id}`)).toEqual([]);
+    await openMenu(); await page.keyboard.press('f');
+    await expect(page).toHaveURL(/\/chat\/e2e-session-\d+\?cwd=%2Fother/);
+    expect(fixture.requests.find(request => request.method === 'POST' && request.path === `/api/sessions/${target.id}/fork`)?.body)
+      .toEqual({ expectedCwd: '/other' });
+    await expect(page.getByRole('log')).toContainText('Orchid foreign result');
+    await page.goBack(); await expect(composer).toHaveValue(draft); await expandGroup();
+    await openMenu();
+    const confirmations: string[] = [];
+    const confirmDeletion = async (dialog: import('@playwright/test').Dialog) => { confirmations.push(dialog.message()); await dialog.accept(); };
+    page.on('dialog', confirmDeletion);
+    try { await page.keyboard.press('d'); await expect(row).toHaveCount(0); }
+    finally { page.off('dialog', confirmDeletion); }
+    expect(confirmations).toHaveLength(2);
+    await expect(page).toHaveURL(address);
+  }
+  await expect(composer).toHaveValue(draft);
+  expect(fixture.requests.filter(request => request.method !== 'GET' && request.path === '/api/agent/runs')).toEqual([]);
 });
 
 test.describe('Sessions', () => {
@@ -654,12 +777,21 @@ test.describe('Sessions', () => {
     await expect(others).toHaveCount(3);
     await expect(others.last()).toHaveAttribute('href', '/chat/other-82?cwd=%2Fother'); expect(offsets).toEqual([0, 64, 64]);
     expect(new URL(page.url()).pathname).toBe(`/chat/${selected.id}`);
+    const pane = page.locator('#sidebar-sessions');
+    const scrollBefore = await pane.evaluate(node => { node.scrollTop = node.scrollHeight; return node.scrollTop; });
+    expect(scrollBefore).toBeGreaterThan(0);
+    const trigger = page.getByRole('button', { name: 'Search conversations', exact: true });
+    const search = page.getByRole('searchbox', { name: 'Search conversations' });
+    const hit = page.locator('.search-results').getByRole('link', { name: /Conversation 70/ });
+    await trigger.click(); await search.fill('Conversation 70');
+    await expect(hit).toBeVisible(); await expect(nav).toBeHidden();
+    await trigger.click(); await expect(nav).toBeVisible();
+    await expect.poll(() => pane.evaluate(node => node.scrollTop)).toBe(scrollBefore);
     // A user collapse applies to this selection, not the next search destination.
     const currentGroup = nav.locator('.library-project:has([aria-current="page"])');
     await currentGroup.locator('header > button[aria-expanded]').click(); await expect(active).toHaveCount(0);
-    await page.getByRole('button', { name: 'Search conversations', exact: true }).click();
-    const search = page.getByRole('searchbox', { name: 'Search conversations' }); await search.fill('Conversation 70');
-    await page.locator('.search-results').getByRole('link', { name: /Conversation 70/ }).click();
+    await trigger.click(); await expect(search).toHaveValue('Conversation 70');
+    await hit.click();
     await search.fill(''); await expect(active).toContainText('Conversation 70'); await expect(active).toBeInViewport();
   });
 

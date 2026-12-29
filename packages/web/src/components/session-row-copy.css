@@ -2,12 +2,15 @@
 .session-row:has(.session-row-copy > button[aria-expanded="true"]) .session-actions { visibility: visible; }
 .sidebar-nav li:has(.session-row-copy > button[aria-expanded="true"]) { content-visibility: visible; }
 .session-row-menu-layer { position: fixed; inset: var(--menu-top) auto auto var(--menu-left); margin: 0; padding: 0; border: 0; overflow: visible; background: transparent; }
-.session-row-copy-menu { padding: .375rem; box-sizing: border-box; width: 220px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; border: 1px solid var(--border-control); border-radius: 6px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 5px 18px #0006; }
-.session-row-copy-menu > [role="menuitem"] { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 32px; white-space: normal; text-align: left; text-decoration: none; font: inherit; font-size: .85rem; padding: .4rem; color: inherit; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
-.session-row-copy-menu > [role="menuitem"]:is(:hover, :focus-visible) { background: var(--surface-hover); }
-.session-row-copy-menu > [role="menuitem"]:disabled { color: var(--text-secondary); cursor: not-allowed; }
+.session-row-copy-menu:where([data-project]) { --row-menu-width: 279px; }
+.session-row-copy-menu { padding: .375rem; box-sizing: border-box; width: var(--row-menu-width, 220px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; border: 1px solid var(--border-control); border-radius: 6px; color: var(--text-primary); background: var(--surface-panel); box-shadow: 0 5px 18px #0006; }
+:is(.session-row-copy-menu, .row-native-extras) > [role="menuitem"] { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 28px; white-space: normal; text-align: left; text-decoration: none; font: inherit; font-size: .8rem; padding: .2rem .4rem; color: inherit; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+.session-row-copy-menu kbd { margin-inline-start: auto; color: var(--text-secondary); font-size: .72rem; }
+:is(.session-row-copy-menu, .row-native-extras) > [role="menuitem"]:is(:hover, :focus-visible) { background: var(--surface-hover); }
+:is(.session-row-copy-menu, .row-native-extras) > [role="menuitem"]:disabled { color: var(--text-secondary); cursor: not-allowed; }
 .session-row-copy-menu > .session-row-menu-danger { color: var(--status-danger); border-top: 1px solid var(--border-subtle); }
-@media (pointer: coarse), (max-width: 640px) { .session-row-copy-menu > [role="menuitem"] { min-height: 44px; } }
+@media (min-width: 641px) { .session-row-copy-menu > .row-native-extra-trigger { display: none; } }
+@media (pointer: coarse), (max-width: 640px) { :is(.session-row-copy-menu, .row-native-extras) > [role="menuitem"] { min-height: 44px; } }
 .session-row-copy-menu p { margin: .25rem .4rem; font-size: .8rem; overflow-wrap: anywhere; }
 .session-row-menu-title { font-weight: 600; }
 :where(.session-row-menu-layer:not([data-truncated])) .session-row-menu-title, .session-row-copy-menu > .session-row-menu-dismiss { display: none; }
@@ -15,7 +18,11 @@
 @media (max-width: 640px) {
   .session-row-menu-layer:popover-open { inset: 0; width: auto; height: auto; max-width: none; max-height: none; display: flex; flex-direction: column; justify-content: flex-end; background: rgb(0 0 0 / 35%); }
   .session-row-copy-menu { width: auto; max-width: none; max-height: 80dvh; padding: 0 0 env(safe-area-inset-bottom); border-radius: 12px 12px 0 0; overscroll-behavior: contain; }
+  .session-row-copy-menu[data-project] { max-height: calc(100dvh - var(--shell-bar-height)); }
+  .session-row-copy-menu[data-project] > .session-row-menu-dismiss { position: sticky; bottom: 0; background: var(--surface-panel); }
   .session-row-menu-layer .session-row-menu-title { display: block; margin: 0; padding: .75rem 1rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); font-weight: 400; }
-  .session-row-copy-menu > [role="menuitem"] { min-height: 48px; padding-inline: 1rem; border-radius: 0; }
+  .session-row-copy-menu kbd { display: none; }
+  .row-native-extras[data-exposed="false"] { display: none; }
+  :is(.session-row-copy-menu, .row-native-extras) > [role="menuitem"] { min-height: 48px; padding-inline: 1rem; border-radius: 0; }
   .session-row-copy-menu > .session-row-menu-dismiss { display: flex; justify-content: center; border-top: 1px solid var(--border-subtle); }
 }

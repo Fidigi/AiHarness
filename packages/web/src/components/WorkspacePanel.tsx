@@ -232,6 +232,19 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
   const canWrap = viewerTab === 'diff' ? !diffBinary && !diffFailed && Boolean(diff)
     : viewerTab === 'source' && !selected?.binary && !selected?.tooLarge;
   const [query, setQuery] = useState('');
+  const [fileSearchOpen, setFileSearchOpen] = useState(false);
+  const [fileSearchFocused, setFileSearchFocused] = useState(false);
+  const fileSearchButton = useRef<HTMLButtonElement>(null);
+  const fileSearchInput = useRef<HTMLInputElement>(null);
+  const showFileSearch = !explorerHost || fileSearchOpen;
+  useLayoutEffect(() => {
+    if (fileSearchOpen) fileSearchInput.current?.focus({ preventScroll: true });
+  }, [fileSearchOpen]);
+  const closeFileSearch = () => {
+    fileSearchButton.current?.focus({ preventScroll: true });
+    setFileSearchOpen(false);
+  };
+  useEscapeLayer(Boolean(explorerHost && fileSearchOpen && fileSearchFocused), 'menu', closeFileSearch, fileSearchInput);
   const [searchResult, setSearchResult] = useState<{
     scope: string; query: string; revision: number; files: string[]; failed: boolean; limited: boolean;
   }>();
@@ -436,7 +449,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
       window.removeEventListener('aih-toggle-terminal', restore);
     };
   }, [expanded]);
-  const normalizedQuery = query.trim();
+  const normalizedQuery = showFileSearch ? query.trim() : '';
   const currentSearch = searchResult?.scope === workspaceScope && searchResult.query === normalizedQuery
     && searchResult.revision === refreshVersion ? searchResult : undefined;
 
@@ -839,6 +852,9 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
           </button>
         </div>
         <div className="panel-header-actions">
+          {explorerHost && <button type="button" ref={fileSearchButton} disabled={!workspaceOperationTrusted}
+            aria-label={t('files.search')} title={t('files.search')} aria-expanded={fileSearchOpen} aria-controls={`${tabId}-search`}
+            onClick={() => fileSearchOpen ? closeFileSearch() : setFileSearchOpen(true)}><Icon name="search" /></button>}
           {workspaceOperationTrusted && listing?.manage && <NewExplorerFolder locale={locale}
             onClick={() => chooseManagement({ kind: 'mkdir', directory: '.' })} />}
           <button ref={refreshButton} disabled={!workspaceOperationTrusted} onClick={() => { setRefreshVersion(value => value + 1); setError(''); void refresh(); }} aria-label={t('files.refresh')}><Icon name="refresh" /></button>
@@ -885,11 +901,12 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
         cwd={workspace.cwd} initialDirectory={linkedDirectoryFolder} onClose={() => setLinkedDirectoryRequest(undefined)} />}
       {!workspaceOperationTrusted ? <p className="panel-empty">{t('files.trustRequired')}</p> : (
         <>
-          <div className="file-toolbar">
-            <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+          <div className="file-toolbar" id={`${tabId}-search`} hidden={!showFileSearch}>
+            <input ref={fileSearchInput} type="search" value={query} onChange={event => setQuery(event.target.value)}
+              onFocus={() => setFileSearchFocused(true)} onBlur={() => setFileSearchFocused(false)}
               placeholder={t('files.search')} aria-label={t('files.search')} />
             {query && <button onClick={() => {
-              explorerRef.current?.querySelector<HTMLInputElement>('.file-toolbar input')?.focus({ preventScroll: true });
+              fileSearchInput.current?.focus({ preventScroll: true });
               setQuery('');
             }} aria-label={t('files.clearSearch')}><Icon name="close" /></button>}
           </div>
@@ -919,7 +936,7 @@ function WorkspacePanel({ isOpen = true, onRequestClose, explorerHost, tabsRef: 
             event.preventDefault(); dragEntry.current = undefined;
             chooseManagement({ kind: 'move', entry, directory: '.' });
           }}>
-            {query && !normalizedQuery && <p className="panel-empty" role="status">{t('files.searchWhitespace')}</p>}
+            {showFileSearch && query && !normalizedQuery && <p className="panel-empty" role="status">{t('files.searchWhitespace')}</p>}
             {normalizedQuery ? !currentSearch ? <p className="panel-empty" role="status">{t('files.searchLoading')}</p>
               : currentSearch.failed ? <p className="panel-error" role="alert">{t('files.searchFailed')}</p> : <>
                 {currentSearch.limited && <p className="panel-empty" role="status">{copy.searchLimited}</p>}

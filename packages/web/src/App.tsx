@@ -32,14 +32,15 @@ function App() {
   const [width, setWidth] = useState(() => window.innerWidth);
   const isNarrow = width < 960, isPhone = width <= 640;
   const isTablet = isNarrow && !isPhone;
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [railFiles] = useState(() => window.location.hash === '#rail-files');
+  const [sidebarOpen, setSidebarOpen] = useState(railFiles && isPhone);
   const [drawerFilesView, setDrawerFilesView] = useState<string>();
-  const [drawerTab, setDrawerTab] = useState<'sessions' | 'files'>('sessions');
+  const [drawerTab, setDrawerTab] = useState<'sessions' | 'files'>(railFiles ? 'files' : 'sessions');
   const drawerMode = isPhone && sidebarOpen ? drawerTab : undefined;
   const [draftContext, setDraftContext] = useState<[string, 'project' | 'checkout']>();
   const [explorerHost, setExplorerHost] = useState<HTMLDivElement | null>(null);
-  const [sidebarVisible, setSidebarVisible] = useState(() => readPreferences().sidebarVisible);
-  const [files, setFilesOpen] = useState<boolean | { view: string; parked?: true }>(() => !isNarrow && readPreferences().filesOpen);
+  const [sidebarVisible, setSidebarVisible] = useState(() => railFiles || readPreferences().sidebarVisible);
+  const [files, setFilesOpen] = useState<boolean | { view: string; parked?: true }>(() => railFiles ? !isPhone : !isNarrow && readPreferences().filesOpen);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteModal, setPaletteModal] = useState(false);
   const [settingsModal, setSettingsModal] = useState<HTMLElement | null>(null);
@@ -85,6 +86,7 @@ function App() {
   const filesMounted = filesOpen || closingFiles;
   // The drawer can park this same explorer after returning to Sessions or chat.
   const drawerOwnsFiles = drawerFilesView === filesView;
+  useEffect(() => { if (drawerMode === 'files') setDrawerFilesView(filesView); }, [drawerMode, filesView]);
   const filesInRail = isPhone ? drawerMode === 'files' || Boolean(drawerMode && drawerOwnsFiles) : sidebarVisible;
   const showFilesPane = filesMounted || drawerMode === 'files';
   const terminalPlacement = terminal?.workspaceId === workspace?.id ? terminal?.placement : undefined;
@@ -98,36 +100,42 @@ function App() {
   const setRun = useSessionStore(state => state.setRun);
   const { t } = useI18n();
   const [preferences, setPreferences] = usePreferences();
-  const lastChatAddress = useRef('/');
+  const lastChat = useRef<typeof location | undefined>(undefined);
+  const settings = /^\/settings\/?$/.test(location.pathname);
+  const background = lastChat.current;
+  // Closing this overlay resumes the same chat entry, including its in-flight reads.
+  const chatLocation = settings || (background && location.state === background.key) ? background : location;
+  const closeSettings = () => navigate(background || '/', { state: background?.key });
   const settingsInvoker = useRef<HTMLElement | null>(null);
   const settingsDiscard = useRef<((discard?: () => void) => true) | null>(null);
   const previousSettings = useRef(false);
   useLayoutEffect(() => {
-    const settings = location.pathname.startsWith('/settings');
     if (settings && !previousSettings.current) {
       settingsInvoker.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     }
     const leaving = previousSettings.current && !settings;
     previousSettings.current = settings;
-    if (!settings) lastChatAddress.current = `${location.pathname}${location.search}${location.hash}`;
+    if (!settings) lastChat.current = chatLocation;
     if (!leaving) return;
     const invoker = settingsInvoker.current;
-    let newer = false;
-    const retire = () => { newer = true; };
-    document.addEventListener('focusin', retire, true);
-    const frame = requestAnimationFrame(() => {
+    const retire = () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener('focusin', retire, true);
-      if (newer || document.activeElement !== document.body
+    };
+    const frame = requestAnimationFrame(() => {
+      retire();
+      if (document.activeElement !== document.body
         || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-      const available = invoker !== document.body && invoker?.isConnected && invoker.getClientRects().length > 0
-        && !invoker.closest('[inert], [aria-hidden="true"]') && !invoker.matches(':disabled')
+      const available = invoker?.isConnected && invoker.getClientRects().length
+        && !invoker.closest('[inert], [aria-hidden="true"]') && !invoker.matches('body,:disabled')
         && !(coarse && invoker.matches('input, textarea, [contenteditable="true"]'));
       const target = available ? invoker : document.querySelector<HTMLElement>('main.main-content');
       target?.focus({ preventScroll: true });
     });
-    return () => { cancelAnimationFrame(frame); document.removeEventListener('focusin', retire, true); };
-  }, [location.pathname, location.search, location.hash]);
+    document.addEventListener('focusin', retire, true);
+    return retire;
+  }, [location, chatLocation, settings]);
 
   useEffect(() => {
     const update = () => {
@@ -155,7 +163,7 @@ function App() {
     if (!authenticated) return;
     void (async () => {
       const requestedCwd = new URLSearchParams(window.location.search).get('cwd') || undefined;
-      const explicitChat = Boolean(requestedCwd && (location.pathname.startsWith('/chat/') || location.pathname === '/new'));
+      const explicitChat = Boolean(requestedCwd && (location.pathname.startsWith('/chat/') || location.pathname === '/new' || railFiles));
       await hydrateWorkspace(requestedCwd, explicitChat);
       if (explicitChat && !useSessionStore.getState().workspace) return;
       await Promise.all([hydrateSessions(), hydrateProviders(), hydrateModelCatalog(), hydrateSkillCatalog()]);
@@ -179,7 +187,8 @@ function App() {
   }, [activeSessionId, location.pathname, location.search, location.key, navigate, workspace]);
 
   const runPollLifetime = useRef(new InteractionViewLifetime());
-  const runPollView = runPollLifetime.current.enter(JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, location.key, location.pathname, location.search, location.hash, authenticated]));
+  const poll = chatLocation ?? location;
+  const runPollView = runPollLifetime.current.enter(JSON.stringify([workspace?.id, workspace?.cwd, activeSessionId, poll.key, poll.pathname, poll.search, poll.hash, authenticated]));
   const runPollViewRef = useRef(runPollView);
   runPollViewRef.current = runPollView;
   useEffect(() => {
@@ -221,7 +230,7 @@ function App() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [setRun, workspace?.cwd, workspace?.id, activeSessionId, location.pathname, location.search, location.hash, location.key, authenticated, runPollView]);
+  }, [setRun, runPollView]);
 
   useEffect(() => {
     const requestTerminal = (event: Event) => {
@@ -338,7 +347,7 @@ function App() {
         mobileFiles.current?.focus();
       } else setFilesOpen(false);
     }
-    else if (location.pathname.startsWith('/settings')) navigate(lastChatAddress.current);
+    else if (settings) closeSettings();
     else return false;
     return true;
   });
@@ -370,10 +379,10 @@ function App() {
     extensionScope={filesView} setExtensionView={setExtensionView} />;
   return (
     <div className={`app ${sidebarVisible ? '' : 'sidebar-hidden'}`} inert={!!settingsModal || undefined}>
-      {isPhone && !location.pathname.startsWith('/settings') && navigationControl}
+      {isPhone && !settings && navigationControl}
       {sidebarOpen && <button className="mobile-backdrop" aria-label={t('common.close')} onClick={() => setSidebarOpen(false)} />}
       {(isPhone || sidebarVisible) && <Suspense fallback={<p className={`sidebar ${sidebarOpen ? 'open' : ''}`} role="status">{t('common.loading')}…</p>}>
-        <Sidebar isOpen={sidebarOpen} modal={isPhone && sidebarOpen}
+        <Sidebar isOpen={sidebarOpen} modal={isPhone && sidebarOpen} initialFiles={railFiles}
           draftContext={draftContext?.[0] === location.key ? draftContext[1] : undefined}
           consumeDraftContext={setDraftContext}
           inactive={isPhone && !sidebarOpen} onRequestClose={() => setSidebarOpen(false)} explorerHostRef={setExplorerHost}
@@ -385,7 +394,7 @@ function App() {
       <main className="main-content" tabIndex={-1}>
         {(location.pathname === '/new' || unavailable && location.pathname.startsWith('/chat/'))
           && <header className="chat-toolbar">{!isPhone && navigationControl}{filesControl}</header>}
-        <Routes>
+        {chatLocation && <Routes location={chatLocation}>
           <Route path="/" element={chat} />
           <Route path="/new" element={<p role="status">{t(workspaceUnavailable || !new URLSearchParams(location.search).get('cwd') ||
             (workspace && new URLSearchParams(location.search).get('cwd') !== workspace.cwd) ? 'chat.sessionUnavailable' : 'common.loading')}</p>} />
@@ -394,13 +403,13 @@ function App() {
               ? <Suspense fallback={<p role="status">{t('common.loading')}…</p>}><CheckoutHistory key={JSON.stringify([location.key, location.hash])} cwd={missingCheckout} /></Suspense>
               : <p role="alert">{t('chat.sessionUnavailable')}</p>
             : chat} />
-          <Route path="/settings" element={<Suspense fallback={
-            <div className="app-loading" role="status">{t('common.loading')}…</div>
-          }><SettingsView leaveRef={settingsDiscard} onClose={() => navigate(lastChatAddress.current)} onEscape={close => paletteOpen ? setPaletteOpen(false) : close()} onModalChange={setSettingsModal} suspended={paletteModal} /></Suspense>} />
-        </Routes>
+        </Routes>}
+        {settings && <Suspense fallback={<div className="app-loading" role="status">{t('common.loading')}…</div>}>
+          <SettingsView leaveRef={settingsDiscard} onClose={closeSettings} onEscape={close => paletteOpen ? setPaletteOpen(false) : close()} onModalChange={setSettingsModal} suspended={paletteModal} />
+        </Suspense>}
       </main>
       {/* Keep intent capture live; mount the interactive pane only in its final destination. */}
-      {!location.pathname.startsWith('/settings') && workspace && (showFilesPane || drawerOwnsFiles || extensionPanels || parkedFiles || terminalInReader) && <WorkspacePanelBoundary key={filesMount}
+      {!settings && workspace && (showFilesPane || drawerOwnsFiles || extensionPanels || parkedFiles || terminalInReader) && <WorkspacePanelBoundary key={filesMount}
         isOpen={showWorkspace || drawerMode === 'files'} terminalInReader={terminalInReader} drawerMode={drawerMode} placementReady={!showFilesPane || !filesInRail || explorerHost !== null}
         explorerHost={filesInRail ? explorerHost : null} tabsRef={setWorkspaceTabs} familyTab={familyTab} selectFamilyTab={selectFamilyTab}
         showExplorer={showFilesPane || Boolean(drawerMode && drawerOwnsFiles) || Boolean(parkedFiles && isTablet && filesInRail)}
@@ -412,7 +421,7 @@ function App() {
             setDrawerTab('sessions');
           } else { setFilesOpen(false); setPreferences({ filesOpen: false }); if (terminalInReader) placeTerminal(); }
         }} />}
-      {!location.pathname.startsWith('/settings') && workspace && terminal?.workspaceId === workspace.id
+      {!settings && workspace && terminal?.workspaceId === workspace.id
         && <Suspense fallback={null}><TerminalPanel key={workspace.id} placement={terminalPlacement} place={placeTerminal}
           launcherHost={terminalLauncherHost} workspaceTabs={workspaceTabs} selected={familyTab === 'terminal'}
           hideFocusTarget={isNarrow && filesMounted ? mobileFiles : undefined} /></Suspense>}

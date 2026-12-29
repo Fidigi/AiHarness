@@ -2,16 +2,16 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { useI18n } from '../hooks/useI18n';
-import { registerEscapeLayer } from '../services/escape-stack';
+import { keyboardComposing, registerEscapeLayer } from '../services/escape-stack';
 import { Icon } from './Icon';
 import './session-row-copy.css';
 
 /** Presentation only. Painting outside the list must not escape the Sidebar focus boundary. */
-export default function SessionRowMenu({ inactive, resetKey, title, children }: {
-  inactive: boolean; resetKey: string | boolean; title: string; children: (dismiss: () => void) => ReactNode;
+export default function SessionRowMenu({ inactive, resetKey, title, label: customLabel, children, onDismiss, onOpen, project }: {
+  inactive: boolean; resetKey: string | boolean; title: string; label?: string; project?: boolean; onDismiss?: () => void; onOpen?: () => void; children: (dismiss: () => void) => ReactNode;
 }) {
   const { t, locale } = useI18n(), location = useLocation(), id = useId();
-  const label = locale.startsWith('fr') ? 'Actions de conversation' : 'Conversation actions';
+  const label = customLabel ?? (locale.startsWith('fr') ? 'Actions de conversation' : 'Conversation actions');
   const [open, setOpen] = useState(false), [owner, setOwner] = useState<HTMLElement | null>(null);
   const popover = useRef<HTMLDivElement>(null), invoker = useRef<HTMLButtonElement>(null);
   const dismiss = () => {
@@ -25,8 +25,8 @@ export default function SessionRowMenu({ inactive, resetKey, title, children }: 
         && !layer.matches(':popover-open') && document.activeElement === document.body) target.focus({ preventScroll: true });
     });
   };
-  const latestDismiss = useRef(dismiss);
-  latestDismiss.current = dismiss;
+  const latestDismiss = useRef(dismiss), dismissCallback = useRef(onDismiss), openCallback = useRef(onOpen);
+  latestDismiss.current = dismiss; dismissCallback.current = onDismiss; openCallback.current = onOpen;
   useEffect(() => { setOwner(invoker.current?.closest<HTMLElement>('.sidebar') ?? null); }, []);
   useEffect(() => {
     const element = popover.current;
@@ -39,6 +39,7 @@ export default function SessionRowMenu({ inactive, resetKey, title, children }: 
       } else {
         release?.();
         release = undefined;
+        dismissCallback.current?.();
       }
     };
     const toggled = (event: Event) => {
@@ -50,6 +51,7 @@ export default function SessionRowMenu({ inactive, resetKey, title, children }: 
         element.style.setProperty('--menu-left', `${Math.round(Math.max(8, Math.min(rect.right - element.offsetWidth, innerWidth - element.offsetWidth - 8)))}px`);
         element.style.setProperty('--menu-top', `${Math.round(Math.max(8, Math.min(rect.bottom + 4, innerHeight - element.offsetHeight - 8)))}px`);
         (element.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? element).focus();
+        openCallback.current?.();
       }
     };
     element.addEventListener('beforetoggle', beforeToggle);
@@ -69,11 +71,17 @@ export default function SessionRowMenu({ inactive, resetKey, title, children }: 
   const menu = <div id={id} ref={popover} popover="auto" className="session-row-menu-layer"
     onPointerDown={event => { if (event.target === event.currentTarget) event.preventDefault(); }}
     onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
-  <div id={`${id}-menu`} tabIndex={-1} className="session-row-copy-menu" role="menu" aria-label={label} onKeyDown={event => {
+  <div id={`${id}-menu`} tabIndex={-1} className="session-row-copy-menu" data-project={project || undefined} role="menu" aria-label={label} onKeyDown={event => {
+      if (keyboardComposing(event.nativeEvent, document)) return;
       if (event.key === 'Tab') { event.preventDefault(); dismiss(); return; }
-      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
       const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'))
         .filter(item => item.getClientRects().length > 0);
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+        const shortcut = items.find(item => item.getAttribute('aria-keyshortcuts') === event.key.toUpperCase());
+        if (shortcut) { event.preventDefault(); event.stopPropagation(); shortcut.click(); }
+        return;
+      }
       if (!items.length) return;
       const index = items.indexOf(document.activeElement as HTMLElement);
       event.preventDefault();

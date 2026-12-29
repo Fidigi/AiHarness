@@ -1,6 +1,19 @@
 import { apiFetch, type ApiResponse, type ApiSession } from './api';
 import type { DisplayedSessionCopyTarget } from '../components/session-row-copy-target';
 
+export async function forkSavedSession(id: string, cwd: string, signal: AbortSignal, foreign = false): Promise<ApiResponse<ApiSession>> {
+  const failure = { success: false, error: 'The saved conversation could not be forked.' };
+  try {
+    const response = await apiFetch(`/api/sessions/${encodeURIComponent(id)}/fork`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(foreign ? { expectedCwd: cwd } : {}), signal,
+    });
+    if (!response.ok) return failure;
+    const data = await response.json() as ApiSession;
+    return typeof data?.id === 'string' && data.id && data.id !== id && data.cwd === cwd && data.parentId === id
+      ? { success: true, data } : failure;
+  } catch { return failure; }
+}
+
 /** Fixed native endpoint; captured cwd is a source comparison, not an execution
  * root or destination. Never fall back to generic clone or retry a refusal. */
 export async function copyDisplayedSession(

@@ -705,6 +705,13 @@ function flushSessionViewCache(): void {
   if (pending) writeSessionViewCache(pending);
 }
 
+/** Verify what will survive a document navigation, not just what was queued for storage. */
+export function parkSessionView() {
+  const state = useSessionStore.getState();
+  flushSessionViewCache();
+  return state.workspace && readSessionViewCache(state.workspace);
+}
+
 function scheduleSessionViewCache(state: SessionCacheState): void {
   if (typeof window === 'undefined') return;
   pendingSessionCacheState = state;

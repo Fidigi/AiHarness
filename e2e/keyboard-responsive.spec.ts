@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures/test-budget';
+import { closeSettings, openLanguageSettings } from './fixtures/settings-navigation';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 
 async function holdMarkdownRenderer(page: Page): Promise<() => void> {
@@ -248,6 +249,7 @@ test('sizes the stacked navigation and keeps its search and selection across tab
   await drag(height, 0, -40);
   const preferred = String(initialHeight + 52);
   await expect(height).toHaveAttribute('aria-valuenow', preferred);
+  await explorer.getByRole('button', { name: 'Search files', exact: true }).press('Enter');
   await search.fill('README');
   await row.click();
   await expect(editor.locator('.file-viewer > header')).toContainText('README.md');
@@ -271,6 +273,10 @@ test('sizes the stacked navigation and keeps its search and selection across tab
   await expect(sessionSearch).toBeFocused();
   await sessionSearch.fill('Navigation');
   await page.keyboard.press('Escape');
+  await expect(sessionSearch).toHaveValue('');
+  await expect(sessionSearch).toBeFocused();
+  await sessionSearch.fill('Navigation');
+  await searchTrigger.press('Enter');
   await expect(searchTrigger).toBeFocused();
   await expect(sessionSearch).toBeHidden();
   const recent = rail.getByRole('button', { name: 'Recent conversations', exact: true });
@@ -430,6 +436,7 @@ test('resets and folds the stacked Files section without disturbing the reader',
   await source.evaluate(node => { node.scrollTop = 500; });
   const readPosition = await source.evaluate(node => node.scrollTop);
   expect(readPosition).toBeGreaterThan(0);
+  await explorer.getByRole('button', { name: 'Search files', exact: true }).press('Enter');
   await search.fill('review');
   const result = explorer.locator('.file-search-results button[aria-current="true"]');
   await expect(result).toHaveCount(1);
@@ -525,9 +532,11 @@ test.describe('coarse navigation rail', () => {
     await expect(opener).toBeFocused();
     await expect(drawer).toHaveCount(0);
     await opener.press('Enter');
-    const language = drawer.getByRole('combobox', { name: 'Language', exact: true });
+    const language = await openLanguageSettings(page);
     await expect(language).toBeInViewport({ ratio: 1 });
     await language.selectOption('fr');
+    await closeSettings(page);
+    await page.getByRole('button', { name: 'Afficher ou masquer la navigation', exact: true }).press('Enter');
     const frenchDrawer = page.getByRole('dialog', { name: 'Navigation principale' });
     const settings = frenchDrawer.getByRole('button', { name: 'Réglages', exact: true });
     const newChat = frenchDrawer.getByRole('button', { name: 'Nouvelle conversation', exact: true });
@@ -2061,15 +2070,15 @@ for (const viewport of [
       await nav.click();
       const header = page.locator('.sidebar-header');
       const add = header.getByRole('button', { name: 'New chat', exact: true });
-      const language = page.locator('.sidebar-footer').getByRole('combobox', { name: 'Language', exact: true });
-      await expect(add).toBeInViewport({ ratio: 1 }); await expect(language).toBeInViewport({ ratio: 1 });
+      const models = page.locator('.sidebar-footer').getByRole('button', { name: 'Models', exact: true });
+      await expect(add).toBeInViewport({ ratio: 1 }); await expect(models).toBeInViewport({ ratio: 1 });
       await expect.poll(() => header.evaluate(el => {
         const box = el.getBoundingClientRect();
         return [...el.querySelectorAll('h1,select,button')].every(item => {
           const rect = item.getBoundingClientRect(); return rect.left >= box.left && rect.right <= box.right;
         });
       })).toBe(true);
-      await language.focus(); await page.keyboard.press('Escape'); await expect(nav).toBeFocused();
+      await models.focus(); await page.keyboard.press('Escape'); await expect(nav).toBeFocused();
       const form = page.locator('.input-container');
       await expect.poll(async () => (await form.boundingBox())!.height).toBeLessThanOrEqual(136);
       const more = form.getByRole('button', { name: 'More controls' });
@@ -2105,10 +2114,10 @@ for (const viewport of [
       const [sidebar, chat] = await Promise.all([header.boundingBox(), page.locator('.chat-toolbar').boundingBox()]);
       expect(Math.abs(sidebar!.y + sidebar!.height - chat!.y - chat!.height)).toBeLessThanOrEqual(1);
       const footer = page.locator('.sidebar-footer');
-      const language = footer.getByRole('combobox', { name: 'Language', exact: true });
+      const skills = footer.getByRole('button', { name: 'Skills', exact: true });
       const add = header.getByRole('button', { name: 'New chat', exact: true });
-      await expect(language).toBeInViewport({ ratio: 1 });
-      await language.focus(); await page.keyboard.press('Tab');
+      await expect(skills).toBeInViewport({ ratio: 1 });
+      await skills.focus(); await page.keyboard.press('Tab');
       await expect(footer.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
       await add.click({ trial: true });
     }

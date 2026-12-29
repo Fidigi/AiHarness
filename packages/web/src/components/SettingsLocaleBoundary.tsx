@@ -1,13 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import LanguageSelector from './LanguageSelector';
 import { useI18n } from '../hooks/useI18n';
 import { loadSettingsLocales } from './settings-locale-loader';
 import { settingsLocaleBoundaryMessage } from './settings-locale-boundary-messages';
 import './settings-locale-boundary.css';
 
 /** A route-local wait, never a suspension of the application/navigation/Stop. */
-export function SettingsLocaleBoundary({ children }: { children: ReactNode }) {
+export function SettingsLocaleBoundary({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   const { locale, t } = useI18n();
+  const { hash } = useLocation();
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   useEffect(() => {
     let current = true;
@@ -26,6 +28,11 @@ export function SettingsLocaleBoundary({ children }: { children: ReactNode }) {
     {state === 'failed' && <button type="button" onClick={() => window.location.reload()}>
       {settingsLocaleBoundaryMessage(locale, 'retry')}
     </button>}
-    <Link to="/" aria-label={t('common.close')}>{t('common.close')}</Link>
+    {hash === '#appearance' && <LanguageSelector />}
+    <Link to="/" aria-label={t('common.close')} onClick={event => {
+      if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+        event.preventDefault(); onClose();
+      }
+    }}>{t('common.close')}</Link>
   </section>;
 }

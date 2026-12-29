@@ -538,8 +538,13 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     textarea.style.height = `${textarea.scrollHeight}px`; // CSS owns the height cap for each layout.
   }, [input, currentSession?.id, locale, activeProviderType]);
 
+  const [rowQuote, setRowQuote] = useState<[string, string, string?]>();
   useEffect(() => {
-    const focusPrompt = () => textareaRef.current?.focus();
+    const focusPrompt = (event: Event) => {
+      const source = (event as CustomEvent<{ id: string; cwd?: string }>).detail;
+      if (source) setRowQuote([interactionEpochRef.current, source.id, source.cwd]);
+      else textareaRef.current?.focus();
+    };
     window.addEventListener('aih-focus-prompt', focusPrompt);
     return () => window.removeEventListener('aih-focus-prompt', focusPrompt);
   }, []);
@@ -1132,11 +1137,18 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const selectedSuggestion = suggestionCount ? Math.min(paletteIndex, suggestionCount - 1) : 0;
   const busyCompacting = compacting || automaticCompacting || currentRun?.phase === 'compacting';
   const [quotesByDraft, setQuotesByDraft] = useState<Record<string, SessionQuotePreview[]>>({});
+  useEffect(() => {
+    if (!stagedEdit && !Object.values(quotesByDraft).some(quotes => quotes.length)) return;
+    const keepComposer = (event: Event) => event.preventDefault();
+    window.addEventListener('aih-before-checkout-navigation', keepComposer);
+    return () => window.removeEventListener('aih-before-checkout-navigation', keepComposer);
+  }, [stagedEdit, quotesByDraft]);
   const quoteKey = JSON.stringify([workspace?.cwd, id]);
   const sessionQuotes = quotesByDraft[quoteKey];
   const setSessionQuotes = (quotes: SessionQuotePreview[]) => setQuotesByDraft(previous => ({ ...previous, [quoteKey]: quotes }));
   const canQuote = !!currentSession && !currentSession.sideChat && currentSession.metadata?.subagent !== true
     && workspaceOperationTrusted && !active && !starting && !busyCompacting && !stagedEdit;
+  const directQuote = canQuote && rowQuote?.[0] === interactionEpoch ? rowQuote : undefined;
   const quoteOpen = menusEnabled && canQuote && (sessionQuotes?.length ?? 0) < 3 && caret === input.length
     && /(?:^| )#$/u.test(input) && !/[\n`]/u.test(input) && !/^[!/]/u.test(input.trimStart());
   const argumentPrefix = /^\/([^\s/]+) /.exec(input)?.[0];
@@ -1611,7 +1623,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
         cwd: workspace.cwd,
         provider: activeProviderType,
         input: content,
-        ...(sessionQuotes?.length ? { sessionQuotes: sessionQuotes.map(({ sessionId, revision }) => ({ sessionId, revision })) } : {}),
+        ...(sessionQuotes?.length ? { sessionQuotes: sessionQuotes.map(({ sessionId, revision, sourceCwd }) => ({ sessionId, revision, sourceCwd })) } : {}),
         blocks,
         // Keep explicit session values distinct from environment-locked effective
         // values; the server resolves the winner again before launching the run.
@@ -2359,11 +2371,13 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
           rows={1}
           disabled={composerDisabled}
         />
-        {(quoteOpen || !!sessionQuotes?.length) && <Suspense fallback={null}><SessionQuotes key={interactionView}
-          open={quoteOpen} items={sessionQuotes ?? []} sessions={sessions} cwd={workspace!.cwd} sessionId={currentSession.id} fr={locale === 'fr'} busy={starting}
-          onAdd={quote => {
+        {(quoteOpen || directQuote || !!sessionQuotes?.length) && <Suspense fallback={null}><SessionQuotes key={interactionView}
+          open={quoteOpen} direct={directQuote}
+          items={sessionQuotes ?? []} sessions={sessions} cwd={workspace!.cwd} sessionId={currentSession.id} fr={locale === 'fr'} busy={starting}
+          onAdd={(quote, fromRail) => {
             setSessionQuotes([...(sessionQuotes ?? []), quote]);
-            setDraft(currentSession.id, input.slice(0, -1));
+            if (fromRail) setRowQuote(undefined);
+            else setDraft(currentSession.id, input.slice(0, -1));
             textareaRef.current?.focus({ preventScroll: true });
           }} onRemove={source => {
             setSessionQuotes((sessionQuotes ?? []).filter(item => item.sessionId !== source));
