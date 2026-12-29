@@ -170,6 +170,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     await expect(section.locator('.plugin-catalog-footer')).toBeVisible();
     expect(await effects()).toEqual([]);
     if(lifecycle!=='configured') {
+    await section.getByRole('button', { name: 'Add plugin', exact: true }).click();
     if(lifecycle==='scope-mask'||bulkGlobal) {
       await section.getByLabel('Package source').fill(packageRoot);
       await section.getByLabel('Install scope').selectOption('global');

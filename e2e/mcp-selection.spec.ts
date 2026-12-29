@@ -208,7 +208,7 @@ test('MCP Test selects its report and excludes add and selection intent while th
     await expect(section.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(0);
     const viewport = page.viewportSize()!;
     await page.setViewportSize({ width: 390, height: 844 });
-    const back = section.getByRole('button', { name: 'Back to MCP servers', exact: true });
+    const back = page.locator('.settings-resource-header').getByRole('button', { name: 'Back to MCP servers', exact: true });
     await back.focus();
     await back.press('Enter');
     await expect(section.getByRole('navigation')).toBeFocused();

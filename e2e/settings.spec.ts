@@ -1446,15 +1446,23 @@ test.describe('Settings and authentication', () => {
     await expect(globalCard).toContainText('extensions/review-tools.js');
     await expect(globalCard).toContainText('skills/release-review');
 
-    await section.getByLabel('Package source').fill('npm:@example/unsaved-plugin');
+    const add = section.getByRole('button', { name: 'Add plugin', exact: true });
+    const source = section.getByLabel('Package source');
+    await expect(source).toBeHidden();
+    await add.press('Enter');
+    await expect(source).toBeFocused();
+    await source.fill('npm:@example/unsaved-plugin');
     await selectSettingsCategory(page, 'subagents');
     await selectPluginPackage(page, 'project', 'workspace-kit');
     await selectPluginPackage(page, 'global', '@aiharness/review-kit');
-    await expect(section.getByLabel('Package source')).toHaveValue('npm:@example/unsaved-plugin');
+    await add.click();
+    await expect(source).toHaveValue('npm:@example/unsaved-plugin');
     await expect(globalCard.locator('.plugin-resources')).toHaveAttribute('open', '');
     expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('npm:@example/unsaved-plugin');
     expect(api.requests.filter(request => request.method !== 'GET' && request.path.startsWith('/api/plugins'))).toEqual([]);
-    await section.getByLabel('Package source').fill('');
+    await source.fill('');
+    await section.getByRole('button', { name: 'Back to plugins', exact: true }).click();
+    await expect(add).toBeFocused();
 
     const globalGroup = (await showPluginPackages(page)).getByRole('group', { name: 'Global', exact: true });
     const disableRequestPromise = page.waitForRequest(request => request.url().endsWith('/api/plugins/enabled'));
@@ -1485,7 +1493,8 @@ test.describe('Settings and authentication', () => {
     await expect(section).toContainText('generation 5');
     await expect(section).toContainText('Restart the server for executable extensions.');
 
-    await section.getByLabel('Package source').fill('npm:@example/new-plugin');
+    await add.click();
+    await source.fill('npm:@example/new-plugin');
     await section.getByLabel('Install scope').selectOption('global');
     await section.getByRole('button', { name: 'Install', exact: true }).click();
     await expect(section).toContainText('@example/new-plugin');
@@ -1536,6 +1545,8 @@ test.describe('Settings and authentication', () => {
     const source = plugins.getByLabel('Package source');
     const install = plugins.getByRole('button', { name: 'Install', exact: true });
     await expect(plugins.locator('.plugin-catalog-footer')).toBeVisible();
+    const add = (await showPluginPackages(page)).getByRole('button', { name: 'Add plugin', exact: true });
+    await add.click();
     await scope.selectOption('project');
     await page.route(/\/api\/plugins(?:\?|$)/, async route => {
       if (route.request().method() !== 'GET') return route.fallback();
@@ -1543,6 +1554,7 @@ test.describe('Settings and authentication', () => {
     });
     await page.reload();
     await expect(plugins.locator('.plugin-catalog-footer')).toBeVisible();
+    await (await showPluginPackages(page)).getByRole('button', { name: 'Add plugin', exact: true }).click();
     await source.fill('npm:@example/synthetic-plugin');
     await expect(scope).toHaveValue('project');
     await expect(install).toBeDisabled();

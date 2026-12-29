@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   McpConfigFileInventory,
   McpConfigInventory,
@@ -398,15 +399,15 @@ function ServerCard({
 }
 
 /** Scope replacement retires presentation/drafts before the replacement view commits. */
-export function McpSettings({ presented }: { presented: boolean }) {
+export function McpSettings({ presented, detailHeader }: { presented: boolean; detailHeader?: HTMLDivElement | null }) {
   const workspace = useSessionStore(state => state.workspace);
   return <McpSettingsPanel key={JSON.stringify([
     workspace?.id, workspace?.cwd, workspace?.operationTrusted, workspace?.trusted,
-  ])} presented={presented} />;
+  ])} presented={presented} detailHeader={detailHeader} />;
 }
 
 /** Local MCP administration plus an explicit, bounded one-shot connection test. */
-function McpSettingsPanel({ presented }: { presented: boolean }) {
+function McpSettingsPanel({ presented, detailHeader }: { presented: boolean; detailHeader?: HTMLDivElement | null }) {
   const { locale, t } = useI18n();
   const workspace = useSessionStore(state => state.workspace);
   const refreshWorkspace = useSessionStore(state => state.refreshWorkspace);
@@ -889,7 +890,7 @@ function McpSettingsPanel({ presented }: { presented: boolean }) {
 
   const selected = selectedMcpServer(inventory?.servers ?? [], selection, selection?.configKey);
   const projectFile = inventory?.files.find(file => file.scope === 'project');
-  const groups = (['global', 'project'] as const).map(scope => ({
+  const groups = (['project', 'global'] as const).map(scope => ({
     scope,
     servers: inventory?.servers.filter(server => server.scope === scope) ?? [],
   })).filter(group => group.scope === 'global' || Boolean(inventory?.project));
@@ -902,15 +903,14 @@ function McpSettingsPanel({ presented }: { presented: boolean }) {
     editState.current = { inventory, disabled: controlsDisabled || Boolean(pendingRemoval) };
   }, [inventory, controlsDisabled, pendingRemoval]);
 
+  const showingDetail = mobile && !overview && Boolean(selected);
+  const back = <button ref={backRef} type="button" className="mcp-context-back"
+    onClick={() => { navigationFocus.current = true; setOverview(true); }} aria-label={mcpDetailMessage(locale, 'back')}>
+    <Icon name="chevron-left" />{t('settings.category.mcp')}
+  </button>;
+
   return <section ref={sectionRef} className="settings-section" id="mcp" tabIndex={-1}>
-    <div className="mcp-settings-heading">
-      <div>
-        <h3>{t('settings.mcp.title')}</h3>
-        <p className="settings-help">{t('settings.mcp.help')}</p>
-      </div>
-      <button ref={refreshButtonRef} type="button" disabled={loading || controlsDisabled}
-        onClick={() => void load(true)}>{t('common.refresh')}</button>
-    </div>
+    {presented && showingDetail && detailHeader && createPortal(<>{back}<h2>{selected!.name}</h2></>, detailHeader)}
     {inventory?.command?.conflict && <p role="status" className="status-warning">
       {t('settings.mcp.commandConflict', { owner: inventory.command.extensionId ?? 'extension' })}
     </p>}
@@ -932,28 +932,6 @@ function McpSettingsPanel({ presented }: { presented: boolean }) {
     {inventory?.project && !inventory.project.contentTrusted && projectFile?.exists && <p role="status" className="plugin-trust-notice">
       {inventory.project.trustError ? t('settings.mcp.trustUnavailable') : t('settings.mcp.untrustedProject')}
     </p>}
-    <McpImportPreview
-      presented={presented}
-      key={`${workspace?.cwd ?? 'global'}:${(workspace?.operationTrusted ?? workspace?.trusted) ? 'allowed' : 'blocked'}`}
-      cwd={workspace?.cwd}
-      disabled={Boolean(busy) || Boolean(testing) || Boolean(oauthBusy) || Boolean(pendingRemoval)}
-      inventory={inventory}
-      onInventory={next => {
-        const changed = next.servers.filter(server => !inventory?.servers.some(previous => (
-          previous.scope === server.scope && previous.name === server.name && previous.configKey === server.configKey
-        )));
-        // Select one canonical addition/replacement, never a guessed concurrent row.
-        if (changed.length === 1) selectServer(changed[0]!);
-        setInventory(next);
-        void refreshOAuthStatuses(next);
-        void refreshWorkspace();
-      }}
-      onReload={reloadCanonical}
-      onWritingChange={setImportWriting}
-      replacement={replacement}
-      discardGuardRef={importDiscard}
-      onReplacementOutcome={finishReplacement}
-    />
     {inventory && selection && !selected && <p role="status" className="settings-help">
       {mcpDetailMessage(locale, 'unavailable')}
     </p>}
@@ -996,8 +974,7 @@ function McpSettingsPanel({ presented }: { presented: boolean }) {
     })}
     </nav>
     <div ref={detailRef} className="mcp-context-detail" hidden={mobile && (overview || !selected)}>
-      <button ref={backRef} type="button" className="mcp-context-back" hidden={!mobile}
-        onClick={() => { navigationFocus.current = true; setOverview(true); }}><Icon name="chevron-left" />{mcpDetailMessage(locale, 'back')}</button>
+      {showingDetail && !detailHeader && back}
       {inventory && groups.flatMap(group => group.servers.map((server, index) => (
             <ServerCard
               server={server}
@@ -1052,6 +1029,38 @@ function McpSettingsPanel({ presented }: { presented: boolean }) {
             />
           )))}
     </div>
+    </div>
+    <div className="mcp-settings-heading">
+      <div>
+        <h3>{t('settings.mcp.title')}</h3>
+        <p className="settings-help">{t('settings.mcp.help')}</p>
+      </div>
+      <button ref={refreshButtonRef} type="button" disabled={loading || controlsDisabled}
+        onClick={() => void load(true)}>{t('common.refresh')}</button>
+    </div>
+    <div hidden={showingDetail && !replacement}>
+      <McpImportPreview
+        presented={presented}
+        key={`${workspace?.cwd ?? 'global'}:${(workspace?.operationTrusted ?? workspace?.trusted) ? 'allowed' : 'blocked'}`}
+        cwd={workspace?.cwd}
+        disabled={Boolean(busy) || Boolean(testing) || Boolean(oauthBusy) || Boolean(pendingRemoval)}
+        inventory={inventory}
+        onInventory={next => {
+          const changed = next.servers.filter(server => !inventory?.servers.some(previous => (
+            previous.scope === server.scope && previous.name === server.name && previous.configKey === server.configKey
+          )));
+          // Select one canonical addition/replacement, never a guessed concurrent row.
+          if (changed.length === 1) selectServer(changed[0]!);
+          setInventory(next);
+          void refreshOAuthStatuses(next);
+          void refreshWorkspace();
+        }}
+        onReload={reloadCanonical}
+        onWritingChange={setImportWriting}
+        replacement={replacement}
+        discardGuardRef={importDiscard}
+        onReplacementOutcome={finishReplacement}
+      />
     </div>
     {inventory?.files.some(file => file.problems.length > 0) && <details className="mcp-file-diagnostics">
       <summary>{t('settings.mcp.fileDiagnostics')}</summary>

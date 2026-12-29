@@ -231,7 +231,10 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const [sideFamilyHost, setSideFamilyHost] = useState<HTMLDivElement | null>(null);
   const topRequest = useRef(0), toolbar = useRef<HTMLElement>(null), topInvoker = useRef<HTMLElement | null>(null);
   const closeTop = () => { ++topRequest.current; setTop(undefined); };
-  const dismissTop = () => { closeTop(); if (topInvoker.current?.isConnected) topInvoker.current.focus(); };
+  const dismissTop = () => {
+    closeTop();
+    (topInvoker.current?.getClientRects().length ? topInvoker.current : toolbar.current?.querySelector<HTMLButtonElement>('.conversation-more'))?.focus();
+  };
   const [branches, setBranches] = useState<Array<{ id: string; title?: string; parentId?: string; depth: number }>>([]);
   const [sidePanel, setSidePanel] = useState<{ view: string; open: boolean; id?: string; seed?: string; focusOnOpen?: boolean }>();
   const [preview, setPreview] = useState<{ view: string | WorkspaceTabHosts; child: string }>();
@@ -273,7 +276,6 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   // Map selection navigates within this journal; other popovers belong to the exact address.
   const activeTop = top && top.owner === (top.kind === 'map' ? configurationKey : interactionView)
     && (top.kind !== 'agents' || top.familyHost === (sideFamilyHost ?? undefined)) ? top.kind : undefined;
-  useEscapeLayer(!!activeTop, 'menu', dismissTop, toolbar);
   const interactionMount = useRef<symbol | undefined>(Symbol('interaction owner'));
   useLayoutEffect(() => {
     const mount = interactionMount.current ?? Symbol('mounted interaction owner');
@@ -1896,6 +1898,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
     else if (result.data?.id === currentRun.id) acceptInteractionSnapshot({ sessionId: currentSession.id, lastSequence: result.data.lastSequence, run: result.data }, guard);
   };
 
+  useEscapeLayer(!!activeTop && !(active && activeTop === 'context'), 'menu', dismissTop, toolbar);
   useEscapeLayer(active || compacting, 'agent', () => { void stop(); });
 
   const loadHistoryBefore = async (beforeMessageId?: string) => {

@@ -63,6 +63,13 @@
 .settings-dialog-header h2 { grid-area: title; min-width: 0; margin: 0; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-dialog-header button, .settings-context-back { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 4px; color: var(--text-secondary); background: transparent; cursor: pointer; }
 .settings-dialog-header button { grid-area: close; }
+.settings-resource-header { display: contents; }
+@media (max-width: 959px) {
+  .settings-layout:has(.settings-resource-header > h2) > .settings-context-back { display: none; }
+  .settings-layout:has(.settings-resource-header > h2) .settings-dialog-header > h2 { visibility: hidden; }
+  .settings-resource-header > button { position: absolute; z-index: 1; inset: 2px auto auto 4px; display: flex; align-items: center; gap: .25rem; min-width: 44px; height: 44px; padding: 0 .25rem; border: 0; border-radius: 4px; background: transparent; color: var(--text-link); cursor: pointer; }
+  .settings-resource-header > h2 { position: absolute; inset: 0 76px auto; display: block; margin: 0; line-height: 48px; font-size: .9375rem; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+}
 :is(.settings-dialog-header button, .settings-context-back):hover { color: var(--text-primary); background: var(--surface-hover); }
 :is(.settings-dialog-header button, .settings-context-back):focus-visible { outline-offset: -3px; }
 .settings-layout { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
@@ -413,6 +420,9 @@
 }
 .plugin-context { display: grid; grid-template-columns: minmax(190px, 28%) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .plugin-context > nav { display: grid; min-width: 0; max-height: 60vh; overflow: auto; }
+.plugin-toolbar[hidden] { display: none; }
+.plugin-context .plugin-add { display: flex; align-items: center; gap: .35rem; min-height: 32px; border: 0; background: transparent; }
+@media (pointer: coarse), (max-width: 959px) { .plugin-context .plugin-add { min-height: 44px; } }
 .plugin-context > nav fieldset { min-width: 0; margin: 0; padding: .55rem 0; border: 0; }
 .plugin-context > nav legend { padding: 0 .4rem; color: var(--text-secondary); font-size: .8rem; font-weight: 600; }
 .plugin-context .plugin-context-choice { display: grid; gap: .25rem; width: 100%; min-width: 0; min-height: 44px; padding: .65rem; border: 0; border-left: 3px solid transparent; border-bottom: 1px solid var(--border-subtle); border-radius: 0; color: var(--text-primary); background: transparent; text-align: left; overflow-wrap: anywhere; white-space: normal; }

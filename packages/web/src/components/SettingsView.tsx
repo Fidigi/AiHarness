@@ -58,7 +58,8 @@ type SaveStatus =
   | { key: string; provider?: ProviderType }
   | { detail: string };
 
-function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, generalPanel, modelPanel }: {
+function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, generalPanel, modelPanel, resourceHeader }: {
+  resourceHeader: HTMLDivElement | null;
   category: SettingsCategory;
   generalPanel: GeneralSettingsPanel;
   modelPanel: ModelSettingsPanel;
@@ -767,7 +768,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
           <p role="status">{t('common.loading')}…</p>
         </section>
       )}>
-        <PluginSettings key={workspaceId ?? 'default-workspace'} presented={category === 'plugins'} />
+        <PluginSettings key={workspaceId ?? 'default-workspace'} presented={category === 'plugins'} detailHeader={resourceHeader} />
       </Suspense></div>
 
       <div hidden={category !== 'subagents'}><SubagentSettings presented={category === 'subagents'} /></div>
@@ -927,7 +928,7 @@ function SettingsView({ entryRelease, entryEpoch, categoryEntry, category, gener
         <button onClick={() => setPreferences({ keybindings: { ...defaultKeybindings } })}>{t('settings.shortcutsReset')}</button>
       </section>
 
-      <div hidden={category !== 'mcp'}><McpSettings presented={category === 'mcp'} /></div>
+      <div hidden={category !== 'mcp'}><McpSettings presented={category === 'mcp'} detailHeader={resourceHeader} /></div>
 
       {/* About */}
       <section className="settings-section general-preferences about" id="about" hidden={category !== 'general' || generalPanel !== 'about'}>
@@ -1074,6 +1075,7 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
   const categories = useRef<HTMLElement>(null);
   const contextualNavigation = useRef<HTMLElement>(null);
   const contextBack = useRef<HTMLButtonElement>(null);
+  const [resourceHeader, setResourceHeader] = useState<HTMLDivElement | null>(null);
   const contextFocus = useRef(false);
   const [overview, setOverview] = useState(false);
   const [detailKey, setDetailKey] = useState<string>();
@@ -1166,6 +1168,7 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
       aria-label={t(backToList ? category === 'models' ? 'settings.modelsBack' : 'settings.generalBack' : 'settings.homeBack')}>
       <Icon name="chevron-left" />
     </button>
+    <div className="settings-resource-header" ref={setResourceHeader} />
     <header className="settings-dialog-header">
       <h2><span className="settings-wide-title">{t('settings.title')}</span><span className="settings-narrow-title">{narrowTitle}</span></h2>
       <button type="button" data-settings-entry-focus onClick={onClose} aria-label={t('common.close')}><Icon name="close" /></button>
@@ -1198,7 +1201,7 @@ function SettingsNavigationBoundary({ inactive, onClose }: { inactive: boolean; 
           setOverview(false);
         }}><SettingsView key={context} category={category}
           generalPanel={generalSettingsPanel(activeSection)} modelPanel={modelSettingsPanel(activeSection)}
-          entryRelease={entryRelease} entryEpoch={JSON.stringify([cwd, hash])} categoryEntry={categoryEntry} /></div>
+          entryRelease={entryRelease} entryEpoch={JSON.stringify([cwd, hash])} categoryEntry={categoryEntry} resourceHeader={home ? null : resourceHeader} /></div>
       </div>
     </div>
   </div>;

@@ -265,7 +265,7 @@ test.describe('Régression visuelle des informations de session', () => {
 
       await page.goto('/chat/visual-info');
       if (scenario.width > 959) await expect(page.locator('.sidebar-files-slot').getByRole('region', { name: 'Workspace explorer' })).toBeVisible();
-      if (scenario.name.startsWith('tablet')) await expect(page.locator('.sidebar .workspace-button')).toBeVisible();
+      if (scenario.name.startsWith('tablet')) await expect(page.locator('.sidebar .sidebar-open-project')).toBeVisible();
       const actions = scenario.width <= 959
         ? page.getByRole('navigation', { name: 'Conversation actions' })
         : page.locator('.chat-toolbar-actions');
@@ -556,7 +556,7 @@ test.describe('Régression visuelle de l’inventaire MCP', () => {
       await expect(section.getByRole('article', { name: 'bad\\u202ename: Invalid', exact: true })).toBeVisible();
       await selectMcpServer(page, 'global', 'remote-docs');
       await expect(testedServer.getByRole('region', { name: 'Last connection test for remote-docs' })).toContainText('Connected');
-      if (scenario.width < 960) await section.getByRole('button', { name: 'Back to MCP servers', exact: true }).click();
+      if (scenario.width < 960) await page.locator('.settings-resource-header').getByRole('button', { name: 'Back to MCP servers', exact: true }).click();
       await section.getByText('Configuration file diagnostics').click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });

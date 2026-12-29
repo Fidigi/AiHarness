@@ -4,7 +4,7 @@ import type * as SessionStoreModule from '../packages/web/src/store/session-stor
 import { expect, test } from './fixtures/test-budget';
 import { expectContrast } from './fixtures/contrast';
 import { installMockApi, mockSession } from './fixtures/mock-api';
-import { selectCustomModel, selectGeneralSettings, selectModelSettings, selectPluginPackage, selectProviderConnection, selectProviderCredential, selectSettingsCategory, selectSettingsTool, selectSubagentProfile } from './fixtures/settings-navigation';
+import { selectCustomModel, selectGeneralSettings, selectModelSettings, selectPluginPackage, selectProviderConnection, selectProviderCredential, selectSettingsCategory, selectSettingsTool, selectSubagentProfile, showPluginPackages } from './fixtures/settings-navigation';
 
 for (const scenario of [
   { locale: 'en', width: 1280 },
@@ -1317,9 +1317,16 @@ test('Plugin install drafts guard mobile dismissal and clear only after canonica
   try {
     await page.goto('/settings#plugins');
     const section = page.locator('#plugins'), source = section.getByLabel('Package source', { exact: true });
+    const add = () => showPluginPackages(page).then(list => list.getByRole('button', { name: 'Add plugin', exact: true }).press('Enter'));
+    await expect(source).toBeHidden();
+    await add();
+    await expect(source).toBeFocused();
     await source.fill('npm:@example/guarded-install');
     await section.getByLabel('Install scope', { exact: true }).selectOption('project');
+    await page.locator('.settings-resource-header').getByRole('button', { name: 'Plugins', exact: true }).press('Enter');
+    await expect(section.getByRole('button', { name: 'Add plugin', exact: true })).toBeFocused();
     await selectPluginPackage(page, 'global', '@aiharness/review-kit');
+    await add();
     const close = page.locator('.settings-dialog-header button'); await close.click();
     const prompt = page.getByRole('alertdialog', { name: 'Discard unsaved Settings edits?', exact: true });
     await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
@@ -1346,6 +1353,7 @@ test('Plugin install drafts guard mobile dismissal and clear only after canonica
   try {
     await page.goto('/settings#plugins');
     const section = page.locator('#plugins'), source = section.getByLabel('Package source', { exact: true });
+    await (await showPluginPackages(page)).getByRole('button', { name: 'Add plugin', exact: true }).click();
     await source.fill('npm:@example/guarded-second-install');
     await section.getByLabel('Install scope', { exact: true }).selectOption('project');
     await section.getByRole('button', { name: 'Install', exact: true }).click(); await pendingLater;

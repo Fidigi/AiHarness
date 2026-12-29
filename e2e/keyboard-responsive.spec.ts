@@ -729,8 +729,9 @@ for (const [locale, theme, width, height] of [
     const family = toolbar.getByRole('button', { name: new RegExp(`^${familyName} · `) });
     const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
     const actions = toolbar.getByRole('navigation', { name: fr ? 'Actions de conversation' : 'Conversation actions', includeHidden: true });
-    const labels = fr ? ['Conversation précédente', 'Conversation suivante', 'Chats latéraux', 'Branches', 'Contexte', 'Outils', 'Informations', 'Carte de la conversation']
-      : ['Previous conversation', 'Next conversation', 'Side chats', 'Branches', 'Context', 'Tools', 'Information', 'Conversation map'];
+    const labels = fr ? ['Branches', 'Générer le titre', 'Contexte', 'Outils', 'Conversation précédente', 'Conversation suivante', 'Chats latéraux', 'Carte de la conversation', 'Informations']
+      : ['Branches', 'Generate title', 'Context', 'Tools', 'Previous conversation', 'Next conversation', 'Side chats', 'Conversation map', 'Information'];
+    const panelIndexes = [0, 2, 3, 8, 7];
     const commands = labels.map(name => actions.getByRole('button', { name, exact: true, includeHidden: true }));
     await family.focus();
     if (phone) {
@@ -739,7 +740,7 @@ for (const [locale, theme, width, height] of [
       await page.keyboard.press('Enter');
       await expect(more).toHaveAttribute('aria-expanded', 'true');
     }
-    await expect(actions.getByRole('button')).toHaveCount(8);
+    await expect(actions.getByRole('button')).toHaveCount(9);
     for (const [index, control] of commands.entries()) {
       await page.keyboard.press('Tab');
       await expect(control, labels[index]).toBeFocused();
@@ -759,37 +760,38 @@ for (const [locale, theme, width, height] of [
       await expect(more).toHaveAttribute('aria-expanded', 'false');
       await expect(more).toBeFocused();
     }
-    const activate = async (control: typeof family) => {
+    const activate = async (control: typeof family, exitsStrip = false) => {
       if (phone) {
-        await more.tap();
+        if (await more.getAttribute('aria-expanded') === 'false') await more.tap();
         await control.scrollIntoViewIfNeeded();
         expect(await control.evaluate(element => {
           const box = element.getBoundingClientRect();
           return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
         })).toBe(true);
         await control.tap();
-        await expect(more).toHaveAttribute('aria-expanded', 'false');
+        await expect(more).toHaveAttribute('aria-expanded', String(!exitsStrip));
       } else await control.press('Enter');
     };
-    const branches = page.getByRole('navigation', { name: labels[3], exact: true });
-    const context = page.getByRole('region', { name: labels[4], exact: true });
-    const tools = page.getByRole('region', { name: labels[5], exact: true });
-    const info = page.getByRole('complementary', { name: labels[6], exact: true });
+    const branches = page.getByRole('navigation', { name: labels[0], exact: true });
+    const context = page.getByRole('region', { name: labels[2], exact: true });
+    const tools = page.getByRole('region', { name: labels[3], exact: true });
+    const info = page.getByRole('complementary', { name: labels[8], exact: true });
     const map = page.getByRole('complementary', { name: labels[7], exact: true });
     const familyPanel = page.getByRole('complementary', { name: familyName, exact: true });
     const panels = [branches, context, tools, info, map, familyPanel];
     for (const [index, panel] of panels.entries()) {
       if (panel === familyPanel) {
-        if (phone) await family.tap(); else await family.press('Enter');
+        if (phone) { await more.tap(); await family.tap(); } else await family.press('Enter');
         await expect(family).toHaveAttribute('aria-expanded', 'true');
       } else {
-        await activate(commands[index + 3]!);
-        const label = labels[index + 3]!;
+        const command = panelIndexes[index]!;
+        await activate(commands[command]!);
+        const label = labels[command]!;
         if (phone) await expect(more).toHaveAccessibleDescription(`${fr ? 'Panneau ouvert :' : 'Open panel:'} ${label}`);
       }
       if (!phone) {
-        for (const [peer, control] of commands.slice(3).entries()) {
-          await expect(control).toHaveAttribute('aria-expanded', String(peer === index));
+        for (const [peer, command] of panelIndexes.entries()) {
+          await expect(commands[command]!).toHaveAttribute('aria-expanded', String(peer === index));
         }
       }
       await expect(panel).toBeVisible();
@@ -798,18 +800,18 @@ for (const [locale, theme, width, height] of [
     }
     await page.keyboard.press('Escape');
     await expect(familyPanel).toHaveCount(0);
-    await activate(commands[2]!);
-    const side = page.getByRole('complementary', { name: labels[2], exact: true });
+    await activate(commands[6]!, true);
+    const side = page.getByRole('complementary', { name: labels[6], exact: true });
     await expect(side).toBeVisible();
-    await expect(commands[2]!).toHaveAttribute('aria-expanded', 'true');
+    await expect(commands[6]!).toHaveAttribute('aria-expanded', 'true');
     const closeSide = side.getByRole('button', { name: fr ? 'Fermer le panneau latéral' : 'Close side chat panel', exact: true });
     if (phone) await closeSide.tap(); else await closeSide.press('Enter');
     await expect(side).toHaveCount(0);
-    await expect(commands[2]!).toHaveAttribute('aria-expanded', 'false');
+    await expect(commands[6]!).toHaveAttribute('aria-expanded', 'false');
     await expect(draft).toHaveValue('Draft — à conserver');
-    await activate(commands[0]!);
+    await activate(commands[4]!, true);
     await expect(page).toHaveURL(new URL(route(previous.id), address).href);
-    await activate(commands[1]!);
+    await activate(commands[5]!, true);
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
     expect(api.requests.some(request => request.method !== 'GET' && /^\/api\/(agent\/(runs|commands)|sessions\/[^/]+\/side-chats)(\/|$)/.test(request.path))).toBe(false);
@@ -842,7 +844,8 @@ for (const [locale, theme, width, height, touch] of [
     const infoName = fr ? 'Informations' : 'Information';
     const button = actions.getByRole('button', { name: infoName, exact: true });
     await expect(button).toBeVisible();
-    await expect(actions.getByRole('button')).toHaveCount(8);
+    await expect(actions.getByRole('button', { name: fr ? 'Générer le titre' : 'Generate title', exact: true })).toBeVisible();
+    await expect(actions.getByRole('button')).toHaveCount(9);
     await page.mouse.move(0, height - 1);
     await page.screenshot({ path: testInfo.outputPath('wide-toolbar.png'), animations: 'disabled', caret: 'hide' });
     const targets = await actions.getByRole('button').evaluateAll(elements => elements.map(element => {
@@ -1914,10 +1917,19 @@ test('keeps the complete Stop target clear of the explorer at 320px in French', 
     await control.press('Enter');
     const menu = toolbar.locator(popup);
     await expect(menu).toBeVisible();
-    expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual((await toolbar.boundingBox())!.y + (await toolbar.boundingBox())!.height);
-    await stop.click({ trial: true });
+    const panel = (await menu.boundingBox())!, strip = (await toolbar.boundingBox())!;
+    if (trigger === '.conversation-more') {
+      expect(panel.y).toBe(strip.y);
+      expect(panel.y + panel.height).toBeLessThanOrEqual(strip.y + strip.height);
+      await expect(stop).toBeHidden();
+      await expect(explorer).toBeHidden();
+    } else {
+      expect(panel.y).toBeGreaterThanOrEqual(strip.y + strip.height);
+      await stop.click({ trial: true });
+    }
     await page.keyboard.press('Escape');
     await expect(control).toBeFocused();
+    await stop.click({ trial: true });
   }
   await explorer.click();
   await expect(page.getByRole('region', { name: 'Explorateur du workspace', exact: true })).toBeVisible();

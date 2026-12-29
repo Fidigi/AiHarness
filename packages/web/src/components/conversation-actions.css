@@ -34,6 +34,7 @@
 }
 .conversation-more, .conversation-stats-compact { display: none; }
 .conversation-panel-mark { position: absolute; inset: .5rem .5rem auto auto; width: .5rem; height: .4rem; border: 1px solid currentColor; border-radius: 2px; pointer-events: none; }
+.conversation-title-error { position: absolute; z-index: 36; top: 100%; inset-inline: .5rem; padding: .5rem; border: 1px solid var(--status-danger); background: var(--surface-danger); color: var(--status-danger); overflow-wrap: anywhere; }
 @container conversation-toolbar (max-width: 35rem) {
   .conversation-more, .conversation-stats-compact { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
   .conversation-more { position: relative; flex: none; }
@@ -43,6 +44,14 @@
   .conversation-actions .session-navigation { display: contents; }
   .conversation-actions .toolbar-button { flex: 0 0 44px; }
   .session-metric-capacity, .session-toolbar-metrics [data-metric='read'] { display: none; }
+}
+@media (max-width: 480px) {
+  .chat-toolbar:has(.conversation-actions-list[data-open="true"]) {
+    flex-wrap: nowrap;
+    :is(.chat-toolbar-title, .mobile-files, .stop-button) { display: none; }
+    :is(.chat-toolbar-actions, .conversation-actions) { flex: 1; min-width: 0; gap: 0; }
+    .conversation-actions-list[data-open="true"] { position: static; flex: 1; max-width: none; height: 44px; border: 0; box-shadow: none; scrollbar-width: none; }
+  }
 }
 @container conversation-toolbar (35rem < width <= 48rem) {
   .session-metric-capacity, .session-toolbar-metrics [data-metric='read'], .session-toolbar-metrics [data-metric='cost'],

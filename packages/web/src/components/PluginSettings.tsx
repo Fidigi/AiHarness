@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   PluginCatalog,
   PluginPackageInfo,
@@ -22,6 +23,7 @@ import { settingsAdminMessage } from './settings-admin-messages';
 import { readSettingsNavigation, writeSettingsNavigation } from '../store/settings-navigation';
 import { pluginSettingsMessage } from './plugin-settings-messages';
 import { useSettingsDraft } from './settings-drafts';
+import { Icon } from './Icon';
 import { SettingsRowActions } from './SettingsRowActions';
 import './plugin-settings.css';
 
@@ -51,7 +53,7 @@ function packageSummary(pkg: PluginPackageInfo): string {
     .join(' · ');
 }
 
-export function PluginSettings({ presented }: { presented: boolean }) {
+export function PluginSettings({ presented, detailHeader }: { presented: boolean; detailHeader?: HTMLDivElement | null }) {
   const { t, locale } = useI18n();
   const epoch = useRef(0);
   const workspace = useSessionStore(state => state.workspace);
@@ -96,6 +98,15 @@ export function PluginSettings({ presented }: { presented: boolean }) {
   const hydrateSkillCatalog = useSessionStore(state => state.hydrateSkillCatalog);
   const [catalog, setCatalog] = useState<PluginCatalog>();
   const [source, setSource] = useState('');
+  const [adding, setAdding] = useState(false);
+  const addTrigger = useRef<HTMLButtonElement>(null);
+  const sourceInput = useRef<HTMLInputElement>(null);
+  const addLabel = locale.startsWith('fr') ? 'Ajouter un plugin' : 'Add plugin';
+  const closeInstall = () => {
+    setAdding(false);
+    requestAnimationFrame(() => addTrigger.current?.focus({ preventScroll: true }));
+  };
+  useLayoutEffect(() => { if (presented && adding) sourceInput.current?.focus(); }, [presented, adding]);
   useSettingsDraft(source !== '');
   const [scope, setScope] = useSettingsScope('plugins', 'global');
   const [filter, setFilter] = useState('');
@@ -314,26 +325,12 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     if (generation === epoch.current) setBusy(undefined);
   };
 
-  return (
-    <section className="settings-section plugin-settings" id="plugins">
-      <div className="plugin-settings-heading">
-        <div>
-          <h3>{t('settings.plugins.title')}</h3>
-          <p className="settings-help">{t('settings.plugins.help')}</p>
-        </div>
-        {catalog && <span className="plugin-generation">{t('settings.plugins.generation', { generation: catalog.generation })}</span>}
-      </div>
-
-      {catalog && presented && <PluginReleaseNotes key={`${context.cwd}:${context.projectId}:${workspace?.trusted}`} cwd={context.cwd} projectId={context.projectId} locale={locale} revision={catalog.updatedAt} />}
-
-      {catalog && !catalog.projectResourcesLoaded && (
-        <p className="status-warning plugin-trust-notice" role="status">{t('settings.plugins.untrustedProject')}</p>
-      )}
-
-      <div className="plugin-install-panel">
+  const mobileInstall = mobile && adding;
+  const installPanel = <div className="plugin-install-panel" id={`${detailPrefix}-install`}>
         <label className="plugin-source-field">
           <span>{t('settings.plugins.source')}</span>
           <input
+            ref={sourceInput}
             value={source}
             aria-label={t('settings.plugins.source')}
             placeholder="npm:@scope/package"
@@ -360,9 +357,30 @@ export function PluginSettings({ presented }: { presented: boolean }) {
         </button>
         <small>{t('settings.plugins.sourceHint')}</small>
         {installBlocked && <small className="status-warning" role="status">{pluginSettingsMessage(locale, 'installTrust')}</small>}
-      </div>
+        {(!mobileInstall || !detailHeader) && <button type="button" disabled={Boolean(busy)} onClick={closeInstall}>{pluginSettingsMessage(locale, 'back')}</button>}
+      </div>;
 
-      <div className="plugin-toolbar">
+  return (
+    <section className="settings-section plugin-settings" id="plugins">
+      {presented && mobileInstall && detailHeader && createPortal(<>
+        <button type="button" disabled={Boolean(busy)} onClick={closeInstall}><Icon name="chevron-left" />{t('settings.category.plugins')}</button>
+        <h2>{addLabel}</h2>
+      </>, detailHeader)}
+      {!mobileInstall && <div className="plugin-settings-heading">
+        <div>
+          <h3>{t('settings.plugins.title')}</h3>
+          <p className="settings-help">{t('settings.plugins.help')}</p>
+        </div>
+        {catalog && <span className="plugin-generation">{t('settings.plugins.generation', { generation: catalog.generation })}</span>}
+      </div>}
+
+      <div hidden={mobileInstall}>{catalog && presented && <PluginReleaseNotes key={`${context.cwd}:${context.projectId}:${workspace?.trusted}`} cwd={context.cwd} projectId={context.projectId} locale={locale} revision={catalog.updatedAt} />}</div>
+
+      {catalog && !catalog.projectResourcesLoaded && (
+        <p className="status-warning plugin-trust-notice" role="status">{t('settings.plugins.untrustedProject')}</p>
+      )}
+
+      <div className="plugin-toolbar" hidden={mobileInstall}>
         <label>
           <span>{t('settings.plugins.filter')}</span>
           <input type="search" value={filter} aria-label={t('settings.plugins.filter')}
@@ -406,7 +424,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
       </div>
 
       {!catalog && busy === 'load' && <p role="status">{t('common.loading')}…</p>}
-      {catalog && visiblePackages.length === 0 && catalog.standaloneExtensions.length === 0 && (
+      {!mobileInstall && catalog && visiblePackages.length === 0 && catalog.standaloneExtensions.length === 0 && (
         <p className="plugin-empty">{t('settings.plugins.empty')}</p>
       )}
 
@@ -415,7 +433,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
       </p>}
       <div className="plugin-context">
         <nav ref={navigationRef} tabIndex={-1} aria-label={t('settings.plugins.title')}
-          hidden={mobile && !overview && Boolean(selected)}>
+          hidden={mobileInstall || mobile && !overview && Boolean(selected)}>
         {groups.map(({ scope: groupScope, packages: group }) => {
           const enableCount = group.filter(pkg => !pkg.configurationSource && !pkg.enabled).length;
           const disableCount = group.filter(pkg => !pkg.configurationSource && pkg.enabled).length;
@@ -443,15 +461,18 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                 aria-label={pkg.packageName || pkg.source} aria-current={pkg === selected ? 'true' : undefined}
                 aria-expanded={pkg === selected && (!mobile || !overview)} aria-controls={`${detailPrefix}-${groupScope}-${index}`}
                 aria-describedby={`${detailPrefix}-${groupScope}-${index}-state`}
-                onClick={() => { navigationFocus.current = mobile; selectPackage(pkg); }}>
+                onClick={() => { setAdding(false); navigationFocus.current = mobile; selectPackage(pkg); }}>
                 <strong>{pkg.packageName || pkg.source}</strong>
                 <small id={`${detailPrefix}-${groupScope}-${index}-state`}>{pkg.source} · {t(`settings.plugins.status.${pkg.status}`)}</small>
               </button>)}
             </fieldset>
           );
         })}
+          <button type="button" className="plugin-add" ref={addTrigger} aria-expanded={adding} aria-controls={adding ? `${detailPrefix}-install` : undefined}
+            disabled={Boolean(busy)} onClick={() => setAdding(true)}><Icon name="plus" />{addLabel}</button>
         </nav>
-        <div ref={detailRef} className="plugin-context-detail" hidden={mobile && (overview || !selected)}>
+        {adding && installPanel}
+        <div ref={detailRef} className="plugin-context-detail" hidden={adding || mobile && (overview || !selected)}>
           <button ref={backRef} type="button" className="plugin-context-back" hidden={!mobile}
             onClick={() => { navigationFocus.current = true; setOverview(true); }}>{pluginSettingsMessage(locale, 'back')}</button>
           <div className="plugin-groups">

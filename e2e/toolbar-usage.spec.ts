@@ -75,8 +75,48 @@ test('shows only reported reply counters and exact cost, and distinguishes an em
   await expect(page.getByRole('log').locator('.message-usage')).toHaveCount(0);
 });
 
+test('generates the selected conversation title directly from the desktop toolbar', async ({ page }) => {
+  const session = mockSession('toolbar-title', 'Untitled review', [{ role: 'user', content: 'Name this review.' }]);
+  const api = await installMockApi(page, { sessions: [session] });
+  await page.goto('/chat/toolbar-title?cwd=%2Fworkspace');
+  const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+  await draft.fill('Keep this draft');
+  const toolbar = page.locator('.chat-toolbar');
+  const name = toolbar.getByRole('button', { name: 'Generate title', exact: true });
+  await name.press('Enter');
+  await expect(toolbar.getByText('Generated conversation title', { exact: true })).toBeVisible();
+  await expect(draft).toHaveValue('Keep this draft');
+  expect(api.requests.filter(r => r.method === 'POST' && r.path.endsWith('/auto-name')).map(r => r.path))
+    .toEqual(['/api/sessions/toolbar-title/auto-name']);
+});
+
 test.describe('compact saved-chat usage and More', () => {
   test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+  test('closes inline More first, then stops the held run without closing Context', async ({ page }) => {
+    const session = billed('toolbar-escape', 'Phone review');
+    const api = await installMockApi(page, { sessions: [session], holdAgentRun: true });
+    await page.goto('/chat/toolbar-escape?cwd=%2Fworkspace');
+    const draft = page.getByRole('textbox', { name: 'Message composer', exact: true });
+    await draft.fill('Hold this review');
+    await page.getByRole('button', { name: 'Send', exact: true }).tap();
+    await expect(page.getByRole('button', { name: 'Stop model', exact: true })).toBeVisible();
+    await draft.fill('Keep this draft');
+    const toolbar = page.locator('.chat-toolbar');
+    const more = toolbar.getByRole('button', { name: 'More conversation actions', exact: true });
+    await more.tap();
+    await toolbar.getByRole('button', { name: 'Context', exact: true }).tap();
+    const panel = page.getByRole('region', { name: 'Context', exact: true });
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(api.requests.filter(r => r.path.endsWith('/stop'))).toHaveLength(0);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => api.requests.filter(r => r.path.endsWith('/stop')).length).toBe(1);
+    await expect(panel).toBeVisible();
+    await expect(draft).toHaveValue('Keep this draft');
+  });
+
   test('keeps More locally scrollable and Stop and Files reachable with no draft loss', async ({ page }) => {
     const session = billed('phone-usage', 'Phone review');
     const api = await installMockApi(page, { sessions: [session], holdAgentRun: true });
@@ -111,11 +151,17 @@ test.describe('compact saved-chat usage and More', () => {
     await expect(tools).toBeFocused();
     await expect(tools).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.icon-control-hint')).toHaveText('Tools');
-    for (const control of [stop, files]) { await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true }); }
+    for (const control of [stop, files]) await expect(control).toBeHidden();
+    const strip = (await toolbar.boundingBox())!, commands = (await band.boundingBox())!;
+    expect(commands.y).toBeGreaterThanOrEqual(strip.y);
+    expect(commands.y + commands.height).toBeLessThanOrEqual(strip.y + strip.height);
     await tools.press('Enter');
     const panel = page.getByRole('region', { name: 'Tools', exact: true });
     await expect(panel).toBeVisible(); await expect(panel.getByText('System prompt inspection')).toHaveCount(0);
-    await panel.getByRole('button', { name: 'Close', exact: true }).tap(); await expect(more).toBeFocused();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await panel.getByRole('button', { name: 'Close', exact: true }).tap(); await expect(tools).toBeFocused();
+    await page.keyboard.press('Escape'); await expect(more).toBeFocused();
+    for (const control of [stop, files]) { await expect(control).toBeInViewport({ ratio: 1 }); await control.click({ trial: true }); }
     await expect(draft).toHaveValue('Unsent — à conserver');
     expect(api.requests.filter(r => r.method === 'POST' && r.path === '/api/agent/runs')).toHaveLength(1);
     expect(api.requests.some(r => r.path.endsWith('/stop'))).toBe(false);
