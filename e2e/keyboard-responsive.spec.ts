@@ -1264,7 +1264,7 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   await page.setViewportSize({ width: 1060, height: 720 });
   const api = await installMockApi(page, { holdAgentRun: true, sessions: [mockSession('reader-narrow', 'Reader width', [
     { role: 'assistant', content: '[Read fixture](file:notes.md)' },
-  ])], workspaceFiles: [{ path: 'notes.md', content: '# Reader fixture', language: 'markdown' }] });
+  ]), mockSession('reader-other', 'Another conversation')], workspaceFiles: [{ path: 'notes.md', content: '# Reader fixture', language: 'markdown' }] });
   await page.goto('/chat/reader-narrow?cwd=%2Fworkspace');
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   const family = page.getByRole('button', { name: /^Conversation family/ });
@@ -1319,6 +1319,15 @@ test('keeps chat controls reachable when the desktop file reader narrows the con
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
   expect(api.requests.some(request => /\/(queue|stop)$/.test(request.path))).toBe(false);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await width.dblclick();
+  await expect.poll(async () => Math.round((await toolbar.boundingBox())!.width)).toBe(575);
+  const information = toolbar.getByRole('button', { name: 'Information', exact: true });
+  await expect(information).toBeInViewport({ ratio: 1 });
+  const [informationBox, stopBox] = await Promise.all([information.boundingBox(), stop.boundingBox()]);
+  expect(informationBox!.x + informationBox!.width).toBeLessThanOrEqual(stopBox!.x);
+  await information.click({ trial: true });
+  await expect(reader).toContainText('Reader fixture');
   await stop.focus(); await page.keyboard.press('Enter');
   await expect.poll(() => api.requests.filter(request => request.method === 'POST' && request.path.endsWith('/stop')).length).toBe(1);
   await expect(stop).toBeHidden(); await expect(composer).toHaveValue('Unsent beside the reader');

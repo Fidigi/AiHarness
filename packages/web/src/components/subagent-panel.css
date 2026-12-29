@@ -15,6 +15,11 @@
   .chat-toolbar .subagent-switcher > .subagent-panel { position: absolute; top: 100%; inset-inline: .5rem; width: auto; }
   .subagent-panel > header strong { white-space: normal; overflow-wrap: anywhere; }
 }
+@container conversation-toolbar (35rem < width <= 48rem) {
+  /* A split reader must not let toolbar commands overlap the live run's Stop button. */
+  .chat-toolbar:has(.stop-button) .subagent-toggle-label { display: none; }
+  .chat-toolbar:has(.stop-button) .subagent-toggle-mobile { display: inline; }
+}
 .subagent-toggle, .subagent-parent-link { position: relative; min-height: 2rem; padding: .42rem .55rem; border: 1px solid var(--border-control); border-radius: 5px; color: var(--text-primary); background: var(--surface-input); cursor: pointer; }
 .subagent-toggle { display: inline-flex; align-items: center; gap: .35rem; }
 .subagent-parent-compact { display: none; }

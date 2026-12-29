@@ -83,7 +83,11 @@ export default function ConversationActions({ active, toggle, closeTop, dismissT
     : active === 'tools' ? t('chat.tools') : active === 'info' ? t('session.info') : active === 'map' ? t('chat.minimap') : undefined;
   const close = () => { setMore(false); trigger.current?.focus(); };
   const leaveStrip = (run?: () => void) => run && (() => { if (more && inStrip()) close(); run(); });
-  useEscapeLayer(more, 'menu', close, trigger);
+  useEscapeLayer(more, 'menu', () => {
+    // Information opened from More shares its invoker. Dismiss both when focus is inside it.
+    if (active === 'info' && document.activeElement?.closest('.session-info')) closeTop();
+    close();
+  }, trigger);
   const action = (label: string, icon: Parameters<typeof Icon>[0]['name'], run?: () => void, expanded?: boolean,
     metrics?: ReactNode) =>
     <button type="button" className="toolbar-button" disabled={!run} aria-label={label} aria-expanded={expanded}
