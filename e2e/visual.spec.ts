@@ -502,10 +502,18 @@ test.describe('Régression visuelle du catalogue de skills', () => {
       await expect(navigation.locator('[data-scope="project"]').getByRole('button', { name: 'review-project', exact: true })).toBeVisible();
       await expect(navigation.locator('[data-scope="global"]').getByRole('button', { name: 'release-notes', exact: true })).toBeVisible();
       await selectRegistryEntry(page, 'security-review');
-      await expect(section.locator('.skill-registry-context-detail').getByText('security-review', { exact: true })).toBeVisible();
+      const registry = section.locator('.skill-registry');
+      const detail = registry.locator('.skill-registry-context-detail');
+      await expect(detail.getByText('security-review', { exact: true })).toBeVisible();
       expect(api.requests.filter(request => request.method !== 'GET'
         && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
       await section.scrollIntoViewIfNeeded();
+      if (scenario.name.startsWith('mobile-')) {
+        // The installed inventory now precedes the registry; frame the selected entry as before.
+        await detail.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await expect(registry.getByRole('combobox', { name: 'Skill installation scope', exact: true })).toBeInViewport({ ratio: 1 });
+        await expect(detail.getByRole('button', { name: 'Install', exact: true })).toBeInViewport({ ratio: 1 });
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
       await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
       await page.evaluate(() => document.fonts.ready);
