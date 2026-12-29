@@ -55,10 +55,10 @@ interface SidebarProps {
   onSessionContextMenu?: SessionContextMenuHook;
 }
 
-function relativeDate(value: Date, locale: string): string {
+function relativeDate(value: Date, locale: string, compact = false): string {
   const seconds = Math.round((value.getTime() - Date.now()) / 1_000);
-  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-  if (Math.abs(seconds) < 60) return formatter.format(seconds, 'second');
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: compact ? 'narrow' : 'long' });
+  if (Math.abs(seconds) < 60) return formatter.format(compact ? 0 : seconds, 'second');
   const minutes = Math.round(seconds / 60);
   if (Math.abs(minutes) < 60) return formatter.format(minutes, 'minute');
   const hours = Math.round(minutes / 60);
@@ -705,7 +705,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
             const active = session.id === selectedSessionId;
             const family = familyState.get(sidebarFamilyId(session));
             const title = session.title || t('sidebar.untitled');
-            const metadata = `${session.messagePage?.total ?? session.messages.length} · ${relativeDate(session.updatedAt, locale)}`;
+            const metadata = `${session.messagePage?.total ?? session.messages.length} · ${relativeDate(session.updatedAt, locale, true)}`;
             const running = run && !['completed', 'failed', 'stopped'].includes(run.phase);
             const unread = session.unread && !sidebarReadCovers(session.unreadCheckpoint, reads.get(session.id));
             const contents = <>
