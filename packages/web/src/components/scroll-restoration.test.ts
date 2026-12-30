@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { restoreWhileOwned } from './scroll-restoration';
+import { trackReadingPosition } from './track-reading-position';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -44,6 +45,40 @@ describe('layout restoration ownership', () => {
     expect(root.scrollTop).toBe(10);
     expect(remove).toHaveBeenCalledTimes(4);
     expect(vi.getTimerCount()).toBe(0);
+  });
+  it('keeps following a tool through a clamped reflow but retires on a reader scroll', () => {
+    Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const root = Object.assign(new ScrollRoot(), {
+      getBoundingClientRect: () => ({ top: 0 }), querySelectorAll: () => [],
+      scrollTop: 1968, scrollHeight: 2368,
+    });
+    const controller = new AbortController(), follow = { current: true };
+    trackReadingPosition(root as unknown as HTMLElement, '/workspace', 'tool', follow, controller.signal);
+    // Markdown shrinks the old range and the card grows before the coalesced scroll event.
+    root.scrollHeight = 1801;
+    root.scrollTop = 1360;
+    root.dispatchEvent(new Event('scroll'));
+    expect(follow.current).toBe(true);
+    root.scrollTop -= 20;
+    root.dispatchEvent(new Event('scroll'));
+    expect(follow.current).toBe(false);
+    controller.abort();
+  });
+  it('lets the prepend anchor correct late measurements without a second virtualizer adjustment', () => {
+    const root = new ScrollRoot();
+    const list = { shouldAdjustScrollPositionOnItemSizeChange: undefined as (() => boolean) | undefined };
+    const restore = vi.fn(() => { root.scrollTop = 10_846; });
+    restoreWhileOwned(root, restore, list);
+    vi.advanceTimersByTime(16);
+    // The total height is already committed when the delayed correction arrives.
+    if (list.shouldAdjustScrollPositionOnItemSizeChange?.() ?? true) root.scrollTop += 522;
+    vi.advanceTimersByTime(16);
+    expect(root.scrollTop).toBe(10_846);
+    root.dispatchEvent(new Event('wheel'));
+    expect(list.shouldAdjustScrollPositionOnItemSizeChange).toBeUndefined();
+    root.scrollTop = 500;
+    vi.runAllTimers();
+    expect(root.scrollTop).toBe(500);
   });
   it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])('retires on %s even when layout changes concurrently', type => {
     const root = new ScrollRoot();

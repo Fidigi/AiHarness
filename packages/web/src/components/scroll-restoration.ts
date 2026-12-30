@@ -1,12 +1,18 @@
+import type { Virtualizer } from '@tanstack/react-virtual';
+
 /** A short layout-settling lease, not authority to override later scrolling.
  * Virtual measurement/viewport changes may adjust offsets without user intent.
  * Input, unrelated offsets, detachment and disposal permanently retire it. */
 export function restoreWhileOwned(
   container: Pick<HTMLElement, 'scrollTop' | 'scrollHeight' | 'clientHeight' | 'isConnected' | 'addEventListener' | 'removeEventListener'>,
   restore: () => unknown,
-  frames = 10,
-  delays: readonly number[] = [120, 300, 600],
+  list?: Pick<Virtualizer<HTMLDivElement, Element>, 'shouldAdjustScrollPositionOnItemSizeChange'>,
 ): () => void {
+  // While restoring a prepend, the measured DOM anchor already includes size deltas.
+  // A second correction by the virtualizer can arrive after the height has settled.
+  const skipAdjustment = () => false;
+  if (list) list.shouldAdjustScrollPositionOnItemSizeChange = skipAdjustment;
+  let frames = 10;
   let live = true;
   let top = container.scrollTop;
   let height = container.scrollHeight;
@@ -15,7 +21,9 @@ export function restoreWhileOwned(
   const timers = new Set<number>();
   const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
   const dispose = (): void => {
+    if (!live) return;
     live = false;
+    if (list?.shouldAdjustScrollPositionOnItemSizeChange === skipAdjustment) list.shouldAdjustScrollPositionOnItemSizeChange = undefined;
     if (frame !== undefined) window.cancelAnimationFrame(frame);
     frame = undefined;
     timers.forEach(timer => window.clearTimeout(timer));
@@ -46,7 +54,7 @@ export function restoreWhileOwned(
   };
   inputs.forEach(type => container.addEventListener(type, dispose, { capture: true, passive: true }));
   frame = window.requestAnimationFrame(tick);
-  delays.forEach(delay => {
+  [120, 300, 600].forEach(delay => {
     const timer = window.setTimeout(() => {
       timers.delete(timer);
       apply();

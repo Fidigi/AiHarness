@@ -47,7 +47,11 @@ export function trackReadingPosition(log: HTMLElement, cwd: string, sessionId: s
     const position = capture(log);
     // A growing log during smooth follow is not a request to read older text.
     if (position.fromBottom < 1) followTool.current = true;
-    else if (position.top < latest.top) followTool.current = false;
+    // A shorter transcript can clamp the old offset before the card finishes sizing.
+    // Only keep an existing tail follow if the previous offset is now unreachable.
+    else if (position.top < latest.top && (position.fromBottom >= 96 || latest.top <= position.top + position.fromBottom)) {
+      followTool.current = false;
+    }
     latest = position;
     scrolled = true;
     window.clearTimeout(timer);

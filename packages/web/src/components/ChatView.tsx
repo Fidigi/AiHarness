@@ -613,6 +613,24 @@ function ChatView({ settings, onStreamingUpdate, terminalControl, navigationCont
     const container = messagesContainerRef.current;
     const preserved = pendingScrollAnchor.current;
     const savedPosition = pendingSessionScroll.current;
+    const list = virtualized ? messageVirtualizer : undefined;
+    const scrollTo = (top: number) => {
+      if (list) list.scrollToOffset(top);
+      else if (container) container.scrollTop = top;
+    };
+    const restoreRow = (id: string | undefined, offset = 0) => {
+      const row = id && document.getElementById(id);
+      if (!container || !row) return false;
+      scrollTo(container.scrollTop + row.getBoundingClientRect().top - container.getBoundingClientRect().top - offset);
+      return true;
+    };
+    const materialize = (id: string, align: 'start' | 'center' = 'start') => {
+      if (!list) return false;
+      const index = currentSession?.messages.findIndex(message => message.id === id) ?? -1;
+      if (index < 0) return false;
+      list.scrollToIndex(index, { align });
+      return true;
+    };
     const savedAnchorLoaded = !savedPosition?.anchorId
       || Boolean(currentSession?.messages.some(message => message.id === savedPosition.anchorId));
     if (container && savedPosition && count > 0 && savedAnchorLoaded) {
@@ -620,51 +638,28 @@ function ChatView({ settings, onStreamingUpdate, terminalControl, navigationCont
       if (savedPosition.fromBottom < 96) {
         container.scrollTop = container.scrollHeight;
       } else {
-        if (virtualized) messageVirtualizer.scrollToOffset(savedPosition.top, { align: 'start' });
-        else container.scrollTop = savedPosition.top;
-        const restoreSavedAnchor = (): boolean => {
-          if (!savedPosition.anchorId) return false;
-          const anchor = document.getElementById(savedPosition.anchorId);
-          if (!anchor) return false;
-          const currentOffset = anchor.getBoundingClientRect().top - container.getBoundingClientRect().top;
-          const target = container.scrollTop + currentOffset - (savedPosition.anchorOffset ?? 0);
-          if (virtualized) messageVirtualizer.scrollToOffset(target, { align: 'start' });
-          else container.scrollTop = target;
-          return true;
-        };
-        if (!restoreSavedAnchor() && virtualized && savedPosition.anchorId) {
-          const index = currentSession?.messages.findIndex(message => message.id === savedPosition.anchorId) ?? -1;
-          if (index >= 0) messageVirtualizer.scrollToIndex(index, { align: 'start' });
-        }
+        scrollTo(savedPosition.top);
+        const restoreSavedAnchor = () => restoreRow(savedPosition.anchorId, savedPosition.anchorOffset);
+        if (!restoreSavedAnchor() && savedPosition.anchorId) materialize(savedPosition.anchorId);
         disposeRestoration = restoreWhileOwned(container, restoreSavedAnchor);
       }
     } else if (savedPosition) {
       // Keep the position until cached or remote messages have been materialized.
     } else if (container && preserved && count !== preserved.messageCount) {
-      const restoreAnchor = (): boolean => {
-        const currentAnchor = document.getElementById(preserved.messageId);
-        if (!currentAnchor) return false;
-        const nextOffset = currentAnchor.getBoundingClientRect().top - container.getBoundingClientRect().top;
-        const targetScrollTop = container.scrollTop + nextOffset - preserved.offset;
-        if (virtualized) messageVirtualizer.scrollToOffset(targetScrollTop, { align: 'start' });
-        else container.scrollTop = targetScrollTop;
-        return true;
-      };
+      const restoreAnchor = () => restoreRow(preserved.messageId, preserved.offset);
       if (restoreAnchor()) {
         pendingScrollAnchor.current = undefined;
-        disposeRestoration = restoreWhileOwned(container, restoreAnchor);
-      } else if (virtualized) {
-        const index = currentSession?.messages.findIndex(message => message.id === preserved.messageId) ?? -1;
-        if (index >= 0) messageVirtualizer.scrollToIndex(index, { align: 'start' });
+        disposeRestoration = restoreWhileOwned(container, restoreAnchor, list);
+      } else if (list) {
+        materialize(preserved.messageId);
         let attempts = 0;
         disposeRestoration = restoreWhileOwned(container, () => {
-          if (restoreAnchor()) {
-            if (pendingScrollAnchor.current === preserved) pendingScrollAnchor.current = undefined;
-          } else if (++attempts === 5) {
+          if (!restoreAnchor()) {
+            if (++attempts !== 5) return;
             container.scrollTop = preserved.scrollTop + Math.max(0, container.scrollHeight - preserved.scrollHeight);
-            if (pendingScrollAnchor.current === preserved) pendingScrollAnchor.current = undefined;
           }
-        });
+          if (pendingScrollAnchor.current === preserved) pendingScrollAnchor.current = undefined;
+        }, list);
       } else {
         container.scrollTop = preserved.scrollTop + Math.max(0, container.scrollHeight - preserved.scrollHeight);
         pendingScrollAnchor.current = undefined;
@@ -674,11 +669,7 @@ function ChatView({ settings, onStreamingUpdate, terminalControl, navigationCont
     } else if (container && targetMessageId) {
       const targetKey = `${currentSession?.id ?? ''}:${targetMessageId}`;
       if (lastScrolledTarget.current !== targetKey) {
-        const target = document.getElementById(targetMessageId);
-        const index = !target && virtualized && targetMessageLoaded
-          ? currentSession?.messages.findIndex(message => message.id === targetMessageId) ?? -1 : -1;
-        if (target || index >= 0) {
-          if (index >= 0) messageVirtualizer.scrollToIndex(index, { align: 'center' });
+        if (document.getElementById(targetMessageId) || materialize(targetMessageId, 'center')) {
           const reveal = () => {
             const anchor = document.getElementById(targetMessageId);
             if (!anchor || interactionAddressRef.current !== interactionView) return;

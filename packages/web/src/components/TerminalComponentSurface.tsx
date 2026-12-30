@@ -46,6 +46,8 @@ function ComponentSurface({ request, sessionId, restoreFocusRef, inlineHost, fol
     for (const type of inputs) log.addEventListener(type, stop, { capture: true, passive: true });
     follow();
     observer.observe(host);
+    // Composer and toolbar reflow can shrink the log without resizing the card.
+    observer.observe(log);
     return stop;
   }, [followTool, inlineHost, isolated, placement]);
 

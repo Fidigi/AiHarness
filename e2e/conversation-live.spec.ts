@@ -1717,6 +1717,11 @@ export function mount({render}) {
       await expect(card).toBeInViewport({ ratio: 1 });
       await expect(composer).toBeFocused();
       if (!fr) {
+        // A shorter log must still follow the card without a frame action or a reader gesture.
+        await page.setViewportSize({ width, height: 820 });
+        await expect(card).toBeInViewport({ ratio: 1 });
+        await expect(composer).toBeFocused();
+        await page.setViewportSize({ width, height: 900 });
         const held = Promise.withResolvers<void>();
         await page.route('**/components/*/module?*', async route => { await held.promise; await route.continue(); }, { times: 1 });
         const log = page.getByRole('log');
