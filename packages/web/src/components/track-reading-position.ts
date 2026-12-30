@@ -40,20 +40,28 @@ export function trackReadingPosition(log: HTMLElement, cwd: string, sessionId: s
   let scrolled = false;
   let timer: number | undefined;
   let settle: (() => void) | undefined;
+  // scrollTop is rounded by the browser. Do not feed that rounding back into
+  // the next font or width change when the same row is still at its target.
+  const measure = () => {
+    const position = capture(log);
+    if (position.anchorId === latest.anchorId && position.anchorOffset !== undefined && latest.anchorOffset !== undefined
+      && Math.abs(position.anchorOffset - latest.anchorOffset) < 1) position.anchorOffset = latest.anchorOffset;
+    return position;
+  };
   const save = () => write(cwd, sessionId, latest);
   const savePosition = () => {
     // A pending save can run after text wraps but before ResizeObserver restores the row.
-    if (log.clientWidth === width) latest = capture(log);
+    if (log.clientWidth === width) latest = measure();
     save();
   };
   const onScroll = () => {
     if (log.clientWidth !== width) return; // A clamp must not replace the pre-reflow anchor.
-    const position = capture(log);
+    const position = measure();
     // A growing log during smooth follow is not a request to read older text.
     if (position.fromBottom < 1) followTool.current = true;
-    // A shorter transcript can clamp the old offset before the card finishes sizing.
-    // Only keep an existing tail follow if the previous offset is now unreachable.
-    else if (position.top < latest.top && (position.fromBottom >= 96 || latest.top <= position.top + position.fromBottom)) {
+    // Markdown can clamp the offset and then a whole card can mount before
+    // the scroll event. The old offset's reachability, not the card size, matters.
+    else if (position.top < latest.top && latest.top <= position.top + position.fromBottom) {
       followTool.current = false;
     }
     latest = position;
@@ -74,7 +82,7 @@ export function trackReadingPosition(log: HTMLElement, cwd: string, sessionId: s
         const anchor = anchorId && document.getElementById(anchorId);
         if (anchor && log.contains(anchor)) {
           const delta = anchor.getBoundingClientRect().top - log.getBoundingClientRect().top - (anchorOffset ?? 0);
-          if (Math.abs(delta) >= 1) log.scrollTop += delta;
+          if (Math.abs(delta) > 0.5) log.scrollTop += delta;
         }
       }
     };

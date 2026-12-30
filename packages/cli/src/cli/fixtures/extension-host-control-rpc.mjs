@@ -140,7 +140,9 @@ let active;
 const traces=async()=>(await readFile(trace,'utf8').catch(()=>'' )).split('\n').filter(Boolean).map(line=>JSON.parse(line));
 function open(sessionId='owned-rpc'){
  const command=process.env.AIH_STATE_COMMAND;
- const child=spawn(command??process.execPath,[...(command?[]:[process.env.AIH_STATE_CLI??'/app/packages/cli/dist/index.js']),'--mode','rpc','--offline','--approve','--no-context-files','--no-extensions','-e','builtin:mcp','-e',entry,'--model','mock/mock-model','--session-dir',sessions,'--session-id',sessionId,...(mode==='memory'?['--no-session']:[])],{cwd,env:{PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,NO_COLOR:'1'},stdio:['pipe','pipe','pipe']});active=child;
+ // Four fresh PATH-bin processes verify durable forks. Share only compiled code inside this disposable fixture.
+ const cache=command&&forkScenario&&mode==='durable'?{NODE_COMPILE_CACHE:path.join(root,'compile-cache')}:{};
+ const child=spawn(command??process.execPath,[...(command?[]:[process.env.AIH_STATE_CLI??'/app/packages/cli/dist/index.js']),'--mode','rpc','--offline','--approve','--no-context-files','--no-extensions','-e','builtin:mcp','-e',entry,'--model','mock/mock-model','--session-dir',sessions,'--session-id',sessionId,...(mode==='memory'?['--no-session']:[])],{cwd,env:{...cache,PATH:process.env.PATH,HOME:path.join(root,'home'),AI_HARNESS_AGENT_DIR:agent,NO_COLOR:'1'},stdio:['pipe','pipe','pipe']});active=child;
  const records=[],waiters=new Set();let stderr='',sequence=0;
  child.stderr.on('data',chunk=>{stderr+=chunk;});const lines=createInterface({input:child.stdout});lines.on('line',line=>{records.push(JSON.parse(line));for(const check of waiters)check();});
  const exited=new Promise(resolve=>child.once('exit',(code,signal)=>resolve({code,signal})));

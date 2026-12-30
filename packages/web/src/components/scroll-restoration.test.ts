@@ -46,7 +46,7 @@ describe('layout restoration ownership', () => {
     expect(remove).toHaveBeenCalledTimes(4);
     expect(vi.getTimerCount()).toBe(0);
   });
-  it('keeps following a tool through a clamped reflow but retires on a reader scroll', () => {
+  it.each([[1360, 41], [1039, 225]])('keeps following a tool through a clamp to %i but retires on a reader scroll', (top, growth) => {
     Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn() });
     const root = Object.assign(new ScrollRoot(), {
       getBoundingClientRect: () => ({ top: 0 }), querySelectorAll: () => [],
@@ -55,13 +55,35 @@ describe('layout restoration ownership', () => {
     const controller = new AbortController(), follow = { current: true };
     trackReadingPosition(root as unknown as HTMLElement, '/workspace', 'tool', follow, controller.signal);
     // Markdown shrinks the old range and the card grows before the coalesced scroll event.
-    root.scrollHeight = 1801;
-    root.scrollTop = 1360;
+    root.scrollHeight = top + root.clientHeight + growth;
+    root.scrollTop = top;
     root.dispatchEvent(new Event('scroll'));
     expect(follow.current).toBe(true);
     root.scrollTop -= 20;
     root.dispatchEvent(new Event('scroll'));
     expect(follow.current).toBe(false);
+    controller.abort();
+  });
+  it('does not accumulate fractional row offsets across successive typography changes', () => {
+    let reflow!: () => void;
+    Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      aihTypography: { subscribe(callback: () => void) { reflow = callback; } } });
+    let top = 100, rowTop = 104;
+    const row = { id: 'reading', getBoundingClientRect: () => ({ top: rowTop - top, bottom: rowTop + 100 - top }) };
+    const log = Object.assign(new ScrollRoot(), {
+      clientWidth: 830, getBoundingClientRect: () => ({ top: 0 }), contains: () => true, querySelectorAll: () => [row],
+    });
+    Object.defineProperty(log, 'scrollTop', { get: () => top, set: (value: number) => { top = Math.round(value); } });
+    vi.stubGlobal('document', { getElementById: () => row });
+    const controller = new AbortController();
+    trackReadingPosition(log as unknown as HTMLElement, '/workspace', 'chat', { current: false }, controller.signal);
+    for (const shift of [20.375, 20.375, 20.265625]) {
+      rowTop += shift;
+      reflow();
+      log.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(180);
+    }
+    expect(Math.abs(rowTop - top - 4)).toBeLessThan(1);
     controller.abort();
   });
   it('retains the last measured row when a delayed save runs before resize observation', () => {

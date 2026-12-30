@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { ProviderType } from '@ai-harness/core';
 import type * as SessionStoreModule from '../packages/web/src/store/session-store';
-import { expect, test } from './fixtures/test-budget';
+import { expect, test, type Page } from './fixtures/test-budget';
 import { expectContrast } from './fixtures/contrast';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { selectCustomModel, selectGeneralSettings, selectModelSettings, selectPluginPackage, selectProviderConnection, selectProviderCredential, selectSettingsCategory, selectSettingsTool, selectSubagentProfile, showPluginPackages } from './fixtures/settings-navigation';
@@ -587,13 +587,18 @@ test('Clearing an applied Access token is an unsaved edit until explicit Apply',
     && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
 });
 
-test('Provider editor drafts guard dismissal without retargeting the original save', async ({ page }) => {
-  const provider = { id: 'fixture-a', name: 'Fixture A', baseUrl: 'https://provider.example.test/v1', dialect: 'openai-completions' as const,
+async function providerEditor(page: Page, name: string) {
+  const provider = { id: 'fixture-a', name, baseUrl: 'https://provider.example.test/v1', dialect: 'openai-completions' as const,
     headerNames: [], configured: true, modelCount: 1, createdAt: '', updatedAt: '', revision: 'a'.repeat(64) };
   const api = await installMockApi(page, { customProviders: [provider, { ...provider, id: 'fixture-b', name: 'Fixture B' }] });
   const section = page.locator('#provider-lifecycle'), form = section.locator('.custom-resource-editor form');
   const close = page.locator('.settings-dialog-header button');
   const prompt = page.getByRole('alertdialog', { name: 'Discard unsaved Settings edits?', exact: true });
+  return { provider, api, section, form, close, prompt };
+}
+
+test('Provider editor drafts guard dismissal without retargeting the original save', async ({ page }) => {
+  const { provider, api, section, form, close, prompt } = await providerEditor(page, 'Fixture A');
   await page.goto('/settings#provider-lifecycle'); await selectProviderConnection(page, 'custom', 'fixture-a');
   await section.locator('.provider-context-detail').getByRole('button', { name: 'Edit', exact: true }).click();
   await form.getByLabel('Name', { exact: true }).fill('Temporary reverted name');
@@ -688,6 +693,12 @@ test('Provider editor drafts guard dismissal without retargeting the original sa
         baseUrl: provider.baseUrl, dialect: provider.dialect, apiKey: scenario.key, ...(scenario.headers ? { headers: scenario.headers } : {}) } })),
       { method: 'PUT', path: '/api/provider-registry/custom/fixture-a', body: { id: 'fixture-a', name: 'SYNTHETIC_PROVIDER_REOPEN_SAVE', baseUrl: provider.baseUrl, dialect: provider.dialect } },
     ]);
+  expect(api.requests.filter(request => request.path === '/api/configuration/scope' && request.method === 'PATCH')).toEqual([]);
+  expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain('SYNTHETIC_PROVIDER_');
+});
+
+test('Provider editor drafts guard retargeting and active provider changes without losing peer edits', async ({ page }) => {
+  const { api, section, form, close, prompt } = await providerEditor(page, 'SYNTHETIC_PROVIDER_REOPEN_SAVE');
   await page.goto('/settings#provider-lifecycle'); await selectGeneralSettings(page, 'behavior');
   const peer = page.locator('#defaults').getByLabel('Model', { exact: true });
   await peer.fill('provider-cancel-peer-default');
@@ -763,7 +774,7 @@ test('Provider editor drafts guard dismissal without retargeting the original sa
   await selectGeneralSettings(page, 'behavior'); await expect(peer).toHaveValue('provider-cancel-peer-default');
   await close.click(); await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Discard edits', exact: true }).click();
   await expect(page.locator('.settings-dialog')).toHaveCount(0); await expect(prompt).toHaveCount(0);
-  expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/custom') && request.method !== 'GET')).toHaveLength(4);
+  expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/custom') && request.method !== 'GET')).toEqual([]);
   expect(api.requests.filter(request => request.path === '/api/configuration/scope' && request.method === 'PATCH')).toEqual([]);
   expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain('SYNTHETIC_PROVIDER_');
 });
@@ -857,16 +868,21 @@ test('Provider creation drafts survive the admitted reply without repeating Crea
   } finally { releaseCreate(); }
 });
 
-test('Custom model editor drafts guard mobile dismissal without saving the browsed definition', async ({ page }) => {
+async function customModelEditor(page: Page, firstName: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   const api = await installMockApi(page, { customModels: ['openai:first', 'azure:second'].map(key => ({
-    key, provider: key.split(':')[0]!, id: key.split(':')[1]!, name: key,
+    key, provider: key.split(':')[0]!, id: key.split(':')[1]!, name: key === 'openai:first' ? firstName : key,
     capabilities: { reasoning: true, imageInput: false, toolCalls: true }, contextWindow: 64000, maxOutputTokens: 4096,
     createdAt: '2025-01-01T12:00:00.000Z', updatedAt: '2025-01-01T12:00:00.000Z',
   })) });
   const section = page.locator('#custom-models'), editor = section.locator('.custom-resource-editor');
   const close = page.locator('.settings-dialog-header button');
   const prompt = page.getByRole('alertdialog', { name: 'Discard unsaved Settings edits?', exact: true });
+  return { api, section, editor, close, prompt };
+}
+
+test('Custom model editor drafts guard mobile dismissal without saving the browsed definition', async ({ page }) => {
+  const { api, section, editor, close, prompt } = await customModelEditor(page, 'openai:first');
   await page.goto('/settings#custom-models'); await selectCustomModel(page, 'openai:first');
   await section.locator('.custom-model-context-detail').getByRole('button', { name: 'Edit', exact: true }).click();
   await editor.locator('summary').focus(); await editor.locator('summary').click();
@@ -998,7 +1014,12 @@ test('Custom model editor drafts guard mobile dismissal without saving the brows
       capabilities: { reasoning: true, imageInput: false, toolCalls: true }, contextWindow: 64000, maxOutputTokens: 4096, pricing: {}, compatibility: {} },
     })));
   } finally { releaseSame(); }
+  expect(api.requests.filter(request => request.path === '/api/configuration/scope' && request.method === 'PATCH')).toEqual([]);
+  expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain('SYNTHETIC_MODEL_');
+});
 
+test('Custom model editor drafts survive other-target replies and creation without losing peer edits', async ({ page }) => {
+  const { api, section, editor, close, prompt } = await customModelEditor(page, 'SYNTHETIC_MODEL_SAME_LEASE_LATER');
   let releaseOther!: () => void, enteredOther!: () => void;
   const heldOther = new Promise<void>(resolve => { releaseOther = resolve; });
   const pendingOther = new Promise<void>(resolve => { enteredOther = resolve; });
@@ -1023,7 +1044,7 @@ test('Custom model editor drafts guard mobile dismissal without saving the brows
     await expect(editor.getByLabel('Provider', { exact: true })).toHaveValue('azure');
     await expect(editor.getByLabel('ID', { exact: true })).toHaveValue('second');
     await expect(editor.getByLabel('Name', { exact: true })).toHaveValue('SYNTHETIC_MODEL_OTHER_LEASE_LATER');
-    expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/models') && request.method !== 'GET')).toHaveLength(6);
+    expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/models') && request.method !== 'GET')).toHaveLength(1);
     await editor.getByRole('button', { name: 'Cancel', exact: true }).click(); await expect(prompt).toBeVisible();
     await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
     const nextReadback = page.waitForResponse(response => response.url().endsWith('/api/provider-registry/models') && response.request().method() === 'GET');
@@ -1031,11 +1052,8 @@ test('Custom model editor drafts guard mobile dismissal without saving the brows
     await expect(editor.getByLabel('ID', { exact: true })).toHaveValue('');
     expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/models') && request.method !== 'GET')
       .map(({ method, path, body }) => ({ method, path, body }))).toEqual([
-      ...['Edited original model', 'SYNTHETIC_MODEL_EARLY_SAVE', 'SYNTHETIC_MODEL_REOPEN_SAVE',
-        'SYNTHETIC_MODEL_SAME_LEASE_SAVE', 'SYNTHETIC_MODEL_SAME_LEASE_LATER', 'SYNTHETIC_MODEL_OTHER_LEASE_SAVE'].map(name => ({
-        method: 'PUT', path: '/api/provider-registry/models/openai%3Afirst', body: { provider: 'openai', id: 'first', name,
-          capabilities: { reasoning: true, imageInput: false, toolCalls: true }, contextWindow: 64000, maxOutputTokens: 4096, pricing: {}, compatibility: {} },
-      })),
+      { method: 'PUT', path: '/api/provider-registry/models/openai%3Afirst', body: { provider: 'openai', id: 'first', name: 'SYNTHETIC_MODEL_OTHER_LEASE_SAVE',
+        capabilities: { reasoning: true, imageInput: false, toolCalls: true }, contextWindow: 64000, maxOutputTokens: 4096, pricing: {}, compatibility: {} } },
       { method: 'PUT', path: '/api/provider-registry/models/azure%3Asecond', body: { provider: 'azure', id: 'second', name: 'SYNTHETIC_MODEL_OTHER_LEASE_LATER',
         capabilities: { reasoning: true, imageInput: false, toolCalls: true }, contextWindow: 64000, maxOutputTokens: 4096, pricing: {}, compatibility: {} } },
     ]);
@@ -1073,13 +1091,13 @@ test('Custom model editor drafts guard mobile dismissal without saving the brows
       await expect(editor.getByLabel('Context window', { exact: true })).toHaveValue('');
       await selectCustomModel(page, 'openai:first');
       await expect(section.locator('.custom-model-context-detail')).toContainText(savedName);
-      expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/models') && request.method !== 'GET')).toHaveLength(sameTarget ? 10 : 8);
+      expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/models') && request.method !== 'GET')).toHaveLength(sameTarget ? 5 : 3);
       await close.click(); await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
       const nextReadback = page.waitForResponse(response => response.url().endsWith('/api/provider-registry/models') && response.request().method() === 'GET');
       await editor.getByRole('button', { name: 'Save', exact: true }).click(); await nextReadback;
       await expect(editor.getByLabel('ID', { exact: true })).toHaveValue('');
       expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/models') && request.method !== 'GET')
-        .slice(sameTarget ? 9 : 7).map(({ method, path, body }) => ({ method, path, body }))).toEqual([
+        .slice(sameTarget ? 4 : 2).map(({ method, path, body }) => ({ method, path, body }))).toEqual([
         { method: 'PUT', path: '/api/provider-registry/models/openai%3Afirst', body: { provider: 'openai', id: 'first', name: savedName,
           capabilities: { reasoning: true, imageInput: false, toolCalls: true }, contextWindow: 64000, maxOutputTokens: 4096, pricing: {}, compatibility: {} } },
         { method: 'POST', path: '/api/provider-registry/models', body: { provider: nextProvider, id: nextId, name: draftName,
@@ -1113,7 +1131,7 @@ test('Custom model editor drafts guard mobile dismissal without saving the brows
   await selectGeneralSettings(page, 'behavior'); await expect(peer).toHaveValue('model-cancel-peer-default');
   await close.click(); await expect(prompt).toBeVisible(); await prompt.getByRole('button', { name: 'Discard edits', exact: true }).click();
   await expect(page.locator('.settings-dialog')).toHaveCount(0); await expect(prompt).toHaveCount(0);
-  expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/models') && request.method !== 'GET')).toHaveLength(11);
+  expect(api.requests.filter(request => request.path.startsWith('/api/provider-registry/models') && request.method !== 'GET')).toHaveLength(6);
   expect(api.requests.filter(request => request.path === '/api/configuration/scope' && request.method === 'PATCH')).toEqual([]);
   expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain('SYNTHETIC_MODEL_');
 });
