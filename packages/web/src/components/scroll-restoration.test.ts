@@ -64,6 +64,26 @@ describe('layout restoration ownership', () => {
     expect(follow.current).toBe(false);
     controller.abort();
   });
+  it('retains the last measured row when a delayed save runs before resize observation', () => {
+    Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const setItem = vi.fn();
+    vi.stubGlobal('sessionStorage', { getItem: () => null, setItem });
+    const root = Object.assign(new ScrollRoot(), { clientWidth: 800 });
+    const log = Object.assign(root, {
+      getBoundingClientRect: () => ({ top: 0 }),
+      querySelectorAll: () => [
+        { id: 'previous', getBoundingClientRect: () => ({ top: -175, bottom: root.clientWidth === 800 ? -12 : 97 }) },
+        { id: 'reading', getBoundingClientRect: () => ({ top: 4, bottom: 164 }) },
+      ],
+    });
+    const controller = new AbortController();
+    trackReadingPosition(log as unknown as HTMLElement, '/workspace', 'chat', { current: false }, controller.signal);
+    root.dispatchEvent(new Event('scroll'));
+    root.clientWidth = 420;
+    vi.advanceTimersByTime(180);
+    expect(JSON.parse(setItem.mock.calls[0]![1]).chat).toMatchObject({ anchorId: 'reading', anchorOffset: 4 });
+    controller.abort();
+  });
   it('lets the prepend anchor correct late measurements without a second virtualizer adjustment', () => {
     const root = new ScrollRoot();
     const list = { shouldAdjustScrollPositionOnItemSizeChange: undefined as (() => boolean) | undefined };

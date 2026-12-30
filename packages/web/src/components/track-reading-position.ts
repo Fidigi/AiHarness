@@ -41,7 +41,11 @@ export function trackReadingPosition(log: HTMLElement, cwd: string, sessionId: s
   let timer: number | undefined;
   let settle: (() => void) | undefined;
   const save = () => write(cwd, sessionId, latest);
-  const savePosition = () => { latest = capture(log); save(); };
+  const savePosition = () => {
+    // A pending save can run after text wraps but before ResizeObserver restores the row.
+    if (log.clientWidth === width) latest = capture(log);
+    save();
+  };
   const onScroll = () => {
     if (log.clientWidth !== width) return; // A clamp must not replace the pre-reflow anchor.
     const position = capture(log);
