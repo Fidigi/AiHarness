@@ -2196,9 +2196,15 @@ for (const [locale, theme, width, height] of [
     if (fr) await selectLiveLocale(page, locale);
     await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    // Finish the visible transcript's read receipt before auditing the download for writes.
+    const acknowledged = page.waitForResponse(response => response.url().endsWith('/api/sessions/ui-state/read')
+      && response.request().postDataJSON().sessionId === id);
     await gate(key + '-finish');
     await expect(page.getByRole('log')).toContainText('Canonical reading complete.');
     await expect.poll(async () => (await state(page, id)).run.phase).toBe('completed');
+    const receipt = await acknowledged;
+    expect(receipt.status()).toBe(200);
+    expect(await receipt.json()).toMatchObject({ sessionId: id, messageId: (await state(page, id)).session.messages.at(-1)?.id });
     const address = page.url();
     const draft = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
     await draft.fill('Unsent export draft — été');

@@ -608,7 +608,6 @@ function ChatView({ settings, onStreamingUpdate, terminalControl, navigationCont
   }, []);
 
   useLayoutEffect(() => {
-    let disposeRestoration: (() => void) | undefined;
     const count = currentSession?.messages.length ?? 0;
     const container = messagesContainerRef.current;
     const preserved = pendingScrollAnchor.current;
@@ -641,29 +640,26 @@ function ChatView({ settings, onStreamingUpdate, terminalControl, navigationCont
         scrollTo(savedPosition.top);
         const restoreSavedAnchor = () => restoreRow(savedPosition.anchorId, savedPosition.anchorOffset);
         if (!restoreSavedAnchor() && savedPosition.anchorId) materialize(savedPosition.anchorId);
-        disposeRestoration = restoreWhileOwned(container, restoreSavedAnchor);
+        scrollRestoration.current = restoreWhileOwned(container, restoreSavedAnchor);
       }
     } else if (savedPosition) {
       // Keep the position until cached or remote messages have been materialized.
     } else if (container && preserved && count !== preserved.messageCount) {
       const restoreAnchor = () => restoreRow(preserved.messageId, preserved.offset);
+      const fallback = () => {
+        container.scrollTop = preserved.scrollTop + Math.max(0, container.scrollHeight - preserved.scrollHeight);
+      };
+      // Hand off once. A layout rerender must not restart materialization after reader input.
+      pendingScrollAnchor.current = undefined;
       if (restoreAnchor()) {
-        pendingScrollAnchor.current = undefined;
-        disposeRestoration = restoreWhileOwned(container, restoreAnchor, list);
+        scrollRestoration.current = restoreWhileOwned(container, restoreAnchor, list);
       } else if (list) {
         materialize(preserved.messageId);
         let attempts = 0;
-        disposeRestoration = restoreWhileOwned(container, () => {
-          if (!restoreAnchor()) {
-            if (++attempts !== 5) return;
-            container.scrollTop = preserved.scrollTop + Math.max(0, container.scrollHeight - preserved.scrollHeight);
-          }
-          if (pendingScrollAnchor.current === preserved) pendingScrollAnchor.current = undefined;
+        scrollRestoration.current = restoreWhileOwned(container, () => {
+          if (!restoreAnchor() && ++attempts === 5) fallback();
         }, list);
-      } else {
-        container.scrollTop = preserved.scrollTop + Math.max(0, container.scrollHeight - preserved.scrollHeight);
-        pendingScrollAnchor.current = undefined;
-      }
+      } else fallback();
     } else if (preserved) {
       // Keep the anchor until the requested page actually changes the message window.
     } else if (container && targetMessageId) {
@@ -678,7 +674,7 @@ function ChatView({ settings, onStreamingUpdate, terminalControl, navigationCont
           };
           reveal();
           // Even a mounted row can still move as estimated rows are measured.
-          disposeRestoration = restoreWhileOwned(container, reveal);
+          scrollRestoration.current = restoreWhileOwned(container, reveal);
         }
       }
     } else if (nearBottomRef.current && nearBottom) {
@@ -687,12 +683,6 @@ function ChatView({ settings, onStreamingUpdate, terminalControl, navigationCont
     // Reading evidence is independent of anchor/target restoration ownership.
     if (!nearBottom) setUnseenMessages(unseenMessagesAfter(currentSession?.messages ?? [], readingTail.current));
     previousMessageCount.current = count;
-    // Layout/near-bottom rerenders do not retire this same-view settling lease.
-    // A new lease or the identity-scoped effect above does; newer offsets also do.
-    if (disposeRestoration) {
-      scrollRestoration.current?.();
-      scrollRestoration.current = disposeRestoration;
-    }
   }, [currentSession?.messages, interactionView, messageVirtualizer, nearBottom, targetMessageId, targetMessageLoaded, virtualized]);
 
   useEffect(() => {

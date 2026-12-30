@@ -84,6 +84,45 @@ describe('layout restoration ownership', () => {
     expect(JSON.parse(setItem.mock.calls[0]![1]).chat).toMatchObject({ anchorId: 'reading', anchorOffset: 4 });
     controller.abort();
   });
+  it('gives pagination priority over both pending and incoming width restorations', () => {
+    Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    let resize!: () => void;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    const root = Object.assign(new ScrollRoot(), {
+      clientWidth: 860, scrollTop: 11_840, scrollHeight: 23_122,
+      getBoundingClientRect: () => ({ top: 0 }), contains: () => true,
+      querySelectorAll: (): typeof row[] => [row],
+    });
+    let rowTop = 11_840;
+    const row = { id: 'temporary', getBoundingClientRect: (): { top: number; bottom: number } => ({
+      top: rowTop - root.scrollTop, bottom: rowTop + 120 - root.scrollTop,
+    }) };
+    vi.stubGlobal('document', { getElementById: () => row });
+    const controller = new AbortController();
+    trackReadingPosition(root as unknown as HTMLElement, '/workspace', 'paged', { current: false }, controller.signal);
+    root.clientWidth = 1000;
+    resize();
+    root.scrollTop = 11_020;
+    restoreWhileOwned(root, () => { root.scrollTop = 10_846; });
+    root.scrollHeight = 21_780;
+    vi.advanceTimersByTime(16);
+    expect(root.scrollTop).toBe(10_846);
+    root.clientWidth = 770;
+    resize();
+    expect(root.scrollTop).toBe(10_846);
+    root.dispatchEvent(new Event('wheel'));
+    root.scrollTop = 11_860;
+    root.dispatchEvent(new Event('scroll'));
+    root.clientWidth = 860;
+    rowTop += 30;
+    resize();
+    expect(root.scrollTop).toBe(11_890);
+    controller.abort();
+  });
   it('lets the prepend anchor correct late measurements without a second virtualizer adjustment', () => {
     const root = new ScrollRoot();
     const list = { shouldAdjustScrollPositionOnItemSizeChange: undefined as (() => boolean) | undefined };

@@ -11,10 +11,7 @@ function iconControl(target: EventTarget | null): HTMLElement | null {
 
 /** Visual copies of existing names; never a focus target or an Escape owner. */
 export default function IconControlHints() {
-  const [focused, setFocused] = useState(() => {
-    const control = iconControl(document.activeElement);
-    return control?.matches(':focus-visible') ? control : null;
-  });
+  const [focused, setFocused] = useState<HTMLElement | null>(null);
   const [hovered, setHovered] = useState<HTMLElement | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const hint = useRef<HTMLDivElement>(null);
@@ -26,13 +23,15 @@ export default function IconControlHints() {
     setHovered(previous => previous === control ? null : previous);
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const readFocus = (target: EventTarget | null) => {
       const control = iconControl(target);
       const keyboard = control?.matches(':focus-visible');
       setFocused(keyboard ? control : null);
       if (keyboard) { setHovered(null); setDismissed(false); }
     };
+    // Focus can move between rendering the lazy boundary and committing its listeners.
+    readFocus(document.activeElement);
     const handlers: Record<string, EventListener> = {
       focusin: event => readFocus(event.target),
       // Tab may scroll the strip or move focus again before the key is released.

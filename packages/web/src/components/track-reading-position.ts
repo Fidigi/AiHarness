@@ -1,5 +1,5 @@
 import { normalizeSessionScroll, scrollStorageKey, type SessionScrollPosition } from './history-reading';
-import { restoreWhileOwned } from './scroll-restoration';
+import { activeRestoration, restoreWhileOwned } from './scroll-restoration';
 
 function capture(container: HTMLElement): SessionScrollPosition {
   const top = container.getBoundingClientRect().top;
@@ -66,6 +66,8 @@ export function trackReadingPosition(log: HTMLElement, cwd: string, sessionId: s
     width = log.clientWidth;
     const { anchorId, anchorOffset, fromBottom } = latest;
     settle?.();
+    // An explicit restoration already tracks its own row through width changes.
+    if (activeRestoration.has(log)) return;
     const restore = () => {
       if (fromBottom < 1) log.scrollTop = log.scrollHeight;
       else {

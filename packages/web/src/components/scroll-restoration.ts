@@ -1,15 +1,19 @@
 import type { Virtualizer } from '@tanstack/react-virtual';
 
+// Pagination, navigation and reflow must never settle the same log independently.
+export const activeRestoration = new WeakMap<EventTarget, () => void>();
+
 /** A short layout-settling lease, not authority to override later scrolling.
  * Virtual measurement/viewport changes may adjust offsets without user intent.
  * Input, unrelated offsets, detachment and disposal permanently retire it. */
 export function restoreWhileOwned(
-  container: Pick<HTMLElement, 'scrollTop' | 'scrollHeight' | 'clientHeight' | 'isConnected' | 'addEventListener' | 'removeEventListener'>,
+  container: EventTarget & Pick<HTMLElement, 'scrollTop' | 'scrollHeight' | 'clientHeight' | 'isConnected'>,
   restore: () => unknown,
   list?: Pick<Virtualizer<HTMLDivElement, Element>, 'shouldAdjustScrollPositionOnItemSizeChange'>,
 ): () => void {
   // While restoring a prepend, the measured DOM anchor already includes size deltas.
   // A second correction by the virtualizer can arrive after the height has settled.
+  activeRestoration.get(container)?.();
   const skipAdjustment = () => false;
   if (list) list.shouldAdjustScrollPositionOnItemSizeChange = skipAdjustment;
   let frames = 10;
@@ -23,6 +27,7 @@ export function restoreWhileOwned(
   const dispose = (): void => {
     if (!live) return;
     live = false;
+    activeRestoration.delete(container);
     if (list?.shouldAdjustScrollPositionOnItemSizeChange === skipAdjustment) list.shouldAdjustScrollPositionOnItemSizeChange = undefined;
     if (frame !== undefined) window.cancelAnimationFrame(frame);
     frame = undefined;
@@ -52,6 +57,7 @@ export function restoreWhileOwned(
     if (live && --frames > 0) frame = window.requestAnimationFrame(tick);
     finish();
   };
+  activeRestoration.set(container, dispose);
   inputs.forEach(type => container.addEventListener(type, dispose, { capture: true, passive: true }));
   frame = window.requestAnimationFrame(tick);
   [120, 300, 600].forEach(delay => {

@@ -4,8 +4,33 @@ import { createRoot } from 'react-dom/client';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import ChatView from './ChatView';
+import IconControlHints from './IconControlHints';
 import { I18nProvider } from '../hooks/useI18n';
 import { useSessionStore } from '../store/session-store';
+
+it('reads the committed toolbar focus when the lazy hint mounts during keyboard traversal', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('main');
+  document.body.append(host);
+  const root = createRoot(host);
+  const focus = (button: HTMLButtonElement | null) => {
+    if (!button) return;
+    Object.defineProperty(button, 'innerText', { value: '' }); // jsdom has no layout.
+    button.focus();
+  };
+  try {
+    await act(async () => root.render(<>
+      <button aria-label="Full history" ref={focus}><span className="ui-icon" /></button>
+      <IconControlHints />
+    </>));
+    expect(document.activeElement).toBe(host.querySelector('button'));
+    expect(document.querySelector('.icon-control-hint')?.textContent).toBe('Full history');
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
 
 it('keeps canonical history, streamed activity and exact Stop owned by the displayed conversation', async () => {
   const date = '2025-01-01T00:00:00.000Z';
