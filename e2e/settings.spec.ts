@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { CustomModelDefinition, SkillCatalog, SkillRegistry } from '@ai-harness/core';
 import { expect, test, type Page } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
-import { closeSettings, reloadSettingsDiscardingDrafts, selectCatalogueModel, selectCustomModel, selectGeneralSettings, selectInstalledSkill, selectModelSettings, selectPluginPackage, selectProviderConnection, selectProviderCredential, selectRegistryEntry, selectSettingsCategory, selectSettingsTool, selectSubagentProfile, showPluginPackages } from './fixtures/settings-navigation';
+import { closeSettings, reloadSettingsDiscardingDrafts, selectCatalogueModel, selectCustomModel, selectGeneralSettings, selectInstalledSkill, selectModelSettings, selectPluginPackage, selectProviderConnection, selectProviderCredential, selectRegistryEntry, selectSettingsCategory, selectSettingsTool, selectSubagentProfile, showPluginPackages, trackSkillInstructions } from './fixtures/settings-navigation';
 import { expectContrast, expectThemeRoles } from './fixtures/contrast';
 import { selectMcpServer } from './fixtures/mcp-navigation';
 import {
@@ -274,6 +274,7 @@ test.describe('Settings and authentication', () => {
     }, scenario);
     const registryFixture = registryFixtures();
     const api = await installMockApi(page, { skillRegistry: registryFixture });
+    const reads = await trackSkillInstructions(page);
     await page.goto('/settings#skills');
     const section = page.locator('#skills'), registry = section.locator('.skill-registry');
     await registry.locator('summary').focus(); await registry.locator('summary').click();
@@ -319,8 +320,17 @@ test.describe('Settings and authentication', () => {
     const capture = testInfo.outputPath(`registry-context-${scenario.width}-${scenario.locale}.png`);
     await page.screenshot({ path: capture, animations: 'disabled', caret: 'hide' });
     await testInfo.attach('registry-context', { path: capture, contentType: 'image/png' });
+    expect(reads).toEqual([]);
     if (scenario.width < 960) {
       await selectInstalledSkill(page, 'release-notes');
+      await expect(section.locator('#skill-content-detail')).toContainText('global:release-notes:e2e');
+      // Strict Mode can retire the initial request and mount the same explicit read again.
+      expect(reads.length).toBeGreaterThan(0);
+      expect(reads.length).toBeLessThanOrEqual(2);
+      for (const read of reads) expect(read).toEqual({
+        method: 'GET', key: 'global:release-notes:e2e', cwd: '/workspace', projectId: 'workspace-e2e',
+      });
+      reads.length = 0;
       await back.focus(); await back.press('Enter');
       await expect(choice).toBeFocused();
       const returned = JSON.parse(await page.evaluate(() => localStorage.getItem('ai-harness-settings-navigation-v1')!));
@@ -365,7 +375,7 @@ test.describe('Settings and authentication', () => {
     await testInfo.attach('registry-context-long', { path: longCapture, contentType: 'image/png' });
     expect(await section.locator('.skill-catalog-row input[type="checkbox"]').evaluateAll(inputs =>
       inputs.map(input => ({ name: input.getAttribute('aria-label'), checked: (input as HTMLInputElement).checked })))).toEqual(enabled);
-    expect(api.requests.filter(request => request.path === '/api/skills/content')).toEqual([]);
+    expect(reads).toEqual([]);
     expect(api.requests.filter(request => request.method !== 'GET'
       && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
   });
@@ -1144,7 +1154,9 @@ test.describe('Settings and authentication', () => {
     await section.getByRole('button', { name: 'Configure project import' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Configure MCP import' });
-    await expect(section.getByRole('button', { name: 'Refresh' })).toBeDisabled();
+    const refresh = section.getByRole('button', { name: 'Refresh', includeHidden: true });
+    await expect(refresh).toBeHidden();
+    await expect(refresh).toBeDisabled();
     const trust = dialog.getByLabel(/I trust this fresh project folder/u);
     await expect(dialog.getByRole('button', { name: 'Save atomically' })).toBeDisabled();
     await trust.check();
@@ -1691,6 +1703,7 @@ test.describe('Settings and authentication', () => {
     await page.goto('/settings#plugins');
     const section = page.locator('#plugins');
     await expect(section.getByText('Project packages and standalone extensions stay locked until this workspace is trusted.')).toBeVisible();
+    await section.getByRole('button', { name: 'Add plugin', exact: true }).click();
     await expect(section.getByLabel('Install scope').locator('option[value="project"]')).toHaveAttribute('disabled', '');
     const projectCard = section.locator('.plugin-card').filter({ hasText: 'workspace-kit' });
     await expect(projectCard).toContainText('Installed');

@@ -479,6 +479,8 @@ for (const scenario of [
       const removed = page.waitForResponse(response => response.request().method() === 'DELETE' && response.url().endsWith('/api/workspaces/worktrees') && response.status() === 200);
       await remove.click(); await removed; page.off('dialog', accept);
       await expect(remove).toHaveCount(0); expect(await readFile(path.join(cwd, 'data.csv'), 'utf8')).toBe(fresh);
+      await page.getByRole('button', { name: 'Create a worktree', exact: true }).click();
+      await expect(form).toBeHidden();
     }
     if (inspectCatalogue) {
       const fr = locale === 'fr', unsent = 'Unsent catalogue draft — été';

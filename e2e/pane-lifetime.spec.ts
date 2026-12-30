@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { switchSettingsWorkspace } from './fixtures/mcp-navigation';
-import { selectCatalogueModel, selectCustomModel, selectGeneralSettings, selectInstalledSkill, selectModelSettings, selectProviderConnection, selectProviderCredential, selectRegistryEntry, selectSettingsCategory, selectSettingsTool } from './fixtures/settings-navigation';
+import { selectCatalogueModel, selectCustomModel, selectGeneralSettings, selectInstalledSkill, selectModelSettings, selectProviderConnection, selectProviderCredential, selectRegistryEntry, selectSettingsCategory, selectSettingsTool, trackSkillInstructions } from './fixtures/settings-navigation';
 import { mcpFreshProjectInventory, mcpFreshProjectPreviewFixture } from './fixtures/mcp';
 import { selectionAnchorControl } from './fixtures/selection-anchor';
 
@@ -22,6 +22,7 @@ test('built Settings assets restore project-specific group, row and scope intent
     customModels: ['workspace-a', 'workspace-b'].map(id => ({ key: `openai:${id}`, provider: 'openai', id, name: id,
       capabilities: { reasoning: false, imageInput: false, toolCalls: true },
       createdAt: '2025-01-01T12:00:00.000Z', updatedAt: '2025-01-01T12:00:00.000Z' })) });
+  const reads = await trackSkillInstructions(page);
   await page.goto('/settings?cwd=%2Fworkspace#model');
   const catalog = page.locator('#model .model-catalog');
   await catalog.locator('summary').click();
@@ -32,7 +33,9 @@ test('built Settings assets restore project-specific group, row and scope intent
   const scope = page.locator('#tools').getByRole('combobox', { name: 'Scope', exact: true });
   await scope.selectOption('global');
   await selectSettingsTool(page, 'write');
+  expect(reads).toEqual([]);
   await selectInstalledSkill(page, 'release-notes');
+  await expect(page.locator('#skill-content-detail')).toContainText('global:release-notes:e2e');
   await selectProviderCredential(page, 'Anthropic');
   await selectProviderConnection(page, 'builtin', 'openai');
   await selectCustomModel(page, 'openai:workspace-a');
@@ -48,6 +51,7 @@ test('built Settings assets restore project-specific group, row and scope intent
   const skillNavigation = page.locator('#skills').getByRole('navigation');
   await expect(skillNavigation.getByRole('button', { name: 'review-project', exact: true })).toHaveAttribute('aria-current', 'true');
   await selectInstalledSkill(page, 'test-plan');
+  await expect(page.locator('#skill-content-detail')).toContainText('package:test-plan:e2e');
   await selectModelSettings(page, 'providers');
   const credentialNavigation = page.locator('#providers').getByRole('navigation');
   await expect(credentialNavigation.getByRole('button', { name: 'OpenAI', exact: true })).toHaveAttribute('aria-current', 'true');
@@ -87,7 +91,10 @@ test('built Settings assets restore project-specific group, row and scope intent
   await page.reload();
   await expect(row).toBeInViewport();
   expect(await row.getAttribute('data-settings-selection')).toBe(identity);
-  expect(api.requests.filter(request => request.path === '/api/skills/content')).toEqual([]);
+  expect(reads).toEqual([
+    { method: 'GET', key: 'global:release-notes:e2e', cwd: '/workspace', projectId: 'workspace-e2e' },
+    { method: 'GET', key: 'package:test-plan:e2e', cwd: '/workspace/other', projectId: 'workspace-e2e-workspace-other' },
+  ]);
   expect(api.requests.filter(request => request.method !== 'GET'
     && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
   expect(await page.evaluate(() => performance.getEntriesByType('resource')

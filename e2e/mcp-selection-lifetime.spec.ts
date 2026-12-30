@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures/test-budget.js';
 import { installMockApi } from './fixtures/mock-api.js';
 import { mcpStateInventory } from './fixtures/mcp.js';
-import { switchMcpWorkspace } from './fixtures/mcp-navigation.js';
+import { selectMcpServer, switchMcpWorkspace } from './fixtures/mcp-navigation.js';
 
 for (const action of ['test', 'exposure'] as const) {
   test(`MCP rejects an obsolete ${action} response after a mounted workspace replacement`, async ({ page }) => {
@@ -85,8 +85,10 @@ test('MCP coordinates selected sign-in, import exclusion and a cancelled termina
     const section = page.locator('#mcp');
     await section.locator('.mcp-import-panel > summary').click();
     await section.locator('#mcp-import-text').fill('https://new.example.test');
-    const preview = section.getByRole('button', { name: 'Preview', exact: true });
+    const preview = section.getByRole('button', { name: 'Preview', exact: true, includeHidden: true });
     await expect(preview).toBeEnabled();
+    await selectMcpServer(page, 'global', 'remote-docs');
+    await expect(preview).toBeHidden();
     await section.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(preview).toBeDisabled();
     await expect(section.getByRole('button', { name: 'Test remote-docs', exact: true })).toBeDisabled();
@@ -105,6 +107,8 @@ test('MCP coordinates selected sign-in, import exclusion and a cancelled termina
     await expect(section).toContainText('OAuth sign-in was cancelled.');
     await expect(link).toHaveCount(0);
     await expect(section.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
+    await section.locator('.mcp-import-panel > summary').click();
+    await expect(section.locator('#mcp-import-text')).toHaveValue('https://new.example.test');
     await expect(preview).toBeEnabled();
   } finally { releaseStart(); releasePoll(); }
 });

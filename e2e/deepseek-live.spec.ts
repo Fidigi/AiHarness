@@ -83,7 +83,7 @@ test('explicit DeepSeek is saved in Settings, imports two native chats and reloa
     await selectModelSettings(page, 'providers');
     await page.getByLabel('Select the AI Provider').selectOption('ds-native');
     await selectModelSettings(page, 'model');
-    await page.getByLabel('Select the model', { exact: true }).selectOption(model);
+    await page.locator('#model').getByLabel('Select the model', { exact: true }).selectOption(model);
     await closeSettings(page);
     const composer = page.getByRole('textbox', { name: 'Message composer' });
     await composer.fill('Continue after reload'); await composer.press('Enter');

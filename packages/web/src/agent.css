@@ -63,8 +63,7 @@
 .extension-interaction-pending { position: relative; flex-shrink: 0; max-height: min(30vh, 220px); overflow: auto; overflow-wrap: anywhere; margin: .5rem 1.5rem 0; padding: 1rem; border: 1px solid var(--border-control); border-radius: 8px; background: var(--surface-panel); }
 .tool-progress-fallback { flex-shrink: 0; min-width: 0; max-height: min(36vh, 420px); overflow: auto; margin: .5rem 0; padding: .75rem; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-panel); overflow-wrap: anywhere; }
 .tool-progress-fallback pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.notice { display: flex; justify-content: space-between; gap: 1rem; margin: .5rem 1.5rem 0; padding: .65rem .8rem; border: 1px solid var(--status-danger); border-radius: 6px; color: var(--status-danger); background: var(--surface-danger); }
-.reply-evidence { display: block; margin: .5rem 0; text-align: left; overflow-wrap: anywhere; }
+.reply-evidence { display: block; margin: .5rem 0; padding: .625rem .8rem; border: 1px solid var(--status-danger); border-radius: 6px; color: var(--status-danger); background: var(--surface-danger); text-align: left; overflow-wrap: anywhere; }
 .reply-evidence.warning { border-color: var(--status-warning); color: var(--status-warning); background: var(--surface-warning); }
 .reply-evidence > span { display: block; }
 .reply-evidence button { min-height: 44px; margin-top: .3rem; padding: .4rem .6rem; border: 1px solid currentColor; border-radius: 4px; background: none; color: inherit; cursor: pointer; }
@@ -104,6 +103,7 @@ body > .status-center-host { position: fixed; z-index: 85; inset: 3.5rem 1rem au
 .reasoning-block pre, .tool-block pre { overflow: auto; max-height: min(55vh, 20rem); margin: 0; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-content { text-align: left; overflow-wrap: anywhere; }
 .markdown-loading { white-space: pre-wrap; }
+.message-output > .markdown-loading { line-height: 1.7; }
 .command-run { max-height: 220px; overflow: auto; }
 .message.command pre { overflow: auto; }
 .input-container { position: relative; flex-direction: column; gap: .375rem; container-type: inline-size; }

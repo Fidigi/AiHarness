@@ -341,7 +341,7 @@ for (const [locale, theme, width, height] of [['en', 'dark', 1440, 900], ['fr', 
     await page.goto(route);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const composer = page.getByRole('textbox', { name: fr ? 'Zone de rédaction' : 'Message composer', exact: true });
-    const options = page.locator('.command-palette').getByRole('option');
+    const options = page.locator('.composer-menu-results').getByRole('option');
     const expectAliases = async () => {
       await expect(options.locator('strong')).toHaveText(['/collision-proof:1', '/collision-proof:2']);
       await expect(options.locator('span')).toHaveText(['Owner alpha', 'Owner beta']);

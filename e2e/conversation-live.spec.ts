@@ -1074,7 +1074,7 @@ longJourneyTest('parallel worktrees: reopening B and stopping its run keeps A st
     const target = project.getByRole('link', { name: /Parallel B/ });
     await expect(target.getByRole('img', { name: 'Agent running' })).toBeVisible();
     await expect(target).toHaveAttribute('href', `/chat/${b.id}?cwd=${encodeURIComponent(linked)}`);
-    const opened = page.context().waitForEvent('page'); await target.click(); const tab = await opened;
+    const opened = page.context().waitForEvent('page'); await target.click({ modifiers: ['Control'] }); const tab = await opened;
     try {
       await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
       await tab.setViewportSize({ width: 1280, height: 900 });
@@ -1136,6 +1136,8 @@ longJourneyTest('parallel worktrees: reopening B and stopping its run keeps A st
       await expect(tab.getByRole('log')).toContainText('Live reading prefix.');
       expect((await state(tab, b.id)).run).toMatchObject({ id: runIds.get(b.id), phase: 'streaming', cwd: linked });
       expect((await state(tab, older.id)).run).toBeFalsy();
+      await search.press('Escape');
+      await expect(search).toHaveValue('');
       const foreignGroup = tab.getByRole('button', { name: path.basename(otherCwd), exact: true });
       await expect(foreignGroup).toHaveAttribute('aria-expanded', 'false');
       await foreignGroup.click();
@@ -1453,6 +1455,8 @@ for (const [locale, theme, width] of [
   await expect(current).toContainText(fr ? 'Dans le panneau' : 'In panel');
   await expect(other).not.toHaveAttribute('aria-current');
   await page.keyboard.press('Tab');
+  await expect(family.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   const close = family.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
   await expect(close).toBeFocused();
   await expect(close).toHaveCSS('outline-style', 'solid');
@@ -1608,8 +1612,9 @@ async function openNavigation(page: Page) {
   await page.keyboard.press('Control+Shift+S');
   await expect(page.locator('.sidebar')).toBeVisible();
 }
-async function begin(page: Page, mode: string, composerName = 'Message composer') {
+async function begin(page: Page, mode: string, composerName = 'Message composer', history?: string) {
   const session = await create(page); const key = session.id;
+  if (history) await (await getSessionManager()).addMessage(key, { role: 'user', content: history });
   if (mode === 'webcard') {
     // Ensure the tail actually scrolls at both reader widths, even on a wide desktop.
     await (await getSessionManager()).addMessage(key, { role: 'assistant', content: 'Earlier review.\n\n'.repeat(48) });
@@ -1936,7 +1941,7 @@ test('installed author panels keep colliding registrations and assets scoped to 
     const tab = (owner: string) => tabs.getByRole('tab', { name: `Review panel ${owner}`, exact: true });
     const frame = (owner: string) => page.frameLocator(`iframe[title="Review panel ${owner}"]`);
     const count = (owner: string, value: number) => frame(owner).getByText(`Asset ${owner} / State ${owner} ${value}`, { exact: true });
-    const palette = page.locator('.command-palette').getByRole('option');
+    const palette = page.locator('.composer-menu-results').getByRole('option');
     const open = async (aliases: string[], index: number, owner: string) => {
       await composer.fill('/review-panel');
       await expect(palette.locator('strong')).toHaveText(aliases);
@@ -2677,7 +2682,8 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     test('keeps follow-up, Recall and targeted Stop above the active PTY', async ({ page }, testInfo) => {
       await installViewportSignals(page);
-      const { id, key } = await begin(page, 'plain');
+      // Leave enough history to swipe without crossing the near-bottom threshold.
+      const { id, key } = await begin(page, 'plain', 'Message composer', locale === 'fr' ? 'Earlier work.\n'.repeat(48) : undefined);
       let terminalId: string | undefined;
       try {
         const fr = locale === 'fr';
@@ -2780,6 +2786,8 @@ for (const [locale, theme, width, height, reduced] of [['fr', 'light', 320, 640,
         }
         const reply = log.getByText('Live reading prefix.', { exact: true });
         if (fr) {
+          await log.evaluate(element => { element.scrollTop = 0; });
+          await expect.poll(() => log.evaluate(element => element.scrollTop)).toBe(0);
           const initialScroll = await log.evaluate(element => {
             element.addEventListener('scrollend', () => element.setAttribute('data-swipe-ended', ''), { once: true });
             return element.scrollTop;

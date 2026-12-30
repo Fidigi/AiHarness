@@ -127,6 +127,17 @@ export async function selectProviderCredential(page: Page, name: string): Promis
   await navigation.getByRole('button', { name, exact: true }).click();
 }
 
+/** Record instruction requests separately from passive catalogue and registry navigation. */
+export async function trackSkillInstructions(page: Page) {
+  const reads: Record<string, string>[] = [];
+  await page.route('**/api/skills/content?**', async route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    reads.push({ method: route.request().method(), ...query });
+    await route.fulfill({ json: { key: query.key, relativePath: 'SKILL.md', markdown: `# Synthetic instructions\n${query.key}` } });
+  });
+  return reads;
+}
+
 /** Select a named installed skill from the contextual inventory. */
 export async function selectInstalledSkill(page: Page, name: string): Promise<void> {
   await selectSettingsCategory(page, 'skills');

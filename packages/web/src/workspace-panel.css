@@ -96,9 +96,9 @@
 :is(.file-tree > ul > li, .change-row):is(:hover, :focus-within) > button:last-child { opacity: 1; }
 .file-node > small { display: block; padding-left: 1rem; color: var(--status-danger); }
 .file-node > .file-node-status { color: var(--text-secondary); }
-.file-tree button[aria-current="true"] { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
+.file-tree button[aria-current="true"]:first-child { color: var(--text-primary); background: var(--surface-selected); box-shadow: inset 3px 0 var(--text-link); }
 @media (forced-colors: active) {
-  .file-tree [aria-current="true"] { border-inline-start: 3px solid ButtonText; }
+  .file-tree button[aria-current="true"]:first-child { border-inline-start: 3px solid ButtonText; }
 }
 .panel-empty, .panel-error { padding: 1rem; color: var(--text-secondary); }
 .panel-error { color: var(--status-danger); }
@@ -257,7 +257,8 @@
   }
   .workspace-panel.panel-open.phone-reading:not(.viewer-expanded) { top: 0; z-index: 47; border-inline-start: 0; }
   .app:has(> .workspace-panel.drawer-reading) > :is(.sidebar, .mobile-backdrop),
-  .app:has(> .workspace-panel.phone-reading) > :is(main, .mobile-menu, .mobile-files) { display: none; }
+  /* Preserve virtual transcript measurements while the phone reader covers the chat. */
+  .app:has(> .workspace-panel.phone-reading) > :is(main, .mobile-menu, .mobile-files) { visibility: hidden; }
   .app:has(> .workspace-panel.phone-reading) > .pwa-status { grid-row: 2; }
   .open-file-tabs > .reader-back { display: inline-flex; align-items: center; gap: .25rem; flex-basis: auto; padding-inline: .5rem; }
 }

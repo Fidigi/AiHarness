@@ -207,8 +207,8 @@ for (const scenario of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 39
     const model = defaults.getByLabel(scenario.locale === 'fr' ? 'Modèle' : 'Model', { exact: true });
     await expect(scope).toHaveValue('project'); await expect(model).toHaveValue('history-project-saved');
     await model.fill('SYNTHETIC_HISTORY_LOCAL_DEFAULT'); await scope.selectOption('global'); await expect(prompt).toBeVisible();
-    await page.goBack(); await expect(page).toHaveURL(/\/settings#authentication$/); await expect(prompt).toBeVisible();
-    await page.goBack(); await expect(page).toHaveURL(/\/settings#authentication$/); await expect(prompt).toBeVisible();
+    await page.goBack(); await expect(page).toHaveURL(settingsAddress); await expect(prompt).toBeVisible();
+    await page.goBack(); await expect(page).toHaveURL(settingsAddress); await expect(prompt).toBeVisible();
     await keep.click(); await expect(prompt).toHaveCount(0);
     await expect(token).toHaveValue('SYNTHETIC_HISTORY_PRIORITY_TOKEN'); expect(await priorityInput!.evaluate(node => node.isConnected)).toBe(true);
     await selectGeneralSettings(page, 'behavior'); await expect(scope).toHaveValue('project');
@@ -217,8 +217,8 @@ for (const scenario of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 39
     await expect(prompt).toHaveCount(0); await expect(scope).toHaveValue('global'); await expect(model).toHaveValue('history-global-saved');
     await expect(token).toHaveValue('SYNTHETIC_HISTORY_PRIORITY_TOKEN');
     await model.fill('SYNTHETIC_HISTORY_GLOBAL_DEFAULT'); await scope.selectOption('project'); await expect(prompt).toBeVisible();
-    await page.goBack(); await expect(page).toHaveURL(/\/settings#authentication$/); await expect(prompt).toBeVisible();
-    await page.goBack(); await expect(page).toHaveURL(/\/settings#authentication$/); await expect(prompt).toBeVisible();
+    await page.goBack(); await expect(page).toHaveURL(settingsAddress); await expect(prompt).toBeVisible();
+    await page.goBack(); await expect(page).toHaveURL(settingsAddress); await expect(prompt).toBeVisible();
     await discard.click(); await expect(page.locator('.settings-dialog')).toHaveCount(0); await expect(page).toHaveURL(chatAddress);
     await page.goForward(); await expect(token).toBeVisible(); await expect(token).toHaveValue('');
     await expect(scope).toHaveValue('global'); await expect(model).toHaveValue('history-global-saved');

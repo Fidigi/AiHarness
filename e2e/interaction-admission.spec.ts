@@ -150,7 +150,8 @@ for (const response of ['success', 'failure'] as const) {
         await page.evaluate(address => { history.pushState(null, '', address); window.dispatchEvent(new PopStateEvent('popstate')); }, api.address);
         await expect(page.locator('.stop-button')).toBeEnabled();
       } else if (destination === 'unmount') {
-        await page.evaluate(() => { history.pushState(null, '', '/settings'); window.dispatchEvent(new PopStateEvent('popstate')); });
+        // Settings keeps ChatView mounted behind the dialog. A scope-less /new has no chat owner.
+        await page.evaluate(() => { history.pushState(null, '', '/new'); window.dispatchEvent(new PopStateEvent('popstate')); });
         await expect(page.locator('.chat-view')).toHaveCount(0);
       }
       api.block();

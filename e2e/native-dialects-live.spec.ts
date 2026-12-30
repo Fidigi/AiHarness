@@ -209,7 +209,7 @@ for (const { title, id, dialect: nativeDialect, name, model, count } of [
     const selectAgain = async () => {
       await page.locator('.sidebar').getByRole('button', { name: 'Settings', exact: true }).click();
       await selectModelSettings(page, 'providers'); await page.getByLabel('Select the AI Provider').selectOption(id);
-      await selectModelSettings(page, 'model'); await page.getByLabel('Select the model', { exact: true }).selectOption(model);
+      await selectModelSettings(page, 'model'); await page.locator('#model').getByLabel('Select the model', { exact: true }).selectOption(model);
       await closeSettings(page);
     };
     if (kimi) {

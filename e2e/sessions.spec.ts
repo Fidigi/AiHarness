@@ -320,6 +320,11 @@ for (const [locale, width, theme] of [
   await page.screenshot({ path: testInfo.outputPath('branch-position.png'), animations: 'disabled', caret: 'hide' });
   await expect(current).toHaveCSS('border-inline-start-width', '3px');
   await expect(neighbor).toHaveCSS('border-inline-start-width', '0px');
+  if (phone) {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.conversation-more')).toHaveAttribute('aria-expanded', 'false');
+    await expect(history).toBeVisible();
+  }
   await page.keyboard.press('Escape');
   await expect(history).toHaveCount(0);
   await expect(composer).toHaveValue('Draft — été');
@@ -870,7 +875,7 @@ test.describe('Sessions', () => {
     const navigation = page.getByRole('navigation', { name: 'Conversations' });
     const links = navigation.locator('.session-row a.session-main');
     const next = navigation.getByRole('button', { name: 'Next conversations', exact: true });
-    await expect.poll(() => navigation.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+    await expect.poll(() => page.locator('#sidebar-sessions').evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
     for (let start = 0; start < sessions.length; start += 40) {
       if (start) await next.click();
       const expected = sessions.slice(start, start + 40).map(row => `/chat/${row.id}?cwd=%2Fworkspace`);
@@ -1007,7 +1012,9 @@ test.describe('Sessions', () => {
     await expect(results.getByRole('link')).toHaveCount(0);
     await search.fill('aiguille');
     await expect(results).toContainText('Une aiguille très précise');
-    await expect(results).toContainText('/workspace');
+    const project = results.locator('.search-result-meta > span');
+    await expect(project).toHaveText('workspace');
+    await expect(project).toHaveAttribute('title', '/workspace');
     await expect(results.locator('time')).toHaveAttribute('datetime', '2025-01-01T12:00:00.000Z');
     const result = results.getByRole('link', { name: /Journal de travail/ });
     await expect(result).toHaveAttribute('href', '/chat/searchable?cwd=%2Fworkspace#searchable-message-1');

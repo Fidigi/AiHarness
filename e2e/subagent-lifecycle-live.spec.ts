@@ -321,7 +321,7 @@ for (const [locale, theme, width, files, height, shared] of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.keyboard.press('Escape');
       await expect(pane).toHaveCount(0);
-      await expect(family).toBeFocused();
+      await expect(files ? selectedFile : family).toBeFocused();
       await expect(draft).toHaveValue('Parent draft — été');
       await expect(page).toHaveURL(address);
       expect(await xterm?.evaluate(node => node.isConnected)).toBe(true);
@@ -413,6 +413,8 @@ for (const [locale, theme, width, height] of [
       const familyPanel = page.getByRole('complementary', { name: fr ? 'Famille de conversations' : 'Conversation family', exact: true });
       await expect(row).toHaveAttribute('aria-current', 'true');
       const closeFamily = familyPanel.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+      await page.keyboard.press('Tab');
+      await expect(familyPanel.getByRole('button', { name: fr ? 'Nouveau chat latéral' : 'New side chat', exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(closeFamily).toBeFocused();
       await page.screenshot({ path: testInfo.outputPath('saved-child-selection.png'), animations: 'disabled', caret: 'hide' });
@@ -698,7 +700,7 @@ test('a refused real child-panel asset stays local and preserves the composer', 
     const response = await f.request('/api/sessions', 'POST', { cwd: f.cwd, title: 'Panel asset owner' });
     const parent = await response.json(); expect(response.status).toBe(201);
     await page.goto(`${f.base()}/chat/${parent.id}?cwd=${encodeURIComponent(f.cwd)}`);
-    await expect(page.getByRole('alert')).toContainText('Child-agent status is unavailable.');
+    await expect(page.locator('.chat-toolbar').getByRole('alert')).toContainText('Child-agent status is unavailable.');
     expect(refused).toBeGreaterThan(0);
     await page.getByPlaceholder(/Type your message/).fill('Keep my unsent delegation question');
     await expect(page.getByPlaceholder(/Type your message/)).toHaveValue('Keep my unsent delegation question');

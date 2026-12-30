@@ -18,7 +18,8 @@ export function useVisibleSessionRead({ view, containerRef, sessionId, cwd, mess
     let pending = false;
     const acknowledge = () => {
       if (document.hidden || signal.aborted || pending || acknowledged.current === key
-        || !message.isConnected || !container.contains(message) || container.closest('[inert]')) return;
+        || !message.isConnected || !container.contains(message) || container.closest('[inert]')
+        || getComputedStyle(container).visibility !== 'visible') return;
       const rect = message.getBoundingClientRect(), bounds = container.getBoundingClientRect();
       if (rect.top >= Math.min(bounds.bottom, window.innerHeight) || rect.bottom <= Math.max(bounds.top, 0)) return;
       pending = true;

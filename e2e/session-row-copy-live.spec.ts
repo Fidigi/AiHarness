@@ -124,12 +124,14 @@ for (const change of ['session', 'workspace'] as const) test(`real admitted late
     await page.evaluate(() => Reflect.set(window, '__rowCopyDocument', 'same-native-document'));
     const { item } = await openMenu(f, page); await item.click(); await expect.poll(() => written).toBeTruthy(); const id = written!;
     if (change === 'workspace') {
+      await page.keyboard.press('Escape');
+      await expect(item).toBeHidden();
       await mkdir(path.join(f.cwd, 'row-picker-ready'));
-      await page.locator('.workspace-button').click();
+      await page.getByRole('button', { name: 'Open another project…', exact: true }).click();
       const picker = page.locator('.directory-picker'); await expect(picker).toBeVisible();
       await expect(picker.getByRole('button', { name: 'row-picker-ready', exact: true })).toBeVisible();
       await picker.getByRole('combobox', { name: 'Workspace path', exact: true }).fill(otherCwd); await picker.locator('footer button.primary').click();
-      await expect(page.locator('.workspace-button small')).toContainText(otherCwd); await openNavigation(page);
+      await expect.poll(() => new URL(page.url()).searchParams.get('cwd')).toBe(otherCwd); await openNavigation(page);
     }
     await page.locator('.sidebar-nav a.session-main').filter({ hasText: 'ROW_NEW_VIEW' }).click();
     await expect(page.getByRole('log')).toContainText('ROW_NEW_VIEW_BODY');

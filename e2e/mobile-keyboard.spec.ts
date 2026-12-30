@@ -6,6 +6,12 @@ import { expectContrast } from './fixtures/contrast';
 import { installTerminalControls } from './fixtures/terminal-controls';
 import { installViewportSignals, signals } from './fixtures/viewport-signals';
 
+// Settings is an overlay. A /new address without a workspace genuinely unmounts ChatView.
+async function unmountChat(page: Page) {
+  await page.evaluate(() => { history.pushState(null, '', '/new'); window.dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(page.locator('.chat-view')).toHaveCount(0);
+}
+
 // Match both Vite's dev filename and its exact fingerprinted production asset.
 // Keep JS URL-module requests separate by resource type at each interception.
 const MOBILE_STYLESHEET_URL = /\/mobile-keyboard(?:-[\w-]+)?\.css(?:[?#]|$)/u;
@@ -26,6 +32,8 @@ async function openNewChatFromRoot(page: Page): Promise<void> {
   if (Array.isArray(sessions) && sessions.length) await expect(page).toHaveURL(/\/chat\/[^/?]+/);
   const navigation = page.getByRole('button', { name: 'Toggle navigation', exact: true });
   await navigation.click();
+  await page.getByRole('button', { name: 'Files navigation', exact: true }).click();
+  await expect(page.locator('.workspace-button')).toBeVisible();
   await expect(page.locator('.workspace-button small')).not.toBeEmpty();
   const warning = page.getByRole('button', { name: /Project not trusted/i });
   if (await warning.isVisible()) {
@@ -36,6 +44,7 @@ async function openNewChatFromRoot(page: Page): Promise<void> {
     // Confirmation can return to chat; New remains an action of the open drawer.
     if (await navigation.getAttribute('aria-expanded') === 'false') await navigation.click();
   }
+  await page.getByRole('button', { name: 'Conversation navigation', exact: true }).click();
   await page.getByRole('button', { name: 'New chat', exact: true }).click();
 }
 
@@ -166,7 +175,7 @@ for (const scenario of [
       await expect(page.getByRole('combobox', { name: 'Queue mode', exact: true })).toBeVisible();
       await composer.fill('/mcp'); await page.getByRole('button', { name: 'Queue', exact: true }).click();
       await expect(page).toHaveURL(/\/settings#mcp$/);
-      await expect(chat).toHaveCount(0);
+      await expect(page.locator('.app[inert] .chat-view')).toHaveAttribute('data-mobile-keyboard', 'false');
       await expect.poll(() => page.evaluate(() => window.__mobileKeyboard.listeners)).toBe(0);
       expect(api.requests.filter(request => request.path === '/api/agent/runs' && request.method === 'POST')).toHaveLength(1);
       expect(api.requests.some(request => request.path.endsWith('/stop') || request.path.endsWith('/queue'))).toBe(false);
@@ -232,7 +241,8 @@ test.describe('lazy stylesheet lifecycle in real ChatView', () => {
       if (outcome === 'unmount') {
         await composer.fill('/mcp'); await page.getByRole('button', { name: 'Send', exact: true }).click();
         await expect(page).toHaveURL(/\/settings#mcp$/);
-        await expect(chat).toHaveCount(0);
+        await expect(page.locator('.app[inert] .chat-view')).toHaveCount(1);
+        await unmountChat(page);
       }
       release(); await complete;
       if (outcome === 'ready') {
@@ -256,6 +266,8 @@ test.describe('lazy stylesheet lifecycle in real ChatView', () => {
       }
       if (outcome === 'unmount') {
         await expect.poll(() => page.evaluate(() => window.__mobileKeyboard.listeners)).toBe(0);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/settings#mcp$/);
         await page.locator('.mcp-import-panel > summary').click();
         const paste = page.getByRole('textbox', { name: 'MCP server text', exact: true });
         await paste.fill('https://docs.example.test/mcp'); await expect(paste).toBeFocused();
@@ -624,6 +636,7 @@ test.describe('exact compact composer and retry guards', () => {
     await expect(chat).toHaveAttribute('data-mobile-keyboard', 'false'); await expect(chat).not.toHaveAttribute('style', /--mobile-keyboard/);
     await composer.fill('/mcp'); await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page).toHaveURL(/\/settings#mcp$/);
+    await expect(page.locator('.app[inert] .chat-view')).toHaveCount(1);
     await expect(page.locator('link[rel="stylesheet"][href*="/mobile-keyboard"]')).toHaveCount(0);
     expect(await page.evaluate(() => [document.documentElement.className, document.documentElement.getAttribute('style'), document.body.className, document.body.getAttribute('style')])).toEqual(before);
   });

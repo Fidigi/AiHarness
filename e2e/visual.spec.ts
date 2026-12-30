@@ -140,6 +140,8 @@ test.describe('Régression visuelle confiance et PWA', () => {
       await page.goto('/');
       const navigation = page.getByRole('button', { name: 'Toggle navigation' });
       if (await navigation.getAttribute('aria-expanded') === 'false') await navigation.click();
+      if (scenario.width <= 640) await page.getByRole('button', { name: 'Files navigation', exact: true }).click();
+      else if (scenario.width < 960) await page.getByRole('button', { name: 'Workspace explorer', exact: true }).click();
       await page.getByRole('button', { name: /Project not trusted/i }).click();
       const dialog = page.getByRole('alertdialog', { name: 'Trust this project?' });
       await expect(dialog).toBeVisible();
@@ -191,8 +193,9 @@ test.describe('Régression visuelle du sélecteur de workspace', () => {
       });
 
       await page.goto('/');
-      if (scenario.width <= 959) await page.getByRole('button', { name: 'Toggle navigation' }).click();
-      await page.locator('.workspace-button').click();
+      if (scenario.width <= 640) await page.getByRole('button', { name: 'Toggle navigation' }).click();
+      if (scenario.width < 960) await page.getByRole('button', { name: 'Open another project…', exact: true }).click();
+      else await page.locator('.workspace-button').click();
       const picker = page.getByRole('dialog', { name: 'Choose a workspace' });
       await picker.getByRole('button', { name: 'New folder' }).click();
       const createDialog = page.getByRole('dialog', { name: 'Create a folder' });

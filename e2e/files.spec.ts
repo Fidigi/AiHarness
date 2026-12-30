@@ -503,7 +503,7 @@ for (const locale of ['en', 'fr']) test(`file search feedback and stale-result r
   const reader = page.getByRole('complementary', { name: fr ? 'Lecteur de fichiers' : 'File reader' });
   const search = panel.locator('input[type="search"]');
   const disclosure = panel.getByRole('button', { name: fr ? 'Rechercher des fichiers' : 'Search files', exact: true });
-  if (await disclosure.isVisible()) await disclosure.press('Enter');
+  await disclosure.press('Enter');
   await search.fill('ready');
   await expect(panel.locator('.file-tree').getByRole('button', { name: 'stale.txt', exact: true })).toBeVisible();
   await search.fill('old');
@@ -1097,6 +1097,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const reader = page.getByRole('complementary', { name: 'File reader', exact: true });
     await expect(reader.locator('.viewer-path')).toHaveText(longPath);
     if (viewport.width > 959) {
+      const resize = page.getByRole('separator', { name: 'Resize Files section', exact: true });
+      const initial = (await explorer.locator('.file-tree').boundingBox())!.height;
+      await resize.press('End');
+      await expect.poll(async () => (await explorer.locator('.file-tree').boundingBox())!.height).toBeGreaterThan(initial);
       const navigation = await page.locator('.sidebar-nav').boundingBox();
       const tree = await explorer.boundingBox();
       const main = await page.locator('.main-content').boundingBox();

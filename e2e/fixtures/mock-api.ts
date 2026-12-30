@@ -1128,7 +1128,9 @@ export async function installMockApi(transport: Pick<Page, 'route'>, options: Mo
     }
     if (url.pathname === '/api/skills' && method === 'GET') {
       if (url.searchParams.get('refresh') === 'true') skillCatalog.updatedAt = '2025-01-01T12:01:00.000Z';
-      await fulfillJson(route, skillCatalog); return;
+      const requested = describeWorkspace(url.searchParams.get('cwd'));
+      await fulfillJson(route, requested.id === workspace.id ? skillCatalog
+        : { ...skillCatalog, cwd: requested.cwd, projectId: requested.id }); return;
     }
     if (url.pathname === '/api/skills/enabled/batch' && method === 'PATCH') {
       const changes = fixtureBatchChanges(body, 'skills');

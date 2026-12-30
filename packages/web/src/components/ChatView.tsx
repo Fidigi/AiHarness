@@ -80,6 +80,7 @@ registerFeatureLocaleMessages({
 });
 
 interface ChatViewProps {
+  settings?: boolean;
   onStreamingUpdate?: (content: string) => void;
   terminalControl?: ReactNode;
   navigationControl?: ReactNode;
@@ -155,7 +156,7 @@ function historyGapMessageIds(session: StoredSession | undefined): Set<string> {
   return gaps;
 }
 
-function ChatView({ onStreamingUpdate, terminalControl, navigationControl, filesControl, noticeSlot, chooseDraftContext, workspaceTabs, familyTab, selectFamilyTab,
+function ChatView({ settings, onStreamingUpdate, terminalControl, navigationControl, filesControl, noticeSlot, chooseDraftContext, workspaceTabs, familyTab, selectFamilyTab,
   extensionScope, setExtensionView }: ChatViewProps) {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -164,7 +165,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
   const currentSession = sessions.find(session => session.id === id);
   const lastMessageId = currentSession?.messages.at(-1)?.id;
   const workspace = useSessionStore(state => state.workspace);
-  const mobileKeyboard = useMobileKeyboard(mobileKeyboardViewKey(workspace?.id, workspace?.cwd, id, location.key));
+  const mobileKeyboard = useMobileKeyboard(settings ? null : mobileKeyboardViewKey(workspace?.id, workspace?.cwd, id, location.key));
   const selectedProviderType = useSessionStore(state => state.providers.active);
   const [hostProvider,setHostProvider]=useState<{sessionId:string;provider:string}>();
   const providerIntent=useRef(selectedProviderType);
@@ -2232,7 +2233,7 @@ function ChatView({ onStreamingUpdate, terminalControl, navigationControl, files
       </div>
       </div>
 
-      {!currentSession.draft && <Suspense fallback={null}><SessionRead view={interactionView} containerRef={messagesContainerRef}
+      {!settings && !currentSession.draft && <Suspense fallback={null}><SessionRead view={interactionView} containerRef={messagesContainerRef}
         session={currentSession} cwd={workspace?.cwd} enabled={!!historyPage?.readEpoch && !active && nearBottom} runId={currentRun?.id} /></Suspense>}
 
       {selection && <Suspense fallback={null}><SelectionActions capture={selection} view={interactionView}

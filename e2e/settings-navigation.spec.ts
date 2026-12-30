@@ -442,7 +442,7 @@ test('Settings focus conserves another tab’s fresh other-section position with
     await page.keyboard.press('Escape');
     await expect(page.locator('#tools')).toBeVisible();
     await expect(page.locator('#subagents')).toBeHidden();
-    await selectSettingsCategory(page, 'models');
+    await selectModelSettings(page, 'model');
     await expect(catalog.locator('.model-catalog-row').first()).toBeInViewport();
     await model.focus();
     await expect.poll(position).toEqual(remembered);

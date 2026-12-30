@@ -372,7 +372,7 @@ function App() {
   const filesControl = <button type="button" ref={mobileFiles} className="mobile-files" onClick={toggleFiles}
     aria-expanded={filesOpen} aria-label={t('files.explorer')}><Icon name="folder" /></button>;
   const unavailable = workspaceUnavailable && !workspace;
-  const chat = <ChatView navigationControl={!isPhone && navigationControl} filesControl={filesControl}
+  const chat = <ChatView settings={settings} navigationControl={!isPhone && navigationControl} filesControl={filesControl}
     terminalControl={terminalControl} chooseDraftContext={chooseDraftContext} noticeSlot={setNoticeSlot}
     workspaceTabs={showWorkspace && filesMount === before.mount ? workspaceTabs : undefined}
     familyTab={familyTab} selectFamilyTab={selectFamilyTab}

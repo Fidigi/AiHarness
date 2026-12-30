@@ -380,6 +380,8 @@ for (const scene of [
   }
   const tree = explorer.locator('.file-tree');
   await expect(tree).toBeVisible();
+  if (scene.width > 959) await explorer.getByRole('button', { name: 'Search files', exact: true }).click();
+  await expect(explorer.locator('.file-toolbar')).toBeVisible();
   const normalHeight = await panel.locator('.viewer-content').evaluate(element => element.clientHeight);
   const normalWidth = await panel.locator('.viewer-content').evaluate(element => element.clientWidth);
   const reads = api.requests.filter(request => request.path === '/api/files/content').length;

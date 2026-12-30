@@ -603,7 +603,7 @@ test('aligns the desktop composer with the reading column without stretching the
   const response = page.locator('.message.assistant .message-content');
   const model = page.locator('input[list="model-suggestions"]');
   await expect(draft).toBeVisible(); await expect(response).toBeVisible();
-  const [composer, answer, modelBox] = await Promise.all([draft.boundingBox(), response.boundingBox(), model.boundingBox()]);
+  const [composer, answer, modelBox] = await Promise.all([page.locator('.composer-frame').boundingBox(), response.boundingBox(), model.boundingBox()]);
   expect(Math.abs(composer!.x - answer!.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(composer!.width - answer!.width)).toBeLessThanOrEqual(1);
   expect(modelBox!.width).toBeLessThanOrEqual(288);
@@ -663,7 +663,11 @@ for (const [locale, theme, width, height] of [
       await expect(stop).toHaveCount(0);
       await chrome();
       await capture('shell-empty');
-      if (phone) await navigation.tap();
+      const explorer = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+      if (phone) {
+        await navigation.tap();
+        await nav.getByRole('button', { name: fr ? 'Navigation des fichiers' : 'Files navigation', exact: true }).tap();
+      } else await explorer.click();
       await expect(workspaceActions).toBeVisible();
       await workspaceActions.press('Enter');
       await expect(workspaceActions).toHaveAttribute('aria-expanded', 'true');
@@ -674,7 +678,7 @@ for (const [locale, theme, width, height] of [
       await page.keyboard.press('Escape');
       await expect(workspaceActions).toBeFocused();
       await expect(workspaceActions).toHaveAttribute('aria-expanded', 'false');
-      if (phone) await navigation.tap();
+      if (phone) await page.keyboard.press('Escape'); else await explorer.click();
       const sent = 'Run the disposable review';
       await draft.fill(sent);
       if (phone) await send.tap(); else await send.press('Enter');
@@ -947,12 +951,13 @@ for (const [locale, theme, width, height] of [
       await page.touchscreen.tap(target.x + target.width - 2, target.y + target.height - 2);
     } else await close.press('Enter');
     await expect(info).toBeHidden();
-    await expect(touch ? more : action).toBeFocused();
+    await expect(action).toBeFocused();
+    if (touch) await expect(more).toHaveAttribute('aria-expanded', 'true');
     await expect(page).toHaveURL(address);
     await expect(draft).toHaveValue('Draft — à conserver');
     expect(api.requests.filter(request => request.method === 'GET' && request.path === '/api/sessions/info-close/info')).toHaveLength(1);
 
-    if (touch) { await more.tap(); await action.tap(); }
+    if (touch) await action.tap();
     else await action.press('Enter');
     const copyId = id.getByRole('button');
     const activateCopy = async (button: typeof copyId) => {
@@ -1023,7 +1028,10 @@ for (const [locale, theme, width, height] of [
     const more = toolbar.getByRole('button', { name: fr ? 'Autres actions de conversation' : 'More conversation actions', exact: true });
     const context = toolbar.getByRole('button', { name: fr ? 'Contexte' : 'Context', exact: true });
     const openPanel = async (control: typeof context) => {
-      if (touch) { await more.tap(); await control.tap(); }
+      if (touch) {
+        if (await more.getAttribute('aria-expanded') === 'false') await more.tap();
+        await control.tap();
+      }
       else await control.press('Enter');
     };
     const openContext = () => openPanel(context);
@@ -1091,6 +1099,11 @@ for (const [locale, theme, width, height] of [
     }, { marker, touch });
     await page.screenshot({ path: testInfo.outputPath('context-schema.png'), animations: 'disabled', caret: 'hide' });
     expect(geometry).toEqual({ overflow: 0, visible: true });
+    if (touch) {
+      await page.keyboard.press('Escape');
+      await expect(more).toHaveAttribute('aria-expanded', 'false');
+      await expect(panel).toBeVisible();
+    }
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(touch ? more : context).toBeFocused();
@@ -1141,6 +1154,11 @@ for (const [locale, theme, width, height] of [
     })).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('context-recovered.png'), animations: 'disabled', caret: 'hide' });
     expect(attempts).toEqual(['GET', 'GET']);
+    if (touch) {
+      await panel.press('Escape');
+      await expect(more).toHaveAttribute('aria-expanded', 'false');
+      await expect(panel).toBeVisible();
+    }
     await panel.press('Escape');
     await expect(panel).toHaveCount(0);
     const staleDiagnostic = 'Retired Context read must stay silent.';
@@ -1850,10 +1868,10 @@ for (const [locale, width, height, theme] of [
     return range.getClientRects().length;
   })).toBe(1);
   expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-  await stop.focus();
-  await page.keyboard.press('Tab');
-  // The independent Files control bookends the strip; it remains in the tab order before the diagnostic.
-  await expect(toolbar.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();
+  // Stop now belongs to the composer. Files is the last toolbar control before the diagnostic.
+  const files = toolbar.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+  await files.focus();
+  await expect(files).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(detail).toBeFocused();
   await page.keyboard.press('End');
@@ -2118,10 +2136,12 @@ for (const viewport of [
       await actions.focus(); await actions.press('Enter');
       await toolbar.getByRole('button', { name: 'Information' }).click();
       await expect(page.getByRole('complementary', { name: 'Information' })).toBeVisible();
-      await expect(actions).toHaveAttribute('aria-expanded', 'false');
+      await expect(actions).toHaveAttribute('aria-expanded', 'true');
       await expect(actions).toHaveAccessibleDescription('Open panel: Information');
       await expect(actions.locator('.conversation-panel-mark')).toBeVisible();
+      await page.getByRole('complementary', { name: 'Information' }).getByRole('button', { name: 'Close', exact: true }).focus();
       await page.keyboard.press('Escape');
+      await expect(actions).toHaveAttribute('aria-expanded', 'false');
       await expect(page.getByRole('complementary', { name: 'Information' })).toBeHidden();
       await expect(actions).toBeFocused();
       await expect(actions).not.toHaveAttribute('aria-description');
