@@ -37,6 +37,9 @@ it('keeps canonical history, streamed activity and exact Stop owned by the displ
     if (path === '/api/agent/sessions/b/state') {
       return Response.json({ sessionId: 'b', lastSequence: bStopped ? 6 : 1, session: b, run: bStopped ? stopped : run });
     }
+    if ((path === '/api/agent/sessions/a/lease' || path === '/api/agent/sessions/b/lease') && init?.method === 'POST') {
+      return Response.json({ renewAfterMs: 1000 });
+    }
     if (path === '/api/agent/sessions/a/events' || path === '/api/agent/sessions/b/events') {
       const id = path.split('/')[4];
       const body = new ReadableStream<Uint8Array>({ start(controller) {

@@ -340,6 +340,7 @@
         "packages/web/src/components/session-links.test.ts",
         "packages/web/src/components/session-row-copy-target.test.ts",
         "packages/web/src/components/settings-locale.test.ts",
+        "packages/web/src/components/settings-ownership.test.tsx",
         "packages/web/src/components/sidebar-native-links.test.ts",
         "packages/web/src/components/sidebar-organisation.test.ts",
         "packages/web/src/components/skill-content-messages.test.ts",
