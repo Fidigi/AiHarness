@@ -606,7 +606,11 @@ for (const scene of [
         await expect(marker).toHaveCount(0);
         const dismiss = page.locator('.status-center .status-notice button');
         const notices = await dismiss.count();
+        // The narrow family overlay covers the notice shelf; dismiss from the chat.
+        if (scene.width === 390 && notices) await toggle.click();
         for (let index = 0; index < notices; index++) await dismiss.first().click();
+        if (scene.width === 390 && notices) await toggle.click();
+        await expect(panel.locator('.subagent-run')).toHaveCount(3);
         await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }' });
         await page.evaluate(() => document.fonts.ready);
         expect((await new AxeBuilder({ page }).include('.subagent-panel').analyze()).violations).toEqual([]);
@@ -615,15 +619,15 @@ for (const scene of [
           // Rounded corners expose the transcript: reproduce its recorded reference position.
           const history = page.locator('.messages-container');
           const top = scene.locale === 'en' ? 25 : 97;
-          // The exposed gutter sends the wheel to history rather than the overlaid panel.
-          await history.hover({ position: { x: 2, y: 2 } });
+          // The Agents panel opens on the left. Wheel over exposed history on the right.
+          await history.hover({ position: { x: (await history.boundingBox())!.width - 32, y: 2 } });
           await page.mouse.wheel(0, -(await history.evaluate(element => element.scrollHeight)));
           await expect.poll(() => history.evaluate(element => element.scrollTop)).toBe(0);
           await page.mouse.wheel(0, top);
           await expect.poll(() => history.evaluate(element => element.scrollTop)).toBe(top);
         }
         // Keep transient hover paint and fractional outside pixels out of the panel capture.
-        await page.mouse.move(0, 0);
+        await page.mouse.move(scene.width - 1, 899);
         await panel.evaluate(element => {
           const rect = element.getBoundingClientRect();
           element.style.translate = `${Math.ceil(rect.x) - rect.x}px ${Math.ceil(rect.y) - rect.y}px`;
