@@ -4214,7 +4214,9 @@ test('native /side stays beside a live parent, resumes after reconnect and opens
     await expect(composer).toHaveValue('A separate main draft');
     expect((await state(page, id)).run.phase).toBe('streaming');
     await sideComposer.fill(`side:${stopKey}`); await panel.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(panel.getByRole('log')).toContainText('Live side prefix.');
+    // The completed first reply contains the same prefix. Wait for the new stream only.
+    await expect(panel.getByRole('log').locator('.side-chat-partial')).toContainText('Live side prefix.');
+    expect(calls.get(stopKey)).toBe(1);
     await sideComposer.fill('Parked side draft');
     await panel.getByRole('button', { name: 'Close this side tab', exact: true }).click();
     await expect(panel).toBeVisible(); await expect(sideComposer).toHaveCount(0);

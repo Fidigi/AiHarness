@@ -421,7 +421,16 @@ for (const [locale, width, theme] of [
     await expect(entry).not.toHaveAttribute('aria-current', 'location');
     if (touch) {
       await close.focus();
-      await page.setViewportSize(phone ? { width, height: 640 } : { width: 820, height: 600 });
+      if (phone) {
+        await page.setViewportSize({ width, height: 640 });
+        // At this height the composer can leave enough space for a stacked map.
+        const region = page.locator('.messages-region');
+        const stacked = await region.evaluate(element => element.getBoundingClientRect().height >= 470);
+        await expect(map).toHaveCSS('position', stacked ? 'relative' : 'absolute');
+        await expect(close).toBeFocused();
+        await expect(download).toBeInViewport({ ratio: 1 });
+      }
+      await page.setViewportSize({ width, height: 600 });
       await expect(map).toHaveCSS('position', 'absolute');
       await expect(close).toBeFocused();
       await expect(download).toBeInViewport({ ratio: 1 });
