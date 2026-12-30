@@ -1371,7 +1371,7 @@ test('removed checkout retains read-only history without rebinding the session',
   await expect(page.getByRole('textbox', { name: 'Message composer' })).toHaveCount(0);
   await expect(page).toHaveURL(`${address}#removed-entry-1`);
   await page.goto(`${address}#unavailable-entry`);
-  await expect(page.getByRole('alert')).toHaveText('Conversation unavailable');
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Conversation unavailable');
   await expect(page.locator('.messages-container article')).toHaveCount(0);
   await page.getByRole('button', { name: 'Latest messages' }).click(); await expect(page).toHaveURL(address);
   await expect(page.locator('main')).toContainText('Canonical reading complete.');
@@ -1389,7 +1389,7 @@ test('removed checkout retains read-only history without rebinding the session',
   await page.getByRole('button', { name: 'Copy into another checkout' }).click();
   const field = page.getByLabel('Destination checkout'); await expect(field).toBeFocused();
   await field.fill(removed); await page.getByRole('button', { name: 'Create independent copy' }).click();
-  await expect(page.getByRole('alert')).toBeVisible(); await expect(page).toHaveURL(address);
+  await expect(page.getByRole('alert').filter({ hasText: 'Copy unavailable' })).toBeVisible(); await expect(page).toHaveURL(address);
   await field.fill(root); await page.getByRole('button', { name: 'Browse', exact: true }).click();
   await page.getByRole('button', { name: path.basename(destination), exact: true }).click();
   await page.getByRole('button', { name: 'Use this workspace', exact: true }).click();

@@ -63,15 +63,18 @@ test('Settings desktop: native reader navigation, history, reload and clean dism
   const models = categories.getByRole('link', { name: 'Models', exact: true });
   await expect(models).toBeFocused(); await desktop.spoken(mark, 'Models');
   await desktop.key('Return');
-  await expect(page).toHaveURL(/\/settings#providers$/u);
+  await expect(page).toHaveURL(/\/settings#models$/u);
+  await expect(page.locator('.provider-model-catalog')).toBeVisible();
   await expect(models).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#providers')).toBeVisible(); await expect(page.locator('#appearance')).toBeHidden();
   await desktop.capture('desktop-categories-current');
-  await desktop.key('alt+Left'); await expect(page).toHaveURL(/#appearance$/u);
+  await desktop.key('alt+Left'); await expect(page).toHaveURL(/\/settings$/u);
   await expect(general).toHaveAttribute('aria-current', 'page');
-  await desktop.key('alt+Right'); await expect(page).toHaveURL(/#providers$/u);
+  await expect(page.locator('#appearance')).toBeVisible();
+  await desktop.key('alt+Right'); await expect(page).toHaveURL(/#models$/u);
   await expect(models).toHaveAttribute('aria-current', 'page');
-  await desktop.key('alt+Left'); await expect(page).toHaveURL(/#appearance$/u);
+  await desktop.key('alt+Left'); await expect(page).toHaveURL(/\/settings$/u);
+  await expect(page.locator('#appearance')).toBeVisible();
   await desktop.key('ctrl+r');
   await focusAppearanceClose(desktop);
   await expect(general).toHaveAttribute('aria-current', 'page');
@@ -82,8 +85,8 @@ test('Settings desktop: native reader navigation, history, reload and clean dism
   await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeFocused();
   await desktop.key('ctrl+comma'); await focusAppearanceClose(desktop);
   await desktop.key('Escape'); await expect(dialog).toHaveCount(0);
-  await expect(page.locator('main.main-content')).toBeFocused();
-  expectChatLeasesOnly(api.requests, 'desktop-navigation', ['', '?cwd=%2Fworkspace', '?cwd=%2Fworkspace']);
+  await expect(page.getByRole('textbox', { name: 'Message composer', exact: true })).toBeFocused();
+  expectChatLeasesOnly(api.requests, 'desktop-navigation', ['', '?cwd=%2Fworkspace']);
 });
 
 test('Settings: native-zoom category/context navigation, Keep/Discard and focus return', async ({ desktop }) => {
@@ -108,9 +111,18 @@ test('Settings: native-zoom category/context navigation, Keep/Discard and focus 
   const generalCategory = home.getByRole('link', { name: 'General', exact: true });
   const modelsCategory = home.getByRole('link', { name: 'Models', exact: true });
   const backHome = dialog.getByRole('button', { name: 'Back to Settings', exact: true });
-  const backGeneral = dialog.getByRole('button', { name: 'Back to General settings', exact: true });
+  const general = page.getByRole('navigation', { name: 'General settings', exact: true });
   await close.focus();
   let mark = desktop.mark();
+  for (const name of ['Appearance', 'Behavior', 'Notifications', 'Access', 'About']) {
+    await desktop.key('Tab');
+    await expect(general.getByRole('link', { name, exact: true })).toBeFocused();
+  }
+  const language = dialog.getByRole('combobox', { name: 'Language', exact: true });
+  await desktop.key('Tab');
+  await expect(language).toBeFocused();
+  await desktop.spoken(mark, 'Language');
+  mark = desktop.mark();
   await desktop.key('Tab');
   await expect(dialog.getByRole('radio', { name: 'Light (AiHarness)', checked: true, exact: true })).toBeFocused();
   await desktop.spoken(mark, 'Light');
@@ -143,11 +155,15 @@ test('Settings: native-zoom category/context navigation, Keep/Discard and focus 
   await expect(resetFont).toBeFocused();
   await expect(interfaceFont).toHaveValue('');
   await dialog.getByRole('radio', { name: 'Light (AiHarness)', checked: true, exact: true }).focus();
+  await desktop.key('shift+Tab');
+  await expect(language).toBeFocused();
+  for (const name of ['About', 'Access', 'Notifications', 'Behavior', 'Appearance']) {
+    await desktop.key('shift+Tab');
+    await expect(general.getByRole('link', { name, exact: true })).toBeFocused();
+  }
   await desktop.key('shift+Tab', 'shift+Tab');
-  await expect(backGeneral).toBeFocused();
+  await expect(backHome).toBeFocused();
   await desktop.key('Return');
-  await expect(dialog.getByRole('link', { name: 'Appearance', exact: true })).toBeFocused();
-  await desktop.clickContent(backHome);
   await expect(home).toBeVisible();
   await close.focus();
   mark = desktop.mark();
@@ -157,8 +173,19 @@ test('Settings: native-zoom category/context navigation, Keep/Discard and focus 
   await desktop.key('Tab');
   await expect(modelsCategory).toBeFocused();
   await desktop.key('Return');
+  await expect(backHome).toBeFocused();
+  await expect(page).toHaveURL(/#models$/u);
   const models = page.getByRole('navigation', { name: 'Model settings', exact: true });
-  await expect(models.getByRole('link', { name: 'AI Provider', exact: true })).toBeFocused();
+  const providerLink = models.getByRole('link', { name: 'AI Provider', exact: true });
+  await expect(page.locator('.credential-context nav')).toBeVisible();
+  await desktop.key('Tab');
+  await expect(close).toBeFocused();
+  for (const item of await page.locator('.credential-context nav button').all()) {
+    await desktop.key('Tab');
+    await expect(item).toBeFocused();
+  }
+  await desktop.key('Tab');
+  await expect(providerLink).toBeFocused();
   for (const name of ['Provider connections and custom providers', 'Model', 'Custom models']) {
     mark = desktop.mark();
     await desktop.key('Tab');
@@ -180,7 +207,8 @@ test('Settings: native-zoom category/context navigation, Keep/Discard and focus 
   await desktop.key('Tab');
   await expect(generalCategory).toBeFocused();
   await desktop.key('Return');
-  const general = page.getByRole('navigation', { name: 'General settings', exact: true });
+  await expect(backHome).toBeFocused();
+  await desktop.key('Tab', 'Tab');
   await expect(general.getByRole('link', { name: 'Appearance', exact: true })).toBeFocused();
   mark = desktop.mark();
   await desktop.key('Tab');
@@ -225,20 +253,19 @@ test('Settings: native-zoom category/context navigation, Keep/Discard and focus 
   await desktop.queryButton('Discard edits');
   await desktop.key('Return');
   await expect(dialog).toHaveCount(0);
-  // Route navigation unmounts the old composer; its replacement is not the
-  // invoker. App's existing focus contract returns to the retained main region.
-  expect(await invoker!.evaluate(element => element.isConnected)).toBe(false);
-  await expect(page.locator('main.main-content')).toBeFocused();
+  // Settings overlays the chat; return to its original composer without remounting.
+  expect(await invoker!.evaluate(element => element.isConnected && element === document.activeElement)).toBe(true);
+  await expect(composer).toBeFocused();
   await desktop.info.attach('post-discard-focus', { contentType: 'application/json', body: JSON.stringify(await page.evaluate(() => ({
     tag: document.activeElement?.tagName, role: document.activeElement?.getAttribute('role'),
-    mainFocused: document.activeElement === document.querySelector('main.main-content'),
+    composerFocused: document.activeElement === document.querySelector('.composer-layout textarea'),
     pathname: location.pathname,
   }))) });
-  expectChatLeasesOnly(api.requests, 'desktop-at', ['', '']);
+  expectChatLeasesOnly(api.requests, 'desktop-at', ['']);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('DESKTOP_AT_UNSAVED_MODEL');
   await desktop.key('ctrl+comma');
   await expect(model).toHaveValue('saved-model');
   await desktop.clickContent(close); await expect(dialog).toHaveCount(0);
   await expect(prompt).toHaveCount(0);
-  await expect(page.locator('main.main-content')).toBeFocused();
+  await expect(composer).toBeFocused();
 });

@@ -143,6 +143,10 @@ describe('Settings locale allocation', () => {
           : entry.key === 'settings.sendMode' ? consumer.source.replace('<label>', '<label className="general-choice-row">')
           : entry.key === 'settings.shortcutConflict' ? consumer.source.replace('<small>', '<small id={`shortcut-conflict-${action}`}>')
           : entry.key === 'settings.sessions' ? consumer.source.replace('<h3>', '<h4>').replace('</h3>', '</h4>')
+          : entry.key === 'settings.aiProvider' ? "        <h3 hidden={Boolean(providerHeader)}>{t(providerDocument ? 'settings.category.models' : 'settings.aiProvider')}</h3>"
+          // The provider-first and catalogue views share the same translated model control.
+          : /^settings\.modelCatalog\.(toggle|capabilities|reasoning|images|tools|unavailable)$/u.test(entry.key)
+            ? consumer.source.replace(/^ {14}/u, '').replace('getTypeLabel(group.provider', 'getTypeLabel(provider')
           : entry.key === 'settings.theme' ? consumer.source.replace('<label>', '<legend>') + '</legend>'
           : ['settings.contentWidth', 'settings.fontSize'].includes(entry.key) ? '  ' + consumer.source
           : name === 'EcosystemSettings.tsx' && ['settings.customProviders.manage', 'settings.customModels.edit', 'settings.customModels.create'].includes(entry.key)

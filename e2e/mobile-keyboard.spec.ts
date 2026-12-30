@@ -387,7 +387,12 @@ for (const [locale, theme, width] of [['fr', 'light', 320], ['en', 'dark', 390]]
     expect((await detail.boundingBox())!.height).toBe(expanded);
     await stop.focus();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: fr ? 'Ajouter' : 'Queue', exact: true })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(stop).toBeFocused();
+    const files = page.getByRole('button', { name: fr ? 'Explorateur du workspace' : 'Workspace explorer', exact: true });
+    await files.focus();
+    await expect(files).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(detail).toBeFocused();
     await page.keyboard.press('End');

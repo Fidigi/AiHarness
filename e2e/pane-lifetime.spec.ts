@@ -7,6 +7,7 @@ import { selectionAnchorControl } from './fixtures/selection-anchor';
 
 const url = '/chat/pane-lifetime?cwd=%2Fworkspace';
 const pane = (page: Page) => page.getByRole('region', { name: 'Workspace explorer' });
+const openProject = (page: Page) => page.getByRole('button', { name: 'Open another project…', exact: true });
 
 async function product(page: Page) {
   await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
@@ -172,7 +173,7 @@ test('a shortcut at the bootstrap DOM commit is registered before the passive ta
 test('picker return cannot overwrite a newer explicit focus at close commit', async ({ page }) => {
   await product(page);
   await page.goto(url);
-  const opener = page.locator('.workspace-button');
+  const opener = openProject(page);
   await opener.click();
   const picker = page.locator('.directory-picker');
   await expect(picker.getByLabel('Workspace path')).toBeFocused();
@@ -219,7 +220,7 @@ test('bootstrap file preference survives the next sidebar shortcut', async ({ pa
 test('picker retirement does not cancel the nested folder modal initial focus', async ({ page }) => {
   await product(page); await page.goto(url);
   await page.getByRole('textbox', { name: 'Message composer', exact: true }).waitFor({ state: 'visible' });
-  await page.locator('.workspace-button').click();
+  await openProject(page).click();
   const picker = page.locator('.directory-picker');
   await expect(picker.getByLabel('Workspace path')).toBeFocused();
   await picker.getByRole('button', { name: 'New folder', exact: true }).click();
@@ -288,7 +289,7 @@ for (const coarse of [false, true]) {
     test('nested folder and picker consume separate Escapes and return focus without an unsolicited mobile editor', async ({ page }) => {
       await escapeProduct(page);
       if (coarse) await page.getByRole('button', { name: 'Toggle navigation' }).click();
-      const opener = page.locator('.workspace-button'); await opener.click();
+      const opener = openProject(page); await opener.click();
       const picker = page.locator('.directory-picker'); await expect(picker).toBeVisible();
       if (coarse) await expect(picker).toBeFocused(); else await expect(picker.getByLabel('Workspace path')).toBeFocused();
       expect(await composingEscape(page, '.directory-picker input')).toBe(false);
@@ -352,7 +353,7 @@ for (const coarse of [false, true]) {
     test('a global palette takes priority over an already open picker and returns ownership to it', async ({ page }) => {
       await escapeProduct(page);
       if (coarse) await page.getByRole('button', { name: 'Toggle navigation' }).click();
-      await page.locator('.workspace-button').click(); await expect(page.locator('.directory-picker')).toBeVisible();
+      await openProject(page).click(); await expect(page.locator('.directory-picker')).toBeVisible();
       await page.keyboard.press('Control+k'); await expect(page.locator('.global-command-palette')).toBeVisible();
       if (coarse) await expect(page.locator('.global-command-palette')).toBeFocused();
       await page.keyboard.press('Escape'); await expect(page.locator('.global-command-palette')).toHaveCount(0);

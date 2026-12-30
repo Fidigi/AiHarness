@@ -470,6 +470,9 @@ for (const scene of [{ locale: 'en', width: 1280 }, { locale: 'fr', width: 390 }
             entered(); await held; try { await route.fulfill({ response }); } catch { /* Original view retired. */ }
           });
           await panel.getByRole('button', { name: 'New terminal', exact: true }).click(); await pending;
+          // The workspace picker belongs to Files, closed above to check terminal ownership.
+          await page.keyboard.press('Control+Shift+F');
+          await expect(page.locator('.workspace-button small')).toContainText(cwd);
           // Retire a genuine admitted response while the same React app changes workspace.
           await page.locator('.workspace-button').click();
           const targetPicker = page.locator('.directory-picker');

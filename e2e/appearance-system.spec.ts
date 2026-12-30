@@ -148,11 +148,13 @@ test('changes and resets typography locally without losing reading intent', asyn
   });
   await page.setViewportSize({ width: 2440, height: 900 });
   await page.goto('/chat/typography?cwd=%2Fworkspace');
-  const body = page.locator('body'), chat = page.locator('.chat-view'), log = page.getByRole('log');
+  const body = page.locator('body'), log = page.getByRole('log');
+  // The saved toolbar spans the workspace; the transcript owns the reading width.
+  const readingWidth = () => log.evaluate(element => element.getBoundingClientRect().width);
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
   await composer.fill('Draft before changing fonts — été');
   await expect(body).toHaveCSS('font-size', '18px');
-  await expect(chat).toHaveCSS('width', '1220px');
+  await expect.poll(readingWidth).toBe(1220);
   const table = log.getByRole('table');
   await expect(table).toHaveCSS('font-size', '17px');
   const anchor = log.locator('article').filter({ hasText: 'Review paragraph 12.' });
@@ -190,11 +192,11 @@ test('changes and resets typography locally without losing reading intent', asyn
   await expect(body).toHaveCSS('font-size', '18px');
   await retainsAnchor();
   await width.press('End');
-  await expect(chat).toHaveCSS('width', '2000px');
+  await expect.poll(readingWidth).toBe(2000);
   await width.press('Home');
-  await expect(chat).toHaveCSS('width', '820px');
+  await expect.poll(readingWidth).toBe(820);
   await width.press('ArrowRight');
-  await expect(chat).toHaveCSS('width', '830px');
+  await expect.poll(readingWidth).toBe(830);
   await ui.fill('Audit Unavailable Font 4831'); await ui.press('Enter');
   await expect(body).toHaveCSS('font-family', /Audit Unavailable Font 4831/);
   expect(await widthOfText()).toBeCloseTo(systemWidth, 2);

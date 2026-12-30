@@ -284,7 +284,13 @@ test.describe('Accessibilité des parcours majeurs', () => {
           }
         }
         await page.screenshot({ path: testInfo.outputPath('forced-shell-search.png') });
+        const field = rail.getByRole('searchbox');
+        await field.fill('Orchid');
         await page.keyboard.press('Escape');
+        await expect(field).toHaveValue('');
+        await expect(field).toBeFocused();
+        await expect(search).toHaveAttribute('aria-expanded', 'true');
+        await search.press('Enter');
         await expect(search).toBeFocused();
         await expect(search).toHaveAttribute('aria-expanded', 'false');
         if (phone) {
