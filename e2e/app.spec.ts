@@ -360,11 +360,15 @@ test.describe('Application shell', () => {
     });
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Welcome to AiHarness' })).toBeVisible();
+    // The heading can render before the worker has cached the lazy sidebar's imports.
+    const navigation = page.getByRole('complementary', { name: 'Main navigation', exact: true });
+    await expect(navigation).toBeVisible();
 
     await context.setOffline(true);
     try {
       await page.reload();
       await expect(page.getByRole('heading', { name: 'Welcome to AiHarness' })).toBeVisible();
+      await expect(navigation).toBeVisible();
       await expect(page.getByText(/Offline.*server actions/i)).toBeVisible();
     } finally {
       await context.setOffline(false);

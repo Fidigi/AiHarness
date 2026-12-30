@@ -13,18 +13,11 @@ async function expectAccessible(page: Page, context?: string): Promise<void> {
     impact: violation.impact,
     targets: violation.nodes.map(node => node.target.join(' ')),
   })), context).toEqual([]);
-  for (const icon of await page.locator('svg.ui-icon:visible').all()) {
-    await expect(icon).toHaveAttribute('aria-hidden', 'true');
-    await expect(icon).toHaveAttribute('focusable', 'false');
-  }
-  const controls = page.locator('button:visible:has(> svg.ui-icon), a:visible:has(> svg.ui-icon)');
-  for (const control of await controls.all()) {
-    if (await control.evaluate(element => Boolean(element.closest('[inert], [aria-hidden="true"]')))) continue;
-    await expect(control).toHaveAccessibleName(/\S/);
-  }
-  // Measure one fresh set in the browser, not indexed locators across lazy mounts.
+  // Check all visible icons together: lazy mounts can remove an indexed icon mid-scan.
+  await expect(page.locator('svg.ui-icon:visible:not([aria-hidden="true"][focusable="false"])'), context).toHaveCount(0);
+  const controls = page.locator(':is(button, a):visible:has(> svg.ui-icon):not([inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *)');
+  await Promise.all((await controls.all()).map(control => expect(control, context).toHaveAccessibleName(/\S/)));
   await expect.poll(() => controls.evaluateAll(elements => elements
-    .filter(element => !element.closest('[inert], [aria-hidden="true"]'))
     .map(element => {
       const { width, height } = element.getBoundingClientRect();
       return { name: element.getAttribute('aria-label') || element.textContent?.trim(), width, height };
@@ -142,6 +135,7 @@ test.describe('Accessibilité des parcours majeurs', () => {
     });
     await page.goto(`/chat/${parent.id}`);
     await page.getByRole('button', { name: 'Conversation family · Child agents: 1' }).click();
+    await expect(page.getByRole('complementary', { name: 'Conversation family' }).getByText('Inspect accessibly')).toBeVisible();
     await expectAccessible(page, 'child-agent panel (light)');
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await expectAccessible(page, 'child-agent panel (dark)');

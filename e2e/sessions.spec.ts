@@ -543,12 +543,22 @@ for (const [locale, width, theme] of [
     else expect(target.height).toBe(36);
     expect(await gap.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     const position = () => anchor.evaluate(element => element.getBoundingClientRect().top);
-    const before = await position();
-    if (touch) {
-      expect(target.width).toBeGreaterThanOrEqual(44);
-      await action.tap({ position: { x: target.width / 2, y: target.height - 2 } });
-    } else await action.press('Enter');
+    if (touch) expect(target.width).toBeGreaterThanOrEqual(44);
+    // A tap can scroll the gap into view again during hit testing. Measure at
+    // activation, before React handles the click and admits the older messages.
+    const activation = await action.evaluateHandle(button => {
+      const sample = { top: NaN };
+      button.addEventListener('click', () => {
+        sample.top = document.getElementById('gap-touch-message-321')!.getBoundingClientRect().top;
+      }, { capture: true, once: true });
+      return sample;
+    });
+    if (touch) await action.tap({ position: { x: target.width / 2, y: target.height - 2 } });
+    else await action.press('Enter');
     await expect(page.locator('#gap-touch-message-320')).toContainText(`${prefix} 320`);
+    const { top: before } = await activation.jsonValue();
+    await activation.dispose();
+    expect(Number.isFinite(before)).toBe(true);
     expect(reads).toEqual(['gap-touch-message-321']);
     await expect.poll(async () => Math.abs(await position() - before)).toBeLessThan(3);
     await expect(page).toHaveURL(/#gap-touch-message-321$/);
