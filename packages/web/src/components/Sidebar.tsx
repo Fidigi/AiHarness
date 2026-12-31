@@ -774,7 +774,7 @@ function Sidebar({ isOpen, modal = false, inactive = false, draftContext, consum
             edit: (id, title) => { setRenaming(id); setRenameValue(title); },
             remove: (id, title, cwd) => void remove(id, title, cwd),
             insert: workspace && operationTrusted(workspace) && selectedSessionId && !runningLocal.has(selectedSessionId) ? insertQuote : undefined }}
-          changeProject={canOrganise ? change => void organisation.mutate(change) : undefined}
+          changeProject={canOrganise ? organisation.mutate : undefined}
           openFileManager={fileManagerAvailable ? cwd => void openFileManager(cwd) : undefined}
           onDeleteProjectSessions={ids => {
             const active = useSessionStore.getState().activeSessionId;

@@ -481,9 +481,25 @@ test('direct project menu keeps checked batches and Files scoped to the named pr
     await expect(rail.getByRole('button', { name: 'Files navigation', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.goBack(); await expect(page).toHaveURL(address); await expect(composer).toHaveValue('Draft stays in origin');
     const archive = (await menu('Team display')).getByRole('menuitem', { name: 'Archive all conversations · 1', exact: true });
-    await archive.click();
-    const view = (await menu('Team display')).getByRole('menuitem', { name: 'View archived · 1', exact: true });
+    // Reopen while the write is still in flight: a pre-commit preview would keep showing zero archives.
+    const pending = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+    let archiveWrites = 0;
+    await page.route('**/api/sessions/ui-state', async route => {
+      const request = route.request();
+      if (request.method() === 'POST' && request.postDataJSON().change?.kind === 'archive-project') {
+        archiveWrites++; pending.resolve(); await release.promise;
+      }
+      await route.continue();
+    });
+    try {
+      await archive.click(); await pending.promise;
+      await menu('Team display');
+      await expect(rail.getByRole('button', { name: 'Project actions: Team display' })).toHaveAttribute('aria-expanded', 'true');
+    } finally { release.resolve(); }
+    const view = rail.getByRole('menu', { name: 'Project actions: Team display' }).getByRole('menuitem', { name: 'View archived · 1', exact: true });
+    await expect(view).toBeEnabled();
     await view.click();
+    expect(archiveWrites).toBe(1);
     await expect(rail.getByRole('link', { name: /Team root/ })).toBeVisible();
     await expect(rail.getByRole('link', { name: /Team branch/ })).toBeVisible();
     await rail.getByRole('button', { name: 'Undo organisation', exact: true }).click();

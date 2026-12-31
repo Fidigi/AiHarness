@@ -18,7 +18,7 @@ export default function ProjectGroupMenu({ cwd, projectId, name, missing, inacti
   openFiles, fileManager, moveUp, moveDown, collapse, expand, openArchive, organise, onDelete }: {
   cwd: string; projectId: string; name: string; missing: boolean; inactive: boolean; pinned: boolean; renamed: boolean;
   protect: string[]; order?: string[]; archiveCount: number;
-  change?: (action: SidebarChange) => void; openFiles?: () => void; fileManager?: () => void;
+  change?: (action: SidebarChange) => Promise<void>; openFiles?: () => void; fileManager?: () => void;
   moveUp?: () => void; moveDown?: () => void; collapse?: () => void; expand?: () => void;
   openArchive: () => void; organise: () => void; onDelete: (ids: string[]) => void;
 }) {
@@ -37,10 +37,14 @@ export default function ProjectGroupMenu({ cwd, projectId, name, missing, inacti
   useEscapeLayer(nameInput !== undefined && !inactive, 'menu', resume, form);
   const cancel = () => { request.current?.abort(); request.current = undefined; };
   useEffect(() => cancel, [cwd, projectId, inactive]);
-  const load = () => {
+  const pendingArchive = useRef<Promise<void> | undefined>(undefined);
+  const load = async () => {
     cancel(); setPreview(undefined); setError('');
     if (missing) return;
     const controller = new AbortController(); request.current = controller;
+    // Reopening during an archive must not cache a batch from before the write.
+    if (pendingArchive.current) await pendingArchive.current;
+    if (controller.signal.aborted) return;
     const { drafts, attachments } = useSessionStore.getState();
     const protectedIds = [...new Set([...protect, ...Object.keys(drafts).filter(id => drafts[id]), ...Object.keys(attachments).filter(id => attachments[id]?.length)])];
     const query = new URLSearchParams({ cwd, projectId });
@@ -52,7 +56,9 @@ export default function ProjectGroupMenu({ cwd, projectId, name, missing, inacti
       if (!controller.signal.aborted) setPreview({ ...data, protect: protectedIds });
     }).catch(() => { if (!controller.signal.aborted) setError(stale); });
   };
-  const archive = (ids: string[], older: boolean) => change?.({ kind: 'archive-project', cwd, projectId, ids, older, protect: preview?.protect });
+  const archive = (ids: string[], older: boolean) => {
+    pendingArchive.current = change?.({ kind: 'archive-project', cwd, projectId, ids, older, protect: preview?.protect });
+  };
   const askDelete = () => {
     const ids = preview?.deleteIds;
     if (!ids?.length || busy) return;
@@ -90,7 +96,7 @@ export default function ProjectGroupMenu({ cwd, projectId, name, missing, inacti
       {renamed && <button type="button" aria-label={fr ? 'Rétablir le nom' : 'Reset name'} onClick={() => {
         change?.({ kind: 'project', cwd, name: null, order }); resume();
       }}><Icon name="refresh" /></button>}
-    </form> : <SessionRowMenu project inactive={inactive} resetKey={projectId} title={name} onOpen={load} onDismiss={() => { cancel(); setConfirmation(undefined); }}
+    </form> : <SessionRowMenu project inactive={inactive} resetKey={projectId} title={name} onOpen={load} onDismiss={() => { cancel(); setPreview(undefined); setConfirmation(undefined); }}
       label={`${fr ? 'Actions du projet' : 'Project actions'}: ${name}`}>{dismiss => {
       if (confirmation) {
         const { ids, kept } = confirmation;

@@ -32,7 +32,7 @@ export default function ProjectLibrary({ workspace, selected, inactive, refresh,
   workspace: WorkspaceDescriptor | null; selected?: string | null; inactive: boolean; refresh: number; organisation?: SidebarState;
   view: LibraryView; local: StoredSession[]; runningLocal: ReadonlySet<string>; dirty: boolean; create: () => void;
   renderLocal: (session: StoredSession) => ReactNode;
-  openFiles: () => void; openFileManager?: (cwd: string) => void; changeProject?: (change: SidebarChange) => void;
+  openFiles: () => void; openFileManager?: (cwd: string) => void; changeProject?: (change: SidebarChange) => Promise<void>;
   onDeleteProjectSessions: (ids: string[]) => void; organiseProjects: () => void;
   archiveProject?: string; openArchive: (project: string) => void; onRequestClose?: () => void; foreign: ForeignActions;
 }) {

@@ -1115,7 +1115,8 @@ test.describe('Sessions', () => {
     await expect(conversation).toHaveAttribute('data-virtualized', 'true');
     // Finish the deep-link handoff, then let reader input retire its settling lease.
     await expect(page.locator('#scroll-session-message-50')).toBeInViewport();
-    await conversation.hover({ position: { x: 10, y: 10 } });
+    // The lazy explorer moves into the rail and can shift the log past its old left edge.
+    await conversation.hover();
     const initialTop = await conversation.evaluate(element => element.scrollTop);
     await page.mouse.wheel(0, -720);
     await expect.poll(() => conversation.evaluate(element => element.scrollTop)).toBeLessThan(initialTop);
