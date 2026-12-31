@@ -118,6 +118,28 @@ test('real Vite → Express custom endpoint discovery, exact provider/model sele
 
 const custom = { id: 'acme', name: 'Acme endpoint', baseUrl: 'https://provider.invalid/gateway/v1', dialect: 'openai-completions',
   headerNames: [], configured: true, modelCount: 1, createdAt: '', updatedAt: '', revision: 'a'.repeat(64) };
+test('shows environment-owned and missing connection reasons without invoking provider actions', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  const api = await installMockApi(page);
+  await page.route('**/api/provider-registry/auth', route => route.fulfill({ json: [
+    { type: 'openai', name: 'OpenAI', configured: true, connected: true, method: 'environment',
+      environmentVariable: 'OPENAI_API_KEY', disconnectSupported: false, reconnectSupported: false },
+    { type: 'anthropic', name: 'Anthropic', configured: false, connected: false, method: 'none',
+      disconnectSupported: false, reconnectSupported: false },
+  ] }));
+  await page.goto('/settings#provider-lifecycle');
+  const panel = page.locator('#provider-lifecycle');
+  await selectProviderConnection(page, 'builtin', 'openai');
+  await expect(panel.getByText('Managed by the server environment. This connection cannot be disconnected here.', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Disconnect', exact: true })).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Back to provider connections' }).click();
+  await selectProviderConnection(page, 'builtin', 'anthropic');
+  const testConnection = panel.getByRole('button', { name: 'Test connection' });
+  await expect(testConnection).toBeDisabled();
+  await expect(testConnection).toHaveAccessibleDescription('Connect this provider before testing the connection.');
+  expect(api.requests.some(r => r.method !== 'GET' && /provider-registry|agent\/runs/.test(r.path))).toBe(false);
+});
+
 test('connection metadata never retargets an open provider editor', async ({ page }) => {
   const api = await installMockApi(page, { customProviders: [custom, { ...custom, id: 'other', name: 'Other endpoint' }] });
   await page.goto('/settings#provider-lifecycle');

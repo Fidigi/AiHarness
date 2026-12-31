@@ -1,7 +1,7 @@
 import {
   buildProviderModelCatalog,
   discoverProviderModelIds,
-  getPublishedModelMetadata,
+  getProviderPublishedModel,
   getProviderPublishedModels,
   getProviderPublication,
   readPublishedProviderApi,
@@ -54,6 +54,9 @@ export class ModelCatalogService {
     const revision=this.publicationRevision,catalog=this.buildCatalog();if(revision===this.publicationRevision)this.lastCatalog=structuredClone(catalog);return catalog;
   }
 
+  /** Configured/published models and previous discovery results; never refresh or contact a provider. */
+  readLocalCatalog(): ProviderModelCatalog[] { return this.buildCatalog(); }
+
   /** Last ordinarily assembled catalogue only: no provider methods, credentials, discovery or callbacks. */
   readCached(): ProviderModelCatalog[] | undefined { return this.lastCatalog?structuredClone(this.lastCatalog):undefined; }
 
@@ -80,9 +83,7 @@ export class ModelCatalogService {
   }
 
   private publishedModel(provider: string, model: string): PublishedModelMetadata | undefined {
-    const instance = this.proxy.getAgentProvider(provider);
-    const models = instance ? getProviderPublishedModels(instance) : undefined;
-    return models === undefined ? getPublishedModelMetadata(provider, model) : models.find(candidate => candidate.id === model);
+    return getProviderPublishedModel(provider, model, this.proxy.getAgentProvider(provider));
   }
 
   /** Drop source-bound discovery after provider replacement/removal/rename. */

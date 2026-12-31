@@ -243,6 +243,9 @@ function PreviewEntry({
 
 export function McpImportPreview({
   presented,
+  open,
+  onOpenChange,
+  summaryRef,
   cwd,
   disabled,
   inventory,
@@ -254,6 +257,9 @@ export function McpImportPreview({
   discardGuardRef,
 }: {
   presented: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  summaryRef: Ref<HTMLElement>;
   cwd?: string;
   disabled: boolean;
   inventory?: McpConfigInventory;
@@ -500,11 +506,11 @@ export function McpImportPreview({
   };
 
   return <>
-    <details className="mcp-import-panel" open={replacement ? true : undefined}
-      onToggle={event => {
-        if (replacement && !event.currentTarget.open) event.currentTarget.open = true;
-      }}>
-      <summary>{replacement
+    <details className="mcp-import-panel" open={Boolean(replacement) || open}>
+      <summary ref={summaryRef} onClick={event => {
+        event.preventDefault();
+        if (!replacement && !draft && !writing) onOpenChange(!open);
+      }}>{replacement
         ? m('settings.mcp.edit.title', { name: replacement.name })
         : m('settings.mcp.import.title')}</summary>
       <div className="mcp-import-body">

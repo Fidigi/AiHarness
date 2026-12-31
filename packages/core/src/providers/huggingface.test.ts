@@ -19,6 +19,7 @@ import { collectProviderModelCatalog } from './model-catalog.js';
 import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/huggingface-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const first = 'deepseek-ai/DeepSeek-R1', sparse = 'Qwen/Qwen3.8-2.4T-A95B', mini = 'MiniMaxAI/MiniMax-M3', unknown = 'zai-org/GLM-4.7-Flash';
@@ -52,7 +53,7 @@ describe('explicit native Hugging Face C SDK', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-huggingface-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'huggingface', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(reference.expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'huggingface', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -66,7 +67,7 @@ describe('explicit native Hugging Face C SDK', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned Hugging Face C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-huggingface-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-huggingface-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Hugging Face C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Hugging Face C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok' }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -74,7 +75,7 @@ describe('explicit native Hugging Face C SDK', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'huggingface', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'huggingface', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-huggingface-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-huggingface-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-huggingface-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -101,10 +102,10 @@ describe('explicit native Hugging Face C SDK', () => {
       const provider = new providers.HuggingFaceProvider({ type: 'huggingface', apiKey: 'disposable-huggingface-c', model, baseUrl }); provider.getProviderType = () => 'forged-huggingface-c-provider'; provider.getModelApi = () => 'forged-huggingface-c-api'; let captured: providers.ChatResponse | undefined;
       let reads = 0; const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned Hugging Face C reference system', sessionId: 'huggingface-c-bound' }, options = { ...base, get model() { return ++reads === 1 ? (model === first ? unknown : first) : model; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(model === first ? unknown : first); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(reads).toBeGreaterThan(1); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'huggingface', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(reads).toBeGreaterThan(1); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'huggingface', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.HUGGINGFACE_MODELS.find(profile => profile.id === model)!.pricing; if (rates) expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12); else expect(captured!.usage).not.toHaveProperty('costUsd');
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? unknown : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? unknown : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -125,7 +126,7 @@ describe('explicit native Hugging Face C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Hugging Face chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(58); expect(refusals).toBe(98);
+    expect(calls).toHaveLength(104); expect(refusals).toBe(128);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -144,20 +145,45 @@ describe('explicit native Hugging Face C SDK', () => {
     expect(getProviderPublishedModel('huggingface', first, generic)).toBeUndefined();
   });
 
-  it('publishes78 immutable profiles with defensive owned metadata and one unknown zero-only price table', async () => {
+  it('publishes 116 immutable profiles with defensive owned metadata and an updated Flash rate table', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     const profiles = providers.HUGGINGFACE_MODELS, ids = profiles.map(profile => profile.id);
-    expect(ids).toHaveLength(78); expect(ids[0]).toBe(first); expect(ids.at(-1)).toBe('zai-org/GLM-5.3-Flash'); expect(Object.isFrozen(profiles)).toBe(true);
+    expect(ids).toHaveLength(116); expect(ids[0]).toBe(first); expect(ids[77]).toBe('zai-org/GLM-5.3-Flash'); expect(ids.at(-1)).toBe('XiaomiMiMo/MiMo-V2.6-Pro-RL'); expect(Object.isFrozen(profiles)).toBe(true);
     expect(profiles.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.declaredPricing) && (!profile.pricing || Object.isFrozen(profile.pricing)) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
-    expect(profiles.filter(profile => !profile.pricing).map(profile => profile.id)).toEqual([unknown]); expect(profiles.filter(profile => profile.reasoning)).toHaveLength(60); expect(profiles.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(29);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(first); expect(providers.ProviderFactory.has('huggingface')).toBe(false);
+    expect(profiles.filter(profile => !profile.pricing)).toEqual([]); expect(profiles.filter(profile => profile.reasoning)).toHaveLength(90); expect(profiles.filter(profile => profile.declaredInput.includes('image'))).toHaveLength(52);
+    const available = ids.filter(id => ![first, 'deepseek-ai/DeepSeek-V3-0324', 'MiniMaxAI/MiniMax-M1-80k', 'MiniMaxAI/MiniMax-M2',
+      'MiniMaxAI/MiniMax-M2.1', 'moonshotai/Kimi-K2-Instruct', 'moonshotai/Kimi-K2-Instruct-0905', 'moonshotai/Kimi-K2-Thinking',
+      'Qwen/Qwen3-235B-A22B', 'Qwen/Qwen3-235B-A22B-Thinking-2507', 'Qwen/Qwen3-VL-235B-A22B-Thinking', 'Qwen/Qwen3.5-122B-A10B',
+      'stepfun-ai/Step-3.5-Flash', 'stepfun-ai/Step-3.7-Flash', 'tencent/Hy3', 'tencent/Hy4-preview', 'XiaomiMiMo/MiMo-V2.5',
+      'XiaomiMiMo/MiMo-V2.5-Pro', 'zai-org/GLM-4.5', 'zai-org/GLM-4.5-Air', 'zai-org/GLM-4.5V', 'zai-org/GLM-4.6V-Flash', 'zai-org/GLM-5.1'].includes(id));
+    expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe('moonshotai/Kimi-K2.7-Code'); expect(providers.ProviderFactory.has('huggingface')).toBe(false);
     const row = getProviderPublishedModel('anthropic', mini, provider)!;
-    expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 524288, maxOutputTokens: 512000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.3, outputPerMillion: 1.2, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
+    expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 1048576, maxOutputTokens: 512000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.23, outputPerMillion: 0.96, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
-    expect(getProviderPublishedModel('anthropic', mini, provider)).toMatchObject({ contextWindow: 524288, maxOutputTokens: 512000, thinkingLevelMap: { off: 'off', high: 'high', xhigh: null, max: null } });
-    expect(getProviderPublishedModel('anthropic', unknown, provider)?.pricing).toBeUndefined(); expect(getProviderPublishedModel('anthropic', 'thinkingmachines/Inkling-Small', provider)).toMatchObject({ contextWindow: 524288, maxOutputTokens: 1048576 });
+    expect(getProviderPublishedModel('anthropic', mini, provider)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 512000, thinkingLevelMap: { off: 'off', high: 'high', xhigh: null, max: null } });
+    expect(getProviderPublishedModel('anthropic', unknown, provider)?.pricing).toMatchObject({ inputPerMillion: 0.0605, outputPerMillion: 0.4 }); expect(getProviderPublishedModel('anthropic', 'thinkingmachines/Inkling-Small', provider)).toMatchObject({ contextWindow: 524288, maxOutputTokens: 1048576 });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', sparse, undefined, provider)).toEqual(['low','medium','xhigh']);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(available); expect(calls).toEqual([]);
+  });
+
+  it('keeps new Hugging Face profiles chat-only and distinguishes absent effort, mandatory off clamps and explicit none', async () => {
+    const { calls, baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'huggingface', apiKey: 'disposable', baseUrl });
+    const added = providers.HUGGINGFACE_MODELS.slice(78);
+    expect(added).toHaveLength(38);
+    for (const { id: model } of added) {
+      provider.setConfiguredModel(model);
+      expect(provider.getSpecializedModels()).toEqual([]);
+      await expect(provider.classify({ model, input: 'probe', labels: ['safe', 'other'] })).rejects.toThrow('Hugging Face classifier is not supported.');
+      await expect(provider.classifyQuestions({ model, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('Hugging Face classifier is not supported.');
+    }
+    expect(calls).toEqual([]);
+    for (const model of ['Amazon-FMR/Ergo', 'tencent/Hy4', 'Qwen/Qwen3.8-Flash-Next']) {
+      for (const thinking of [undefined, 'off', 'high'] as const) await provider.chat([message], { model, thinking });
+    }
+    expect(calls.map(call => call.body.reasoning_effort)).toEqual([undefined, 'low', 'high', 'none', 'none', 'high', undefined, 'low', 'xhigh']);
+    await provider.chat([message], { model: 'MiniMaxAI/MiniMax-M2.5', maxTokens: 65536 });
+    await expect(provider.chat([message], { model: 'MiniMaxAI/MiniMax-M2.5', maxTokens: 65537 })).rejects.toThrow('Invalid Hugging Face output limit.');
+    expect(calls).toHaveLength(10);
   });
 
   it('owns system/store/effort/non-strict tools/max-completion fields regardless of aliases or shared vendor names', async () => {
@@ -177,6 +203,7 @@ describe('explicit native Hugging Face C SDK', () => {
 
   it('clamps sparse maps and admits only declared models, caps and images before I/O', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl });
+    provider.setConfiguredModel(first);
     for (const model of ['future','dall-e-3','gpt-4o']) { expect(() => provider.setConfiguredModel(model)).toThrow('Hugging Face chat model is not supported.'); await expect(provider.chat([message], { model })).rejects.toThrow('Hugging Face chat model is not supported.'); }
     const image: Message = { ...message, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,aGVsbG8=' }] };
     await expect(provider.chat([image])).rejects.toThrow('Hugging Face chat model does not support images.');
@@ -216,10 +243,10 @@ describe('explicit native Hugging Face C SDK', () => {
     expect(provider.getConfiguredModel()).toBe(operation === 'stream' ? unknown : first);
   });
 
-  it('captures physical model and known or unknown prices before awaited callbacks and withdrawal', async () => {
+  it('captures physical model and updated prices before awaited callbacks and withdrawal', async () => {
     const { baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl }); const seen: string[] = []; let completed: unknown;
-    await provider.streamChat([message],async (_text,event) => { await Promise.resolve(); seen.push(event!.type); provider.setConfiguredModel(unknown); },value => { completed = value; }); expect(seen).toEqual(['reasoning_delta','text_delta']); expect(completed).toMatchObject({ model: first, api: 'openai-completions', usage: { costUsd: (5 * 0.7 + 2 * 2.5) / 1e6 } });
-    const unpriced = await provider.chat([message]); expect(unpriced.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, totalTokens: 12 }); expect(unpriced.usage?.costUsd).toBeUndefined();
+    await provider.streamChat([message],async (_text,event) => { await Promise.resolve(); seen.push(event!.type); provider.setConfiguredModel(unknown); },value => { completed = value; }); expect(seen).toEqual(['reasoning_delta','text_delta']); expect(completed).toMatchObject({ model: 'moonshotai/Kimi-K2.7-Code', api: 'openai-completions', usage: { costUsd: (5 * 0.6 + 2 * 3 + 4 * 0.12) / 1e6 } });
+    const flash = await provider.chat([message]); expect(flash.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, totalTokens: 12 }); expect(flash.usage?.costUsd).toBeCloseTo((5 * 0.0605 + 2 * 0.4) / 1e6, 12);
     const abort = new AbortController(), done = vi.fn(), failed = vi.fn(), withdrawn: string[] = []; await provider.streamChat([message],async (_text,event) => { withdrawn.push(event!.type); await Promise.resolve(); abort.abort(); },done,failed,{ signal: abort.signal }); expect(withdrawn).toEqual(['reasoning_delta']); expect(done).not.toHaveBeenCalled(); expect(failed).toHaveBeenCalledOnce(); expect(failed.mock.calls[0][0].message).toBe('Hugging Face request aborted.');
   });
 
@@ -231,7 +258,7 @@ describe('explicit native Hugging Face C SDK', () => {
   });
 
   it('keeps only the configured512-token virtual classifier, genuine accounting and no image generation', async () => {
-    const { baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl }); expect(provider.getSpecializedModels()).toMatchObject([{ id: `${first}:classifier`, virtual: true, api: 'openai-completions', imageInput: false }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]); await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
+    const { baseUrl } = await fixture(), provider = new providers.HuggingFaceProvider({ type: 'operator', apiKey: 'disposable', baseUrl, model: first }); expect(provider.getSpecializedModels()).toMatchObject([{ id: `${first}:classifier`, virtual: true, api: 'openai-completions', imageInput: false }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]); await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
     let body: Record<string, any> = {}; vi.stubGlobal('fetch',async (_url: string | URL | Request, init?: RequestInit) => { body = JSON.parse(String(init?.body)); return new Response(JSON.stringify({ choices: [{ message: { content: '{"label":"safe"}' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, cached_tokens: 4 } })); }); expect(await new SpecializedModels(provider).classify({ model: `${first}:classifier`, input: 'Approve', labels: ['safe','review'] })).toMatchObject({ label: 'safe', usage: { inputTokens: 6, outputTokens: 2, cacheReadTokens: 4, totalTokens: 12, costUsd: (6 * 0.7 + 2 * 2.5) / 1e6 } }); expect(body.max_completion_tokens).toBe(512);
     provider.setConfiguredModel(mini); expect(provider.getSpecializedModels()[0].imageInput).toBe(true);
     for (const usage of [{ prompt_tokens: 10 },{ prompt_tokens: -1, completion_tokens: 2 },{ prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 9, cache_write_tokens: 2 } }]) { vi.stubGlobal('fetch',async () => new Response(JSON.stringify({ choices: [{ message: { content: 'Ready' }, finish_reason: 'stop' }], usage }))); expect((await provider.chat([message])).usage).toBeUndefined(); }

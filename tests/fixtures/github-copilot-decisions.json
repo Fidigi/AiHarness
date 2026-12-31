@@ -1,0 +1,9 @@
+{
+  "first": [
+    {"type":"response.output_item.added","output_index":0,"item":{"type":"function_call","id":"fc_decisions","call_id":"call_decisions","name":"codemode","arguments":""}},
+    {"type":"response.output_item.done","output_index":0,"item":{"type":"function_call","id":"fc_decisions","call_id":"call_decisions","name":"codemode","arguments":"{\"code\":\"const ms=await models.getAvailableOfType('classifier'); store('ids',ms.map(m=>m.id)); for (const m of ms) { const result=await models.classifyQuestions({model:m.id,state:{probe:true},questions:{approved:{type:'boolean',prompt:'Approved?'}}}); store(m.id,result.answers.approved); } text('decisions-ok');\"}","status":"completed"}},
+    {"type":"response.completed","response":{"id":"resp_decisions","status":"completed","model":"gpt-5-mini","output":[{"type":"function_call","id":"fc_decisions","call_id":"call_decisions","name":"codemode","arguments":"{\"code\":\"const ms=await models.getAvailableOfType('classifier'); store('ids',ms.map(m=>m.id)); for (const m of ms) { const result=await models.classifyQuestions({model:m.id,state:{probe:true},questions:{approved:{type:'boolean',prompt:'Approved?'}}}); store(m.id,result.answers.approved); } text('decisions-ok');\"}","status":"completed"}],"usage":{"input_tokens":6,"output_tokens":2,"total_tokens":8}}}
+  ],
+  "systemOne": {"answers":{"approved":{"type":"noul","noul":0.75}},"usage":{"input_tokens":10,"output_tokens":2,"input_tokens_details":{"cached_tokens":4,"cache_write_tokens":1}}},
+  "decisions": {"answers":[{"name":"approved","type":"predicate","probability":0.8}],"usage":{"input_tokens":10,"output_tokens":2,"input_tokens_details":{"cached_tokens":4,"cache_write_tokens":1}}}
+}

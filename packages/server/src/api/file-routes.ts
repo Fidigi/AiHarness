@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { constants as fsConstants, watch as watchFileSystem } from 'node:fs';
 import { access, lstat, open } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,18 +13,21 @@ import {
   readStableDirectoryEntries,
   readStableDirectorySnapshot,
   StableFileError,
+  withWorkspaceFileMutation,
   type CredentialRedactionStream,
 } from '@ai-harness/core';
 import type { RuntimeServices } from '../runtime/services.js';
-import { requireCapability } from '../security/request-security.js';
+import { captureFileWriter, requireCapability } from '../security/request-security.js';
 import { SseChannel } from './sse-channel.js';
 import { docxPreview, DocumentPreviewError } from './docx-preview.js';
 import { htmlPreview } from './html-preview.js';
 import { FILE_TRANSFER_BYTES, MAX_UPLOAD_FILES, readMultipartUpload } from './file-upload.js';
 import { sessionCopyRequest } from './session-copy-request.js';
+import { createFileManagementRouter, managedEntryRevision } from './file-management.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
+const MAX_EDIT_BYTES = 256 * 1024;
 const SOURCE_PAGE_BYTES = 256 * 1024;
 const MAX_SOURCE_READS = 32;
 const SOURCE_READ_TTL_MS = 5 * 60_000;
@@ -186,6 +189,7 @@ async function readStableDownload(target: string, maxBytes = FILE_TRANSFER_BYTES
   size: number;
   modifiedAt: string;
   revision: string;
+  mode: number;
 }> {
   const parentPath = path.dirname(target);
   const parentHandle = await openStableDirectoryHandle(parentPath).catch(() => {
@@ -250,7 +254,7 @@ async function readStableDownload(target: string, maxBytes = FILE_TRANSFER_BYTES
       || parentPathAfter.ino !== parentOpened.ino) {
       throw Object.assign(new Error('Le fichier a changé pendant sa lecture.'), { status: 409 });
     }
-    return { bytes, size: after.size, modifiedAt: after.mtime.toISOString(), revision };
+    return { bytes, size: after.size, modifiedAt: after.mtime.toISOString(), revision, mode: after.mode };
   } finally {
     await handle?.close().catch(() => undefined);
     await parentHandle.close().catch(() => undefined);
@@ -281,6 +285,35 @@ function containsKnownCredential(services: RuntimeServices, bytes: Buffer): bool
   redactor.flush();
   return redactor.redacted;
 }
+
+function isEditPath(cwd: string, target: string, input: unknown): boolean {
+  return typeof input === 'string' && !/[\\:\u0000-\u001f\u007f]/u.test(input)
+    && input.split('/').every(part => part && part !== '.' && part !== '..')
+    && !target.split(path.sep).some(part => part.toLowerCase() === '.git')
+    && path.join(cwd, input) === target;
+}
+
+async function canEditPath(services: RuntimeServices, cwd: string, target: string, input: unknown): Promise<boolean> {
+  const parent = path.dirname(target);
+  return isEditPath(cwd, target, input) && (parent === cwd || await services.trustManager.isTrusted(parent));
+}
+
+function editSnapshot(services: RuntimeServices, cwd: string, target: string, source: Awaited<ReturnType<typeof readStableDownload>>) {
+  if (source.size > MAX_EDIT_BYTES) return { reason: 'size' } as const;
+  if ((source.mode & 0o7000) !== 0 || (source.mode & 0o222) === 0 || services.redactText(target) !== target) return { reason: 'access' } as const;
+  if (source.bytes.includes(0) || path.extname(target).toLowerCase() === '.pdf') return { reason: 'encoding' } as const;
+  let content: string;
+  try { content = new TextDecoder('utf-8', { fatal: true }).decode(source.bytes); }
+  catch { return { reason: 'encoding' } as const; }
+  const crlf = content.includes('\r');
+  if (crlf && /\r(?!\n)|(?<!\r)\n/u.test(content)) return { reason: 'encoding' } as const;
+  if (containsKnownCredential(services, source.bytes)) return { reason: 'redacted' } as const;
+  const base = createHash('sha256').update(JSON.stringify([cwd, target, source.revision, source.mode])).update(source.bytes).digest('hex');
+  const bom = source.bytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]));
+  return { base, crlf, bom, content: crlf ? content.replace(/\r\n/gu, '\n') : content } as const;
+}
+
+const editConflict = () => Object.assign(new Error('Le fichier a changé depuis son ouverture.'), { status: 409, code: 'FILE_EDIT_CONFLICT' });
 
 function availableUploadPath(directory: string, name: string, occupied: Set<string>): string {
   const extension = path.extname(name);
@@ -332,12 +365,16 @@ async function writeStableUpload(destination: string, bytes: Buffer, overwrite: 
   }
 }
 
-export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Router {
+export function createFileRouter(servicesPromise: Promise<RuntimeServices>, projectPaths: () => Promise<string[]>): Router {
   const router = Router();
   router.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store').set('X-Content-Type-Options', 'nosniff');
     next();
   });
+  const managedWatches = new Set<{ target: string; invalidate: () => void }>();
+  router.use(createFileManagementRouter(servicesPromise, projectPaths, source => {
+    for (const watch of managedWatches) if (isWithin(source, watch.target)) watch.invalidate();
+  }));
   let activeWatchers = 0;
   let activeDownloads = 0;
   let uploading = false;
@@ -358,10 +395,12 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
           changedDirectories.add(parts.slice(0, index).join('/'));
         }
       }
+      const manage = captureFileWriter(request)?.current() === true;
       response.json({
         cwd,
         path: relativePath,
         truncated: listing.truncated,
+        ...(manage ? { manage: true } : {}),
         entries: entries.map(({ entry, stats }) => {
           const entryPath = path.relative(cwd, path.join(target, entry.name)).split(path.sep).join('/');
           const exact = statusByPath.get(entryPath);
@@ -371,6 +410,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
             isDirectory: stats.isDirectory(),
             isSymbolicLink: stats.isSymbolicLink(),
             hidden: entry.name.startsWith('.'),
+            ...(manage ? { revision: managedEntryRevision(cwd, entryPath, stats) } : {}),
             ...(exact ? { gitStatus: exact.status }
               : stats.isDirectory() && changedDirectories.has(entryPath) ? { gitStatus: 'changed' } : {}),
           };
@@ -382,7 +422,8 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
   router.get('/content', async (request, response, next) => {
     try {
       const services = await servicesPromise;
-      const { target, relativePath } = await workspaceRequest(services, request, 'file');
+      const { cwd, target, relativePath } = await workspaceRequest(services, request, 'file');
+      const writer = captureFileWriter(request);
       let stable;
       try {
         stable = await readStableDownload(target, MAX_SOURCE_BYTES);
@@ -396,7 +437,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
           || typeof boundedError.stableModifiedAt !== 'string') throw error;
         response.status(413).json({
           error: 'Fichier trop volumineux pour l’aperçu.',
-          path: relativePath,
+          path: relativePath.split(path.sep).join('/'),
           name: path.basename(target),
           size: boundedError.stableSize,
           modifiedAt: boundedError.stableModifiedAt,
@@ -405,6 +446,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
           tooLarge: true,
           downloadable: boundedError.stableSize <= FILE_TRANSFER_BYTES,
           sourcePageable: boundedError.stableSize <= MAX_PAGED_SOURCE_BYTES,
+          ...(writer?.current() ? { edit: { reason: 'size' } } : {}),
         });
         return;
       }
@@ -412,8 +454,10 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
       const encoding = textEncoding(bytes);
       const content = encoding ? new TextDecoder(encoding).decode(bytes) : undefined;
       const binary = content === undefined;
+      const editable = writer ? await canEditPath(services, cwd, target, request.query.path) : false;
+      const edit = writer?.current() ? editable ? editSnapshot(services, cwd, target, stable) : { reason: 'access' } as const : undefined;
       response.json({
-        path: relativePath,
+        path: relativePath.split(path.sep).join('/'),
         name: path.basename(target),
         size: stable.size,
         modifiedAt: stable.modifiedAt,
@@ -421,8 +465,60 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         binary,
         lineCount: content === undefined ? undefined : content.split('\n').length,
         content,
+        ...(edit ? { edit: 'base' in edit ? { base: edit.base } : { reason: edit.reason } } : {}),
       });
     } catch (error) { next(error); }
+  });
+
+  router.put('/content', requireCapability('files:write'), async (request, response, next) => {
+    const lifetime = sessionCopyRequest(request, response);
+    let releaseCheckout: (() => void) | undefined;
+    try {
+      const writer = captureFileWriter(request);
+      const requireWriter = () => {
+        lifetime.signal.throwIfAborted();
+        if (!writer?.current()) throw Object.assign(new Error('Permission insuffisante.'), { status: 403 });
+      };
+      requireWriter();
+      const { base, text } = request.body ?? {};
+      if (!request.is('application/json') || typeof request.query.cwd !== 'string' || typeof request.query.path !== 'string'
+        || typeof base !== 'string' || !/^[0-9a-f]{64}$/u.test(base) || typeof text !== 'string' || /[\r\0]/u.test(text)) {
+        throw Object.assign(new Error('Modification de fichier invalide.'), { status: 400 });
+      }
+      if (Buffer.byteLength(text) > MAX_EDIT_BYTES) throw Object.assign(new Error('Fichier trop volumineux.'), { status: 413 });
+      if (Buffer.from(text).toString('utf8') !== text) throw Object.assign(new Error('Texte UTF-8 invalide.'), { status: 400 });
+      const services = await servicesPromise;
+      const { cwd, target } = await workspaceRequest(services, request, 'file');
+      if (!await canEditPath(services, cwd, target, request.query.path)) throw Object.assign(new Error('Fichier non modifiable.'), { status: 403 });
+      releaseCheckout = services.workspaceManager.retainCheckoutUse(cwd);
+      const readCurrent = async () => {
+        requireWriter();
+        const current = await workspaceRequest(services, request, 'file');
+        if (current.cwd !== cwd || current.target !== target) throw editConflict();
+        if (!await canEditPath(services, cwd, target, request.query.path)) throw Object.assign(new Error('Fichier non modifiable.'), { status: 403 });
+        const stable = await readStableDownload(target, MAX_EDIT_BYTES, undefined, lifetime.signal).catch(error => {
+          if (error?.status === 409 || error?.status === 413 || error?.code === 'ENOENT') throw editConflict();
+          throw error;
+        });
+        const edit = editSnapshot(services, cwd, target, stable);
+        if (!('base' in edit) || edit.base !== base) throw editConflict();
+        return { edit, mode: stable.mode & 0o777 };
+      };
+      await withWorkspaceFileMutation(target, async () => {
+        const { edit, mode } = await readCurrent();
+        if (text === edit.content) return;
+        const bytes = Buffer.from((edit.bom ? '\uFEFF' : '') + (edit.crlf ? text.replace(/\n/gu, '\r\n') : text));
+        if (bytes.length > MAX_EDIT_BYTES) throw Object.assign(new Error('Fichier trop volumineux.'), { status: 413 });
+        if (containsKnownCredential(services, bytes)) throw Object.assign(new Error('Le texte contient une valeur sensible active.'), {
+          status: 409, code: 'CREDENTIAL_REDACTION_REQUIRED',
+        });
+        await atomicWriteStableFile(target, bytes, { overwrite: true, mode, maxBytes: MAX_EDIT_BYTES, signal: lifetime.signal,
+          beforeCommit: async () => { await readCurrent(); requireWriter(); } });
+      });
+      if (!lifetime.signal.aborted) response.sendStatus(204);
+    } catch (error) {
+      if (!lifetime.signal.aborted) next(error instanceof StableFileError ? editConflict() : error);
+    } finally { releaseCheckout?.(); lifetime.dispose(); }
   });
 
   router.get('/source', async (request, response, next) => {
@@ -781,7 +877,8 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
       const written: string[] = [];
       for (const file of prepared) {
         await checkDestination();
-        await writeStableUpload(file.destination, file.bytes, collision === 'overwrite', lifetime.signal, checkDestination);
+        await withWorkspaceFileMutation(file.destination,
+          () => writeStableUpload(file.destination, file.bytes, collision === 'overwrite', lifetime.signal, checkDestination));
         written.push(path.relative(cwd, file.destination).split(path.sep).join('/'));
       }
       if (!lifetime.signal.aborted) response.status(201).json({ files: written, collision });
@@ -798,7 +895,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
   });
 
   router.get('/watch', async (request, response, next) => {
-    let releaseSlot: (() => void) | undefined;
+    let releaseSlot: (() => void) | undefined, closeWatch: (() => void) | undefined;
     let watchedParentHandle: Awaited<ReturnType<typeof open>> | undefined;
     let watchedHandle: Awaited<ReturnType<typeof open>> | undefined;
     try {
@@ -870,9 +967,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
               || parentCurrent.ino !== watchedParentOpened.ino || !parentPathCurrent?.isDirectory()
               || parentPathCurrent.isSymbolicLink() || parentPathCurrent.dev !== watchedParentOpened.dev
               || parentPathCurrent.ino !== watchedParentOpened.ino) {
-              channel.send('file.unavailable', services.redactJson({ path: relativePath }));
-              channel.close();
-              cleanup();
+              invalidate();
               return;
             }
             revision++;
@@ -888,6 +983,7 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
       const cleanup = (): void => {
         if (cleaned) return;
         cleaned = true;
+        managedWatches.delete(managedWatch);
         if (debounce) clearTimeout(debounce);
         if (watchState.heartbeat) clearInterval(watchState.heartbeat);
         watcher.close();
@@ -897,13 +993,20 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         watchedParentHandle = undefined;
         releaseSlot?.();
       };
-      watcher.on('error', () => {
+      const invalidate = (): void => {
         if (!response.writableEnded && !response.destroyed) {
           channel.send('file.unavailable', services.redactJson({ path: relativePath }));
           channel.close();
         }
         cleanup();
-      });
+      };
+      const managedWatch = { target, invalidate };
+      managedWatches.add(managedWatch);
+      watcher.on('error', invalidate);
+      closeWatch = cleanup;
+      request.once('close', cleanup);
+      response.once('finish', cleanup);
+      response.once('close', cleanup);
       const [watchedAfter, watchedAnchoredAfter, watchedParentAfter, watchedParentPathAfter] = await Promise.all([
         lstat(target), lstat(anchoredTarget), stableParentHandle.stat(), lstat(watchedParentPath),
       ]);
@@ -919,19 +1022,18 @@ export function createFileRouter(servicesPromise: Promise<RuntimeServices>): Rou
         cleanup();
         throw Object.assign(new Error('Fichier instable pour la surveillance.'), { status: 409 });
       }
+      if (cleaned) return;
       response.flushHeaders?.();
       channel.send('connection.ready', services.redactJson({ path: relativePath, revision }));
       watchState.heartbeat = setInterval(() => {
         if (!response.writableEnded && !response.destroyed) channel.heartbeat();
       }, 15_000);
-      request.once('close', cleanup);
-      response.once('finish', cleanup);
-      response.once('close', cleanup);
     } catch (error) {
+      closeWatch?.();
       await watchedHandle?.close().catch(() => undefined);
       await watchedParentHandle?.close().catch(() => undefined);
       releaseSlot?.();
-      next(error);
+      if (!response.writableEnded && !response.destroyed) next(error);
     }
   });
 

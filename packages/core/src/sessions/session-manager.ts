@@ -22,7 +22,7 @@ import { releaseStableLockPath } from '../security/stable-lock.js';
 import { redactProviderConfig as sanitizeProviderConfig } from './serialization.js';
 import {
   captureLegacyCompactionPrefix, completeContextToolGroups, contextBoundaryMessageIds, legacyCompactionPrefixApplies,
-  legacyContextEntries, legacyRootBoundary, projectContextPath, projectSessionContext, readLegacyCompactionPrefix,
+  legacyContextEntries, legacyRootBoundary, projectContextPath, projectSessionContext, readLegacyCompactionPrefix, shellContextText,
   sessionContextPath, sessionEntryParent, sessionEntryPath,
 } from './session-context.js';
 import { SIDE_CHAT_KEY, SIDE_CHAT_BOUNDARY, SIDE_CHAT_CONTEXT, readSideChat, readSideChatOwnEntries } from './side-chat.js';
@@ -31,7 +31,14 @@ import {
 } from './branch-summarization.js';
 import type { BranchNavigationOptions, BranchNavigationResult, BranchSummaryEvent, BranchSummaryHook, BranchSummaryInstructions, BranchSummaryOutput } from './branch-summarization.js';
 import { copyBranchSummaryAccounting, copyBranchSummaryEvent, copyBranchSummaryOutput, copyBranchSummaryOverride } from './session-branch-summary.js';
+import { completeRecoveryGraph } from './session-recovery.js';
 import { copySessionCustomValue } from './session-custom-data.js';
+import { copyExternalUsageReceipt, EXTERNAL_USAGE_TYPE, readExternalUsageReceipt, type ExternalUsageReceipt } from './external-usage.js';
+import { getSessionAccounting } from './session-accounting.js';
+import { outputTokenSubset } from '../utils/token-usage.js';
+import { validChatFinish } from '../providers/openrouter-finish.js';
+import { copilotOpaqueCapsules, copilotOpaqueJournal, copilotOpaquePublication,
+  readCopilotOpaqueRow, writeCopilotOpaqueRow } from '../providers/copilot-opaque-replay.js';
 import { ownMessageBlocks, type InputMessageBlock } from './message-blocks.js';
 import { collectFileOperations, copyContextEdit, copyLoadout, loadoutChanges, reconstructLoadout, validContextStateEntry } from './session-context-state.js';
 import type { SessionContextEdit, SessionLoadout, SessionCompactionCheckpoint } from './session-context-state.js';
@@ -88,6 +95,7 @@ export interface CommandEntry extends SessionEntryBase {
   excludedFromContext?: boolean;
   truncated?: boolean;
   downloadPath?: string;
+  fullOutputError?: string;
 }
 
 /** Append-only, branch-relative model projection; never a transcript or billing mutation. */
@@ -181,6 +189,11 @@ export interface SessionMetadataEntry extends SessionEntryBase {
 export type SessionEntry = MessageEntry | CommandEntry | CompactionEntry | BranchSummaryEntry
   | CustomSessionEntry | CustomMessageEntry | ContextEditEntry | LoadoutEntry | SessionMetadataEntry;
 type RestorableSessionEntry = BranchSummaryEntry | CompactionEntry | CustomSessionEntry | CustomMessageEntry | ContextEditEntry | LoadoutEntry;
+type TreeNavigationAdmission = {
+  authorize(): boolean | Promise<boolean>;
+  commit(): void;
+  acceptSelectedDraft?(text: string): boolean;
+};
 
 // Associate an exact, admitted load/write with its owned journal without reopening
 // a path after commit, changing public store return types or persisting a cache.
@@ -189,12 +202,30 @@ const committedSessionEntries = new WeakMap<Session, SessionEntry[]>();
 // persistent journal. Only the concrete built-in disabled store is memory-only.
 const sessionStoreKinds = new WeakMap<JsonlSessionStore, 'native' | 'memory'>();
 
+function validOutputError(command: Pick<ShellCommandRecord, 'truncated' | 'downloadPath' | 'fullOutputError'>): boolean {
+  return command.fullOutputError === undefined || (command.truncated === true && command.downloadPath === undefined
+    && typeof command.fullOutputError === 'string' && /^E[A-Z0-9]{1,23}$/u.test(command.fullOutputError));
+}
+
+function readSessionEntry(line: string): SessionEntry | undefined {
+  const entry: unknown = JSON.parse(line);
+  if (!isSessionEntry(entry)) return undefined;
+  if (entry.type === 'command' && !validOutputError(entry)) delete entry.fullOutputError;
+  if (entry.type === 'message') {
+    readCopilotOpaqueRow(entry);
+    if (entry.metadata && Object.hasOwn(entry.metadata, 'rawStopReason') && (entry.role !== 'assistant'
+      || entry.api !== 'openai-completions' || !validChatFinish(entry.metadata.rawStopReason))) delete entry.metadata.rawStopReason;
+    if (entry.usage && outputTokenSubset(entry.usage.reasoningTokens, entry.usage.outputTokens) === undefined) delete entry.usage.reasoningTokens;
+  }
+  return entry;
+}
+
 function parseSessionEntries(content: string): SessionEntry[] {
   return content.split('\n').flatMap(line => {
     if (!line.trim()) return [];
     try {
-      const entry: unknown = JSON.parse(line);
-      return isSessionEntry(entry) ? [entry] : [];
+      const entry = readSessionEntry(line);
+      return entry ? [entry] : [];
     } catch { return []; }
   });
 }
@@ -321,7 +352,7 @@ function orderContextEntries(entries: SessionEntry[]): SessionEntry[] {
 }
 
 function messageToEntry(message: Message): MessageEntry {
-  return {
+  const entry: MessageEntry = {
     id: message.id,
     type: 'message',
     version: SESSION_SCHEMA_VERSION,
@@ -342,6 +373,9 @@ function messageToEntry(message: Message): MessageEntry {
     ...(message.agentId ? { agentId: message.agentId } : {}),
     ...(message.metadata ? { metadata: message.metadata } : {}),
   };
+  const capsule = copilotOpaqueCapsules.get(message);
+  if (capsule) copilotOpaqueCapsules.set(entry, capsule);
+  return entry;
 }
 
 // ===================================================================
@@ -423,6 +457,8 @@ function normalizedSessionUsage(value: Message['usage']): Message['usage'] {
     }
     normalized[field] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(candidate));
   }
+  const reasoningTokens = outputTokenSubset(value.reasoningTokens, value.outputTokens);
+  if (reasoningTokens !== undefined) normalized.reasoningTokens = reasoningTokens;
   if (value.costUsd !== undefined) {
     if (typeof value.costUsd !== 'number' || !Number.isFinite(value.costUsd) || value.costUsd < 0) {
       throw new Error('Session usage is invalid.');
@@ -523,11 +559,19 @@ async function acquireSessionLock(filePath: string): Promise<() => Promise<void>
 /** Manages sessions with JSONL file persistence */
 export class JsonlSessionStore {
   private readonly sessionsDir: string;
+  private readonly selected?: { id: string; file: string };
   private redactText: (value: string) => string = value => value;
   private redactJson: <T>(value: T) => T = value => value;
 
-  constructor(sessionsDir?: string, private readonly enabled = true) {
+  /** A selected file admits only that existing journal, never its siblings or new writes beside it. */
+  constructor(sessionsDir?: string, private readonly enabled = true, selectedFile?: string) {
     this.sessionsDir = path.resolve(sessionsDir || path.join(process.env.HOME || '.', '.ai-harness', 'sessions'));
+    if (enabled && selectedFile !== undefined) {
+      const file = path.resolve(selectedFile);
+      const name = path.basename(file), id = name.replace(/\.jsonl$/iu, '');
+      if (id === name || !isValidSessionId(id)) throw new Error('Invalid session file name.');
+      this.selected = { id, file };
+    }
     if (new.target === JsonlSessionStore) sessionStoreKinds.set(this, enabled ? 'native' : 'memory');
   }
 
@@ -558,15 +602,18 @@ export class JsonlSessionStore {
 
   /** Ensure the sessions directory exists without traversing linked path components. */
   async ensureDir(): Promise<void> {
-    if (!this.enabled) return;
-    const parsed = path.parse(this.sessionsDir);
+    if (this.enabled) await this.ensureSessionDirectory(this.sessionsDir, true);
+  }
+
+  private async ensureSessionDirectory(directory: string, create: boolean): Promise<void> {
+    const parsed = path.parse(directory);
     let current = parsed.root;
-    for (const component of this.sessionsDir.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
+    for (const component of directory.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
       current = path.join(current, component);
       let info: Awaited<ReturnType<typeof fs.lstat>>;
       try { info = await fs.lstat(current); }
       catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        if (!create || (error as NodeJS.ErrnoException).code !== 'ENOENT') {
           throw new Error('Session directory is unavailable.');
         }
         try { await fs.mkdir(current, { mode: 0o700 }); }
@@ -582,9 +629,9 @@ export class JsonlSessionStore {
       }
     }
 
-    const before = await fs.lstat(this.sessionsDir);
+    const before = await fs.lstat(directory);
     const handle = await fs.open(
-      this.sessionsDir,
+      directory,
       fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0),
     );
     try {
@@ -606,11 +653,14 @@ export class JsonlSessionStore {
 
   private async withStableSessionDirectory<T>(
     operation: (directoryPath: string, handle: Awaited<ReturnType<typeof fs.open>>) => Promise<T>,
+    file?: string,
   ): Promise<T> {
-    await this.ensureDir();
-    const before = await fs.lstat(this.sessionsDir);
+    const directory = file === undefined ? this.sessionsDir : path.dirname(file);
+    if (!this.selected) await this.ensureDir();
+    else await this.ensureSessionDirectory(directory, file !== undefined && file !== this.selected.file);
+    const before = await fs.lstat(directory);
     const handle = await fs.open(
-      this.sessionsDir,
+      directory,
       fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_DIRECTORY ?? 0),
     );
     try {
@@ -619,9 +669,9 @@ export class JsonlSessionStore {
         || (typeof process.getuid === 'function' && opened.uid !== process.getuid())) {
         throw new Error('Session directory changed unexpectedly.');
       }
-      const directoryPath = process.platform === 'linux' ? `/proc/self/fd/${handle.fd}` : this.sessionsDir;
+      const directoryPath = process.platform === 'linux' ? `/proc/self/fd/${handle.fd}` : directory;
       const result = await operation(directoryPath, handle);
-      const [openedAfter, pathAfter] = await Promise.all([handle.stat(), fs.lstat(this.sessionsDir)]);
+      const [openedAfter, pathAfter] = await Promise.all([handle.stat(), fs.lstat(directory)]);
       if (!openedAfter.isDirectory() || openedAfter.dev !== opened.dev || openedAfter.ino !== opened.ino
         || !pathAfter.isDirectory() || pathAfter.isSymbolicLink()
         || pathAfter.dev !== opened.dev || pathAfter.ino !== opened.ino) {
@@ -643,6 +693,7 @@ export class JsonlSessionStore {
       throw new Error('Invalid session ID.');
     }
 
+    if (this.selected?.id === sessionId) return this.selected.file;
     const sessionsRoot = path.resolve(this.sessionsDir);
     const filePath = path.resolve(sessionsRoot, `${sessionId}.jsonl`);
     if (!filePath.startsWith(`${sessionsRoot}${path.sep}`)) {
@@ -710,19 +761,20 @@ export class JsonlSessionStore {
   }
 
   private async appendSessionFile(filePath: string, content: string): Promise<void> {
+    const create = filePath !== this.selected?.file;
     await this.withStableSessionDirectory(async (directoryPath, directoryHandle) => {
       const anchoredPath = this.anchoredFilePath(directoryPath, filePath);
       const release = await acquireSessionLock(anchoredPath);
       let releaseInventory: (() => Promise<void>) | undefined;
       try {
-        releaseInventory = await this.acquireSessionInventorySlot(directoryPath, anchoredPath, directoryHandle);
-        await this.verifySessionPath(anchoredPath, true);
+        if (create) releaseInventory = await this.acquireSessionInventorySlot(directoryPath, anchoredPath, directoryHandle);
+        await this.verifySessionPath(anchoredPath, create);
         const safeContent = this.redactJsonLines(content);
         const contentBytes = Buffer.byteLength(safeContent);
         if (contentBytes > MAX_SESSION_FILE_BYTES) throw new Error('Session file exceeds its size limit.');
         const handle = await fs.open(
           anchoredPath,
-          fsConstants.O_WRONLY | fsConstants.O_APPEND | fsConstants.O_CREAT
+          fsConstants.O_WRONLY | fsConstants.O_APPEND | (create ? fsConstants.O_CREAT : 0)
             | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0),
           0o600,
         );
@@ -749,7 +801,7 @@ export class JsonlSessionStore {
         try { await releaseInventory?.(); }
         finally { await release(); }
       }
-    });
+    }, filePath);
   }
 
   private async rewriteSessionFile(
@@ -757,10 +809,11 @@ export class JsonlSessionStore {
     content: string,
     directoryHandle?: Awaited<ReturnType<typeof fs.open>>,
     contentIsRedacted = false,
+    create = true,
   ): Promise<SessionEntry[]> {
-    await this.verifySessionPath(filePath, true);
+    await this.verifySessionPath(filePath, create);
     const expected = await fs.lstat(filePath).catch(error => {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+      if (create && (error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
       throw error;
     });
     const safeContent = contentIsRedacted ? content : this.redactJsonLines(content);
@@ -842,7 +895,7 @@ export class JsonlSessionStore {
         }
         return sessions
           .sort((left, right) => right.mtimeMs - left.mtimeMs || left.id.localeCompare(right.id))
-          .map(entry => entry.id);
+          .map(entry => entry.id).filter(id => id !== this.selected?.id);
       });
     } catch {
       // Directory doesn't exist or can't be read
@@ -854,8 +907,9 @@ export class JsonlSessionStore {
   async loadSession(sessionId: string): Promise<Session | null> {
     const initial = await this.getSessionSnapshot(sessionId);
     if (!initial || sessionStoreKinds.get(this) !== 'native') return initial?.session ?? null;
+    const file = this.getFilePath(sessionId);
     return this.withStableSessionDirectory(async (directoryPath, directoryHandle) => {
-      const filePath = this.anchoredFilePath(directoryPath, this.getFilePath(sessionId));
+      const filePath = this.anchoredFilePath(directoryPath, file);
       const release = await acquireSessionLock(filePath);
       try {
         // Reread under the writer lock; never scrub an earlier snapshot over a later append.
@@ -871,18 +925,18 @@ export class JsonlSessionStore {
           return JSON.stringify(entry);
         }).join('\n');
         // Commit exactly the scrubbed bytes used below, without applying a caller redactor twice.
-        if (content !== original) await this.rewriteSessionFile(filePath, content, directoryHandle, true);
+        if (content !== original) await this.rewriteSessionFile(filePath, content, directoryHandle, true, file !== this.selected?.file);
         const snapshot = this.parseSessionSnapshot(sessionId, content);
         committedSessionEntries.set(snapshot.session, structuredClone(snapshot.entries));
         return snapshot.session;
       } finally {
         await release();
       }
-    });
+    }, file);
   }
 
   /** Read one bounded stable file into an owned session and journal, without writing it. */
-  async getSessionSnapshot(sessionId: string): Promise<SessionStoreSnapshot | null> {
+  async getSessionSnapshot(sessionId: string, strict = false): Promise<SessionStoreSnapshot | null> {
     if (!this.enabled) return null;
     const filePath = this.getFilePath(sessionId);
 
@@ -890,11 +944,11 @@ export class JsonlSessionStore {
     try {
       content = await this.withStableSessionDirectory(directoryPath => (
         this.readSessionFile(this.anchoredFilePath(directoryPath, filePath))
-      ));
+      ), filePath);
     } catch {
       return null;
     }
-    return this.parseSessionSnapshot(sessionId, content);
+    return this.parseSessionSnapshot(sessionId, content, strict);
   }
 
   /** Only for explicit native import. Normal journal reads keep their recovery policy. */
@@ -918,8 +972,8 @@ export class JsonlSessionStore {
     const entries: SessionEntry[] = [];
     for (const line of content.split('\n').filter(l => l.trim())) {
       try {
-        const entry: unknown = JSON.parse(line);
-        if (isSessionEntry(entry) && (!strict || entry.version === SESSION_SCHEMA_VERSION)) entries.push(entry);
+        const entry = readSessionEntry(line);
+        if (entry && (!strict || entry.version === SESSION_SCHEMA_VERSION)) entries.push(entry);
         else if (strict) throw new Error('Invalid entry');
       } catch {
         if (strict) throw new Error('Native session journal is invalid.');
@@ -984,6 +1038,7 @@ export class JsonlSessionStore {
             excludedFromContext: entry.excludedFromContext,
             truncated: entry.truncated,
             downloadPath: entry.downloadPath,
+            ...(entry.fullOutputError ? { fullOutputError: entry.fullOutputError } : {}),
           });
         }
       } else if (entry.type === 'metadata') {
@@ -1151,17 +1206,19 @@ export class JsonlSessionStore {
       throw new Error('Session entries are invalid.');
     }
     const filePath = this.getFilePath(session.id);
+    const create = filePath !== this.selected?.file;
+    if (!create && options.requireAbsent) throw new Error('Selected session ID is reserved.');
     await this.withStableSessionDirectory(async (directoryPath, directoryHandle) => {
       const anchoredPath = this.anchoredFilePath(directoryPath, filePath);
       const release = await acquireSessionLock(anchoredPath);
       let releaseInventory: (() => Promise<void>) | undefined;
       try {
-        releaseInventory = await this.acquireSessionInventorySlot(directoryPath, anchoredPath, directoryHandle);
+        if (create) releaseInventory = await this.acquireSessionInventorySlot(directoryPath, anchoredPath, directoryHandle);
         let existingLines: string[] = [];
         try {
           existingLines = (await this.readSessionFile(anchoredPath)).split('\n').filter(line => line.trim());
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+          if (!create || (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
           // File does not exist yet.
         }
         if (options.requireAbsent && existingLines.length > 0) {
@@ -1207,12 +1264,12 @@ export class JsonlSessionStore {
       const existingIds = new Set<string>();
       const durableLines = existingLines.flatMap(line => {
         try {
-          const entry = JSON.parse(line) as { id?: unknown; type?: unknown };
+          const entry = JSON.parse(line) as Record<string, unknown>;
           if (entry.type === 'metadata') return [];
           if (typeof entry.id !== 'string') return [line];
           existingIds.add(entry.id);
           const current = currentById.get(entry.id);
-          return [current ? JSON.stringify(current) : line];
+          return [current?.type === 'message' ? writeCopilotOpaqueRow(current, MAX_SESSION_MESSAGE_BYTES, entry) : current ? JSON.stringify(current) : line];
         } catch {
           return [line];
         }
@@ -1220,16 +1277,16 @@ export class JsonlSessionStore {
       const newEntries = currentEntries
         .filter(entry => !existingIds.has(entry.id))
         .sort((left, right) => left.timestamp - right.timestamp)
-        .map(entry => JSON.stringify(entry));
+        .map(entry => entry.type === 'message' ? writeCopilotOpaqueRow(entry, MAX_SESSION_MESSAGE_BYTES) : JSON.stringify(entry));
         const lines = [JSON.stringify(metadataEntry), ...durableLines, ...newEntries];
 
-        const snapshot = await this.rewriteSessionFile(anchoredPath, `${lines.join('\n')}\n`, directoryHandle);
+        const snapshot = await this.rewriteSessionFile(anchoredPath, `${lines.join('\n')}\n`, directoryHandle, false, create);
         committedSessionEntries.set(session, snapshot);
       } finally {
         try { await releaseInventory?.(); }
         finally { await release(); }
       }
-    });
+    }, filePath);
   }
 
   /** Append a message entry to the session file */
@@ -1248,7 +1305,6 @@ export class JsonlSessionStore {
     };
     if (!this.enabled) return message.id;
 
-    await this.ensureDir();
     await this.appendSessionFile(
       this.getFilePath(sessionId),
       `${JSON.stringify(messageToEntry(message))}\n`,
@@ -1274,7 +1330,6 @@ export class JsonlSessionStore {
       version: SESSION_SCHEMA_VERSION,
       timestamp: record.timestamp.getTime(),
     };
-    await this.ensureDir();
     await this.appendSessionFile(this.getFilePath(sessionId), `${JSON.stringify(entry)}\n`);
     return record;
   }
@@ -1289,7 +1344,6 @@ export class JsonlSessionStore {
       'instruction' | 'tokensBefore' | 'tokensAfter' | 'parentEntryId' | 'provider' | 'model' | 'usage'> = {},
   ): Promise<void> {
     if (!this.enabled) return;
-    await this.ensureDir();
     const line = JSON.stringify({
       id: `compaction-${crypto.randomUUID()}`,
       type: 'compaction',
@@ -1330,7 +1384,6 @@ export class JsonlSessionStore {
       timestamp: Date.now(),
     };
     if (this.enabled) {
-      await this.ensureDir();
       await this.appendSessionFile(this.getFilePath(sessionId), `${JSON.stringify(entry)}\n`);
     }
     return entry;
@@ -1358,7 +1411,7 @@ export class JsonlSessionStore {
       } finally {
         await release();
       }
-    });
+    }, filePath);
   }
 
   /** Get the raw entries from a session file (for compaction/tree operations) */
@@ -1368,13 +1421,13 @@ export class JsonlSessionStore {
     try {
       const content = await this.withStableSessionDirectory(directoryPath => (
         this.readSessionFile(this.anchoredFilePath(directoryPath, filePath))
-      ));
+      ), filePath);
       const entries: SessionEntry[] = [];
 
       for (const line of content.split('\n').filter(l => l.trim())) {
         try {
-          const entry: unknown = JSON.parse(line);
-          if (isSessionEntry(entry)) entries.push(entry);
+          const entry = readSessionEntry(line);
+          if (entry) entries.push(entry);
         } catch {
           // Skip malformed lines
         }
@@ -1458,6 +1511,7 @@ function captureCreationHost(host?: SessionCreationHost): SessionCreationHost | 
 interface SessionPublicationAdmission {
   check(): void;
   admit(): void;
+  projectSavedHistory?(session: Session): void;
 }
 
 export type CreateSessionOptions = Partial<Pick<Session,
@@ -2154,7 +2208,7 @@ export class SessionManager {
         || !isBoundedSessionString(command.cwd, 4_096)
         || (command.parentEntryId !== undefined && !isValidEntryId(command.parentEntryId))
         || !['queued', 'running', 'completed', 'failed', 'cancelled'].includes(command.status)
-        || (command.output !== undefined && typeof command.output !== 'string')) {
+        || !validOutputError(command) || (command.output !== undefined && typeof command.output !== 'string')) {
         throw new Error('Session command is invalid.');
       }
       entryIds.add(command.id);
@@ -2207,6 +2261,7 @@ export class SessionManager {
       admission?.check();
       admission?.admit();
     });
+    admission?.projectSavedHistory?.(session);
     this.sessions.set(session.id, session);
     this.volatileEntries.set(session.id, initialEntries);
     this.onSessionUpdate?.(session.id);
@@ -2246,6 +2301,7 @@ export class SessionManager {
 
   private async appendMessage(sessionId:string,message:Omit<Message,'id'|'timestamp'>,
     options:{signal?:AbortSignal;skipAutoCompaction?:boolean}):Promise<{session:Session;id:string}|null> {
+    const publishOpaque = copilotOpaquePublication.get(message);
     message = this.redactJson(message);
     if (!message || typeof message !== 'object'
       || !['user', 'assistant', 'system', 'tool'].includes(message.role)
@@ -2293,6 +2349,8 @@ export class SessionManager {
         delete metadata.activeLeafReset;
         next.metadata = metadata;
       }
+      const capsule = parentMessageId === current.activeLeafId && publishOpaque?.(sessionId, fullMessage);
+      if (capsule) copilotOpaqueCapsules.set(fullMessage, capsule);
       if (message.usage) next.usage = cumulativeSessionUsage(current.usage, message.usage);
       if (!current.title && message.role === 'user') {
         next.title = generatedSessionTitle(message.content);
@@ -2344,7 +2402,7 @@ export class SessionManager {
         || !Number.isFinite(command.durationMs) || command.durationMs < 0))
       || (command.excludedFromContext !== undefined && typeof command.excludedFromContext !== 'boolean')
       || (command.truncated !== undefined && typeof command.truncated !== 'boolean')
-      || (command.downloadPath !== undefined && !isBoundedSessionString(command.downloadPath, 4_096))
+      || !validOutputError(command) || (command.downloadPath !== undefined && !isBoundedSessionString(command.downloadPath, 4_096))
       || !['queued', 'running', 'completed', 'failed', 'cancelled'].includes(command.status)) {
       throw new Error('Session command is invalid.');
     }
@@ -2536,6 +2594,17 @@ export class SessionManager {
     return TokenEstimator.totalMessages(this.getEffectiveContext(sessionId));
   }
 
+  /** Exact active native rows, intersected with surviving model context. No public capsule field. */
+  [copilotOpaqueJournal](sessionId: string): MessageEntry[] {
+    const session = this.sessions.get(sessionId);
+    const journal = (this.usesSessionStore() ? this.committedEntries : this.volatileEntries).get(sessionId);
+    if (!session || !journal) return [];
+    const active = sessionEntryPath(journal, session.activeLeafId);
+    if (!active.complete) return [];
+    const effective = new Set(this.getEffectiveContext(sessionId).map(row => row.id));
+    return active.entries.filter((row): row is MessageEntry => row.type === 'message' && effective.has(row.id) && copilotOpaqueCapsules.has(row));
+  }
+
   /** Get the effective context for a session (after applying any compactions) */
   getEffectiveContext(sessionId: string): SessionEntry[] {
     const session = this.sessions.get(sessionId);
@@ -2560,7 +2629,7 @@ export class SessionManager {
           type: 'message' as const,
           version: SESSION_SCHEMA_VERSION,
           role: 'user' as const,
-          content: `[Shell command]\n$ ${command.command}\n${command.output ?? ''}\n[exit ${command.exitCode ?? 'unknown'}]`,
+          content: shellContextText(command),
           timestamp: command.timestamp.getTime(),
           blocks: [{
             type: 'command' as const,
@@ -2977,6 +3046,8 @@ export class SessionManager {
     if (typeof customType !== 'string' || !customType || !isBoundedSessionString(customType, 256)) {
       throw new Error('Custom session type is invalid.');
     }
+    const safeType = this.redactText(customType);
+    if (safeType === EXTERNAL_USAGE_TYPE) throw new Error('Reserved custom session type.');
     const copied = this.redactJson(copySessionCustomValue(data));
     const leafProperty = Object.getOwnPropertyDescriptor(options, 'expectedLeafId');
     if (leafProperty && (!('value' in leafProperty) || leafProperty.value !== null && typeof leafProperty.value !== 'string')) {
@@ -2990,12 +3061,62 @@ export class SessionManager {
     }
     return this.appendCustomSessionEntry(sessionId, {
       id: `custom-${crypto.randomUUID()}`, type: 'custom', version: SESSION_SCHEMA_VERSION,
-      timestamp: Date.now(), customType: this.redactText(customType), ...(copied !== undefined ? { data: copied } : {}),
+      timestamp: Date.now(), customType: safeType, ...(copied !== undefined ? { data: copied } : {}),
     }, () => {
       if (leafProperty && (this.sessions.get(sessionId)?.activeLeafId ?? null) !== leafProperty.value) {
         throw new Error('Custom session source changed.');
       }
     }, admission);
+  }
+
+  /** An external receipt is private journal data, not provider metadata or model context. */
+  async recordExternalUsage(source: Session, value: ExternalUsageReceipt, admission: {
+    signal: AbortSignal; authorize(): boolean | Promise<boolean>;
+  }): Promise<boolean> {
+    const data = copyExternalUsageReceipt(value);
+    const { signal, authorize } = admission;
+    const { id, cwd, workspaceId, activeLeafId } = source;
+    const current = () => this.sessions.get(id) === source && source.cwd === cwd && source.workspaceId === workspaceId;
+    if (!current() || readSideChat(source) !== undefined || source.metadata?.subagent === true || this.redactText(data.id) !== data.id) return false;
+    if (!await awaitAgentAdmission(authorize, signal) || !current()) return false;
+    let replay = false;
+    const entry = await this.appendCustomSessionEntry(id, {
+      id: `external-usage-${crypto.randomUUID()}`, type:'custom', version:SESSION_SCHEMA_VERSION,
+      timestamp:Date.now(), customType:EXTERNAL_USAGE_TYPE, data,
+    }, () => {
+      if (!current()) return false;
+      const entries = this.committedEntries.get(id) ?? this.volatileEntries.get(id) ?? [];
+      for (const item of entries) {
+        const previous = readExternalUsageReceipt(item);
+        if (previous?.id === data.id) { replay = isDeepStrictEqual(previous, data); return false; }
+      }
+      return source.activeLeafId === activeLeafId ? undefined : false;
+    }, {signal}, {
+      authorize: async () => {
+        if (!await awaitAgentAdmission(authorize, signal)) throw new Error('External usage admission withdrawn.');
+      },
+      check: () => {
+        if (!current() || source.activeLeafId !== activeLeafId) throw new Error('External usage source changed.');
+      },
+    });
+    return !!entry || replay;
+  }
+
+  /** Sidebar activity is a committed conversational message, not rename, compaction or storage mtime. */
+  lastConversationMessageAt(sessionId: string): number | undefined {
+    const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId) ?? [];
+    for (let index = entries.length - 1; index >= 0; index--) {
+      const entry = entries[index]!;
+      if (entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant')) return entry.timestamp;
+    }
+    return undefined;
+  }
+
+  /** Lifetime subtotal for diagnostics, using the admitted in-memory journal, never a new file read. */
+  getRecordedExternalUsage(sessionId: string): Session['usage'] {
+    const entries = this.committedEntries.get(sessionId) ?? this.volatileEntries.get(sessionId);
+    if (!entries?.some(entry => entry.type === 'custom' && entry.customType === EXTERNAL_USAGE_TYPE)) return undefined;
+    return getSessionAccounting(entries,this.sessions.get(sessionId)?.activeLeafId).history.externalUsage;
   }
 
   /** Completed non-context provider work follows its original branch, without moving a newer leaf. */
@@ -3087,18 +3208,20 @@ export class SessionManager {
     }, options);
   }
 
-  async recordSessionLoadout(sessionId: string, loadout: SessionLoadout, options: SessionBranchOptions = {}): Promise<LoadoutEntry | null> {
+  async recordSessionLoadout(sessionId: string, loadout: SessionLoadout, options: SessionBranchOptions = {}, checkSource?: () => void): Promise<LoadoutEntry | null> {
     const copied = copyLoadout(this.redactJson(copyLoadout(loadout)));
     const value: LoadoutEntry = { id: `loadout-${crypto.randomUUID()}`, type: 'loadout', version: SESSION_SCHEMA_VERSION,
       timestamp: Date.now(), changes: copied };
     return this.appendCustomSessionEntry(sessionId, value, () => {
+      checkSource?.();
       value.changes = loadoutChanges(this.getSessionLoadout(sessionId), copied);
       return Object.keys(value.changes).length ? undefined : false;
-    }, options);
+    }, options, checkSource ? { check: checkSource, authorize: async () => checkSource() } : undefined);
   }
 
   private async appendCustomSessionEntry<T extends CustomSessionEntry | CustomMessageEntry | ContextEditEntry | LoadoutEntry>(
     sessionId: string, value: T, prepare?: () => void | false, options: SessionBranchOptions = {},
+    admission?: { authorize(): Promise<void>; check(): void },
   ): Promise<T | null> {
     if ((value.type === 'custom' || value.type === 'custom_message')
       && (typeof value.customType !== 'string' || !value.customType || !isBoundedSessionString(value.customType, 256))) {
@@ -3125,7 +3248,7 @@ export class SessionManager {
         boundedSessionJson([...journal, entry], MAX_SESSION_FILE_BYTES, 'Session file exceeds its size limit.');
       }
       const next: Session = { ...current, activeLeafId: entry.id, updatedAt: new Date() };
-      await this.persistSession(next, [entry], {}, check);
+      await this.persistSession(next, [entry], {}, () => { check(); admission?.check(); }, admission?.authorize);
       Object.assign(current, next);
       if (!this.usesSessionStore()) this.volatileEntries.get(sessionId)?.push(entry);
       return structuredClone(entry);
@@ -3135,13 +3258,14 @@ export class SessionManager {
   }
 
   /**
-   * Select an exact durable entry. Summary generation is opt-in and occurs outside
-   * the mutation queue. Signal, identity and the complete source snapshot are
+   * Select an exact durable entry unless the physical host requests draft recall.
+   * Summary generation is opt-in and occurs outside the mutation queue.
+   * Signal, identity and the complete source snapshot are
    * revalidated before a single durable publication; admitted writes are not rollback.
    */
   async navigateTree(sessionId: string, entryId: string,
-    options: BranchNavigationOptions = {}, admission?: { authorize(): boolean | Promise<boolean>; commit(): void }): Promise<BranchNavigationResult> {
-    const host = admission ? {authorize:admission.authorize,commit:admission.commit} : undefined;
+    options: BranchNavigationOptions = {}, admission?: TreeNavigationAdmission): Promise<BranchNavigationResult> {
+    const host = admission ? { authorize: admission.authorize, commit: admission.commit, acceptSelectedDraft: admission.acceptSelectedDraft } : undefined;
     const source = this.sessions.get(sessionId);
     const settings = copyBranchNavigationOptions(options, [...this.branchSummaryHooks.values()].some(entry => !entry.source || entry.source === source));
     if (settings.signal?.aborted) return { status: 'cancelled' };
@@ -3157,7 +3281,7 @@ export class SessionManager {
   }
 
   private async navigateTreeWithAdmission(sessionId: string, entryId: string, settings: BranchNavigationOptions,
-    ticket: SessionBranchTicket, callerSignal?: AbortSignal, host?: { authorize(): boolean | Promise<boolean>; commit(): void }): Promise<BranchNavigationResult> {
+    ticket: SessionBranchTicket, callerSignal?: AbortSignal, host?: TreeNavigationAdmission): Promise<BranchNavigationResult> {
     const stamp = (session: Session, entries: readonly SessionEntry[]): string => createHash('sha256')
       .update(JSON.stringify(session)).update('\n').update(JSON.stringify(entries)).digest('hex');
     const snapshot = await ticket.waitFor(this.withSessionMutation(sessionId, async () => {
@@ -3175,26 +3299,33 @@ export class SessionManager {
       const target = new Map(raw.filter(entry => entry.type !== 'metadata').map(entry => [entry.id, entry])).get(entryId);
       if (!target) return null;
       if (!sessionEntryPath(raw, entryId).complete) throw new Error('Session ancestry is incomplete.');
+      const draftText = host?.acceptSelectedDraft && (target.type === 'message' && target.role === 'user'
+        || target.type === 'custom_message' && target.display === true) ? target.content : undefined;
+      if (host?.acceptSelectedDraft && draftText === undefined) return null;
+      const destination = host?.acceptSelectedDraft ? sessionEntryParent(target) : entryId;
       const legacyPrefix = captureLegacyCompactionPrefix(current, original);
       return { current, cwd:current.cwd, workspaceId:current.workspaceId, raw: structuredClone(raw), from: current.activeLeafId, legacyBoundary, legacyPrefix,
-        stamp: stamp(current, original) };
+        stamp: stamp(current, original), destination, draftText };
     }));
     if (settings.signal?.aborted) return { status: 'cancelled' };
     if (!snapshot) return { status: 'not-found' };
     const currentSource=()=>this.sessions.get(sessionId)===snapshot.current&&snapshot.current.cwd===snapshot.cwd
       &&snapshot.current.workspaceId===snapshot.workspaceId&&snapshot.current.activeLeafId===snapshot.from;
+    const ownsDraft = () => snapshot.draftText === undefined || host?.acceptSelectedDraft?.(snapshot.draftText) === true;
+    const authorize = async () => (!host || await host.authorize() === true) && ownsDraft();
     if (!currentSource()) return {status:'stale'};
-    if (host && await ticket.waitFor(Promise.resolve().then(host.authorize)) !== true) return {status:'cancelled'};
+    if (host && !await ticket.waitFor(authorize())) return {status:'cancelled'};
     if (!currentSource()) return {status:'stale'};
-    const navigation = await this.branchAdmissions.run(ticket,{operation:'navigate',entryId,position:'at',externalSource:false});
+    const navigation = await this.branchAdmissions.run(ticket,{operation:'navigate',entryId,
+      position: snapshot.draftText === undefined ? 'at' : 'before', externalSource:false});
     if (!currentSource()) return {status:'stale'};
-    const abandoned = collectAbandonedEntries(snapshot.raw, snapshot.from, entryId);
+    const abandoned = collectAbandonedEntries(snapshot.raw, snapshot.from, snapshot.destination);
     let request = settings.summarize && snapshot.from && abandoned.length
       ? prepareBranchSummary(abandoned, snapshot.from, entryId, { ...settings, signal: callerSignal }) : undefined;
     let generated: { summary: string } & BranchSummaryAccounting | undefined;
     let authorizeSummary: (() => Promise<boolean>) | undefined;
     if (request) {
-      if (host && await ticket.waitFor(Promise.resolve().then(host.authorize)) !== true) return {status:'cancelled'};
+      if (host && !await ticket.waitFor(authorize())) return {status:'cancelled'};
       if (!currentSource()) return {status:'stale'};
       const maxOutputBytes = Math.min(1024 * 1024, settings.reserveTokens ?? 16_384, request.maxOutputTokens * 4);
       const supplied = await this.runBranchSummaryHooks({ sourceSessionId: sessionId,
@@ -3232,11 +3363,11 @@ export class SessionManager {
       const raw = await this.getRawEntries(sessionId);
       if (settings.signal?.aborted) return { status: 'cancelled' };
       if (stamp(current, raw) !== snapshot.stamp) return { status: 'stale' };
-      if (host && await ticket.waitFor(Promise.resolve().then(() => host.authorize())) !== true) return { status: 'cancelled' };
+      if (host && !await ticket.waitFor(authorize())) return { status: 'cancelled' };
       ticket.check();
       if (this.sessions.get(sessionId) !== current || stamp(current, raw) !== snapshot.stamp) return { status: 'stale' };
-      const path = sessionEntryPath(legacyContextEntries(raw, snapshot.legacyBoundary), entryId).entries;
-      const metadata: Record<string, unknown> = { ...current.metadata, hasBranchedHistory: true, activeLeafReset: false,
+      const path = sessionEntryPath(legacyContextEntries(raw, snapshot.legacyBoundary), snapshot.destination).entries;
+      const metadata: Record<string, unknown> = { ...current.metadata, hasBranchedHistory: true,
         ...(snapshot.legacyBoundary ? { legacyRootBoundaryId: snapshot.legacyBoundary } : {}),
         ...(snapshot.legacyPrefix ? { aiHarnessLegacyCompactionPrefix: snapshot.legacyPrefix } : {}) };
       delete metadata.lastCompacted;
@@ -3260,7 +3391,7 @@ export class SessionManager {
       const commands = path.flatMap(entry => entry.type === 'command' ? [{ ...entry, timestamp: new Date(entry.timestamp) }] : []);
       const summary: BranchSummaryEntry | undefined = generated ? {
         id: `branch-summary-${crypto.randomUUID()}`, type: 'branch_summary', version: SESSION_SCHEMA_VERSION,
-        parentEntryId: entryId, fromEntryId: snapshot.from, branchName: current.title || current.id,
+        parentEntryId: snapshot.destination, fromEntryId: snapshot.from, branchName: current.title || current.id,
         timestamp: Date.now(), ...generated,
       } : undefined;
       if (summary) {
@@ -3268,9 +3399,10 @@ export class SessionManager {
         if (previous.length >= 10_000) throw new Error('Session branch summary limit reached.');
         Object.assign(metadata, { branchSummaries: [...previous, summary] });
       }
-      const resultEntryId = summary?.id ?? entryId;
-      const label = navigation && copyNavigationLabel({ label: this.redactText(navigation.label) }).label;
-      if (label) {
+      const resultEntryId = summary?.id ?? snapshot.destination;
+      metadata.activeLeafReset = resultEntryId === undefined;
+      const label = resultEntryId && navigation && copyNavigationLabel({ label: this.redactText(navigation.label) }).label;
+      if (label && resultEntryId) {
         const labels = readNavigationLabels(current).filter(row => row.entryId !== resultEntryId);
         if (labels.length >= 128) throw new Error('Session navigation label limit reached.');
         metadata.aiHarnessNavigationLabels = [...labels, { entryId: resultEntryId, label }];
@@ -3280,7 +3412,7 @@ export class SessionManager {
       boundedSessionJson(next, MAX_SESSION_FILE_BYTES, 'Session file exceeds its size limit.');
       await this.persistSession(next, summary ? [summary] : [], {}, () => {
         ticket.check();
-        if (!currentSource()) throw new SessionBranchCancelledError();
+        if (!currentSource() || !ownsDraft()) throw new SessionBranchCancelledError();
         host?.commit(); ticket.admit();
       }, (authorizeSummary || navigation?.authorize) ? async () => {
         for (const authorize of [authorizeSummary, navigation?.authorize]) {
@@ -3290,10 +3422,11 @@ export class SessionManager {
       } : undefined);
       Object.assign(current, next);
       if (!this.usesSessionStore() && summary) this.volatileEntries.get(sessionId)?.push(summary);
-      return { status: 'navigated', entryId: next.activeLeafId, ...(label ? { label } : {}), ...(summary ? { summary: structuredClone(summary) } : {}) };
+      return { status: 'navigated', entryId: next.activeLeafId, ...(label ? { label } : {}),
+        ...(summary ? { summary: structuredClone(summary) } : {}), ...(snapshot.draftText === undefined ? {} : { draftText: snapshot.draftText }) };
     }));
+    if (result.status === 'navigated') this.onSessionUpdate?.(sessionId);
     if (result.status === 'navigated' && result.entryId) {
-      this.onSessionUpdate?.(sessionId);
       const entryId=result.entryId, source=this.lifecycleSource(snapshot.current);
       const current=()=>source.current()&&snapshot.current.cwd===snapshot.cwd
         &&snapshot.current.workspaceId===snapshot.workspaceId&&snapshot.current.activeLeafId===entryId;
@@ -3699,6 +3832,7 @@ export class SessionManager {
           excludedFromContext: entry.excludedFromContext,
           truncated: entry.truncated,
           downloadPath: entry.downloadPath,
+          ...(entry.fullOutputError ? { fullOutputError: entry.fullOutputError } : {}),
         }];
       });
       session.commands = commands.length ? commands : undefined;
@@ -3790,6 +3924,83 @@ export class SessionManager {
       const source = { ...snapshot, original: { ...snapshot.original,
         metadata: { ...snapshot.original.metadata, clonedFromEntryId: entryId } } };
       return this.copySessionAtLeaf(source, entryId, false, title, store, ticket, 'clone', Boolean(sourceStore));
+    });
+  }
+
+  /** Missing-checkout recovery: every durable branch, with independent entry and command IDs. */
+  async recoverCheckoutSession(id: string, expectedCwd: string, destination: { cwd: string; workspaceId: string },
+    select: (source: Session) => { provider?: string; model?: string; thinking?: Session['thinking'] }, host: SessionCreationHost): Promise<Session | null> {
+    const store = this.store, { cwd, workspaceId } = destination, owner = captureCreationHost(host)!;
+    if (!store || !isValidSessionId(id) || cwd === expectedCwd) return null;
+    return this.withBranchTicket(id, owner.signal, async ticket => {
+      const resident = this.sessions.get(id), revision = this.committedEntries.get(id);
+      let saved: SessionStoreSnapshot | null;
+      try { saved = await ticket.waitFor(store.getSessionSnapshot(id, true)); } catch { ticket.check(); return null; }
+      if (!saved) return null;
+      const source = saved.session;
+      if (source.cwd !== expectedCwd || readSideChat(source) !== undefined || source.metadata?.subagent === true || source.parentAgentId) return null;
+      const boundary = typeof source.metadata?.legacyRootBoundaryId === 'string' ? source.metadata.legacyRootBoundaryId
+        : source.metadata?.hasBranchedHistory !== true ? legacyRootBoundary(saved.entries) : undefined;
+      const graph = legacyContextEntries(saved.entries, boundary).filter(entry => entry.type !== 'metadata');
+      if (!completeRecoveryGraph(graph, source.activeLeafId)) return null;
+      const ids = new Map(graph.map(entry => [entry.id, entry.type === 'message' ? crypto.randomUUID() : `${entry.type}-${crypto.randomUUID()}`]));
+      const ref = (key: unknown) => typeof key === 'string' ? ids.get(key) : undefined;
+      const contextRef = (key: string) => ref(key) ?? (key.startsWith('context-') && ref(key.slice(8)) ? `context-${ref(key.slice(8))}` : undefined);
+      const messages: Message[] = [], commands: ShellCommandRecord[] = [], extra: RestorableSessionEntry[] = [];
+      for (const entry of graph) {
+        const base = { id: ids.get(entry.id)!, version: entry.version, timestamp: entry.timestamp, parentEntryId: ref(sessionEntryParent(entry)) };
+        if (entry.type === 'message') {
+          const message = messageFromEntry(entry); if (!message) return null;
+          message.id = base.id; message.parentMessageId = base.parentEntryId;
+          const commandId = ref(entry.metadata?.sourceCommandId); message.metadata = commandId ? { sourceCommandId: commandId } : undefined;
+          delete message.agentId; messages.push(message);
+        } else if (entry.type === 'command') {
+          commands.push({ id: base.id, parentEntryId: base.parentEntryId, command: entry.command, cwd: entry.cwd,
+            timestamp: new Date(entry.timestamp), status: entry.status, output: entry.output, exitCode: entry.exitCode,
+            durationMs: entry.durationMs, excludedFromContext: entry.excludedFromContext, truncated: entry.truncated,
+            ...(entry.fullOutputError ? { fullOutputError: entry.fullOutputError } : {}) });
+        } else if (entry.type === 'loadout' || entry.type === 'custom') {
+          // Preserve the graph position, not source-private extension state or request configuration.
+          extra.push({ ...base, type: 'custom', customType: 'aih.recovered-history' });
+        } else {
+          if (entry.type === 'custom_message') extra.push({ ...base, type: entry.type, customType: 'aih.recovered-history',
+            content: entry.content, blocks: entry.blocks, display: entry.display });
+          else if (entry.type === 'context_edit') {
+            const target = contextRef(entry.targetEntryId); if (!target) return null;
+            extra.push({ ...base, type: entry.type, targetEntryId: target, replacement: entry.replacement });
+          } else if (entry.type === 'compaction') {
+            const first = contextRef(entry.firstKeptEntryId), split = ref(entry.checkpoint?.splitUserEntryId);
+            if (!first || entry.checkpoint?.splitUserEntryId && !split) return null;
+            extra.push({ ...base, type: entry.type, summary: entry.summary, firstKeptEntryId: first,
+              tokenEstimate: entry.tokenEstimate, tokensBefore: entry.tokensBefore, tokensAfter: entry.tokensAfter, instruction: entry.instruction,
+              provider: entry.provider, model: entry.model, usage: entry.usage, checkpoint: entry.checkpoint && {
+                fileOperations: entry.checkpoint.fileOperations, ...(split ? { splitUserEntryId: split } : {}) } });
+          } else extra.push({ ...base, type: 'branch_summary', branchName: entry.branchName, summary: entry.summary,
+            fromEntryId: ref(entry.fromEntryId), provider: entry.provider, model: entry.model, usage: entry.usage });
+        }
+      }
+      const labels = readNavigationLabels(source).flatMap(row => ref(row.entryId) ? [{ entryId: ref(row.entryId), label: row.label }] : []);
+      const prefix = captureLegacyCompactionPrefix(source, saved.entries), anchor = ref(prefix?.anchorEntryId);
+      const compacted = extra.find((e): e is CompactionEntry => e.type === 'compaction' && e.id === ref(source.metadata?.compactionEntryId));
+      await this.branchAdmissions.run(ticket, { operation: 'clone', position: 'at', externalSource: !resident });
+      const selection = select(source);
+      const current = () => { ticket.check(); if (this.store !== store || this.sessions.get(id) !== resident
+        || this.committedEntries.get(id) !== revision || !owner.current()) throw new SessionBranchCancelledError(); };
+      const authorize = async () => {
+        const latest = await store.getSessionSnapshot(id, true);
+        return !!latest && isDeepStrictEqual(latest.entries, saved.entries) && await owner.authorize() && isDeepStrictEqual(select(source), selection);
+      };
+      const order = new Map(source.messages.map((m, i) => [ref(m.id), i])), activeCommands = new Set(source.commands?.map(c => ref(c.id)));
+      return ticket.waitFor(this.createWithEntries({ cwd, workspaceId, title: source.title, messages, commands, usage: source.usage,
+        model: selection.model, thinking: selection.thinking, providerConfig: selection.provider ? { type: selection.provider } : undefined,
+        activeLeafId: ref(source.activeLeafId), metadata: { recoveredFromSessionId: id, hasBranchedHistory: true,
+          ...(source.metadata?.activeLeafReset === true && !source.activeLeafId ? { activeLeafReset: true } : {}),
+          ...(compacted ? { lastCompacted: new Date(compacted.timestamp).toISOString(), compactionSummary: compacted.summary, compactionEntryId: compacted.id } : {}),
+          ...(prefix && anchor ? { aiHarnessLegacyCompactionPrefix: { ...prefix, anchorEntryId: anchor } } : {}), ...(labels.length ? { aiHarnessNavigationLabels: labels } : {}) },
+      }, extra, { store }, { check: current, admit: () => ticket.admit(), projectSavedHistory: copy => {
+        copy.messages = copy.messages.filter(m => order.has(m.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+        copy.commands = copy.commands?.filter(c => activeCommands.has(c.id));
+      } }, { ...owner, authorize }));
     });
   }
 

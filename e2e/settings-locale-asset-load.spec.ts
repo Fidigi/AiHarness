@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Route } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
-import { closeSettings, selectGeneralSettings, selectModelSettings } from './fixtures/settings-navigation';
+import { closeSettings, openLanguageSettings, selectGeneralSettings, selectModelSettings } from './fixtures/settings-navigation';
 
 const asset = /\/assets\/settings-locale-[^/]+\.js$/;
 const chat = '/chat/locale-first?cwd=%2Fworkspace';
@@ -138,9 +138,10 @@ test('closed Settings fetches no feature copy; opening and reopening register re
   await selectGeneralSettings(page, 'authentication');
   await expect(page.getByRole('heading', { name: 'Server authentication', exact: true })).toBeVisible();
   expect(requests).toHaveLength(1);
+  await (await openLanguageSettings(page)).selectOption('fr');
   await closeSettings(page);
-  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('fr');
   await open(page);
+  await selectGeneralSettings(page, 'authentication');
   await expect(page.getByRole('heading', { name: 'Authentification du serveur', exact: true })).toBeVisible();
   await selectModelSettings(page, 'provider-lifecycle');
   await expect(page.getByRole('heading', { name: 'Connexions fournisseur et fournisseurs personnalisés', exact: true })).toBeVisible();
@@ -152,13 +153,13 @@ for (const locale of ['en', 'fr'] as const) {
     let held: Route | undefined;
     await page.route(asset, route => { held = route; });
     const api = await product(page, locale);
-    await page.goto('/settings#authentication');
+    await page.goto('/settings#appearance');
     await expect(boundary(page).getByRole('status')).toHaveText(locale === 'fr'
       ? 'Chargement des traductions des réglages…' : 'Loading Settings translations…');
     await expect(boundary(page).getByRole('link', { name: locale === 'fr' ? 'Fermer' : 'Close', exact: true })).toBeEnabled();
     expect(api.requests.some(request => request.path === '/api/provider-registry/auth')).toBe(false);
     expect((await new AxeBuilder({ page }).include('.settings-locale-boundary').analyze()).violations).toEqual([]);
-    const selector = page.locator('.language-selector select');
+    const selector = boundary(page).getByRole('combobox');
     await expect(selector).toHaveAccessibleName(locale === 'fr' ? 'Langue' : 'Language');
     await selector.selectOption(locale === 'fr' ? 'en' : 'fr');
     await expect(boundary(page).getByRole('status')).toHaveText(locale === 'fr'
@@ -175,6 +176,7 @@ for (const locale of ['en', 'fr'] as const) {
     await expect(palette.locator('input')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(palette).toHaveCount(0);
+    await selectGeneralSettings(page, 'authentication');
     await expect(page.getByRole('heading', { name: locale === 'fr' ? 'Authentification du serveur' : 'Server authentication', exact: true })).toBeVisible();
     if (locale === 'fr') await expect(page.getByRole('heading', { name: 'Server authentication', exact: true })).toHaveCount(0);
     await expect(boundary(page)).toHaveCount(0);
@@ -215,13 +217,18 @@ for (const navigation of ['close', 'session', 'workspace'] as const) {
     await open(page);
     await expect(boundary(page).getByRole('status')).toBeVisible();
     await expect.poll(() => Boolean(held)).toBe(true);
-    if (navigation === 'close') await boundary(page).getByRole('link', { name: 'Close', exact: true }).click();
-    else if (navigation === 'session') {
-      await page.getByText('Locale second', { exact: true }).click();
-      await expect(page).toHaveURL(/\/chat\/locale-second/);
+    if (navigation === 'close') {
+      await boundary(page).getByRole('link', { name: 'Close', exact: true }).click();
+      await expect(page).toHaveURL(chat);
+    } else if (navigation === 'session') {
+      const destination = '/chat/locale-second?cwd=%2Fworkspace';
+      const sessionLink = page.getByRole('link', { name: /^Locale second\b/ });
+      await expect(sessionLink).toHaveAttribute('href', destination);
+      await sessionLink.click();
+      await expect(page).toHaveURL(destination);
     } else {
       // Actual workspace selection in the existing sidebar, not a test renderer.
-      await page.locator('.workspace-button').click();
+      await page.getByRole('button', { name: 'Open another project…', exact: true }).click();
       const picker = page.locator('.directory-picker');
       await picker.getByRole('button', { name: 'project', exact: true }).click();
       await expect(picker.getByRole('button', { name: 'marker', exact: true })).toBeVisible();

@@ -6,11 +6,15 @@ export class ProviderContextOverflowError extends Error {
   }
 }
 
-/** Read only bounded failed HTTP bodies; never reflect them into diagnostics. */
-export async function rejectProviderHttpResponse(response: Response, message: string): Promise<never> {
+/** Read only bounded failed HTTP 400 bodies; never reflect them into diagnostics. */
+export async function rejectProviderHttpResponse(response: Response, message: string, openCodeGo = false): Promise<never> {
+  if (response.status === 413) {
+    void response.body?.cancel().catch(() => undefined);
+    throw new ProviderContextOverflowError();
+  }
   let body = '';
   try {
-    if (response.status === 400 || response.status === 413) {
+    if (response.status === 400) {
       const reader = response.body?.getReader();
       if (reader) {
         const decoder = new TextDecoder(); let bytes = 0;
@@ -26,10 +30,14 @@ export async function rejectProviderHttpResponse(response: Response, message: st
         } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
       }
       if (body) {
-        const value = JSON.parse(body) as { error?: { code?: unknown; type?: unknown; message?: unknown } };
+        type Refusal = { code?: unknown; type?: unknown; message?: unknown };
+        const value = JSON.parse(body) as (Refusal & { error?: Refusal }) | null;
         const error = value?.error;
-        if (['context_length_exceeded', 'context_window_exceeded', 'prompt_too_long', 'max_context_length'].some(code => error?.code === code || error?.type === code)
-          || (error?.type === 'invalid_request_error' && typeof error.message === 'string' && /^prompt is too long:/u.test(error.message))) {
+        if (['context_length_exceeded', 'context_window_exceeded', 'prompt_too_long', 'max_context_length', 'request_too_large']
+          .some(code => error?.code === code || error?.type === code)
+          || (error?.type === 'invalid_request_error' && typeof error.message === 'string' && /^prompt is too long:/u.test(error.message))
+          || (openCodeGo && value?.code === 'invalid_request_error' && value.type === 'invalid_request_error' && typeof value.message === 'string'
+            && /^Upstream request failed: \[invalid_request_error\] decoded body exceeds [1-9]\d* bytes(?:\s|$)/u.test(value.message))) {
           throw new ProviderContextOverflowError();
         }
       }

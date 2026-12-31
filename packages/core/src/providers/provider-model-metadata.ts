@@ -2,6 +2,7 @@ import type { AiProvider } from './index.js';
 import { getPublishedModelMetadata, type PublishedThinkingLevel, type PublishedModelMetadata } from './published-models.js';
 import type { ModelPricing } from '../types/index.js';
 import { readOwnedPublishedModel } from './published-model-reader.js';
+import { chatCatalogueOwner, currentChatProfiles, withdrawnChatId } from './chat-withdrawals.js';
 
 type Source = Pick<AiProvider, 'getPublishedModels' | 'getModelApi'>;
 type Snapshot = {
@@ -85,11 +86,21 @@ function text(value: unknown): value is string {
 }
 function positive(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value > 0; }
 
-/** Owned static conversation metadata, never discovery, credentials or an account-access claim. */
+/** Passive catalogue. Keep full declarations available to exact lookups and live discovery. */
 export function getProviderPublishedModels(
   provider: Pick<AiProvider, 'getPublishedModels' | 'getModelApi'>,
 ): PublishedModelMetadata[] | undefined {
-  return readPublishedModels(provider);
+  const rows = readPublishedModels(provider), owner = chatCatalogueOwner(provider);
+  if (!owner || !rows) return rows;
+  const snapshot = publishedSnapshot(provider), native = provider as AiProvider;
+  if (owner === 'openrouter' && (snapshot ? snapshot.value.discoveryAuthoritative : native.isModelDiscoveryAuthoritative?.())) return rows;
+  return currentChatProfiles(owner, rows, snapshot ? snapshot.value.configuredModel : native.getConfiguredModel());
+}
+
+/** Resolve only a previously declared, exact retired ID. Never synthesize a model from a label. */
+export function getWithdrawnChatModel(provider: AiProvider, reference: string): PublishedModelMetadata | undefined {
+  const id = withdrawnChatId(provider, reference);
+  return id ? readPublishedModels(provider, id)?.find(row => row.id === id) : undefined;
 }
 
 /** Internal targeted projection; undefined still means undeclared, not withdrawn. */

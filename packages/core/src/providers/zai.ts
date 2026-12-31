@@ -22,9 +22,9 @@ const thinking53 = Object.freeze({ off: null, minimal: null, low: 'low', medium:
 const resize = Object.freeze({ images: Object.freeze({ resize: Object.freeze({ maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 }) }) });
 // Reviewed zai.json catalogue projection. Zero-only highspeed prices stay unknown; resize is declarative.
 export const ZAI_MODELS: readonly ZaiProfile[] = Object.freeze([
-  { id: 'glm-4.7', name: 'GLM-4.7', contextWindow: 204800, supportsReasoningEffort: false, declaredInput: ['text'] as const,
+  { id: 'glm-4.7', name: 'GLM-4.7', contextWindow: 202752, supportsReasoningEffort: false, declaredInput: ['text'] as const,
     declaredPricing: { inputPerMillion: 0.6, outputPerMillion: 2.2, cacheReadPerMillion: 0.11, cacheWritePerMillion: 0 } },
-  { id: 'glm-5-turbo', name: 'GLM-5-Turbo', contextWindow: 200000, supportsReasoningEffort: false, declaredInput: ['text'] as const,
+  { id: 'glm-5-turbo', name: 'GLM-5-Turbo', contextWindow: 202752, supportsReasoningEffort: false, declaredInput: ['text'] as const,
     declaredPricing: { inputPerMillion: 1.2, outputPerMillion: 4, cacheReadPerMillion: 0.24, cacheWritePerMillion: 0 } },
   { id: 'glm-5.2', name: 'GLM-5.2', contextWindow: 1000000, supportsReasoningEffort: true, declaredInput: ['text'] as const, thinkingLevelMap: thinking52,
     declaredPricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 } },
@@ -36,6 +36,8 @@ export const ZAI_MODELS: readonly ZaiProfile[] = Object.freeze([
     declaredPricing: { inputPerMillion: 0.15, outputPerMillion: 0.5, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 } },
   { id: 'glm-5.3-highspeed', name: 'GLM-5.3 Highspeed', contextWindow: 1000000, supportsReasoningEffort: true, declaredInput: ['text'] as const, thinkingLevelMap: thinking53,
     declaredPricing: { inputPerMillion: 0, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } },
+  { id: 'glm-5.4', name: 'GLM-5.4', contextWindow: 1000000, supportsReasoningEffort: true, declaredInput: ['text', 'image'] as const, thinkingLevelMap: thinking53, declaredInputLimits: resize,
+    declaredPricing: { inputPerMillion: 1.4, outputPerMillion: 4.4, cacheReadPerMillion: 0.26, cacheWritePerMillion: 0 } },
 ].map(row => Object.freeze({ ...row, api: 'openai-completions' as const, maxOutputTokens: 131072, reasoning: true as const,
   declaredInput: Object.freeze(row.declaredInput), declaredPricing: Object.freeze(row.declaredPricing),
   ...(Object.values(row.declaredPricing).some(value => value !== 0) ? { pricing: Object.freeze({ ...row.declaredPricing }) } : {}) })));
@@ -48,7 +50,7 @@ export function zaiProfile(model: string): ZaiProfile {
 export function prepareZaiChat(body: Record<string, unknown>, options?: ChatOptions, messages: Message[] = [], nativeReplay = false): Record<string, unknown> {
   const profile = zaiProfile(String(body.model)), requested = options?.thinking ?? 'off';
   if (!levels.includes(requested)) throw new Error('Invalid Z.ai thinking level.');
-  const selected = clampPublishedThinkingLevel(requested, levels.filter(level => profile.thinkingLevelMap?.[level] !== null
+  const selected = profile.id === 'glm-5.4' && options?.thinking === undefined ? 'off' : clampPublishedThinkingLevel(requested, levels.filter(level => profile.thinkingLevelMap?.[level] !== null
     && (!['xhigh', 'max'].includes(level) || profile.thinkingLevelMap?.[level] !== undefined)));
   body.thinking = selected === 'off' ? { type: 'disabled' } : { type: 'enabled', clear_thinking: false };
   delete body.reasoning_effort;

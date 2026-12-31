@@ -9,6 +9,7 @@ import { getCompactionModelMessages } from '../sessions/compaction-model-message
 import { getSummaryModelMessages } from '../sessions/summary-model-messages.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { CredentialRedactor } from './credentials.js';
+import { getProviderPublishedModel } from './provider-model-metadata.js';
 import { runToolLoop } from '../agent/tool-loop.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -95,6 +96,59 @@ function fixture(scope: Scope, model: string, legacy?: 'generic' | 'derived-azur
   return { provider, fetch, call, chunks, items: (value?: Array<Record<string, unknown>>) => { items = value; },
     respond: (value: () => Response) => { response = value; } };
 }
+it.each(['openai', 'azure'] as const)('%s uses exact Healthcare wire policy and gross-input cache tariffs', async scope => {
+  const model = 'gpt-6.2-sol-healthcare', api = scope === 'openai' ? 'openai-responses' : 'azure-openai-responses';
+  const { call, fetch, provider, respond } = fixture(scope, model);
+  expect(getProviderPublishedModel(provider.getProviderType(), model, provider)).toMatchObject({ api, contextWindow: 1_050_000,
+    maxOutputTokens: 128_000, pricing: { inputPerMillion: 2, outputPerMillion: 10, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5 } });
+  const image = 'data:image/png;base64,iVBORw0KGgo=';
+  const messages: Message[] = [{ ...user[0], blocks: [{ type: 'image', mediaType: 'image/png', url: image }] }];
+  const options: ResponsesChatOptions = { thinking: 'max', maxTokens: 128_000, cacheRetention: 'none', sessionId: 'owned-session', tools: [
+    { name: 'echo', description: 'Echo a token.', parameters: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] },
+      constrainedSampling: { type: 'grammar', variants: { openai_regex: '[a-z]+' } } },
+  ] };
+  for (const [gross, inputRate, outputRate, cacheRead, cacheWrite] of [[272_000, 2, 10, 0.1, 2.5], [272_001, 4, 15, 0.2, 5]]) {
+    respond(() => new Response(`data: ${JSON.stringify({ type: 'response.completed', response: { id: 'resp_healthcare', model: 'not-logical',
+      usage: { input_tokens: gross, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 }, output_tokens: 2, total_tokens: gross + 2 } } })}\n\n`,
+    { headers: { 'content-type': 'text/event-stream' } }));
+    const result = await call(gross > 272_000, messages, options);
+    expect(result).toMatchObject({ model, api, usage: { promptTokens: gross - 5, cacheReadTokens: 4, cacheWriteTokens: 1,
+      completionTokens: 2, totalTokens: gross + 2, costUsd: expect.closeTo(((gross - 5) * inputRate + 2 * outputRate + 4 * cacheRead + cacheWrite) / 1e6, 12) } });
+    const body = JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body));
+    expect(body).toMatchObject({ model: scope === 'azure' ? 'owned-deployment' : model, store: false, max_output_tokens: 128_000,
+      reasoning: { effort: 'max', summary: 'auto' }, include: ['reasoning.encrypted_content'],
+      tools: [{ type: 'custom', name: 'echo', format: { type: 'grammar', syntax: 'regex', definition: '[a-z]+' } }],
+      input: expect.arrayContaining([expect.objectContaining({ role: 'user', content: expect.arrayContaining([expect.objectContaining({ type: 'input_image', image_url: image })]) })]),
+    });
+    expect(body.prompt_cache_options).toEqual(scope === 'azure' ? undefined : { mode: 'explicit' });
+    expect(body.prompt_cache_key).toBe(scope === 'azure' ? 'owned-session' : undefined);
+  }
+  await expect(call(false, messages, { ...options, maxTokens: 128_001 })).rejects.toThrow('output limit');
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it.each(['openai', 'azure'] as const)('%s prices the revised Daybreak Blue and GPT-6 Cyber tiers on gross input', async scope => {
+  for (const [model, base, above] of [
+    ['gpt-daybreak-blue-latest', [5, 30, 0.5, 6.25], [10, 45, 1, 12.5]],
+    ['gpt-6-cyber', [20, 100, 2, 25], [40, 150, 4, 25]],
+  ] as const) {
+    const { call, fetch, provider, respond } = fixture(scope, model);
+    expect(getProviderPublishedModel(provider.getProviderType(), model, provider)).toMatchObject({ contextWindow: 1_050_000,
+      pricing: { inputPerMillion: base[0], outputPerMillion: base[1], cacheReadPerMillion: base[2], cacheWritePerMillion: base[3] } });
+    for (const [gross, [input, output, read, write]] of [[272_000, base], [272_001, above]] as const) {
+      respond(() => new Response(`data: ${JSON.stringify({ type: 'response.completed', response: { id: 'resp_tariff', model: 'not-logical',
+        usage: { input_tokens: gross, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 }, output_tokens: 2, total_tokens: gross + 2 } } })}\n\n`,
+      { headers: { 'content-type': 'text/event-stream' } }));
+      const result = await call(gross > 272_000);
+      expect(result).toMatchObject({ model, api: scope === 'azure' ? 'azure-openai-responses' : 'openai-responses',
+        usage: { promptTokens: gross - 5, cacheReadTokens: 4, cacheWriteTokens: 1, completionTokens: 2, totalTokens: gross + 2,
+          costUsd: expect.closeTo(((gross - 5) * input + 2 * output + 4 * read + write) / 1e6, 12) } });
+      expect(JSON.parse(String(fetch.mock.calls.at(-1)?.[1]?.body)).model).toBe(scope === 'azure' ? 'owned-deployment' : model);
+    }
+    fetch.mockRestore();
+  }
+});
+
 const encryptedItems = (tool = true): Array<Record<string, unknown>> => [
   { type: 'reasoning', id: 'rs_empty', summary: [], encrypted_content: 'opaque-empty' },
   { type: 'message', id: 'msg_left', phase: 'commentary', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: 'left', annotations: [] }] },
@@ -161,6 +215,12 @@ describe('original Responses encrypted continuation', () => {
             .toEqual(['probe', 'continue'].map(text => [{ type: 'input_text', text }]));
           const expected = projection.expected.map(item => item.role === 'user'
             ? { ...item, content: (item.content as Array<{ text: string }>)[0]!.text } : item);
+          if (sdkToolCarrierOffset(scope, model, options.tools)) {
+            expect(body.tools).toBeUndefined();
+            expected.unshift({ type: 'additional_tools', role: 'developer', tools: options.tools.map(tool => ({
+              type: 'function', name: tool.name, description: tool.description, parameters: tool.parameters, strict: false,
+            })) });
+          }
           expect(body.input, `${stream}/${projection.case}`).toEqual(expected);
           expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : vector.model);
           expect({ messages, options }).toEqual(before);
@@ -365,8 +425,10 @@ describe('original OpenAI/Azure Responses unsigned call/item IDs and paired tool
       expect([...new Set(imageReference.rows.filter(row => row.scope === scope).map(row => row.model))]).toEqual(models);
       expect([...new Set(imageReference.rows.filter(row => row.scope === scope && !row.supportsImages).map(row => row.model))]).toEqual(['gpt-4', 'o3-mini']);
       const f = fixture(scope, models[0]);
-      const published = f.provider.getPublishedModels!()!.filter(row => row.api === (scope === 'openai' ? 'openai-responses' : 'azure-openai-responses'));
-      expect(published.map(row => row.id).sort()).toEqual([...models].sort()); expect(f.fetch).not.toHaveBeenCalled();
+      // Historic wire vectors retain exact-model admission, not passive catalogue visibility.
+      const api = scope === 'openai' ? 'openai-responses' : 'azure-openai-responses';
+      for (const id of models) expect(getProviderPublishedModel(f.provider.getProviderType(), id, f.provider)).toMatchObject({ id, api });
+      expect(f.fetch).not.toHaveBeenCalled();
     });
     for (const model of models) it(`${scope}/${model}: binds provided IDs, identity replay and one-image function outputs on both facades`, async () => {
       const rows = vectors.filter(row => row.model === model), f = fixture(scope, model);
@@ -385,8 +447,8 @@ describe('original OpenAI/Azure Responses unsigned call/item IDs and paired tool
         expect(second).toMatchObject({ content: 'ok', model, api: vector.api });
         const body = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string);
         expect(toolItems(body)).toEqual(vector.items); expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : model);
-        if (vector.case.startsWith('image')) expect(body.input.slice(2)).toEqual(vector.items);
-        if ('fields' in vector) expect(toolFields(body)).toEqual(vector.fields);
+        if ('fields' in vector) expectSdkToolFields(body, vector.fields, scope, model);
+        if (vector.case.startsWith('image')) expect(body.input.slice(2 + sdkToolCarrierOffset(scope, model, options.tools))).toEqual(vector.items);
         expect(messages).toEqual(before); expect(options.tools).toEqual(vector.tools);
       }
     });
@@ -430,6 +492,21 @@ describe('original OpenAI/Azure Responses unsigned call/item IDs and paired tool
 });
 
 const toolFields = (body: Record<string, unknown>) => Object.fromEntries(['tools', 'tool_choice'].filter(key => body[key] !== undefined).map(key => [key, body[key]]));
+const inlineSdkModels = new Set(['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol']);
+const sdkToolCarrierOffset = (scope: string, model: string, tools: readonly unknown[] | undefined) =>
+  scope === 'openai' && inlineSdkModels.has(model) && tools?.length ? 1 : 0;
+function expectSdkToolFields(body: { input: Array<Record<string, unknown>> }, fields: unknown, scope: string, model: string) {
+  if (!fields || typeof fields !== 'object') throw new Error('Missing archived tool fields.');
+  const { tools, ...other } = fields as Record<string, unknown>;
+  if (sdkToolCarrierOffset(scope, model, Array.isArray(tools) ? tools : undefined)) {
+    expect(toolFields(body)).toEqual(other);
+    expect(body.input.filter(item => item.type === 'additional_tools')).toEqual([{ type: 'additional_tools', role: 'developer', tools }]);
+    expect(body.input[0]).toEqual({ type: 'additional_tools', role: 'developer', tools });
+  } else {
+    expect(toolFields(body)).toEqual(fields);
+    expect(body.input.some(item => item.type === 'additional_tools')).toBe(false);
+  }
+}
 describe('original Responses scoped JSON-schema and tool-choice construction', () => {
   for (const scope of ['openai', 'azure'] as const) {
     const models = [...new Set(policy.rows.filter(row => row.scope === scope).map(row => row.model))];
@@ -444,7 +521,7 @@ describe('original Responses scoped JSON-schema and tool-choice construction', (
         expect(response).toMatchObject({ content: 'ok', model: vector.model, api: vector.api });
         expect(f.fetch.mock.calls).toHaveLength(requests + 1);
         const body = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string);
-        expect(toolFields(body)).toEqual(vector.fields);
+        expectSdkToolFields(body, vector.fields, scope, vector.model);
         expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : vector.model);
       }
       expect(options).toEqual(before);
@@ -528,7 +605,7 @@ describe('original Responses grammar declarations and supplied custom/function t
       expect(await f.call(stream, user, options)).toMatchObject({ content: 'ok', model: vector.model, api: vector.api });
       expect(f.fetch.mock.calls).toHaveLength(count + 1);
       const body = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string);
-      expect(toolFields(body)).toEqual(vector.fields); expect(body.model).toBe(vector.scope === 'azure' ? 'owned-deployment' : vector.model);
+      expectSdkToolFields(body, vector.fields, vector.scope, vector.model); expect(body.model).toBe(vector.scope === 'azure' ? 'owned-deployment' : vector.model);
     }
     expect(options).toEqual(before);
   };
@@ -563,15 +640,15 @@ describe('original Responses grammar declarations and supplied custom/function t
         expect(first).toMatchObject({ content: '', model, api: vector.api }); expect(first.toolCalls).toEqual(vector.calls);
         if (stream) expect(f.chunks.slice(chunks)).toEqual(vector.calls);
         expect(f.fetch.mock.calls).toHaveLength(count + 1);
-        expect(toolFields(JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string))).toEqual(vector.fields);
+        expectSdkToolFields(JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string), vector.fields, scope, model);
         f.items();
         const messages: Message[] = structuredClone(vector.messages).map(message => ({ ...message, timestamp: new Date(0) })), before = structuredClone(messages);
         expect(await f.call(stream, messages, options)).toMatchObject({ content: 'ok', model, api: vector.api });
         expect(f.fetch.mock.calls).toHaveLength(count + 2);
         const body = JSON.parse(f.fetch.mock.calls.at(-1)![1]!.body as string);
         expect(body.input.filter((item: Record<string, unknown>) => ['function_call', 'function_call_output', 'custom_tool_call', 'custom_tool_call_output'].includes(String(item.type)))).toEqual(vector.items);
-        expect(toolFields(body)).toEqual(vector.fields); expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : model);
-        if (vector.case.startsWith('image')) expect(body.input.slice(2)).toEqual(vector.items);
+        expectSdkToolFields(body, vector.fields, scope, model); expect(body.model).toBe(scope === 'azure' ? 'owned-deployment' : model);
+        if (vector.case.startsWith('image')) expect(body.input.slice(2 + sdkToolCarrierOffset(scope, model, options.tools))).toEqual(vector.items);
         expect(messages).toEqual(before); expect(options).toEqual(originalOptions);
       }
     });

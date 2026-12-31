@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   PluginCatalog,
   PluginPackageInfo,
@@ -22,6 +23,9 @@ import { settingsAdminMessage } from './settings-admin-messages';
 import { readSettingsNavigation, writeSettingsNavigation } from '../store/settings-navigation';
 import { pluginSettingsMessage } from './plugin-settings-messages';
 import { useSettingsDraft } from './settings-drafts';
+import { Icon } from './Icon';
+import { SettingsRowActions } from './SettingsRowActions';
+import './plugin-settings.css';
 
 function normalizedSource(value: string): string {
   return value.trim();
@@ -49,7 +53,7 @@ function packageSummary(pkg: PluginPackageInfo): string {
     .join(' · ');
 }
 
-export function PluginSettings({ presented }: { presented: boolean }) {
+export function PluginSettings({ presented, detailHeader }: { presented: boolean; detailHeader?: HTMLDivElement | null }) {
   const { t, locale } = useI18n();
   const epoch = useRef(0);
   const workspace = useSessionStore(state => state.workspace);
@@ -94,6 +98,15 @@ export function PluginSettings({ presented }: { presented: boolean }) {
   const hydrateSkillCatalog = useSessionStore(state => state.hydrateSkillCatalog);
   const [catalog, setCatalog] = useState<PluginCatalog>();
   const [source, setSource] = useState('');
+  const [adding, setAdding] = useState(false);
+  const addTrigger = useRef<HTMLButtonElement>(null);
+  const sourceInput = useRef<HTMLInputElement>(null);
+  const addLabel = locale.startsWith('fr') ? 'Ajouter un plugin' : 'Add plugin';
+  const closeInstall = () => {
+    setAdding(false);
+    requestAnimationFrame(() => addTrigger.current?.focus({ preventScroll: true }));
+  };
+  useLayoutEffect(() => { if (presented && adding) sourceInput.current?.focus(); }, [presented, adding]);
   useSettingsDraft(source !== '');
   const [scope, setScope] = useSettingsScope('plugins', 'global');
   const [filter, setFilter] = useState('');
@@ -106,6 +119,9 @@ export function PluginSettings({ presented }: { presented: boolean }) {
   const [updates, setUpdates] = useState<Record<string, PluginUpdateResult>>({});
 
   const context = { cwd: workspace?.cwd, projectId: workspace?.id };
+  const projectInstallAllowed = catalog?.projectTrusted ?? (workspace?.operationTrusted ?? workspace?.trusted);
+  const installBlocked = scope === 'project' && !projectInstallAllowed;
+  const canInstall = Boolean(catalog && source.trim() && !busy && !installBlocked);
   const availableUpdates = Object.values(updates).filter(item => item.state === 'update-available');
   const normalizedFilter = filter.trim().toLocaleLowerCase();
   const visiblePackages = useMemo(() => (catalog?.packages ?? []).filter(pkg => !normalizedFilter
@@ -242,7 +258,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
 
   const install = async () => {
     const normalized = normalizedSource(source);
-    if (!normalized || !catalog) return;
+    if (!canInstall || !normalized) return;
     const generation = epoch.current;
     setSource(normalized);
     setBusy('install');
@@ -294,37 +310,27 @@ export function PluginSettings({ presented }: { presented: boolean }) {
     const result = await reloadPluginResources({ ...context, ...(activeSessionId ? { sessionId: activeSessionId } : {}) });
     if (generation !== epoch.current) return;
     if (result.success && result.data) {
+      const report = result.data.reload;
       setCatalog(result.data.catalog);
-      const warnings=result.data.reload.packageWarnings??[];
-      const errors=result.data.reload.errors??[];
-      setMessage([result.data.reload.message,...warnings.map(warning=>`${warning.source}: ${warning.reason}`),...errors.map(error=>`${error.path}: ${error.message}`)].join('\n'));
-      setMessageWarning(warnings.length>0||errors.length>0);
-      setReloadPending(warnings.length>0||result.data.reload.committed===false);
+      const warnings = report.packageWarnings ?? [], errors = report.errors ?? [];
+      const rejected = report.committed === false;
+      const pending = rejected || warnings.length > 0;
+      setMessage([rejected ? pluginSettingsMessage(locale, 'reloadRejected') : report.message,
+        ...warnings.map(warning => `${warning.source}: ${warning.reason}`),
+        ...errors.map(error => `${error.path}: ${error.message}`)].join('\n'));
+      setMessageWarning(pending || errors.length > 0);
+      setReloadPending(pending);
       await hydrateSkillCatalog(true);
     } else await reconcileFailure(generation);
     if (generation === epoch.current) setBusy(undefined);
   };
 
-  return (
-    <section className="settings-section plugin-settings" id="plugins">
-      <div className="plugin-settings-heading">
-        <div>
-          <h3>{t('settings.plugins.title')}</h3>
-          <p className="settings-help">{t('settings.plugins.help')}</p>
-        </div>
-        {catalog && <span className="plugin-generation">{t('settings.plugins.generation', { generation: catalog.generation })}</span>}
-      </div>
-
-      {catalog && presented && <PluginReleaseNotes key={`${context.cwd}:${context.projectId}:${workspace?.trusted}`} cwd={context.cwd} projectId={context.projectId} locale={locale} revision={catalog.updatedAt} />}
-
-      {catalog && !catalog.projectResourcesLoaded && (
-        <p className="status-warning plugin-trust-notice" role="status">{t('settings.plugins.untrustedProject')}</p>
-      )}
-
-      <div className="plugin-install-panel">
+  const mobileInstall = mobile && adding;
+  const installPanel = <div className="plugin-install-panel" id={`${detailPrefix}-install`}>
         <label className="plugin-source-field">
           <span>{t('settings.plugins.source')}</span>
           <input
+            ref={sourceInput}
             value={source}
             aria-label={t('settings.plugins.source')}
             placeholder="npm:@scope/package"
@@ -332,7 +338,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
             onChange={event => setSource(event.target.value)}
             onBlur={event => setSource(normalizedSource(event.currentTarget.value))}
             onKeyDown={event => {
-              if (event.key === 'Enter' && source.trim() && !busy) void install();
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && canInstall) void install();
             }}
           />
         </label>
@@ -341,42 +347,48 @@ export function PluginSettings({ presented }: { presented: boolean }) {
           <select value={scope} aria-label={t('settings.plugins.scope')}
             onChange={event => setScope(event.target.value as PluginScope)}>
             <option value="global">{t('settings.plugins.scope.global')}</option>
-            <option value="project" disabled={catalog ? !catalog.projectTrusted : !(workspace?.operationTrusted ?? workspace?.trusted)}>
+            <option value="project" disabled={!projectInstallAllowed}>
               {t('settings.plugins.scope.project')}
             </option>
           </select>
         </label>
-        <button type="button" className="primary" disabled={Boolean(busy) || !catalog || !source.trim()} onClick={() => void install()}>
+        <button type="button" className="primary" disabled={!canInstall} onClick={() => void install()}>
           {busy === 'install' ? t('settings.plugins.installing') : t('settings.plugins.install')}
         </button>
         <small>{t('settings.plugins.sourceHint')}</small>
-      </div>
+        {installBlocked && <small className="status-warning" role="status">{pluginSettingsMessage(locale, 'installTrust')}</small>}
+        {(!mobileInstall || !detailHeader) && <button type="button" disabled={Boolean(busy)} onClick={closeInstall}>{pluginSettingsMessage(locale, 'back')}</button>}
+      </div>;
 
-      <div className="plugin-toolbar">
+  const showingDetail = mobile && !overview && !!selected && !adding;
+  const detailBack = <button ref={backRef} type="button" className="plugin-context-back" aria-label={pluginSettingsMessage(locale, 'back')}
+    onClick={() => { navigationFocus.current = true; setOverview(true); }}><Icon name="chevron-left" /><span>{t('settings.category.plugins')}</span></button>;
+  return (
+    <section className="settings-section plugin-settings" id="plugins">
+      {presented && showingDetail && detailHeader &&
+        createPortal(<>{detailBack}<h2>{selected!.packageName || selected!.source}</h2></>, detailHeader)}
+      {presented && mobileInstall && detailHeader && createPortal(<>
+        <button type="button" disabled={Boolean(busy)} onClick={closeInstall}><Icon name="chevron-left" />{t('settings.category.plugins')}</button>
+        <h2>{addLabel}</h2>
+      </>, detailHeader)}
+      {!mobileInstall && <div className="plugin-settings-heading">
+        <div>
+          <h3>{t('settings.plugins.title')}</h3>
+          <p className="settings-help">{t('settings.plugins.help')}</p>
+        </div>
+        {catalog && <span className="plugin-generation">{t('settings.plugins.generation', { generation: catalog.generation })}</span>}
+      </div>}
+
+      {catalog && !catalog.projectResourcesLoaded && (
+        <p className="status-warning plugin-trust-notice" role="status">{t('settings.plugins.untrustedProject')}</p>
+      )}
+
+      <div className="plugin-toolbar" hidden={mobileInstall}>
         <label>
           <span>{t('settings.plugins.filter')}</span>
           <input type="search" value={filter} aria-label={t('settings.plugins.filter')}
             onChange={event => setFilter(event.target.value)} />
         </label>
-        <div className="plugin-toolbar-actions">
-          <button type="button" disabled={Boolean(busy) || !(catalog?.packages.some(pkg => pkg.canCheckForUpdates && !pkg.configurationSource))}
-            onClick={() => void check()}>
-            {busy === 'check:all' ? t('settings.plugins.checking') : t('settings.plugins.checkAll')}
-          </button>
-          {availableUpdates.length > 0 && (
-            <button type="button" className="primary" disabled={Boolean(busy)} onClick={() => void runAction('update')}>
-              {busy === 'update:all'
-                ? t('settings.plugins.updating')
-                : t('settings.plugins.updateAll', { count: availableUpdates.length })}
-            </button>
-          )}
-          <button type="button" disabled={Boolean(busy) || !catalog} onClick={() => void reload()}>
-            {busy === 'reload' ? t('settings.plugins.reloading') : t('settings.plugins.reload')}
-          </button>
-          <button type="button" disabled={Boolean(busy)} onClick={() => void load(true)}>
-            {busy === 'refresh' ? t('common.loading') : t('settings.plugins.refresh')}
-          </button>
-        </div>
       </div>
 
       <div className="plugin-feedback" aria-live="polite">
@@ -396,7 +408,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
       </div>
 
       {!catalog && busy === 'load' && <p role="status">{t('common.loading')}…</p>}
-      {catalog && visiblePackages.length === 0 && catalog.standaloneExtensions.length === 0 && (
+      {!mobileInstall && catalog && visiblePackages.length === 0 && catalog.standaloneExtensions.length === 0 && (
         <p className="plugin-empty">{t('settings.plugins.empty')}</p>
       )}
 
@@ -405,13 +417,21 @@ export function PluginSettings({ presented }: { presented: boolean }) {
       </p>}
       <div className="plugin-context">
         <nav ref={navigationRef} tabIndex={-1} aria-label={t('settings.plugins.title')}
-          hidden={mobile && !overview && Boolean(selected)}>
+          hidden={mobileInstall || mobile && !overview && Boolean(selected)}>
         {groups.map(({ scope: groupScope, packages: group }) => {
           const enableCount = group.filter(pkg => !pkg.configurationSource && !pkg.enabled).length;
           const disableCount = group.filter(pkg => !pkg.configurationSource && pkg.enabled).length;
           return (
             <fieldset key={groupScope}>
               <legend>{t(`settings.plugins.scope.${groupScope}`)}</legend>
+              {group.map((pkg, index) => <button key={pkg.key} type="button" className="plugin-context-choice" disabled={Boolean(busy)}
+                aria-label={pkg.packageName || pkg.source} aria-current={pkg === selected ? 'true' : undefined}
+                aria-expanded={pkg === selected && (!mobile || !overview)} aria-controls={`${detailPrefix}-${groupScope}-${index}`}
+                aria-describedby={`${detailPrefix}-${groupScope}-${index}-state`}
+                onClick={() => { setAdding(false); navigationFocus.current = mobile; selectPackage(pkg); }}>
+                <strong>{pkg.packageName || pkg.source}</strong>
+                <small id={`${detailPrefix}-${groupScope}-${index}-state`}>{pkg.source} · {t(`settings.plugins.status.${pkg.status}`)}</small>
+              </button>)}
               <div className="plugin-group-actions" role="group"
                 aria-label={t('settings.plugins.groupActions', { scope: t(`settings.plugins.scope.${groupScope}`) })}>
                 <button type="button" disabled={Boolean(busy) || enableCount === 0}
@@ -429,21 +449,15 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                     : t('settings.plugins.disableAll', { count: disableCount })}
                 </button>
               </div>
-              {group.map((pkg, index) => <button key={pkg.key} type="button" className="plugin-context-choice" disabled={Boolean(busy)}
-                aria-label={pkg.packageName || pkg.source} aria-current={pkg === selected ? 'true' : undefined}
-                aria-expanded={pkg === selected && (!mobile || !overview)} aria-controls={`${detailPrefix}-${groupScope}-${index}`}
-                aria-describedby={`${detailPrefix}-${groupScope}-${index}-state`}
-                onClick={() => { navigationFocus.current = mobile; selectPackage(pkg); }}>
-                <strong>{pkg.packageName || pkg.source}</strong>
-                <small id={`${detailPrefix}-${groupScope}-${index}-state`}>{pkg.source} · {t(`settings.plugins.status.${pkg.status}`)}</small>
-              </button>)}
             </fieldset>
           );
         })}
+          <button type="button" className="plugin-add" ref={addTrigger} aria-expanded={adding} aria-controls={adding ? `${detailPrefix}-install` : undefined}
+            disabled={Boolean(busy)} onClick={() => setAdding(true)}><Icon name="plus" />{addLabel}</button>
         </nav>
-        <div ref={detailRef} className="plugin-context-detail" hidden={mobile && (overview || !selected)}>
-          <button ref={backRef} type="button" className="plugin-context-back" hidden={!mobile}
-            onClick={() => { navigationFocus.current = true; setOverview(true); }}>{pluginSettingsMessage(locale, 'back')}</button>
+        {adding && installPanel}
+        <div ref={detailRef} className="plugin-context-detail" hidden={adding || mobile && (overview || !selected)}>
+          {showingDetail && !detailHeader && detailBack}
           <div className="plugin-groups">
           {groups.map(({ scope: groupScope, packages: group }) => (
             <fieldset key={groupScope} data-scope={groupScope} data-settings-group={groupScope} hidden={selected?.scope !== groupScope}>
@@ -465,7 +479,8 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                         {pkg.description && <span>{pkg.description}</span>}
                         {pkg.configurationSource && <code>{pkg.configurationSource}</code>}
                       </div>
-                      <div className="plugin-actions">
+                      <SettingsRowActions className="plugin-actions" target={pkg.packageName || pkg.source}
+                        presented={presented && pkg === selected && (!mobile || !overview)}>
                         {pkg.canCheckForUpdates && !pkg.configurationSource && (
                           <button type="button" disabled={Boolean(busy)}
                             aria-label={t('settings.plugins.checkOne', { plugin: pkg.packageName || pkg.source })}
@@ -476,7 +491,7 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                                   : t('settings.plugins.check')}
                           </button>
                         )}
-                        <label className="plugin-toggle">
+                        <label className="plugin-toggle" data-settings-primary>
                           <input type="checkbox" checked={pkg.enabled} disabled={Boolean(busy) || Boolean(pkg.configurationSource) || (!pkg.trusted && !pkg.enabled)}
                             aria-label={t('settings.plugins.toggle', { plugin: pkg.packageName || pkg.source })}
                             onChange={() => void runAction(pkg.enabled ? 'disable' : 'enable', pkg)} />
@@ -490,12 +505,13 @@ export function PluginSettings({ presented }: { presented: boolean }) {
                           }}>
                           {busy === `remove:${pkg.key}` ? t('settings.plugins.removing') : t('settings.plugins.remove')}
                         </button>
-                      </div>
+                      </SettingsRowActions>
                     </header>
                     <div className="plugin-meta">
                       <span className={`plugin-state status-${pkg.status}`}>{t(`settings.plugins.status.${pkg.status}`)}</span>
                       <span>{t('settings.plugins.version', { version: pkg.version || t('settings.plugins.unknown') })}</span>
                       <span>{packageSummary(pkg) || t('settings.plugins.noResources')}</span>
+                      {pkg.configurationSource && <span>{pluginSettingsMessage(locale, 'managed')}</span>}
                       {pkg.restartRequired && <span className="plugin-restart">{t('settings.plugins.restartRequired')}</span>}
                       {packageBusy && <span>{t('common.loading')}…</span>}
                     </div>
@@ -552,6 +568,29 @@ export function PluginSettings({ presented }: { presented: boolean }) {
             </div>
           </fieldset>
         )}
+      </div>
+
+      <div hidden={mobileInstall}>
+        <div className="plugin-toolbar-actions">
+          <button type="button" disabled={Boolean(busy) || !(catalog?.packages.some(pkg => pkg.canCheckForUpdates && !pkg.configurationSource))}
+            onClick={() => void check()}>
+            {busy === 'check:all' ? t('settings.plugins.checking') : t('settings.plugins.checkAll')}
+          </button>
+          {availableUpdates.length > 0 && (
+            <button type="button" className="primary" disabled={Boolean(busy)} onClick={() => void runAction('update')}>
+              {busy === 'update:all'
+                ? t('settings.plugins.updating')
+                : t('settings.plugins.updateAll', { count: availableUpdates.length })}
+            </button>
+          )}
+          <button type="button" disabled={Boolean(busy) || !catalog} onClick={() => void reload()}>
+            {busy === 'reload' ? t('settings.plugins.reloading') : t('settings.plugins.reload')}
+          </button>
+          <button type="button" disabled={Boolean(busy)} onClick={() => void load(true)}>
+            {busy === 'refresh' ? t('common.loading') : t('settings.plugins.refresh')}
+          </button>
+        </div>
+        {catalog && presented && <PluginReleaseNotes key={`${context.cwd}:${context.projectId}:${workspace?.trusted}`} cwd={context.cwd} projectId={context.projectId} locale={locale} revision={catalog.updatedAt} />}
       </div>
 
       {catalog && (

@@ -1,6 +1,12 @@
 # AI Agent Documentation — AiHarness
 
-Read [`project-map.md`](./project-map.md) first for package ownership, runtime flows, repository authority and Docker validation. Load only the relevant domain afterward. Code/tests and current configuration take precedence over documentary descriptions or historical qualification notes.
+Choose a starting point for the task:
+
+- **Look up a topic:** use [Files by Domain](#files-by-domain) to find the overview or focused topic you need.
+- **Change code:** read [`project-map.md`](./project-map.md) for package ownership, runtime flows, and Docker validation, then open the relevant topic.
+- **Edit `docs/ai/`:** read [`AGENTS.md`](./AGENTS.md) first for local documentation rules, then consult the relevant sections of the project map.
+
+Code, tests, and current configuration take precedence over documentary descriptions and historical qualification notes.
 
 ## Files by Domain
 
@@ -8,7 +14,7 @@ Topics live in `topics/<theme>/<subject>.md`. Start with the shared domain overv
 
 Line counts are measured context estimates, not completion or test-coverage claims.
 
-Project-wide authority: [project-map.md](./project-map.md) (~817 lines).
+Project-wide authority: [project-map.md](./project-map.md) (~860 lines).
 
 ### providers
 
@@ -16,38 +22,38 @@ Provider execution, physical model policy, credentials and issuer-specific hosts
 
 | Topic | File | Context load |
 |---|---|---:|
-| Anthropic | [anthropic.md](./topics/providers/anthropic.md) | ~184 lines |
-| Azure | [azure.md](./topics/providers/azure.md) | ~54 lines |
+| Anthropic | [anthropic.md](./topics/providers/anthropic.md) | ~188 lines |
+| Azure | [azure.md](./topics/providers/azure.md) | ~56 lines |
 | Bedrock Credentials | [bedrock-credentials.md](./topics/providers/bedrock-credentials.md) | ~158 lines |
-| Bedrock | [bedrock.md](./topics/providers/bedrock.md) | ~68 lines |
+| Bedrock | [bedrock.md](./topics/providers/bedrock.md) | ~86 lines |
 | Codex CLI | [codex-cli.md](./topics/providers/codex-cli.md) | ~84 lines |
-| Codex SDK | [codex-sdk.md](./topics/providers/codex-sdk.md) | ~80 lines |
+| Codex SDK | [codex-sdk.md](./topics/providers/codex-sdk.md) | ~102 lines |
 | Codex Server | [codex-server.md](./topics/providers/codex-server.md) | ~108 lines |
-| Configuration and Hosts | [configuration-and-hosts.md](./topics/providers/configuration-and-hosts.md) | ~66 lines |
+| Configuration and Hosts | [configuration-and-hosts.md](./topics/providers/configuration-and-hosts.md) | ~72 lines |
 | Copilot CLI | [copilot-cli.md](./topics/providers/copilot-cli.md) | ~84 lines |
 | Copilot Server | [copilot-server.md](./topics/providers/copilot-server.md) | ~106 lines |
-| Fireworks | [fireworks.md](./topics/providers/fireworks.md) | ~58 lines |
-| Google / Vertex | [google-vertex.md](./topics/providers/google-vertex.md) | ~68 lines |
-| Hosted Chat Providers | [hosted-chat-providers.md](./topics/providers/hosted-chat-providers.md) | ~164 lines |
+| Fireworks | [fireworks.md](./topics/providers/fireworks.md) | ~66 lines |
+| Google / Vertex | [google-vertex.md](./topics/providers/google-vertex.md) | ~90 lines |
+| Hosted Chat Providers | [hosted-chat-providers.md](./topics/providers/hosted-chat-providers.md) | ~178 lines |
 | Image Preparation | [image-preparation.md](./topics/providers/image-preparation.md) | ~55 lines |
 | Kimi Coding | [kimi-coding.md](./topics/providers/kimi-coding.md) | ~87 lines |
 | Meta | [meta.md](./topics/providers/meta.md) | ~82 lines |
 | MiniMax | [minimax.md](./topics/providers/minimax.md) | ~109 lines |
-| Mistral | [mistral.md](./topics/providers/mistral.md) | ~64 lines |
+| Mistral | [mistral.md](./topics/providers/mistral.md) | ~66 lines |
 | Model Dispatch Policies | [model-dispatch-policies.md](./topics/providers/model-dispatch-policies.md) | ~106 lines |
 | Moonshot | [moonshot.md](./topics/providers/moonshot.md) | ~77 lines |
-| Native Chat Providers | [native-chat-providers.md](./topics/providers/native-chat-providers.md) | ~124 lines |
+| Native Chat Providers | [native-chat-providers.md](./topics/providers/native-chat-providers.md) | ~128 lines |
 | Native Policy Boundaries | [native-policy-boundaries.md](./topics/providers/native-policy-boundaries.md) | ~42 lines |
-| OpenAI Responses | [openai-responses.md](./topics/providers/openai-responses.md) | ~172 lines |
-| OpenCode | [opencode.md](./topics/providers/opencode.md) | ~108 lines |
-| OpenRouter | [openrouter.md](./topics/providers/openrouter.md) | ~168 lines |
+| OpenAI Responses | [openai-responses.md](./topics/providers/openai-responses.md) | ~190 lines |
+| OpenCode | [opencode.md](./topics/providers/opencode.md) | ~128 lines |
+| OpenRouter | [openrouter.md](./topics/providers/openrouter.md) | ~184 lines |
 | Provider Lifecycle | [provider-lifecycle.md](./topics/providers/provider-lifecycle.md) | ~86 lines |
 | Provider Scope and Native Configuration Map | [provider-matrix.md](./topics/providers/provider-matrix.md) | ~162 lines |
 | Provider Tests | [provider-tests.md](./topics/providers/provider-tests.md) | ~109 lines |
-| AI Providers and Models | [providers.md](./topics/providers/providers.md) | ~158 lines |
+| AI Providers and Models | [providers.md](./topics/providers/providers.md) | ~182 lines |
 | Request Admission | [request-admission.md](./topics/providers/request-admission.md) | ~76 lines |
-| Specialized Services | [specialized-services.md](./topics/providers/specialized-services.md) | ~150 lines |
-| Subscription Providers | [subscription-providers.md](./topics/providers/subscription-providers.md) | ~90 lines |
+| Specialized Services | [specialized-services.md](./topics/providers/specialized-services.md) | ~168 lines |
+| Subscription Providers | [subscription-providers.md](./topics/providers/subscription-providers.md) | ~110 lines |
 | Vertex Authentication | [vertex-authentication.md](./topics/providers/vertex-authentication.md) | ~134 lines |
 | xAI | [xai.md](./topics/providers/xai.md) | ~78 lines |
 
@@ -71,14 +77,14 @@ Executable loading, scoped host effects, package adaptation and code mode.
 | Topic | File | Context load |
 |---|---|---:|
 | Bounded QuickJS Code Mode | [codemode.md](./topics/extensions/codemode.md) | ~163 lines |
-| Command And Presentation | [command-and-presentation.md](./topics/extensions/command-and-presentation.md) | ~128 lines |
+| Command And Presentation | [command-and-presentation.md](./topics/extensions/command-and-presentation.md) | ~140 lines |
 | Events And Packages | [events-and-packages.md](./topics/extensions/events-and-packages.md) | ~106 lines |
 | Owned Extension Host Selection | [extension-host-selection.md](./topics/extensions/extension-host-selection.md) | ~104 lines |
 | Extension Safety | [extension-safety.md](./topics/extensions/extension-safety.md) | ~74 lines |
 | Extensions and Plugin Packages | [extensions.md](./topics/extensions/extensions.md) | ~117 lines |
 | Host Control | [host-control.md](./topics/extensions/host-control.md) | ~96 lines |
 | Loading And Reload | [loading-and-reload.md](./topics/extensions/loading-and-reload.md) | ~121 lines |
-| Native Extension and Embedding Contract v1 | [native-extension-contract.md](./topics/extensions/native-extension-contract.md) | ~134 lines |
+| Native Extension and Embedding Contract v1 | [native-extension-contract.md](./topics/extensions/native-extension-contract.md) | ~135 lines |
 | Provider Hooks | [provider-hooks.md](./topics/extensions/provider-hooks.md) | ~80 lines |
 | Terminal Components | [terminal-components.md](./topics/extensions/terminal-components.md) | ~46 lines |
 
@@ -90,11 +96,11 @@ CLI startup, resource administration, automation protocols and terminal assets.
 |---|---|---:|
 | Automation Contracts | [automation-contracts.md](./topics/cli/automation-contracts.md) | ~86 lines |
 | CLI Invocation Contract | [cli-invocation-contract.md](./topics/cli/cli-invocation-contract.md) | ~134 lines |
-| CLI Interface | [cli-reference.md](./topics/cli/cli-reference.md) | ~188 lines |
-| Native Configuration Editor Schemas | [editor-schemas.md](./topics/cli/editor-schemas.md) | ~83 lines |
-| Resources And Settings | [resources-and-settings.md](./topics/cli/resources-and-settings.md) | ~133 lines |
-| Startup And Authentication | [startup-and-authentication.md](./topics/cli/startup-and-authentication.md) | ~144 lines |
-| Native terminal editor and settings contract | [terminal-contract.md](./topics/cli/terminal-contract.md) | ~152 lines |
+| CLI Interface | [cli-reference.md](./topics/cli/cli-reference.md) | ~194 lines |
+| Native Configuration Editor Schemas | [editor-schemas.md](./topics/cli/editor-schemas.md) | ~92 lines |
+| Resources And Settings | [resources-and-settings.md](./topics/cli/resources-and-settings.md) | ~141 lines |
+| Startup And Authentication | [startup-and-authentication.md](./topics/cli/startup-and-authentication.md) | ~148 lines |
+| Native terminal editor and settings contract | [terminal-contract.md](./topics/cli/terminal-contract.md) | ~186 lines |
 | Terminal theme sources | [themes.md](./topics/cli/themes.md) | ~82 lines |
 
 ### server
@@ -105,9 +111,9 @@ HTTP and streaming boundaries, resource administration and child-agent hosting.
 |---|---|---:|
 | Child Agents | [child-agents.md](./topics/server/child-agents.md) | ~122 lines |
 | Resource Administration | [resource-administration.md](./topics/server/resource-administration.md) | ~95 lines |
-| Server API and Transports | [server-api.md](./topics/server/server-api.md) | ~62 lines |
+| Server API and Transports | [server-api.md](./topics/server/server-api.md) | ~61 lines |
 | Session Http | [session-http.md](./topics/server/session-http.md) | ~88 lines |
-| Workspace And Transport | [workspace-and-transport.md](./topics/server/workspace-and-transport.md) | ~162 lines |
+| Workspace And Transport | [workspace-and-transport.md](./topics/server/workspace-and-transport.md) | ~196 lines |
 
 ### web
 
@@ -116,7 +122,7 @@ Minimalist visual design and accessible icons, browser state and view ownership,
 | Topic | File | Context load |
 |---|---|---:|
 | Build And Reconstruction | [build-and-reconstruction.md](./topics/web/build-and-reconstruction.md) | ~96 lines |
-| Web Design System and Minimalist UI | [design-system.md](./topics/web/design-system.md) | ~109 lines |
+| Web Design System and Minimalist UI | [design-system.md](./topics/web/design-system.md) | ~111 lines |
 | Detached Stream Reconstruction and Reply Evidence | [detached-streams.md](./topics/web/detached-streams.md) | ~98 lines |
 | Static Demonstration | [static-demo.md](./topics/web/static-demo.md) | ~118 lines |
 | View And Settings Lifetimes | [view-and-settings-lifetimes.md](./topics/web/view-and-settings-lifetimes.md) | ~150 lines |
@@ -162,13 +168,7 @@ Paths below are relative to the repository root. Pair the domain above with the 
 
 ## Documentation Maintenance
 
-1. Read [`AGENTS.md`](./AGENTS.md) and [`acceptance/AGENTS.md`](./acceptance/AGENTS.md).
-2. Select the relevant [workflow](./workflows/validate-document.md); verify claims against owning implementation and tests before editing.
-3. Update the owning domain, not duplicated feature summaries in navigation.
-4. Recalculate changed topic counts, run `make lint-docs` and `git diff --check`.
-5. If runtime/build behavior changes, run the Docker validation required by the project map.
-
-The [documentation audit from 2026-10-02](../audit/documentation/AUDIT-1.md) is a pinned historical snapshot, not a current inventory or a blanket guarantee that later documentation remains up to date. Historical test counts/failure receipts in technical topics do not replace validation of the current checkout; the retired comparison audit/evidence tree is no longer available in this tree.
+Follow the [documentation validation checklist](./AGENTS.md#validation-checklist) before finishing a change.
 
 ## Human Documentation
 

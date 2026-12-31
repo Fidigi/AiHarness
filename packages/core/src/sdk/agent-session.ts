@@ -7,6 +7,7 @@ import { ExtensionRegistry, type ExtensionLogLevel } from '../extensions/extensi
 import { disposeSessionCacheWarmers } from '../providers/cache-warmer.js';
 import { CredentialRedactor } from '../providers/credentials.js';
 import { normalizeProviderUsage, ProviderFactory, type AiProvider } from '../providers/index.js';
+import { getWithdrawnChatModel } from '../providers/provider-model-metadata.js';
 import { closeProviderNetworkDispatchers, createProviderNetworkScope, PROVIDER_NETWORK_SCOPE } from '../providers/provider-network.js';
 import { AI_HARNESS_CORE_API_VERSION } from '../public-api-version.js';
 import { parseResourceCommandLine, readBoundedResourceText } from '../resources/resource-manager.js';
@@ -225,6 +226,7 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
     let settlement: Promise<AgentRunSnapshot | undefined> | undefined;
     let busy = false;
     let promptController: AbortController | undefined;
+    let pendingStart: { prior: Promise<unknown>; run: Promise<AgentRunSnapshot> } | undefined;
     let loaded: LoadedAgentResources | undefined = configured?.resources;
     const subscriptions = new Set<() => void>();
     const open = (): void => { if (disposed) throw new Error('Agent session is disposed.'); };
@@ -337,6 +339,7 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
           promptController = undefined;
           busy = false;
         };
+        const prior = tail;
         const starting = serial(async () => {
           // Earlier accepted mutations keep their serial order. Once this turn
           // begins, history/settings are busy even while trust/hooks await.
@@ -360,6 +363,9 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
           });
           return safe(run);
         }).catch(error => { retire(); throw error; });
+        // Admit synchronous companions only. A later hook must not wait on its own start.
+        pendingStart = { prior, run: starting };
+        queueMicrotask(() => { pendingStart = undefined; });
         // Bind completion at admission, including starts that publish no run.
         settlement = starting.then(run => runtime.wait(run.id).finally(retire), () => undefined);
         return starting;
@@ -371,10 +377,13 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
           catch(error){if((error as {code?:string})?.code==='AGENT_INPUT_HANDLED')return{disposition:'handled'};throw error;}
         }
         if(Object.keys(request).some(key=>key!=='blocks'))throw new Error('Queued input accepts blocks only, not run-setting overrides.');
-        const captured=active(),signal=AbortSignal.any([branchLifetime.signal,...(promptController?[promptController.signal]:[])]);
-        const processed=await preflight(input,request.blocks as InputMessageBlock[]|undefined,signal,delivery);
-        if(processed.status==='handled')return{disposition:'handled'};
-        if(active().id!==captured.id)throw new Error('Agent run changed while admitting input.');
+        const pending = pendingStart, target = pending?.run ?? active();
+        const signal = AbortSignal.any([branchLifetime.signal, ...(promptController ? [promptController.signal] : [])]);
+        if (pending) await pending.prior.catch(() => undefined);
+        const [captured, processed] = await Promise.all([target,
+          preflight(input, request.blocks as InputMessageBlock[] | undefined, signal, delivery)]);
+        if (processed.status === 'handled') return { disposition: 'handled' };
+        if (signal.aborted || active().id !== captured.id) throw new Error('Agent run changed while admitting input.');
         return{disposition:'queued',run:safe(runtime.enqueue(captured.id,delivery==='steer'?'steer':'follow-up',processed.input.content,processed.input.blocks?[...processed.input.blocks]:undefined))};
       },
       async promptAndWait(input, promptOptions) {
@@ -620,6 +629,11 @@ async function createOwnedSession(options: CreateAgentSessionOptions, configured
         setModel: (model, selection) => serialInput({ model, persist: selection?.persist === true }, async request => {
           const input = request.model;
           const matches = modifiers.models();
+          if (typeof input === 'string' && input.startsWith('github-copilot/') && options.provider.kind === 'host') {
+            const adapter = options.provider.providers.get('github-copilot');
+            const row = adapter && getWithdrawnChatModel(adapter, input.slice('github-copilot/'.length));
+            if (row) matches.push({ provider: 'github-copilot', id: row.id, name: row.name });
+          }
           const candidate = typeof input === 'string' ? matches.find(row => `${row.provider}/${row.id}` === input)
             ?? matches.find(row => row.provider === providerFor(current()) && row.id === input)
             ?? { provider: providerFor(current()), id: input, name: input }

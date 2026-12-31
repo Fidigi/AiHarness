@@ -82,6 +82,11 @@ describe('CLI provider runtime', () => {
         tools: [{ name: 'echo', description: 'Echo input', parameters: { type: 'object', properties: { x: { type: 'number' } }, required: ['x'], additionalProperties: false } }],
       });
       const expected = structuredClone(row.expectedBody) as Record<string, unknown>; delete expected.tool_choice;
+      // The archived Messages capture predates preservation of the declared root schema key.
+      if (model === 'claude-fable-5') {
+        const [tool] = expected.tools as { input_schema: Record<string, unknown> }[];
+        tool.input_schema.additionalProperties = false;
+      }
       expect(posted).toEqual({ url: 'https://api.individual.githubcopilot.com' + row.expectedPath, body: expected, authorization: 'Bearer disposable-cli-copilot' });
       expect(result).toMatchObject({ provider: 'github-copilot', model, content: 'ok' });
     }

@@ -48,6 +48,21 @@ describe('Web Push preferences', () => {
     expect(registerPushSubscription).toHaveBeenCalledWith(next.toJSON(), ['completion', 'attention']);
   });
 
+  it('requests consent before service-worker access and does not register after refusal', async () => {
+    const { subscribe } = browser();
+    const permission = Promise.withResolvers<NotificationPermission>();
+    const requestPermission = vi.fn(() => permission.promise);
+    vi.stubGlobal('Notification', { permission: 'default', requestPermission });
+    const pending = syncPushSubscription(true, ['completion']);
+    expect(requestPermission).toHaveBeenCalledOnce();
+    expect(navigator.serviceWorker.getRegistration).not.toHaveBeenCalled();
+    permission.resolve('denied');
+    await expect(pending).resolves.toEqual({ subscribed: false, error: 'Notification permission was not granted.' });
+    expect(getPushPublicKey).not.toHaveBeenCalled();
+    expect(subscribe).not.toHaveBeenCalled();
+    expect(registerPushSubscription).not.toHaveBeenCalled();
+  });
+
   it('unregisters locally and remotely when disabled', async () => {
     const existing = {
       endpoint: 'https://push.example/existing', options: { applicationServerKey: new ArrayBuffer(0) },

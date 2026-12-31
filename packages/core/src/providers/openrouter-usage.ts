@@ -2,6 +2,20 @@ import type { ModelPricing, TokenUsage } from '../types/index.js';
 
 function record(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === 'object' && !Array.isArray(value); }
 
+function validCost(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
+}
+
+/** Complete OpenRouter billing envelope; the dedicated image API alone accepts a bare charge. */
+export function openRouterReportedCost(value: Record<string, unknown>, allowUnmarked = false): number | undefined {
+  if (!validCost(value.cost)) return undefined;
+  if (value.is_byok === false || (value.is_byok === undefined && allowUnmarked)) return value.cost;
+  if (value.is_byok !== true || !record(value.cost_details)) return undefined;
+  const { upstream_inference_cost: total, upstream_inference_prompt_cost: prompt, upstream_inference_completions_cost: completion } = value.cost_details;
+  const upstream = total === null && validCost(prompt) && validCost(completion) ? prompt + completion : total;
+  return validCost(upstream) && validCost(value.cost + upstream) ? value.cost + upstream : undefined;
+}
+
 /** Cache inclusion belongs to the actual API, not the operator name or shared endpoint. */
 export function openRouterUsage(value: unknown, pricing: Readonly<Required<ModelPricing>> | undefined,
   api: 'openai-completions' | 'openrouter-images'): TokenUsage | undefined {

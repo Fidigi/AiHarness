@@ -15,7 +15,8 @@ import {
   flattenModelCatalog,
   getSupportedThinkingLevels,
   getGitHubCopilotOAuthConfig,
-  GITHUB_COPILOT_MODELS,
+  GitHubCopilotProvider,
+  githubCopilotAccountSelection,
   OPENAI_CODEX_MODELS,
   getSessionAccounting,
   readSideChat,
@@ -35,6 +36,7 @@ import {
   bindExtensionProviderHost,
   getProviderPublication,
   getProviderPublishedModels,
+  getWithdrawnChatModel,
   SessionBranchCancelledError, AgentAbortError,
   serializeSessionForExport,
   readBoundedResourceText,
@@ -68,7 +70,7 @@ import { DIAGNOSTIC_PRIVACY_WARNING, EXPORT_PRIVACY_WARNING, SHARE_PRIVACY_WARNI
 import { copyToClipboard } from '../utils/system-integration.js';
 import type { ProjectTrustManager } from '../security/project-trust.js';
 import { OAuthDeviceClient, oauthConfigFromEnv } from '../security/oauth-device.js';
-import { createConfiguredProviders, getConfiguredSpecializedProviders } from '../providers/configured-providers.js';
+import { createConfiguredProviders, getConfiguredSpecializedProviders, includeExplicitModels } from '../providers/configured-providers.js';
 import { cliGitHubCopilotCredentialSource, cliSubscriptionCredentialSource } from '../providers/provider-runtime.js';
 import { loginOpenAICodex, loginOpenAICodexBrowser } from '../security/codex-login.js';
 import { loginKimiCoding } from '../security/kimi-login.js';
@@ -346,6 +348,7 @@ interface CommandSessionAdmission {
   commit(): void;
   target(session: Session): Promise<void>;
   canRestoreDraft?(text:string):boolean;
+  acceptSelectedDraft?(text: string): boolean;
   restoreDraft?(text:string):void;
 }
 async function createCommandSession(ctx: CommandContext, title: string, admission?: CommandSessionAdmission): Promise<Session> {
@@ -459,9 +462,14 @@ export async function applyCommandSessionAction(ctx: CommandContext, action: Ext
     const summary=summarize?createProviderBranchSummarizer(ctx.provider!,undefined,commandChat(ctx,ctx.provider!),session.id):undefined;
     const result = await ctx.sessionManager.navigateTree(session.id,action.entryId,{summarize,...summary,signal:admission.signal,
       ...(summarize?{reserveTokens:ctx.agentSettings?.().branchSummary?.reserveTokens}:{}),customInstructions:action.instructions},{
-      authorize:async()=>{await admission.target(session);return true;},commit:admission.commit,
+      authorize:async()=>{await admission.target(session);return true;},commit:admission.commit, acceptSelectedDraft: admission.acceptSelectedDraft,
     });
-    return result.status === 'navigated' ? session.id : undefined;
+    if (result.status !== 'navigated') return undefined;
+    if (result.draftText !== undefined) {
+      admission.restoreDraft?.(result.draftText);
+      return { sessionId: session.id, text: result.draftText };
+    }
+    return session.id;
   }
   return action.kind === 'new' ? (await createCommandSession(ctx, `Conversation ${ctx.sessionManager.list().length + 1}`,admission)).id
     : (await switchCommandSession(ctx,action.sessionId,admission))?.session.id;
@@ -521,7 +529,7 @@ function syncExtensionProviders(ctx: CommandContext): void {
             if (lifetime?.aborted || ctx.provider !== previous) return;
             ctx.provider = current ?? ctx.providers.get('mock');ctx.providerKey=current?type:'mock';
             const published = current ? getProviderPublishedModels(current) : undefined;
-            if (model && (published === undefined || published.some(row => row.id === model))) current?.setConfiguredModel(model);
+            if (model && (published === undefined || published.some(row => row.id === model) || current && getWithdrawnChatModel(current, model))) current?.setConfiguredModel(model);
           }
         }
         ctx.extensionProviderNames.clear();
@@ -588,6 +596,9 @@ export async function selectCommandModel(
 ): Promise<void> {
   const provider = ctx.providers.get(model.provider);
   if (!provider) throw new Error(`Provider unavailable: ${model.provider}`);
+  if (provider instanceof GitHubCopilotProvider && (!await provider.isAccountModelEnabled(model.id) || ctx.providers.get(model.provider) !== provider)) {
+    throw new Error('GitHub Copilot subscription or model is unavailable.');
+  }
   provider.setConfiguredModel(model.id);
   ctx.provider = provider;ctx.providerKey=model.provider;
   if (thinkingLevel) {
@@ -789,11 +800,11 @@ const commands: CommandEntry[] = [
       if (!activeProvider) return chalk.yellow('No active provider configured.');
       const activeProviderName = String((activeProvider as unknown as { config?: { type?: string } }).config?.type ?? 'unknown');
       const available = await availableCommandModels(ctx);
-      if (!available.length) return chalk.yellow('No models available for configured providers.');
+      if (!available.length && !args.length) return chalk.yellow('No models available for configured providers.');
 
       if (args[0]?.toLowerCase() === 'cycle' || args[0]?.toLowerCase() === '--cycle') {
         const scope = ctx.modelPatterns?.length
-          ? resolveModelScope(ctx.modelPatterns, available).models
+          ? resolveModelScope(ctx.modelPatterns, available, reference => includeExplicitModels(available, ctx.providers, [reference])).models
           : available.filter(model => model.provider === activeProviderName)
             .map(model => ({ model, thinkingLevel: undefined as ThinkingLevel | undefined }));
         if (!scope.length) return chalk.yellow('No models match the active model scope.');
@@ -810,7 +821,7 @@ const commands: CommandEntry[] = [
 
       if (args.length > 0 && args[0]?.toLowerCase() !== 'list') {
         const reference = args.join(' ');
-        const resolved = resolveModelReference(reference, available);
+        const resolved = resolveModelReference(reference, includeExplicitModels(available, ctx.providers, [reference]));
         if (!resolved.model) {
           return chalk.red(`${resolved.message ?? `Unknown model: ${reference}`} Available:\n  `
             + available.map(model => `${chalk.cyan(`${model.provider}/${model.id}`)} - ${modelLabel(model)}`).join('\n  '));
@@ -968,10 +979,11 @@ const commands: CommandEntry[] = [
           await publish(credential);
           signal.throwIfAborted();
           // Explicit login makes the canonical adapter available, not selected.
-          const model = GITHUB_COPILOT_MODELS.find(model => credential.subscription?.provider === 'github-copilot' && credential.subscription.availableModelIds.includes(model.id));
-          if (providerName === 'github-copilot' && model) {
+          const selection = credential.subscription?.provider === 'github-copilot'
+            ? githubCopilotAccountSelection(credential.subscription.availableModelIds) : undefined;
+          if (providerName === 'github-copilot' && selection) {
             const provider = createConfiguredProviders({}, { network: ctx.providerNetwork, githubCopilot: {
-              model: model.id, credentialSource: cliGitHubCopilotCredentialSource(credentialService, ctx.providerLifetime),
+              ...selection, credentialSource: cliGitHubCopilotCredentialSource(credentialService, ctx.providerLifetime),
             } }).get('github-copilot')!;
             ctx.providers.set(providerName, provider);
           }
@@ -1864,7 +1876,7 @@ const commands: CommandEntry[] = [
       if (replacement && ctx.currentSessionId === sessionId && !ctx.signal?.aborted) {
         ctx.provider = replacement;ctx.providerKey=selected;
         const published = getProviderPublishedModels(replacement);
-        if (model && (published === undefined || published.some(row => row.id === model))) replacement.setConfiguredModel(model);
+        if (model && (published === undefined || published.some(row => row.id === model) || getWithdrawnChatModel(replacement, model))) replacement.setConfiguredModel(model);
       }
       return chalk.green(`Reloaded ${ctx.extensionRegistry.list().length} extension(s).`);
     },

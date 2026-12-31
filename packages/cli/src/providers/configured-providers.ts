@@ -6,10 +6,12 @@ import {
   collectProviderModelCatalog,
   flattenModelCatalog,
   getPublishedProviders,
+  getProviderPublishedModel,
   getProviderPublishedModels,
+  getWithdrawnChatModel,
   PUBLISHED_THINKING_LEVELS,
   ProviderFactory,
-  OpenAiMixedProvider,
+  OpenAiMixedProvider, AzureProvider, AzureResponsesProvider, LocalProvider,
   AnthropicProvider, AnthropicOAuthProvider, MetaOAuthProvider, XaiOAuthProvider,
   configuredNativeAdapters as NATIVE_PROVIDERS,
   KimiCodingOAuthProvider,
@@ -30,6 +32,7 @@ import {
   type ProviderConfig,
   type ExtensionProvider,
   type ThinkingLevel,
+  type ModelCatalogEntry,
   type ModelScopeDiagnostic,
   type VirtualModelRegistry,
 } from '@ai-harness/core';
@@ -101,7 +104,9 @@ export function getConfiguredSpecializedProviders(providers: ReadonlyMap<string,
 function createProvider(config: ProviderConfig): AiProvider {
   if (ProviderFactory.has(config.type)) return ProviderFactory.create(config);
   const Adapter = NATIVE_PROVIDERS[config.type as keyof typeof NATIVE_PROVIDERS];
-  return Adapter ? new Adapter(config) : ProviderFactory.create(config);
+  if (!Adapter) return ProviderFactory.create(config);
+  return new Adapter(['opencode', 'opencode-go', 'openrouter', 'nvidia'].includes(config.type)
+    ? { ...config, cliAttribution: true } : config);
 }
 
 function attempt(
@@ -259,6 +264,7 @@ export function createConfiguredProviders(
     ...(localKey ? { apiKey: localKey } : {}),
     baseUrl: env.LOCAL_BASE_URL || env.LLAMA_BASE_URL || 'http://localhost:11434/v1',
     model: env.LOCAL_MODEL || env.LLAMA_MODEL || 'local-model',
+    llamaCppRouter: !env.LOCAL_BASE_URL && Boolean(env.LLAMA_BASE_URL),
   });
   for (const { type, definition } of options.extensionProviders ?? []) {
     if (providers.has(type)) continue;
@@ -280,6 +286,29 @@ function splitCustomThinking(model: string): { model: string; thinkingLevel?: Th
   return PUBLISHED_THINKING_LEVELS.includes(suffix)
     ? { model: model.slice(0, separator), thinkingLevel: suffix }
     : { model };
+}
+
+/** Include an exact operator selection without advertising withdrawn profiles in pickers or globs. */
+export function includeExplicitModels<T extends Pick<ModelCatalogEntry, 'provider' | 'id'>>(
+  catalogue: readonly T[], providers: ReadonlyMap<string, AiProvider>, references: readonly string[], providerHint?: string,
+): Array<T | ModelCatalogEntry> {
+  const result: Array<T | ModelCatalogEntry> = [...catalogue];
+  for (const [provider, instance] of providers) {
+    if (providerHint && provider.toLowerCase() !== providerHint.toLowerCase()) continue;
+    const responses = instance instanceof OpenAiMixedProvider || instance instanceof AzureProvider || instance instanceof AzureResponsesProvider;
+    const prefix = `${provider.toLowerCase()}/`;
+    for (const reference of references) {
+      const raw = reference.trim().toLowerCase();
+      if (/[*?\[\]]/u.test(raw) || raw.length > 500) continue;
+      const { model } = splitCustomThinking(raw.startsWith(prefix) ? raw.slice(prefix.length) : raw);
+      if (result.some(row => row.provider === provider && row.id.toLowerCase() === model)) continue;
+      const profile = responses && getProviderPublishedModels(instance) !== undefined
+        ? getProviderPublishedModel(provider, model, instance) : getWithdrawnChatModel(instance, model);
+      if (profile) result.push(...buildProviderModelCatalog([{ provider, configured: instance.validateConfig(),
+        publishedModels: [profile], getModelApi: id => instance.getModelApi?.(id) }])[0]!.models);
+    }
+  }
+  return result;
 }
 
 /** Resolve startup provider/model overrides through Core's shared catalogue and matcher. */
@@ -361,12 +390,14 @@ export async function resolveStartupProvider(
     const candidates = requestedProvider
       ? catalog.filter(item => item.provider.toLowerCase() === requestedProvider)
       : catalog;
-    const scope = resolveModelScope(selection.models ?? [], candidates);
+    const patterns = selection.models ?? [];
+    const scope = resolveModelScope(patterns, candidates, reference => includeExplicitModels(candidates, providers, [reference], requestedProvider));
     scopeDiagnostics = scope.diagnostics;
 
     if (requestedModel) {
       const prefix = requestedModel.slice(0, requestedModel.indexOf('/')).toLowerCase();
-      const resolved = resolveModelReference(requestedModel, catalog, { provider: requestedProvider });
+      const explicit = includeExplicitModels(catalog, providers, [requestedModel], requestedProvider);
+      const resolved = resolveModelReference(requestedModel, explicit, { provider: requestedProvider });
       if (resolved.model) {
         providerName = resolved.model.provider;
         model = resolved.model.id;
@@ -444,6 +475,15 @@ export async function resolveStartupProvider(
     throw new Error(`Provider unavailable: ${providerName}. Configured providers: ${[...providers.keys()].join(', ')}.`);
   }
   if (provider instanceof OpenRouterProvider && !selection.offline && !personalized.has(provider)) await provider.refreshUserModels({ signal: nativeOptions.signal });
+  if (provider instanceof LocalProvider && !selection.offline && !provider.isModelDiscoveryAuthoritative()) {
+    // Explicit model selection takes no discovery dependency, but can use a current router window.
+    await provider.refreshLlamaCppModels(nativeOptions.signal).catch(() => undefined);
+  }
+  if (provider instanceof GitHubCopilotProvider) {
+    const id = model ?? provider.getConfiguredModel();
+    if (!id) throw new Error('GitHub Copilot requires an explicit model.');
+    if (!await provider.isAccountModelEnabled(id)) throw new Error('GitHub Copilot subscription or model is unavailable.');
+  }
   if (model) provider.setConfiguredModel(model);
   return {
     provider,

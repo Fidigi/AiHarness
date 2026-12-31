@@ -1,7 +1,9 @@
 import type { QuestionClassificationRequest } from '../providers/classification-questions.js';
+import { codemodeClassifierAffinity } from '../providers/classifier-affinity.js';
+import { isValidSessionId } from '../sessions/session-manager.js';
 import { Worker } from 'node:worker_threads';
 import { randomUUID } from 'node:crypto';
-import { SpecializedModelError, SpecializedModels, validateGeneratedImages, type ClassificationRequest, type ImageGenerationRequest, type SpecializedModelType } from '../providers/specialized-models.js';
+import { SPECIALIZED_FAILURE, SpecializedModelError, SpecializedModels, validateGeneratedImages, type ClassificationRequest, type ImageGenerationRequest, type SpecializedModelType } from '../providers/specialized-models.js';
 import type { CodemodeCall, CodemodeDetails, MessageContentBlock, TokenUsage } from '../types/index.js';
 export type { CodemodeDetails } from '../types/index.js';
 import { createRequire } from 'node:module';
@@ -30,7 +32,7 @@ export const CODEMODE_REGISTRATION: RegisteredAgentTool = {
   name: CODEMODE_TOOL_NAME,
   extensionId: CODEMODE_EXTENSION_ID,
   exposure: 'model-only',
-  description: 'Run an async JavaScript body in bounded QuickJS. Use await tools.<name>({...}), Promise.allSettled(), text(), console.log(), return, exit(), store()/load(), searchTools(), describeTool() and describeNamespace(). No Node, filesystem, network or timers. Calls are real, unattended and not rolled back. Model-only control tools and recursive codemode are unavailable. models.getModelsOfType("classifier"|"image"), models.classify({model,input,labels}), models.classifyQuestions({model,state,questions,images?}) and models.generateImages({model,prompt,count?,size?}) use credential-private current or explicitly host-authorized auxiliary models; use returned IDs exactly and recheck availability on each call. Use await image({mediaType,data}) to attach a validated image to the outer result. Images share the output budget and binary model results share the nested JSON budget. Default ceilings: 10 seconds, 32 MiB VM, 64 calls, 4 concurrent calls, 64 KiB output. Input is {code: "JavaScript"}.',
+  description: 'Run an async JavaScript body in bounded QuickJS. Use await tools.<name>({...}), Promise.allSettled(), text(), console.log(), return, exit(), store()/load(), searchTools(), describeTool() and describeNamespace(). No Node, filesystem, network or timers. Calls are real, unattended and not rolled back. Model-only control tools and recursive codemode are unavailable. models.getModelsOfType("classifier"|"image"), models.classify({model,input,labels}), models.classifyQuestions({model,state,questions,images?}) and models.generateImages({model,prompt,count?,size?,aspectRatio?,resolution?,images?}) use credential-private current or explicitly host-authorized auxiliary models; use returned IDs exactly and recheck availability on each call. Use await image({mediaType,data}) to attach a validated image to the outer result. Images share the output budget and binary model results share the nested JSON budget. Default ceilings: 10 seconds, 32 MiB VM, 64 calls, 4 concurrent calls, 64 KiB output. Input is {code: "JavaScript"}.',
   parameters: {
     type: 'object', additionalProperties: false,
     properties: { code: { type: 'string', maxLength: CODEMODE_LIMITS.sourceBytes } }, required: ['code'],
@@ -177,6 +179,11 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
   const nestedCalls: CodemodeDetails['nestedCalls'] = [];
   const parentId = options.context.toolCallId ?? randomUUID();
   const models = options.context.provider ? new SpecializedModels(options.context.provider, redact, options.context.beforeSpecializedModel, options.context.specializedProviders) : undefined;
+  const classifierOptions = { signal: controller.signal };
+  const sessionId = options.context.currentSessionId;
+  if (models && isValidSessionId(sessionId) && options.context.sessionManager?.get(sessionId)?.id === sessionId) {
+    codemodeClassifierAffinity.set(classifierOptions, { sessionId });
+  }
   const progress = (call: CodemodeCall) => {
     if (settled) return;
     try { options.context.onCodemodeProgress?.({ parentId, call: structuredClone(call) }); } catch { /* Presentation cannot grant authority. */ }
@@ -186,7 +193,8 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
     const measured = nestedCalls.filter(call => call.usage);
     const costComplete = modelCalls.every(call => call.usage?.costUsd !== undefined);
     const usage: TokenUsage = {};
-    for (const call of measured) for (const key of ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'totalTokens', 'costUsd'] as const) {
+    for (const call of measured) for (const key of ['inputTokens', 'outputTokens', 'reasoningTokens', 'imageOutputTokens',
+      'cacheReadTokens', 'cacheWriteTokens', 'totalTokens', 'costUsd'] as const) {
       const amount = call.usage?.[key];
       if (amount !== undefined) usage[key] = Math.min(Number.MAX_SAFE_INTEGER, (usage[key] ?? 0) + amount);
     }
@@ -344,8 +352,8 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
             } else if (message.operation === 'classify' || message.operation === 'classifyQuestions' || message.operation === 'images') {
               if (!models) throw new Error('No model provider is available.');
               value = message.operation === 'classify'
-                ? await models.classify(input as ClassificationRequest, { signal: controller.signal })
-                : message.operation === 'classifyQuestions' ? await models.classifyQuestions(input as QuestionClassificationRequest, { signal: controller.signal })
+                ? await models.classify(input as ClassificationRequest, classifierOptions)
+                : message.operation === 'classifyQuestions' ? await models.classifyQuestions(input as QuestionClassificationRequest, classifierOptions)
                 : await models.generateImages(input as ImageGenerationRequest, { signal: controller.signal });
               if (settled) return;
               const usage = (value as { usage?: TokenUsage }).usage;
@@ -363,7 +371,16 @@ async function runAdmittedCodemode(options: RunCodemodeOptions, limits: Codemode
             if (!settled) {
               if (activity && activity.kind !== 'tool' && failure instanceof SpecializedModelError && failure.usage !== undefined) activity.usage = failure.usage;
               if (activity) { activity.state = 'failed'; activity.isError = true; activity.durationMs = Math.max(0, Math.round(performance.now() - callStarted)); progress(activity); }
-              worker.postMessage({ type: 'response', id: message.id, error });
+              if (activity?.kind === 'image' && failure instanceof SpecializedModelError && error !== SPECIALIZED_FAILURE) {
+                const bytes = Buffer.byteLength(error);
+                if (resultBytes + bytes > limits.resultBytes) error = SPECIALIZED_FAILURE;
+                else resultBytes += bytes;
+              }
+              const responseId = activity?.kind === 'classifier' && failure instanceof SpecializedModelError ? failure.responseId : undefined;
+              if (responseId && resultBytes + Buffer.byteLength(responseId) <= limits.resultBytes) {
+                resultBytes += Buffer.byteLength(responseId);
+                worker.postMessage({ type: 'response', id: message.id, error, responseId });
+              } else worker.postMessage({ type: 'response', id: message.id, error });
             }
           } finally {
             active--;

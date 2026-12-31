@@ -90,11 +90,22 @@ it('admits native API-key and OAuth providers without startup network and fences
   } finally { await rm(root, { recursive: true, force: true }); }
 }, 25_000);
 
-it('automatically compacts configured history using the selected provider and one owned accounting record', async () => {
+it.each(['generic', 'llama-router'] as const)('automatically compacts configured %s history using the selected context window', async kind => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-configured-compaction-'));
   const cwd = path.join(root, 'work'), agent = path.join(root, 'agent');
-  const requests: Record<string, unknown>[] = [];
+  const requests: Record<string, unknown>[] = [], paths: string[] = [];
   const upstream = createServer(async (request, response) => {
+    paths.push(request.url ?? '');
+    if (kind === 'llama-router' && request.url === '/models' && request.method === 'GET') {
+      response.end(JSON.stringify({ data: [
+        { id: 'default-probe', status: { value: 'loaded' }, meta: { n_ctx: 65536 } },
+        { id: 'compact-probe', status: { value: 'unloaded' }, context_length: 32768 },
+      ] })); return;
+    }
+    if (kind === 'llama-router' && request.url === '/props' && request.method === 'GET') {
+      response.end('{"models_autoload":true}'); return;
+    }
+    if (request.url !== '/v1/chat/completions' || request.method !== 'POST') { response.writeHead(404).end(); return; }
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(Buffer.from(chunk));
     const body = JSON.parse(Buffer.concat(chunks).toString()); requests.push(body);
@@ -111,7 +122,7 @@ it('automatically compacts configured history using the selected provider and on
     await Promise.all([mkdir(cwd), mkdir(agent)]);
     await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ defaultProvider: 'local', defaultModel: 'default-probe',
       defaultTools: [], retry: { enabled: false }, compaction: { enabled: true, modelOverrides: {
-        'local/compact-probe': { reserveTokens: 128_000, keepRecentTokens: 1 },
+        'local/compact-probe': { reserveTokens: kind === 'llama-router' ? 32_768 : 128_000, keepRecentTokens: 1 },
       } } }));
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
     const script = `import assert from 'node:assert/strict';
@@ -128,8 +139,9 @@ it('automatically compacts configured history using the selected provider and on
         assert.equal(entries[0].usage.totalTokens, 10);
       } finally { await sdk.dispose(); }`;
     await run(process.execPath, ['--no-maglev', '--input-type=module', '--eval', script], { cwd, timeout: 20_000,
-      env: { HOME: root, PATH: process.env.PATH, AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_OFFLINE: '1',
-        LOCAL_BASE_URL: `http://127.0.0.1:${(upstream.address() as { port: number }).port}/v1` } });
+      env: { HOME: root, PATH: process.env.PATH, AI_HARNESS_AGENT_DIR: agent, AI_HARNESS_OFFLINE: kind === 'llama-router' ? '0' : '1',
+        [kind === 'llama-router' ? 'LLAMA_BASE_URL' : 'LOCAL_BASE_URL']: `http://127.0.0.1:${(upstream.address() as { port: number }).port}/v1` } });
+    expect(paths).toEqual([...(kind === 'llama-router' ? ['/models', '/props'] : []), ...Array(3).fill('/v1/chat/completions')]);
     expect(requests.filter(body => body.stream === true).map(body => body.model)).toEqual(['default-probe', 'compact-probe']);
     const summary = requests.filter(body => body.stream !== true);
     expect(summary).toHaveLength(1);

@@ -47,10 +47,11 @@ The first prompt concatenates trimmed stdin, Core's file text/labels and the fir
 | `--list-models [search]` | Configured-provider metadata and bounded optional discovery, not account entitlement |
 | `-c`, `--continue` | Newest session in the current workspace |
 | `-r`, `--resume` | Interactive selector; rejected in RPC |
-| `--session <path-or-id>` | Native file/exact/unambiguous-prefix lookup, without foreign file conversion |
+| `--session <path-or-id>` | Open one exact native file in place, or find an ID/prefix in normal storage. Opening a file does not change where new journals are written. No foreign file conversion. |
 | `--session-id <id>` | Exact ID open/create; bounded identifier grammar; conflicts with continue/resume/session |
 | `--fork <path-or-id>` | Related startup copy; incompatible with session/continue/resume/no-session; optional new exact ID |
-| `--session-dir <dir>` | Lookup/storage override; an explicitly selected file keeps its parent directory |
+| `--session-dir <dir>` | Normal lookup and new-journal storage override, even when `--session <path>` opens a file from another directory. |
+| `--agent-dir <dir>` | Select a native profile instead of `AI_HARNESS_AGENT_DIR`. At agent startup place it before extension-contributed options. See [standalone dispatch](#standalone-commands) for command placement and refusal rules. |
 | `--no-session` | Process-local memory journal; incompatible with persisted source selectors/fork |
 | `-n`, `--name <name>` | Nonempty startup display name |
 
@@ -80,6 +81,10 @@ Provider/authentication contracts belong to [providers](../providers/providers.m
 | `AI_HARNESS_AGENT_DIR`, `AI_HARNESS_SESSIONS_DIR` | Native independent agent/session directories and `.ai-harness` settings, without foreign-directory import/write |
 
 ### Standalone Commands
+
+[IMPORTANT] `--agent-dir ~/profile auth logout openai` is a real local credential removal, not a prompt. Main recognizes `auth`, `export`, `mcp`, `package`, `packages` and the package aliases below before starting the agent. Only profile flags may precede the command. Use `--agent-dir ~/profile -- auth logout openai` for literal prompt words instead.
+
+`parseStandaloneArguments` takes `--agent-dir <dir>` or `--agent-dir=<dir>` before or within a standalone invocation. The last occurrence before `--` wins. The separator and its tail stay with the command, including child arguments in `mcp add`. Never scan ordinary prompt text. A selected standalone profile resolves relative to startup cwd or via `~`; its absolute path becomes the invocation's `AI_HARNESS_AGENT_DIR`. Reject surrounding whitespace, an unsafe path or a workspace-controlled profile before dispatch (usage exit 2), never substitute another profile. With no flag the existing environment policy applies. Selection does not grant project trust, change session storage precedence, authorize credentials or bypass a command's parser.
 
 - `package install/check/update/remove/list/configure/enable/disable` owns package administration, literal source policy, scopes and sanitized inventory. Native `install`, `remove`, `uninstall`, `list`, `config` and package `update` aliases retain their parser contracts. Package updates are not application self-updates; installation scripts follow the selected manager's policy and may execute with host privileges.
 - `auth list [--json]` reports stored/operator presence metadata without commands or refresh. `auth login <provider>` uses an independent storage label and an explicit `--issuer` when selecting native OAuth. Absent a selector, operator-configured device flow remains available. `auth logout <provider>` removes only local stored credentials. No bulk secret-printing/export aliases exist.

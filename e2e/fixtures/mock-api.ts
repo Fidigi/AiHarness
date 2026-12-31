@@ -79,6 +79,8 @@ export interface MockStreamEvent {
 }
 export interface MockWorktree {
   path: string;
+  main?: boolean;
+  locked?: string;
   branch?: string;
   bare: boolean;
   detached: boolean;
@@ -136,7 +138,7 @@ export interface MockApiOptions {
   fileIndexTruncated?: boolean;
   workspaceFiles?: Array<{
     path: string; content: string; language?: string; binary?: boolean; sourceUnavailable?: boolean; tooLarge?: boolean; gitStatus?: string;
-    diff?: string; additions?: number; deletions?: number;
+    diff?: string; additions?: number; deletions?: number; edit?: { base: string };
   }>;
   holdAgentRun?: boolean;
   holdCompaction?: boolean;
@@ -161,7 +163,6 @@ export interface MockApiController {
   sessions: MockSession[];
   worktrees: MockWorktree[];
   subagentRuns: SubagentRunSnapshot[];
-  releaseCompaction: () => void;
   setRunPhase: (
     sessionId: string,
     phase: 'queued' | 'prompting' | 'streaming' | 'tool' | 'command' | 'compacting' | 'completed' | 'failed' | 'stopped',
@@ -432,7 +433,7 @@ export function mockSession(
   };
 }
 
-export async function installMockApi(page: Page, options: MockApiOptions = {}): Promise<MockApiController> {
+export async function installMockApi(transport: Pick<Page, 'route'>, options: MockApiOptions = {}): Promise<MockApiController> {
   const workspace = {
     ...WORKSPACE,
     trusted: options.workspaceTrusted ?? true,
@@ -596,7 +597,12 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
   let nextTerminalId = 1;
   let nextRunId = 1;
   let authenticated = !options.authRequired;
-  let pendingCompaction: (() => void) | undefined;
+  const compactStats = { tokensBefore: 120, tokensAfter: 40, tokensSaved: 80 };
+  const pendingCompactions = new Map<string, () => void>();
+  const completedCompactions = new Set<string>();
+  const publishedCompactions = new Map<string, number>();
+  const compactionSnapshot = (sessionId: string) => pendingCompactions.has(sessionId)
+    ? { manualCompaction: { id: 'mock-compact', phase: 'compacting', rows: [] } } : {};
   const normalizeWorkspacePath = (input?: string | null) => {
     if (!input || input === '~') return workspace.cwd;
     if (input.startsWith('~/')) return `${workspace.cwd}/${input.slice(2)}`.replace(/\/{2,}/g, '/');
@@ -620,10 +626,6 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     sessions: structuredClone(options.sessions ?? []),
     worktrees,
     subagentRuns,
-    releaseCompaction: () => {
-      pendingCompaction?.();
-      pendingCompaction = undefined;
-    },
     setRunPhase: (sessionId, phase, details = {}) => {
       const run = runs.get(sessionId);
       if (!run) throw new Error(`Mock run not found for ${sessionId}`);
@@ -634,7 +636,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     },
   };
 
-  await page.route('**/api/**', async route => {
+  await transport.route('**/api/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
@@ -1126,7 +1128,9 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     }
     if (url.pathname === '/api/skills' && method === 'GET') {
       if (url.searchParams.get('refresh') === 'true') skillCatalog.updatedAt = '2025-01-01T12:01:00.000Z';
-      await fulfillJson(route, skillCatalog); return;
+      const requested = describeWorkspace(url.searchParams.get('cwd'));
+      await fulfillJson(route, requested.id === workspace.id ? skillCatalog
+        : { ...skillCatalog, cwd: requested.cwd, projectId: requested.id }); return;
     }
     if (url.pathname === '/api/skills/enabled/batch' && method === 'PATCH') {
       const changes = fixtureBatchChanges(body, 'skills');
@@ -1450,6 +1454,13 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       }
       await fulfillJson(route, { opened: true }); return;
     }
+    if (/^\/api\/sessions\/[^/]+\/side-chats$/.test(url.pathname) && method === 'GET') {
+      await fulfillJson(route, []); return;
+    }
+    if (url.pathname === '/api/workspaces/session-library' && method === 'GET') {
+      // Single-checkout intercepted journeys use their active rows. The live fixture owns cross-project classification.
+      await fulfillJson(route, { checkouts: [] }); return;
+    }
     if (url.pathname === '/api/workspaces/worktrees' && method === 'GET') {
       await fulfillJson(route, worktrees); return;
     }
@@ -1549,7 +1560,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         path: file.path, name: file.path.split('/').at(-1), size: new TextEncoder().encode(file.content).length,
         modifiedAt: DEFAULT_DATE, language: file.language || 'text', binary: file.binary ?? false,
         lineCount: file.binary ? undefined : file.content.split('\n').length,
-        ...(file.binary ? {} : { content: file.content }),
+        ...(file.binary ? {} : { content: file.content, edit: file.edit }),
       }); return;
     }
     if (url.pathname === '/api/files/download' && method === 'GET') {
@@ -1730,9 +1741,12 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       controller.sessions.unshift(session);
       await fulfillJson(route, session, 201); return;
     }
+    if (url.pathname === '/api/sessions/ui-state' && method === 'GET') {
+      await fulfillJson(route, { version: 1, revision: 'mock-sidebar', families: [], projects: [] }); return;
+    }
     if (url.pathname === '/api/sessions/search' && method === 'GET') {
       const query = (url.searchParams.get('q') || '').toLowerCase();
-      const cwd = url.searchParams.get('cwd');
+      const cwd = url.searchParams.get('scope') === 'all' ? null : url.searchParams.get('cwd');
       const results = controller.sessions.filter(session => !cwd || session.cwd === cwd).flatMap(session => session.messages
         .filter(message => message.content.toLowerCase().includes(query))
         .map(message => ({ sessionId: session.id, messageId: message.id, title: session.title, cwd: session.cwd, updatedAt: session.updatedAt, excerpt: message.content, matchStart: message.content.toLowerCase().indexOf(query), matchLength: query.length, field: 'content' })));
@@ -1768,6 +1782,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         usage: session.usage,
         contextWindowTokens,
         contextUsedTokens,
+        estimatedContextTokens: session.metadata?.estimatedContextTokens,
         contextUtilization: contextWindowTokens && contextUsedTokens !== undefined
           ? Math.min(1, contextUsedTokens / contextWindowTokens) : undefined,
         cacheHitRate: inputTokens > 0 ? Math.min(1, (session.usage?.cacheReadTokens ?? 0) / inputTokens) : undefined,
@@ -1779,13 +1794,16 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     if (messagesMatch && method === 'GET') {
       const session = controller.sessions.find(item => item.id === decodeURIComponent(messagesMatch[1]!));
       if (!session) { await fulfillJson(route, { error: 'Session not found' }, 404); return; }
+      const expectedCwd = url.searchParams.get('expectedCwd');
+      if (expectedCwd !== null && expectedCwd !== session.cwd) { await fulfillJson(route, { code: 'SESSION_CHECKOUT_CHANGED' }, 409); return; }
       try {
         const paged = paginatedSession(session, {
           limit: Number(url.searchParams.get('limit')) || 80,
           before: url.searchParams.get('before') || undefined,
           around: url.searchParams.get('around') || undefined,
         });
-        await fulfillJson(route, { ...paged.messagePage, messages: paged.messages, hasMore: paged.messagePage!.hasMoreBefore });
+        await fulfillJson(route, { ...paged.messagePage, messages: paged.messages, hasMore: paged.messagePage!.hasMoreBefore,
+          ...(expectedCwd !== null ? { source: { id: session.id, cwd: session.cwd, title: session.title } } : {}) });
       } catch (error) {
         await fulfillJson(route, { error: error instanceof Error ? error.message : 'Invalid cursor' }, 400);
       }
@@ -1966,22 +1984,27 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       const session = controller.sessions.find(item => item.id === decodeURIComponent(compactMatch[1]!));
       if (!session) { await fulfillJson(route, { error: 'Session not found' }, 404); return; }
       if (options.holdCompaction) {
-        await new Promise<void>(resolve => { pendingCompaction = resolve; });
+        await new Promise<void>(resolve => { pendingCompactions.set(session.id, resolve); });
+        await fulfillJson(route, { code: 'COMPACTION_CANCELLED' }, 409); return;
       }
       session.messages = session.messages.slice(-2);
+      session.updatedAt = new Date(Date.parse(session.updatedAt) + 1).toISOString();
       session.metadata = {
         ...session.metadata,
         compactionSummary: 'Compacted conversation',
         compactionStats: { tokensBefore: 120, tokensAfter: 40 },
       };
-      try {
-        await fulfillJson(route, {
-          session, summary: 'Compacted conversation', tokensBefore: 120, tokensAfter: 40, tokensSaved: 80,
-        });
-      } catch {
-        // The browser may have cancelled the request while the deterministic fixture was held.
-      }
-      return;
+      completedCompactions.add(session.id);
+      await fulfillJson(route, { session, summary: 'Compacted conversation', ...compactStats }); return;
+    }
+    const stopCompaction = url.pathname.match(/^\/api\/agent\/sessions\/([^/]+)\/compact\/mock-compact\/stop$/);
+    if (stopCompaction && method === 'POST') {
+      const id = decodeURIComponent(stopCompaction[1]!);
+      const cancel = pendingCompactions.get(id);
+      if (!cancel) { await fulfillJson(route, { error: 'Compaction queue is no longer available.' }, 409); return; }
+      pendingCompactions.delete(id);
+      cancel();
+      await fulfillJson(route, { accepted: true }, 202); return;
     }
 
     if (method === 'POST' && /^\/api\/agent\/sessions\/[^/]+\/lease$/.test(url.pathname)) {
@@ -1995,7 +2018,8 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       const run = runs.get(sessionId);
       const rawLimit = url.searchParams.get('messageLimit');
       const responseSession = rawLimit === null ? session : paginatedSession(session, { limit: Number(rawLimit) || 0 });
-      await fulfillJson(route, { sessionId, lastSequence: run?.lastSequence ?? 0, run, session: responseSession, ...(url.searchParams.get('widgets')==='true'?{widgets:options.extensionWidgets??[]}:{}) }); return;
+      await fulfillJson(route, { sessionId, lastSequence: run?.lastSequence ?? publishedCompactions.get(sessionId) ?? 0, run, session: responseSession,
+        ...compactionSnapshot(sessionId), ...(url.searchParams.get('widgets')==='true'?{widgets:options.extensionWidgets??[]}:{}) }); return;
     }
 
     const eventsMatch = url.pathname.match(/^\/api\/agent\/sessions\/([^/]+)\/events$/);
@@ -2006,8 +2030,17 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       const text = stream.filter(event => event.type === 'text_delta').map(event => event.content || '').join('')
         || stream.find(event => event.type === 'message_end')?.content || 'Mock response';
       const streamError = stream.find(event => event.type === 'error')?.content;
-      let records = `event: connection.ready\ndata: ${JSON.stringify({ snapshot: { sessionId, lastSequence: 0 }, reset: false })}\n\n`;
-      if (run) {
+      const publishedSequence = publishedCompactions.get(sessionId) ?? 0;
+      let records = `event: connection.ready\ndata: ${JSON.stringify({ snapshot: { sessionId, lastSequence: publishedSequence, ...compactionSnapshot(sessionId) }, reset: false })}\n\n`;
+      if (completedCompactions.delete(sessionId)) {
+        // This fixture emits one completion on the mocked reconnect. Reads
+        // after that frame must not report a pre-compaction session watermark.
+        const sequence = publishedSequence + 1;
+        publishedCompactions.set(sessionId, sequence);
+        const event = { protocolVersion: 1, id: `${sessionId}:${sequence}`, sequence, sessionId,
+          type: 'compaction.completed', timestamp: DEFAULT_DATE, data: { automatic: false, ...compactStats } };
+        records += `id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
+      } else if (run) {
         const after = Number(url.searchParams.get('after') || 0);
         const ready = `event: connection.ready\ndata: ${JSON.stringify({ snapshot: { sessionId, lastSequence: run.lastSequence, run }, reset: false })}\n\n`;
         if (options.holdAgentRun) {

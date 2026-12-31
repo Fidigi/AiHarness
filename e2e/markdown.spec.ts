@@ -5,6 +5,48 @@ import { installMockApi, mockSession } from './fixtures/mock-api';
 const userText = '## Typed lines\n\nFirst line\nSecond line\n\n1. Question\nA. Option one\nB. Option two\n2. Next question\n\n**Membership $20/mo**\nWaives the $6 fee. Formula: $2 + 2 = 4$.\n\nhttps://example.com/docs，后面 5~7U';
 const assistantText = '## Shared Markdown\n\n**Price: $20/month**\nPlus a $6 fee. Formula: $x + 1$.\n\nhttps://example.com/中文，说明\n\n```text\n$20 + $6 stays literal\nfirst\nsecond\n```\n\n<script>window.__markdownInjected = true</script>\n\nSafe **response**.';
 
+for (const { theme, fontSize, contentWidth, paged } of [
+  { theme: 'reference-light', fontSize: 14, contentWidth: 820, paged: false },
+  { theme: 'light', fontSize: 19, contentWidth: 1000, paged: true },
+]) test(`keeps transcript rhythm and saved appearance (${paged ? 'paged' : 'short'})`, async ({ page }) => {
+  const preferences = { version: 4, theme, fontSize, contentWidth, filesOpen: false };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(preferences => {
+    const key = 'ai-harness-preferences-v4';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(preferences));
+  }, preferences);
+  const prose = '# Review\n\nFirst paragraph.\n\nSecond paragraph.\n\n## Details\n\n### Checks\n\n| Check | Result |\n| --- | --- |\n| History | Ready |';
+  const session = mockSession('transcript-rhythm', 'Transcript rhythm', [
+    ...(paged ? Array.from({ length: 398 }, (_, index) => ({
+      role: index % 2 ? 'assistant' as const : 'user' as const, content: `History entry ${index + 1}`,
+    })) : []),
+    { role: 'user', content: 'Review the history.' }, { role: 'assistant', content: prose },
+  ]);
+  await installMockApi(page, { sessions: [session] });
+  await page.goto('/chat/transcript-rhythm');
+  const log = page.getByRole('log');
+  const heading = page.getByRole('heading', { name: 'Review', level: 1, exact: true });
+  const message = log.locator('.message.assistant').filter({ has: heading });
+  if (paged) {
+    await page.getByRole('button', { name: 'Load earlier messages', exact: true }).click();
+    await expect(log).toHaveAttribute('data-virtualized', 'true');
+    await page.getByRole('button', { name: 'Back to bottom', exact: true }).click();
+  } else {
+    await expect(log).toHaveAttribute('data-virtualized', 'false');
+  }
+  await expect(message.getByRole('heading', { name: 'Details', level: 2 })).toBeVisible();
+  await expect(message.getByRole('heading', { name: 'Checks', level: 3 })).toBeVisible();
+  await expect(message.getByText('First paragraph.', { exact: true })).toHaveCSS('margin-bottom', '8px');
+  await expect(message.getByRole('table')).toHaveCSS('font-size', `${fontSize - 1}px`);
+  const row = paged ? log.locator('.virtual-message-row').filter({ has: heading }) : message;
+  await expect(row).toHaveCSS(paged ? 'padding-bottom' : 'margin-bottom', '16px');
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await expect(log).toHaveCSS('width', `${contentWidth}px`);
+  await expect(message.getByText('First paragraph.', { exact: true })).toHaveCSS('font-size', `${fontSize}px`);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ai-harness-preferences-v4')!))).toMatchObject(preferences);
+});
+
 for (const scenario of [
   { name: 'desktop-dark', width: 1440, theme: 'dark' },
   { name: 'desktop-light', width: 1440, theme: 'light' },
@@ -44,6 +86,79 @@ for (const scenario of [
     await expect(messages).toHaveScreenshot(`markdown-${scenario.name}.png`, { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.02 });
   });
 }
+
+test('assistant tables fill the reading column and keep wide rows locally scrollable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const columns = Array.from({ length: 18 }, (_, i) => `Column ${i + 1}`);
+  const wide = [columns, columns.map(() => '---'), columns].map(row => row.join(' | ')).join('\n');
+  await installMockApi(page, { sessions: [mockSession('tables', 'Tables', [
+    { role: 'assistant', content: `Item | Result\n--- | ---\nNative | Ready\n\n${wide}\n\n[After table](https://example.test/)` },
+  ])] });
+  await page.goto('/chat/tables');
+  const log = page.getByRole('log');
+  const tables = log.getByRole('table');
+  await expect(tables).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await tables.first().evaluate(table => table.parentElement!.clientWidth - table.getBoundingClientRect().width)).toBe(0);
+  await expect(tables.first()).toHaveCSS('font-size', '13px');
+  const last = tables.last().getByRole('columnheader', { name: 'Column 18' });
+  await expect(last).not.toBeInViewport();
+  const areas = log.locator('.table-scroll');
+  await expect(areas.first()).not.toHaveAttribute('tabindex', '0');
+  const accessibility = await new AxeBuilder({ page }).include('.messages-container')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(accessibility.violations).toEqual([]);
+  await log.getByRole('link', { name: 'After table' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(areas.last()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => areas.last().evaluate(area => area.scrollLeft)).toBeGreaterThan(0);
+  await areas.last().evaluate(area => { area.scrollLeft = area.scrollWidth; });
+  await expect(last).toBeInViewport({ ratio: 1 });
+  expect(await log.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('rich transcript keeps exact code and failed diagram source reachable on a 320px touch viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const code = `const value = "${'long preserved text '.repeat(60)}";  \n\t// final line\n`;
+  const invalid = 'This is not a Mermaid diagram.';
+  const session = mockSession('rich-fallback', 'Rich fallback', [{ role: 'assistant',
+    content: `\`\`\`ts\n${code}\n\`\`\`\n\n\`\`\`mermaid\n${invalid}\n\`\`\``,
+  }]);
+  await installMockApi(page, { sessions: [session] });
+  await page.goto('/chat/rich-fallback');
+  const log = page.getByRole('log');
+  const fence = log.locator('.transcript-code');
+  const copy = fence.getByRole('button', { name: 'Copy', exact: true });
+  await copy.press('Enter');
+  await expect(fence.getByRole('status')).toHaveText('Code copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+  const download = fence.getByRole('button', { name: 'Download', exact: true });
+  expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const pending = page.waitForEvent('download');
+  await download.click();
+  const chunks: Buffer[] = [];
+  for await (const chunk of await (await pending).createReadStream()) chunks.push(chunk);
+  expect(Buffer.concat(chunks).toString('utf8')).toBe(code);
+
+  const mermaid = log.locator('.mermaid-block');
+  await expect(mermaid.getByRole('alert')).toBeVisible();
+  await expect(mermaid.getByRole('button', { name: 'Zoom' })).toBeDisabled();
+  const source = mermaid.getByText('Source', { exact: true });
+  await source.press('Enter');
+  await expect(source).toBeFocused();
+  const sourceFence = mermaid.locator('.code-container');
+  await expect(sourceFence.locator('pre')).toHaveText(invalid);
+  await sourceFence.getByRole('button', { name: 'Copy', exact: true }).press('Enter');
+  await expect(sourceFence.getByRole('status')).toHaveText('Code copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invalid);
+  expect(await log.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
 
 for (const operation of ['paste', 'list'] as const) {
   test(`${operation} caret restoration never crosses a session switch on a reused textarea`, async ({ page }) => {
@@ -245,13 +360,14 @@ test('file preview and noninteractive minimap share currency, CJK and math seman
   await page.goto('/chat/markdown-preview');
   const chat = page.locator('.message.assistant .markdown-content');
   await expect(chat.locator('.katex')).toHaveCount(1);
+  await page.getByRole('button', { name: 'More conversation actions', exact: true }).click();
   await page.getByRole('button', { name: 'Conversation map', exact: true }).click();
   const minimap = page.locator('.conversation-minimap');
   await expect(minimap.locator('.markdown-compact').filter({ hasText: 'Price:' })).toContainText('Price: $20/month Plus a $6 fee. Formula: 2 + 2 = 4.');
   await expect(minimap.locator('.minimap-entry a, .minimap-entry button')).toHaveCount(0);
   await expect(minimap.locator('.markdown-compact').filter({ hasText: 'Price:' })).not.toContainText('**');
   const mapEntry = minimap.locator('.minimap-entry').filter({ hasText: 'Price:' });
-  await expect(mapEntry).toHaveAccessibleName('assistant: Price: $20/month Plus a $6 fee. Formula: 2 + 2 = 4. https://example.com/docs，后面');
+  await expect(mapEntry).toHaveAccessibleName('Assistant: Price: $20/month Plus a $6 fee. Formula: 2 + 2 = 4. https://example.com/docs，后面');
   expect(await mapEntry.getAttribute('title')).toBeNull();
   const panel = page.getByRole('complementary', { name: 'File reader' });
   await page.getByRole('region', { name: 'Workspace explorer' }).locator('.file-name').filter({ hasText: 'README.md' }).click();

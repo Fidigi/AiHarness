@@ -38,7 +38,7 @@ mkdir "$output" # Refuse stale evidence rather than overwriting another invocati
 created=0
 timing_failed=false
 timing_enabled=false
-[ "${PERF_TIMING:-}" != 1 ] || timing_enabled=true
+if [[ ${PERF_TIMING:-} == 1 || ${CI_PHASE_TIMING:-} == 1 ]]; then timing_enabled=true; fi
 timing() {
   if "$timing_enabled"; then
     # Linux monotonic uptime,centisecond resolution;never argv/env/error payloads.
@@ -130,7 +130,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 labels=()
-if "$timing_enabled"; then
+if [[ ${PERF_TIMING:-} == 1 ]]; then
   labels=(--label "ai-harness.timing=$container")
   docker_env+=(-e PERF_TIMING=1)
 fi

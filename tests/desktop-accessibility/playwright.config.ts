@@ -3,7 +3,7 @@ import path from 'node:path';
 
 export default defineConfig({
   testDir: import.meta.dirname,
-  testMatch: 'settings.spec.ts',
+  testMatch: ['settings.spec.ts', 'conversation-zoom.spec.ts'],
   fullyParallel: false,
   workers: 1,
   retries: 0,

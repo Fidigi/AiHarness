@@ -13,7 +13,13 @@ function detail(value: unknown): value is Item {
       : value.type === 'reasoning.text' && typeof value.text === 'string'
         && (value.signature === undefined || value.signature === null || typeof value.signature === 'string');
 }
-function signedDetails(signature: string | undefined): Item[] | undefined {
+export function streamedDetail(value: unknown): Item | undefined {
+  if (detail(value)) return value;
+  if (!record(value) || value.type !== 'reasoning.text' || value.text != null || typeof value.signature !== 'string' || !value.signature) return undefined;
+  const normalized = { ...value, text: '' };
+  return detail(normalized) ? normalized : undefined;
+}
+export function signedDetails(signature: string | undefined): Item[] | undefined {
   if (!signature) return undefined;
   try { const parsed: unknown = JSON.parse(signature); return Array.isArray(parsed) && parsed.length > 0 && parsed.every(detail) ? parsed : undefined; }
   catch { return undefined; }
@@ -26,7 +32,9 @@ function legacyDetail(signature: string | undefined): Item | undefined {
 }
 
 /** Independently admitted C mechanics; the caller owns the actual body and marker policy. */
-export function applyCompletionHistory(body: Item, messages: Message[], provider: string, requiresReasoning: boolean, normalizeReasoningMarker: boolean): void {
+export function applyCompletionHistory(body: Item, messages: Message[], provider: string, requiresReasoning: boolean,
+  normalizeReasoningMarker: boolean, requiresNonNullAssistantContent = false, finishAssistant?: (message: Message, wire: Item) => void,
+  gatewayDetails?: ReadonlyMap<Message, Item[]>): void {
   const model = String(body.model), assistants = messages.filter(message => message.role === 'assistant'), tools = messages.filter(message => message.role === 'tool');
   const ids = new Map<string, string>(); let assistantIndex = 0, toolIndex = 0;
   if (Array.isArray(body.messages)) body.messages = body.messages.flatMap((value): Item[] => {
@@ -41,7 +49,8 @@ export function applyCompletionHistory(body: Item, messages: Message[], provider
       const thinking = blocks.filter(block => block.type === 'reasoning');
       const signed = thinking.map(block => signedDetails(block.thinkingSignature)).find(value => value !== undefined);
       const legacy = calls.map(call => legacyDetail(call.thoughtSignature)).filter((value): value is Item => value !== undefined);
-      const preserved = signed ?? (legacy.length ? legacy : undefined), result: Item = { role: 'assistant', content: text || null };
+      const preserved = signed ?? gatewayDetails?.get(original) ?? (legacy.length ? legacy : undefined);
+      const result: Item = { role: 'assistant', content: text || (requiresNonNullAssistantContent ? '' : null) };
       if (calls.length) result.tool_calls = calls.map(call => {
         let id = call.id;
         if (!same && id.includes('|')) {
@@ -58,7 +67,9 @@ export function applyCompletionHistory(body: Item, messages: Message[], provider
         if (field && fields.some(value => value === field)) result[field] = visible.map(block => block.text).join('\n');
       }
       if (requiresReasoning && result.reasoning_content === undefined) result.reasoning_content = '';
-      return text || calls.length ? [result] : [];
+      if (!text && !calls.length) return [];
+      if (same) finishAssistant?.(original, result);
+      return [result];
     }
     if (value.role === 'tool') {
       const original = tools[toolIndex++], result = { ...value }; delete result.name;
@@ -92,11 +103,15 @@ export function createCompletionCapture(normalizeReasoningMarker: boolean, inval
         const index = complete ? position : call.index;
         if (typeof index === 'number' && !toolIndexes.has(index)) { toolIndexes.add(index); slots.push(index); }
       }
-      if (Array.isArray(value.reasoning_details)) for (const incoming of value.reasoning_details) if (detail(incoming)) {
+      if (Array.isArray(value.reasoning_details)) for (const raw of value.reasoning_details) {
+        const incoming = complete ? (detail(raw) ? raw : undefined) : streamedDetail(raw);
+        if (!incoming) continue;
         thinking(''); details ??= []; const last = details.at(-1);
-        if (last && (incoming.type === 'reasoning.text' || incoming.type === 'reasoning.summary') && last.type === incoming.type) {
+        const indexed = !complete;
+        const separate = indexed && incoming.index !== undefined && last?.index !== undefined && incoming.index !== last.index;
+        if (last && !separate && (incoming.type === 'reasoning.text' || incoming.type === 'reasoning.summary') && last.type === incoming.type) {
           const field = incoming.type === 'reasoning.text' ? 'text' : 'summary'; last[field] = String(last[field]) + String(incoming[field]);
-          if (incoming.type === 'reasoning.text') last.signature ||= incoming.signature;
+          if (incoming.type === 'reasoning.text' && (!indexed || incoming.signature)) last.signature ||= incoming.signature;
           last.id ??= incoming.id; last.format ||= incoming.format; last.index ??= incoming.index;
         } else details.push({ ...incoming });
       }

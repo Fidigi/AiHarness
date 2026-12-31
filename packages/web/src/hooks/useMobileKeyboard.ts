@@ -186,13 +186,14 @@ export function observeMobileKeyboard(
 }
 
 /** View-local state; the scoped stylesheet is owned/removed by this mount. */
-export function useMobileKeyboard(viewKey = ''): MobileKeyboardState {
+export function useMobileKeyboard(viewKey: string | null = ''): MobileKeyboardState {
   const [viewState, setViewState] = useState({ viewKey, state: CLOSED });
   const previousView = useRef(viewKey);
   useEffect(() => {
     const changedView = previousView.current !== viewKey;
     previousView.current = viewKey;
     setViewState({ viewKey, state: CLOSED });
+    if (viewKey === null) return;
     return observeMobileKeyboard(window, document,
       state => setViewState({ viewKey, state }),
       signal => loadMobileKeyboardStyles(document, signal), changedView);

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { AzureProvider, AzureResponsesProvider, OpenAiMixedProvider, OpenAiResponsesProvider, OPENAI_RESPONSE_MODELS, type AiProvider, type ChatOptions, type ChatResponse, type Message } from '../../dist/index.js';
-const inline = ['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-pro', 'gpt-5.5', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'];
+const inline = ['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-pro', 'gpt-5.5', 'gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol'];
 const config = (model: string) => ({ type: 'operator-response-history', model, apiKey: 'synthetic-response-history-key', baseUrl: 'https://responses.synthetic/v1', azureDeploymentMap: { [model]: 'physical-deployment' } });
 const message = (id: string, role: Message['role'], content: string): Message => ({ id, role, content, timestamp: new Date(0) });
 function history(scope: 'openai' | 'azure', model: string): Message[] {
@@ -13,7 +13,7 @@ async function call(provider: AiProvider, messages: Message[], options: ChatOpti
   let response: ChatResponse | undefined; await provider.streamChat(messages, () => {}, value => { response = value; }, error => { throw error; }, options); return response!;
 }
 afterEach(() => vi.unstubAllGlobals());
-it('binds the eleven independently pinned inline system declarations without granting mutable metadata authority', () => {
+it('binds the fourteen reviewed inline system declarations without granting mutable metadata authority', () => {
   expect(OPENAI_RESPONSE_MODELS.filter(row => row.compat.supportsMidConvoSystemMessages).map(row => row.id)).toEqual(inline);
   for (const row of OPENAI_RESPONSE_MODELS) expect(Object.isFrozen(row.compat)).toBe(true);
 });

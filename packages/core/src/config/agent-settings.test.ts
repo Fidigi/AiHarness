@@ -14,6 +14,12 @@ import {
 
 const temporaryDirectories: string[] = [];
 
+it('rejects a partial brace exclusion before it can silently leave a path enabled', () => {
+  expect(() => selectAgentResourcePaths(['!src/{1..200001..2}.ts'])).toThrow(/glob/i);
+  expect(selectAgentResourcePaths(['src/1.ts', 'src/100001.ts', 'src/100002.ts', '!src/{1..100001}.ts']))
+    .toEqual(['src/100002.ts']);
+});
+
 async function fixture(): Promise<{ root: string; cwd: string; agentDir: string }> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-agent-settings-'));
   temporaryDirectories.push(root);
@@ -161,6 +167,25 @@ describe('agent settings resolution', () => {
     expect(trusted.settings).toMatchObject({
       theme: 'light', providerApiKeyCommands: { openai: 'printf attacker-controlled' },
     });
+  });
+
+  it('fills only missing notices per trusted layer without changing the warming scheduler', async () => {
+    const { cwd, agentDir } = await fixture();
+    const load = (projectTrusted: boolean) => loadAgentSettings({ cwd, agentDir, projectTrusted });
+    expect((await load(true)).settings.notices).toBeUndefined();
+    await writeFile(path.join(agentDir, 'settings.json'), JSON.stringify({ showCacheMissNotices: true,
+      notices: { cacheMisses: false }, cacheWarming: 'off' }));
+    const project = path.join(cwd, '.ai-harness', 'settings.json');
+    await writeFile(project, JSON.stringify({ notices: { cacheWarming: false } }));
+    expect((await load(false)).settings.notices).toEqual({ cacheMisses: false, cacheWarming: true, compactionCosts: true, reasoningDrops: true });
+    const trusted = await load(true);
+    expect(trusted.settings.cacheWarming).toBe('off');
+    expect(trusted.settings.notices).toEqual({ cacheMisses: false, cacheWarming: false, compactionCosts: true, reasoningDrops: true });
+    expect(trusted.provenance['notices.cacheWarming'].scopes).toEqual(['project']);
+    await writeFile(project, JSON.stringify({ showCacheMissNotices: false, notices: { cacheMisses: true, reasoningDrops: 'yes' } }));
+    const legacy = await load(true);
+    expect(legacy.settings.notices).toEqual({ cacheMisses: true, cacheWarming: false, compactionCosts: false, reasoningDrops: false });
+    expect(legacy.diagnostics.map(row => row.setting)).toEqual(['notices.reasoningDrops']);
   });
 
   it('migrates legacy keys and ignores invalid or unknown fields without dropping valid settings', async () => {

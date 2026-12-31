@@ -3,6 +3,7 @@ import type { ResourceEnableChange, ResourceEnableOutcome } from '@ai-harness/co
 import { useI18n } from '../hooks/useI18n';
 import { useSessionStore } from '../store/session-store';
 import { updateModelBatch, updateSkillBatch } from '../services/resource-batches';
+import { SettingsRowActions } from './SettingsRowActions';
 import './resource-batches.css';
 
 const copy = {
@@ -66,14 +67,14 @@ export function useResourceBatches() {
   return { busy, reports, errors, save };
 }
 
-export function ResourceGroupButtons({ rows, disabled, group, save }: {
-  rows: { key: string; enabled: boolean }[]; disabled: boolean; group: string;
+export function ResourceGroupButtons({ rows, disabled, group, presented, save }: {
+  rows: { key: string; enabled: boolean }[]; disabled: boolean; group: string; presented: boolean;
   save: (changes: ResourceEnableChange[]) => Promise<void>;
 }) {
   const { locale } = useI18n();
   const text = copy[locale === 'fr' ? 'fr' : 'en'];
   const changes = (enabled: boolean) => rows.filter(row => row.enabled !== enabled).map(row => ({ key: row.key, enabled }));
-  return <div className="resource-group-actions" role="group" aria-label={group}>
+  return <SettingsRowActions className="resource-group-actions" target={group} presented={presented}>
     {[true, false].map(enabled => {
       const targets = changes(enabled);
       return <button key={String(enabled)} type="button" disabled={disabled || !targets.length || targets.length > 500}
@@ -81,7 +82,7 @@ export function ResourceGroupButtons({ rows, disabled, group, save }: {
         {enabled ? text.enable : text.disable}
       </button>;
     })}
-  </div>;
+  </SettingsRowActions>;
 }
 
 export function ResourceBatchReport({ busy, outcomes, error, names }: {

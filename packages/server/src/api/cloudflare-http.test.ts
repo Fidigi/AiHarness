@@ -7,10 +7,13 @@ import { start, stop } from '../index.js';
 
 it('reloads encrypted explicit Cloudflare hosts and executes native C with S guests without static connection claims', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-cf-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'private');
-  const chats = ['@cf/deepseek-ai/deepseek-v4-flash-0731', '@cf/google/gemma-4-26b-a4b-it'];
+  const chats = ['@cf/openai/gpt-oss-120b', '@cf/google/gemma-4-26b-a4b-it'];
   const native = '@cf/cloudflare/clef', flash = '@cf/cloudflare/clef-flash';
   const keys = ['disposable-cf-http-one', 'disposable-cf-http-two'];
-  const code = `const q=await models.classifyQuestions({model:${JSON.stringify(native)},state:{},questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const label=await models.classify({model:${JSON.stringify(flash)},input:"Approved",labels:["safe","review"]}); text("routed native S"); store("approved",q.answers.approved.value); store("label",label.label); return q.answers.approved.value;`;
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1ioAAAAASUVORK5CYII=';
+  const code = `const model=(await models.getAvailableOfType('classifier')).find(model=>model.id===${JSON.stringify(native)});
+    if (!model?.imageInput) throw Error('missing Clef image capability');
+    const q=await models.classifyQuestions({model:model.id,state:{},images:[{mediaType:'image/png',data:${JSON.stringify(png)}}],questions:{approved:{type:"boolean",prompt:"Approved?"}}}); const label=await models.classify({model:${JSON.stringify(flash)},input:"Approved",labels:["safe","review"]}); text("routed native S"); store("approved",q.answers.approved.value); store("label",label.label); return q.answers.approved.value;`;
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   let fixtureError: unknown;
   const wire = createServer(async (request, response) => {
@@ -20,6 +23,9 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       const body = JSON.parse(text); calls.push({ url: request.url, headers: request.headers, body });
       if (request.url === '/proxy/accounts/explicit/ai/run') {
         expect([native, flash]).toContain(body.model);
+        expect(body.input.state).toEqual(body.model === native ? {} : { input: 'Approved' });
+        expect(body.input.images).toEqual(body.model === native ? [`data:image/png;base64,${png}`] : undefined);
+        expect(body.input).not.toHaveProperty('assets');
         const answers = Object.fromEntries(Object.entries(body.input.questions).map(([id, question]) => [id,
           (question as { type: string }).type === 'noul' ? { type: 'noul', noul: 0.8 }
             : { type: 'choice', choice: 'safe', confidence: 0.8, probabilities: { safe: 0.8, review: 0.2 } }]));
@@ -59,7 +65,7 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       if (!index) {
         const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
         const profiles = fresh.providers.find((provider: { provider: string }) => provider.provider === 'cf-native').models;
-        expect(profiles).toHaveLength(18); expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], name: 'Gemma 4 26B A4B IT',
+        expect(profiles).toHaveLength(11); expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], name: 'Gemma 4 26B A4B IT',
           contextWindow: 256000, maxOutputTokens: 16384, capabilities: { reasoning: true, imageInput: true, toolCalls: true } }));
         expect(calls).toHaveLength(0);
       }
@@ -69,7 +75,7 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       const before = calls.length;
       expect((await post('/api/provider-registry/auth/cf-native/test', {})).status).toBe(409);
       const imported = await post('/api/provider-registry/custom/cf-native/import-models', {}); expect(imported.status).toBe(200);
-      const importedModels = await imported.json(); expect(importedModels).toHaveLength(18);
+      const importedModels = await imported.json(); expect(importedModels).toHaveLength(11);
       expect(importedModels).toContainEqual(expect.objectContaining({ id: '@cf/ibm-granite/granite-4.0-h-micro', name: 'Granite 4.0 H Micro', contextWindow: 131000, maxOutputTokens: 131000,
         capabilities: { reasoning: false, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.017, outputPerMillion: 0.112, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }));
       for (const id of chats) expect(importedModels).toContainEqual(expect.objectContaining({ id, contextWindow: 128000, maxOutputTokens: 2048 }));
@@ -90,8 +96,17 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
       const tool = state.session.messages.find((message: { role: string }) => message.role === 'tool');
       expect(tool.isError).not.toBe(true); expect(tool.usage.totalTokens).toBe(24);
       expect(tool.metadata.codemode.store).toEqual({ approved: true, label: 'safe' });
-      expect(tool.metadata.codemode.nestedCalls.map((call: { kind: string }) => call.kind)).toEqual(['classifier', 'classifier']);
+      expect(tool.metadata.codemode.nestedCalls).toMatchObject([
+        { kind: 'classifier', state: 'completed', usage: { totalTokens: 12, costUsd: expect.closeTo(0.0000024, 14) } },
+        { kind: 'classifier', state: 'completed', usage: { totalTokens: 12, costUsd: expect.closeTo(0.00000038, 14) } },
+      ]);
+      expect(tool.usage.costUsd).toBeCloseTo(0.00000278, 14);
       expect(state.session.usage.totalTokens).toBe(48);
+      const continuation = calls.at(-1)?.body.messages as Array<Record<string, unknown>>;
+      expect(continuation.filter(message => message.role === 'assistant')).toEqual([
+        expect.objectContaining({ content: index ? null : '', tool_calls: [expect.objectContaining({ id: 'script-1' })] }),
+      ]);
+      expect(continuation.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'script-1' });
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'cf-native', model,
         api: 'openai-completions', content: 'native-cf-http-ok', usage: expect.objectContaining({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }) }));
@@ -101,7 +116,7 @@ it('reloads encrypted explicit Cloudflare hosts and executes native C with S gue
     expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(8);
     for (const [index, key] of keys.entries()) for (const call of calls.slice(index * 4, (index + 1) * 4)) {
       expect(call.headers.authorization).toBe(`Bearer ${key}`);
-      for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(call.headers[name]).toBeUndefined();
+      for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization', 'typesafe-danger-zone-images']) expect(call.headers[name]).toBeUndefined();
     }
     for (const file of ['providers.json', 'provider-secrets.enc']) for (const key of keys) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);
   } finally {

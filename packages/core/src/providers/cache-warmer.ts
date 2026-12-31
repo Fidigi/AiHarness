@@ -9,6 +9,7 @@ import { disableProviderNetworkRetries } from './provider-network.js';
 import { sessionEntryPath } from '../sessions/session-context.js';
 import { estimateCanonicalProviderRequest } from '../agent/provider-request-estimate.js';
 import { awaitAgentAdmission } from '../agent/prestart-admission.js';
+import type { CopilotCacheWarmPlan } from './copilot-cache-warming.js';
 
 export type CacheWarmingMode = 'off' | 'streaming' | 'idle';
 export const DEFAULT_CACHE_WARMING_MODE: CacheWarmingMode = 'idle';
@@ -35,7 +36,8 @@ export interface CacheWarmRequest {
   messages: Message[];
   options: ChatOptions;
   ttlSeconds: number;
-  pricing: ModelPricing;
+  pricing?: ModelPricing;
+  copilot?: CopilotCacheWarmPlan;
   isCurrent(): boolean;
   isAuthorized?(): boolean | Promise<boolean>;
   decide?(decision: CacheWarmingDecision, signal: AbortSignal): Promise<'warm' | 'stop'>;
@@ -53,6 +55,7 @@ interface ActiveWarm {
   next: number;
   deadline: number;
   promptTokens: number;
+  settledAssistant?: string;
   extensionOverride?: boolean;
   timer?: ReturnType<typeof setTimeout>;
 }
@@ -107,7 +110,7 @@ export class CacheWarmer {
     const abort = (): void => this.cancel('request aborted');
     request.options.signal?.addEventListener('abort', abort, { once: true });
     const run: ActiveWarm = { request: { ...request, messages: prepared.messages, options: prepared.options,
-      pricing: copySessionCustomValue(request.pricing) as ModelPricing }, controller,
+      pricing: request.pricing && copySessionCustomValue(request.pricing) as ModelPricing | undefined }, controller,
       detach: () => request.options.signal?.removeEventListener('abort', abort), startedAt: Date.now(),
       phase: 'streaming', ttl, delay, next: 0, deadline: 0,
       promptTokens: estimate.unknownMedia ? 0 : estimate.estimatedTokens };
@@ -117,8 +120,14 @@ export class CacheWarmer {
   /** A failed/stopped run must never transition into idle background billing. */
   async settle(success: boolean): Promise<void> {
     const run = this.active;
-    if (run && success && this.mode === 'idle') { run.phase = 'idle'; run.detach(); }
-    else this.cancel('agent run settled');
+    if (run && success && this.mode === 'idle') {
+      run.phase = 'idle'; run.detach();
+      if (run.request.copilot) {
+        const last = this.manager.get(this.sessionId)?.messages.at(-1);
+        if (last?.role !== 'assistant' || last.provider !== run.request.providerName || last.model !== run.request.model) this.cancel('cache source unavailable');
+        else run.settledAssistant = last.id;
+      }
+    } else this.cancel('agent run settled');
     if (run && run.phase === 'idle' && (Date.now() >= run.startedAt + 30 * 60_000
       || run.next > run.startedAt + 30 * 60_000)) this.cancel('30-minute idle safety limit');
     await Promise.all([...this.pending]);
@@ -135,7 +144,8 @@ export class CacheWarmer {
   }
   async dispose(): Promise<void> { this.cancel(); await Promise.all([...this.pending]); }
   private staleReason(run: ActiveWarm): string | undefined {
-    if (this.mode === 'off' || !run.request.isCurrent()) return 'conversation context changed';
+    if (this.mode === 'off' || !run.request.isCurrent()
+      || run.settledAssistant !== undefined && this.manager.get(this.sessionId)?.messages.at(-1)?.id !== run.settledAssistant) return 'conversation context changed';
     if (Date.now() >= run.startedAt + (run.phase === 'idle' ? 30 : 60) * 60_000) return 'cache warming safety limit';
     return undefined;
   }
@@ -150,7 +160,9 @@ export class CacheWarmer {
     const usage = [...messages].reverse().find(message => message.role === 'assistant')?.usage;
     const observed = (usage?.inputTokens ?? 0) + (usage?.cacheReadTokens ?? 0) + (usage?.cacheWriteTokens ?? 0);
     // A smaller/compacted prefix cannot inherit the economics of an older large request.
-    return evaluateCacheWarming(Math.min(run.promptTokens, observed || run.promptTokens), run.request.pricing, run.phase);
+    const tokens = Math.min(run.promptTokens, observed || (run.request.copilot ? 0 : run.promptTokens));
+    // Copilot mirrors Pi's catalogue-based economics without attaching the nominal rate to a usage receipt.
+    return evaluateCacheWarming(tokens, run.request.copilot?.rates(tokens) ?? run.request.pricing ?? {}, run.phase);
   }
   private schedule(run: ActiveWarm): void {
     if (!this.current(run)) return;
@@ -193,9 +205,10 @@ export class CacheWarmer {
     try {
       const request = run.request;
       disableProviderNetworkRetries(run.controller.signal);
+      const replayOptions = { ...request.options, maxTokens: 1, maxRetries: 0, signal: run.controller.signal };
+      request.copilot?.bindReplay(replayOptions, () => this.current(run) && Date.now() <= run.deadline);
       const dispatch = () => request.provider.streamChat(captureProviderMessages(request.messages), () => undefined,
-        result => { if (accepting) response = result; }, error => { if (accepting) failure = error; },
-        { ...request.options, maxTokens: 1, maxRetries: 0, signal: run.controller.signal });
+        result => { if (accepting) response = result; }, error => { if (accepting) failure = error; }, replayOptions);
       if (request.withTransport) {
         // Limit pending hook authority, not settlement/accounting for an accepted network request.
         const admission = AbortSignal.any([run.controller.signal, AbortSignal.timeout(Math.max(1,run.deadline-Date.now()))]);
@@ -210,10 +223,11 @@ export class CacheWarmer {
     const usage = !failure && response ? normalizeProviderUsage(response.usage) : undefined;
     if (usage && this.manager.get(this.sessionId) === source) {
       const request = run.request;
-      const priced = [[usage.inputTokens, request.pricing.inputPerMillion], [usage.outputTokens, request.pricing.outputPerMillion],
-        [usage.cacheReadTokens, request.pricing.cacheReadPerMillion], [usage.cacheWriteTokens, request.pricing.cacheWritePerMillion]]
+      const pricing = request.pricing;
+      const priced = pricing && [[usage.inputTokens, pricing.inputPerMillion], [usage.outputTokens, pricing.outputPerMillion],
+        [usage.cacheReadTokens, pricing.cacheReadPerMillion], [usage.cacheWriteTokens, pricing.cacheWritePerMillion]]
         .every(([tokens, rate]) => !tokens || rate !== undefined);
-      const cost = usage.costUsd ?? (priced && !isUnpricedAnthropicFallbackUsage(response?.usage) ? calculateModelCost(request.pricing, usage) : undefined);
+      const cost = usage.costUsd ?? (pricing && priced && !isUnpricedAnthropicFallbackUsage(response?.usage) ? calculateModelCost(pricing, usage) : undefined);
       if (cost !== undefined) usage.costUsd = cost;
       try { void Promise.resolve(this.onUsage?.(usage, request.providerName, response?.model ?? request.model)).catch(() => undefined); }
       catch { /* Preserve durable billing if an observer fails. */ }

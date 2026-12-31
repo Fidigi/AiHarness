@@ -1,6 +1,12 @@
 import {
   normalizeProviderUsage,
   AnthropicProvider,
+  nativeCodexEffortForBudget,
+  nativeCopilotEffortForBudget,
+  nativeCopilotMessagesEffortForBudget,
+  prepareNativeCopilotCacheWarm,
+  supportsNativeCopilotMessagesToolHistory,
+  supportsNativeKimiToolHistory,
   type AiProvider,
   type ChatResponse,
   type ChatToolDefinition,
@@ -15,7 +21,9 @@ import type { CredentialRedactionStream } from '../providers/credentials.js';
 import { copyThinkingBudgets } from '../providers/thinking-budgets.js';
 import { ProviderToolArgumentsError } from '../providers/tool-arguments.js';
 import { ProviderContextOverflowError } from '../providers/context-overflow.js';
+import { isGoogleResponseError, redactGoogleResponseError } from '../providers/google-response-error.js';
 import { captureNativeOutputBudget, ProviderOutputBudgetError } from '../providers/provider-output-budget.js';
+import { isOpenRouterFinishError, openRouterFinishReplies, validChatFinish } from '../providers/openrouter-finish.js';
 import { assertProviderRequestBudget, captureProviderRequestBudget, ProviderRequestContextError,
   type ProviderRequestBudget } from './provider-request-estimate.js';
 import { ProviderRequestOptionsError } from './provider-request-options.js';
@@ -27,12 +35,19 @@ import type { SessionManager } from '../sessions/session-manager.js';
 import { resolveVirtualModelFallback, VirtualModelRoutingError, type VirtualModelReason, type VirtualModelRequest } from '../providers/virtual-models.js';
 import { getProviderPublishedModel } from '../providers/provider-model-metadata.js';
 import { clampPublishedThinkingLevel, getSupportedThinkingLevels } from '../providers/model-metadata.js';
-import { DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmer, type CacheWarmingMode } from '../providers/cache-warmer.js';
+import { DEFAULT_CACHE_WARMING_MODE, getSessionCacheWarmer, type CacheWarmRequest, type CacheWarmingMode } from '../providers/cache-warmer.js';
 import { projectAssistantReplay } from '../providers/message-replay.js';
-import { hasBedrockProfile } from '../providers/bedrock-profiles.js';
+import { bedrockRequiresClaudeEffort, hasBedrockProfile } from '../providers/bedrock-profiles.js';
+import { chatCatalogueOwner } from '../providers/chat-withdrawals.js';
 import { blockMessageImages } from '../media/message-images.js';
+import { attachKimiToolHistory } from '../providers/kimi-tool-history.js';
 import { supportsAnthropicToolHistory, attachAnthropicToolHistory } from '../providers/anthropic-tool-history.js';
-import { supportsResponsesToolHistory, attachResponsesToolHistory } from '../providers/responses-tool-history.js';
+import { supportsResponsesToolHistory, attachResponsesToolHistory, responsesInitialToolFraming,
+  supportsSubscriptionToolHistory, stageSubscriptionToolHistory } from '../providers/responses-tool-history.js';
+import { openAiManagedResponsesEffort } from '../providers/openai-responses.js';
+import { responsesEffortFraming } from '../providers/responses-replay.js';
+import { copilotOpaqueJournal, copilotOpaqueOwners, copilotOpaqueReply, copilotOpaqueStages } from '../providers/copilot-opaque-replay.js';
+import { GITHUB_COPILOT_MODELS } from '../providers/github-copilot.js';
 
 export interface StreamProviderTurnOptions {
   provider: AiProvider;
@@ -245,7 +260,7 @@ export async function streamProviderTurn(options: StreamProviderTurnOptions): Pr
     } catch (error) {
       if (producedOutput || options.signal?.aborted || options.retrySignal?.aborted || attempt >= maxRetries
         || error instanceof ExtensionProviderTransportError || error instanceof AgentAbortError
-        || error instanceof ProviderRequestContextError || error instanceof ProviderContextOverflowError
+        || error instanceof ProviderRequestContextError || error instanceof ProviderContextOverflowError || isGoogleResponseError(error)
         || error instanceof ProviderToolArgumentsError || error instanceof ProviderOutputBudgetError || error instanceof VirtualModelRoutingError) {
         if (attempt) await options.onRetryEnd?.({ success: false, attempt: attempt + 1, finalError: error });
         await options.onError?.(error); throw error;
@@ -285,6 +300,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   const safeJson = <T>(value: T): T => redactJson ? Reflect.apply(redactJson, options, [value]) as T ?? value : value;
   const safeError = (value: unknown): unknown => {
     if (value instanceof ProviderContextOverflowError) return new ProviderContextOverflowError();
+    if (isGoogleResponseError(value)) return redactGoogleResponseError(value, safeText);
     if (value instanceof ProviderRequestContextError) return new ProviderRequestContextError(value.kind);
     if (value instanceof VirtualModelRoutingError) return new VirtualModelRoutingError();
     if (value instanceof ProviderToolArgumentsError) return new ProviderToolArgumentsError();
@@ -292,6 +308,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       value.message === new ProviderOutputBudgetError('thinking').message ? 'thinking' : undefined,
     );
     if (!redactText) return value;
+    if (isOpenRouterFinishError(value) && safeText(value.message) === value.message && safeText(value.rawStopReason) === value.rawStopReason) return value;
     const message = safeText(value instanceof Error ? value.message : String(value));
     const error = new Error(message);
     if (value instanceof Error && value.name && value.name !== 'Error') error.name = safeText(value.name);
@@ -368,6 +385,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
   const contentRedactor = options.createTextRedactor?.();
   const reasoningRedactor = options.createTextRedactor?.();
   let response: ChatResponse | undefined;
+  let opaquePublication: ReturnType<typeof copilotOpaqueReply.get>;
   let retrying = false;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let attemptProducedOutput = false;
@@ -442,33 +460,73 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           ?? { messages: prepared.data.messages, options: prepared.data.options };
         const requestMessages = blockImages ? blockMessageImages(projected.messages) : projected.messages;
         const nativeOutput = nativeOutputPolicy?.(projected.options, requestMessages);
-        const requestOptions = nativeOutput?.options ?? projected.options;
-        if (contextBudget) assertProviderRequestBudget(requestMessages, requestOptions, contextBudget,
-          Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
+        const selected = nativeOutput?.options ?? projected.options;
+        const requestOptions = selected.thinking === 'off' && chatCatalogueOwner(provider) === 'bedrock' && bedrockRequiresClaudeEffort(selected.model ?? '')
+          ? { ...selected, thinking: 'minimal' as const } : selected;
+        const ownedHistory = options.routeReason !== 'direct' && sessionManager && sessionId;
+        const model = requestOptions.model ?? '';
+        const codexEffort = contextBudget ? nativeCodexEffortForBudget(provider, model, requestOptions.thinking) : undefined;
+        const copilotEffort = contextBudget ? nativeCopilotEffortForBudget(provider, model, requestOptions.thinking) : undefined;
+        const managedEffort = codexEffort ?? copilotEffort ?? (contextBudget && supportsResponsesToolHistory(provider, model)
+          ? openAiManagedResponsesEffort(model, requestOptions.thinking) : undefined);
+        const effortFraming = managedEffort ? responsesEffortFraming(requestMessages, { provider: codexEffort ? 'openai-codex' : copilotEffort ? 'github-copilot' : prepared.data.provider,
+          api: codexEffort ? 'openai-codex-responses' : 'openai-responses', model }, managedEffort)
+          : contextBudget && nativeCopilotMessagesEffortForBudget(provider, model, requestMessages, requestOptions.thinking);
+        const budgetMessages = effortFraming ? [...requestMessages, { id: 'native-effort-budget', role: 'system' as const,
+          timestamp: new Date(0), content: effortFraming }] : requestMessages;
+        const initialFraming = contextBudget && !ownedHistory && requestOptions.tools?.length
+          ? responsesInitialToolFraming(provider, model) : undefined;
+        if (contextBudget) assertProviderRequestBudget(initialFraming ? [...budgetMessages, {
+          id: 'native-tool-budget', role: 'system', content: initialFraming, timestamp: new Date(0),
+        }] : budgetMessages, requestOptions, contextBudget, Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
         let historyLeaf: string | undefined;
         if (options.routeReason !== 'direct' && sessionManager && sessionId) {
           if (!sourceSession || sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
-          await sessionManager.recordSessionLoadout(sessionId, {
-            provider: prepared.data.provider, model: requestOptions.model ?? null,
-            systemPrompt: requestOptions.systemPrompt ?? '', tools: requestOptions.tools ?? [],
-            thinking: requestOptions.thinking ?? null,
-          }, { signal });
+          const loadout = { provider: prepared.data.provider, model: requestOptions.model ?? null,
+            systemPrompt: requestOptions.systemPrompt ?? '', tools: requestOptions.tools ?? [], thinking: requestOptions.thinking ?? null };
+          const captureSubscription = supportsSubscriptionToolHistory(provider, loadout.provider, model)
+            || !options.prepareDispatch && options.providerName === loadout.provider && options.model === model
+              && supportsNativeCopilotMessagesToolHistory(provider, loadout.provider, model);
+          if (!captureSubscription) await sessionManager.recordSessionLoadout(sessionId, loadout, { signal });
           current();
           if (sessionManager.get(sessionId) !== sourceSession) throw new Error('Request session changed.');
           const captureHistory = supportsAnthropicToolHistory(provider, requestOptions.model ?? '') ? attachAnthropicToolHistory
-            : supportsResponsesToolHistory(provider, requestOptions.model ?? '') ? attachResponsesToolHistory : undefined;
-          if (captureHistory) {
+            : supportsResponsesToolHistory(provider, model) ? attachResponsesToolHistory
+              : !options.prepareDispatch && supportsNativeKimiToolHistory(provider, model) ? attachKimiToolHistory : undefined;
+          const captureOpaque = options.providerName === 'github-copilot' && loadout.provider === 'github-copilot' && copilotOpaqueOwners.has(provider)
+            && GITHUB_COPILOT_MODELS.some(row => row.id === model && row.api === 'openai-completions');
+          if (captureHistory || captureSubscription || captureOpaque) {
             historyLeaf = sourceSession.activeLeafId;
-            const read = () => sessionManager.getActiveBranchEntries(sessionId);
-            const path = await (signal ? awaitAgentAdmission(read, signal) : read()).catch(error => {
+            const check = () => {
               current();
-              if (sessionManager.get(sessionId) !== sourceSession || sourceSession.activeLeafId !== historyLeaf) throw new ProviderRequestContextError('stale');
-              throw error;
-            }); current();
-            if (sessionManager.get(sessionId) !== sourceSession || sourceSession.activeLeafId !== historyLeaf) throw new ProviderRequestContextError('stale');
-            const historical = captureHistory(provider, requestOptions, prepared.data.provider, requestOptions.model!, requestMessages, path);
-            if (historical && contextBudget) assertProviderRequestBudget([...requestMessages, { id: 'native-tool-budget', role: 'system', content: historical, timestamp: new Date(0) }], requestOptions, contextBudget,
-              Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
+              if (captureSubscription || captureOpaque) providerLease();
+              if (sessionManager.get(sessionId) !== sourceSession || sourceSession.activeLeafId !== historyLeaf
+                || (captureSubscription || captureOpaque) && (sourceSession.cwd !== sourceCwd || sourceSession.workspaceId !== sourceWorkspace)) throw new ProviderRequestContextError('stale');
+            };
+            if (captureOpaque) copilotOpaqueStages.set(requestOptions, { owner: provider, sessionId, model,
+              rows: sessionManager[copilotOpaqueJournal](sessionId), check, allows: value => safeText(value) === value,
+              charge(framing) {
+                if (contextBudget) assertProviderRequestBudget([...budgetMessages, { id: 'copilot-opaque-budget', role: 'system', content: framing, timestamp: new Date(0) }],
+                  requestOptions, contextBudget, Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
+              },
+            });
+            const read = () => sessionManager.getActiveBranchEntries(sessionId);
+            const path = captureHistory || captureSubscription
+              ? await (signal ? awaitAgentAdmission(read, signal) : read()).catch(error => { check(); throw error; }) : [];
+            check();
+            const chargeHistory = (historical: string | undefined) => {
+              if (historical && contextBudget) assertProviderRequestBudget([...budgetMessages, { id: 'native-tool-budget', role: 'system', content: historical, timestamp: new Date(0) }], requestOptions, contextBudget,
+                Math.max(prepared.requestedMaxTokens ?? 0, nativeOutput?.maxTokens ?? 0));
+            };
+            if (captureSubscription) stageSubscriptionToolHistory(requestOptions, { owner: provider, sessionId, model, messages: requestMessages, path, check,
+              async prepare(witness, historical) {
+                check(); chargeHistory(historical);
+                const recorded = await sessionManager.recordSessionLoadout(sessionId, { ...loadout, toolReplayWitness: witness ?? null }, { signal }, check);
+                if (recorded) historyLeaf = recorded.id;
+                check();
+              },
+            });
+            else if (captureHistory) chargeHistory(captureHistory(provider, requestOptions, loadout.provider, model, requestMessages, path));
           }
         }
         if (options.routeReason === 'direct' && authorizeTransport && !await authorizeTransport()) throw new AgentAbortError();
@@ -491,20 +549,25 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
           const pricing = metadata?.pricing;
           const knownPrices = pricing && [pricing.inputPerMillion, pricing.outputPerMillion,
             pricing.cacheReadPerMillion, pricing.cacheWritePerMillion].every(value => value !== undefined);
-          if (ttl && pricing && knownPrices && replayable) {
+          const copilot = sameSelection && prepared.data.provider === 'github-copilot' && api === 'anthropic-messages';
+          if (ttl && sameSelection && (copilot || pricing && knownPrices && replayable)) {
             const ids = sourceSession.messages.map(message => message.id);
             const selectedModel = sourceSession.model;
             const registry = options.extensionRegistry, wire = registry.captureProviderHeadersAdmission(sourceCwd);
             const validate = options.validateDispatch, model = requestOptions.model!, name = prepared.data.provider;
-            const isCurrent = () => (!authorizeTransport || !wire.signal.aborted) && sessionManager.get(sessionId) === sourceSession
+            const isCurrent = () => (!(authorizeTransport || copilot) || !wire.signal.aborted) && sessionManager.get(sessionId) === sourceSession
               && sourceSession.cwd === sourceCwd && sourceSession.workspaceId === sourceWorkspace && sourceSession.model === selectedModel
-              && ids.every((id, index) => sourceSession.messages[index]?.id === id);
-            warmer.start({ provider, providerName: prepared.data.provider, model: requestOptions.model!,
+              && ids.every((id, index) => sourceSession.messages[index]?.id === id)
+              && (!copilot || sourceSession.messages.length === ids.length || sourceSession.messages.length === ids.length + 1
+                && sourceSession.messages.at(-1)?.role === 'assistant' && sourceSession.messages.at(-1)?.model === model
+                && sourceSession.messages.at(-1)?.provider === name && sourceSession.messages.at(-1)?.api === api);
+            const warm: CacheWarmRequest = { provider, providerName: name, model,
               messages: requestMessages, options: requestOptions, ttlSeconds: ttl,
-              pricing: retention === 'long' && api === 'anthropic-messages'
-                ? { ...pricing, cacheWritePerMillion: pricing.inputPerMillion! * 2 } : pricing,
-              isAuthorized: async () => (!options.resolveProvider || await options.resolveProvider(name) === provider)
-                && provider.validateConfig() && (!authorizeTransport || await authorizeTransport()),
+              isAuthorized: async () => {
+                if (copilot) await validate?.(model);
+                return (!options.resolveProvider || await options.resolveProvider(name) === provider)
+                  && provider.validateConfig() && (!authorizeTransport || await authorizeTransport());
+              },
               decide: async (decision, warmSignal) => {
                 if (authorizeTransport && !await authorizeTransport()) return 'stop';
                 if (warmSignal.aborted || !isCurrent()) return 'stop';
@@ -521,7 +584,14 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
                 },
               } : {}),
               isCurrent,
-            });
+            };
+            if (copilot) {
+              warmer.cancel('cache lifetime unavailable or unsafe replay');
+              if (warmer.mode !== 'off') prepareNativeCopilotCacheWarm(provider, sessionId, model, requestOptions, () => {
+                try { providerLease(); return isCurrent(); } catch { return false; }
+              }, plan => { try { warmer.start({ ...warm, copilot: plan }); } catch { warmer.cancel('cache warming unavailable'); } });
+            } else warmer.start({ ...warm, pricing: retention === 'long' && api === 'anthropic-messages'
+              ? { ...pricing, cacheWritePerMillion: pricing!.inputPerMillion! * 2 } : pricing });
           } else warmer.cancel('cache lifetime unavailable or unsafe replay');
         }
         providerLease();
@@ -559,6 +629,12 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       if (finalContent) await options.onTextDelta?.(finalContent);
       if (finalReasoning) await options.onReasoningDelta?.(finalReasoning);
       response = safeJson(completedResponse ?? { content: streamedContent });
+      if (response.rawStopReason !== undefined && (!completedResponse || !validChatFinish(response.rawStopReason)
+        || openRouterFinishReplies.get(completedResponse) !== response.rawStopReason || safeText(response.rawStopReason) !== response.rawStopReason)) {
+        const { rawStopReason: _withheld, ...safe } = response;
+        response = safe;
+      }
+      opaquePublication = completedResponse && copilotOpaqueReply.get(completedResponse);
       if (retrying) await options.onRetryEnd?.({ success: true, attempt });
       break;
     } catch (error) {
@@ -570,6 +646,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
       const canRetry = !attemptProducedOutput
         && !(error instanceof ProviderRequestContextError)
         && !(error instanceof ProviderContextOverflowError)
+        && !isGoogleResponseError(error)
         && !(error instanceof ProviderOutputBudgetError)
         && !(error instanceof ExtensionProviderTransportError)
         && !(error instanceof AgentAbortError)
@@ -618,6 +695,7 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
         completionTokens: normalizedUsage.outputTokens ?? 0,
         cacheReadTokens: normalizedUsage.cacheReadTokens,
         cacheWriteTokens: normalizedUsage.cacheWriteTokens,
+        ...(normalizedUsage.reasoningTokens === undefined ? {} : { reasoningTokens: normalizedUsage.reasoningTokens }),
         totalTokens: normalizedUsage.totalTokens ?? 0,
         costUsd: normalizedUsage.costUsd,
       },
@@ -645,5 +723,6 @@ async function streamPhysicalProviderTurn(options: StreamProviderTurnOptions & {
     durationMs: Date.now() - callStartedAt,
   });
   await options.onComplete?.(response);
+  if (opaquePublication) copilotOpaqueReply.set(response, opaquePublication);
   return response;
 }

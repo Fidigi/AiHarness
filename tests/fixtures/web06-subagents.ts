@@ -21,10 +21,17 @@ export async function subagentServer() {
   await writeFile(path.join(cwd, '.ai-harness/extensions/web06.mjs'), `export default api => {
     const waiting = new Map();
     api.registerTool({name:'wait_child',description:'Hold a disposable child until release or stop',parameters:{type:'object'},
-      execute:async (_input,ctx,signal) => new Promise(resolve => {
-        const done=()=>{signal?.removeEventListener('abort',done);waiting.delete(ctx.currentSessionId);resolve({content:'CHILD_RELEASED'});};
-        waiting.set(ctx.currentSessionId,done);signal?.addEventListener('abort',done,{once:true});if(signal?.aborted)done();
-      })});
+      execute:async (input,ctx,signal) => {
+        if (input.long) {
+          await ctx.onProgress({version:1,content:'Child review progress',details:{reviewed:3}});
+          return { content:'\\u001b[32mChild output\\u001b[0m workspace-note.txt\\n' + 'bounded fixture output '.repeat(3_000) + '\\nCHILD_OUTPUT_END',
+            structuredContent:{verified:true} };
+        }
+        return new Promise(resolve => {
+          const done=()=>{signal?.removeEventListener('abort',done);waiting.delete(ctx.currentSessionId);resolve({content:'CHILD_RELEASED'});};
+          waiting.set(ctx.currentSessionId,done);signal?.addEventListener('abort',done,{once:true});if(signal?.aborted)done();
+        });
+      }});
     api.registerCommand('release-child',{description:'Release the held local child',handler:args=>{waiting.get(args.trim())?.();return 'RELEASED';}});
   };`);
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR'] as const;
@@ -53,13 +60,14 @@ export async function subagentServer() {
           profile: 'general', task: background || input === 'delegate:sync-held' ? 'child:hold' : 'child:done', background,
         } }] }); return;
       }
-      const name = input === 'child:hold' ? 'wait_child' : input === 'child:lookup'
+      const name = input === 'child:hold' || input === 'child:long' ? 'wait_child' : input === 'child:lookup'
         ? tools.find(tool => tool.includes('lookup')) : input === 'child:attack' ? 'write' : undefined;
       if (!result && name) {
         complete?.({ content: '', toolCalls: [{ id: crypto.randomUUID(), name, input: name === 'write'
-          ? { path: path.join(cwd, 'forbidden.txt'), content: 'must not be written' } : {} }] }); return;
+          ? { path: path.join(cwd, 'forbidden.txt'), content: 'must not be written' } : input === 'child:long' ? { long: true } : {} }] }); return;
       }
-      complete?.({ content: `${child ? 'CHILD_RESULT_é😀' : 'PARENT_RESULT'}${result ? ':' + result.content : ''}` });
+      complete?.({ content: `${child ? 'CHILD_RESULT_é😀' : 'PARENT_RESULT'}${result ? ':' + result.content : ''}`,
+        ...(input === 'child:long' ? { reasoning: 'Saved child reasoning — notes.md:14' } : {}) });
     };
   };
   const request = (url: string, method = 'GET', body?: unknown, token = admin, origin = base) => fetch(base + url, {

@@ -11,8 +11,9 @@ export function spawnOwned(command, args, options) {
   const { signal, ...native } = options;
   if (signal?.aborted) throw cancelledError();
   if (process.platform !== 'linux') throw new Error('Owned test subprocess requires the canonical Linux Docker profile.');
+  const channels = native.stdio === 'inherit' ? ['inherit', 'inherit', 'inherit'] : [native.stdio?.[0] ?? 'pipe', 'pipe', 'pipe'];
   const child = spawn('/usr/bin/python3', [supervisor, command, ...args], {
-    ...native, stdio: [native.stdio?.[0] ?? 'pipe', 'pipe', 'pipe', 'pipe', 'pipe'],
+    ...native, stdio: [...channels, 'pipe', 'pipe'],
   });
   const control = child.stdio[3], receipt = child.stdio[4];
   let requested = false, cancelled = false, metadata = '', invalid = false, launchError;

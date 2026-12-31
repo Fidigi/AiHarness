@@ -109,6 +109,10 @@ describe('definitive CLI credential authority after contributed-option arity', (
         await vi.waitFor(async () => expect(await test.records()).toEqual([...expected, genuine ? '[REDACTED]' : literal]), { timeout: 10_000 });
         await vi.waitFor(() => { expect(visible()).toContain(marker); expect(visible().split(marker).at(-1)).toContain('editor ready · Enter send'); }, { timeout: 10_000 });
         terminal.write('/quit\r'); await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 10_000 });
+        expect(exited?.signal ?? 0).toBe(0);
+      } catch (error) {
+        console.error('[credential-arity] PTY state before cleanup.', { exitCode: exited?.exitCode ?? null, signal: exited?.signal ?? null });
+        throw error;
       } finally { if (terminal && !exited) terminal.kill(); await rm(test.root, { recursive: true, force: true }); }
     }, 30_000);
   }

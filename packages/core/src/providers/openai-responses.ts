@@ -136,15 +136,28 @@ export function applyNativeResponsesToolPolicy(body: Record<string, unknown>, op
   else body.tool_choice = record(choice) ? { type: 'function', name: choice.name } : choice;
 }
 
+export type ResponsesEffort = NonNullable<ChatResponse['providerThinkingLevel']>;
+export function isResponsesEffort(value: unknown): value is ResponsesEffort {
+  return value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' || value === 'max';
+}
+function responsesThinkingLevel(profile: NativeResponsesProfile, requested: ChatOptions['thinking']) {
+  return clampPublishedThinkingLevel(requested ?? 'off', PUBLISHED_THINKING_LEVELS.filter(level => !profile.reasoning ? level === 'off'
+    : profile.thinkingLevelMap?.[level] !== null && (!['xhigh', 'max'].includes(level) || profile.thinkingLevelMap?.[level] !== undefined)));
+}
+export function openAiManagedResponsesEffort(model: string, requested: ChatOptions['thinking']): ResponsesEffort | undefined {
+  const profile = profiles.get(model);
+  if (!profile?.compat.supportsMidConvoEffort || requested === undefined || !PUBLISHED_THINKING_LEVELS.includes(requested)) return undefined;
+  const selected = responsesThinkingLevel(profile, requested), effort = profile.thinkingLevelMap?.[selected] ?? selected;
+  return selected !== 'off' && isResponsesEffort(effort) ? effort : undefined;
+}
+
 /** Shared R protocol, with private profile authority supplied by the owning adapter. */
 export function prepareNativeResponses(body: Record<string, unknown>, options: ChatOptions | undefined,
   profile: NativeResponsesProfile, provider: 'OpenAI' | 'Azure', supportsGrammar = false, inlineSystems?: boolean): void {
   imageInputBodies.set(body, profile.declaredInput.includes('image'));
   const requested = options?.thinking;
   if (requested !== undefined && !PUBLISHED_THINKING_LEVELS.includes(requested)) throw new Error(`Invalid ${provider} thinking level.`);
-  const levels = PUBLISHED_THINKING_LEVELS.filter(level => !profile.reasoning ? level === 'off'
-    : profile.thinkingLevelMap?.[level] !== null && (!['xhigh', 'max'].includes(level) || profile.thinkingLevelMap?.[level] !== undefined));
-  const selected = clampPublishedThinkingLevel(requested ?? 'off', levels);
+  const selected = responsesThinkingLevel(profile, requested);
   delete body.reasoning; delete body.include;
   if (profile.reasoning) {
     const enabled = requested !== undefined && selected !== 'off';

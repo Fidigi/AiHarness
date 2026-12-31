@@ -6,7 +6,7 @@ import { start, stop } from '../packages/server/dist/index.js';
 import { expect, test } from './fixtures/test-budget';
 import { closeSettings, selectCustomModel } from './fixtures/settings-navigation';
 
-test('explicit Groq is saved in Settings, imports seven native chats and reloads private native history', async ({ page }) => {
+test('explicit Groq is saved in Settings, imports four current chats and reloads private native history', async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-gq-web-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const model = 'qwen/qwen3.8-27b', key = 'disposable-gq-web-key';
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
@@ -55,16 +55,20 @@ test('explicit Groq is saved in Settings, imports seven native chats and reloads
     expect(connection.status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/gq-native/import-models')),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(7); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200);
+    expect((await imported.json()).map((entry: { id: string }) => entry.id)).toEqual([
+      'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', model,
+    ]);
+    expect(calls).toEqual([]);
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();
     await selectCustomModel(page, 'gq-native:qwen/qwen3.8-27b');
     const modelSection = page.locator('#custom-models'), modelCard = modelSection.locator('[data-settings-selection="gq-native:qwen/qwen3.8-27b"]');
-    await expect(modelCard).toContainText('Qwen3.8 27B'); await expect(modelCard).toContainText('131042 context · 16384 max output');
+    await expect(modelCard).toContainText('Qwen3.8 27B'); await expect(modelCard).toContainText('131072 context · 16384 max output');
     await modelCard.getByRole('button', { name: 'Edit', exact: true }).click();
     if (await modelSection.locator('details.custom-resource-editor').getAttribute('open') === null) await modelSection.locator('summary').click();
     const modelForm = modelSection.locator('form'); await expect(modelForm.getByLabel('Name', { exact: true })).toHaveValue('Qwen3.8 27B');
     for (const capability of ['reasoning', 'images', 'tools']) await expect(modelForm.getByLabel(capability, { exact: true })).toBeChecked();
-    await expect(modelForm.getByLabel('Context window', { exact: true })).toHaveValue('131042'); await expect(modelForm.getByLabel('Maximum output tokens', { exact: true })).toHaveValue('16384');
+    await expect(modelForm.getByLabel('Context window', { exact: true })).toHaveValue('131072'); await expect(modelForm.getByLabel('Maximum output tokens', { exact: true })).toHaveValue('16384');
     for (const [label, value] of [['Input', '0.8'], ['Output', '4'], ['Cache read', '0'], ['Cache write', '0']] as const) await expect(modelForm.getByLabel(`${label} price / million tokens`, { exact: true })).toHaveValue(value);
     expect(calls).toEqual([]);
     expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: 'gq-native', model, thinking: 'off', toolPreset: 'chat-only' } } })).status()).toBe(200);
@@ -73,7 +77,7 @@ test('explicit Groq is saved in Settings, imports seven native chats and reloads
     await expect(page.locator('.message.assistant')).toContainText('Native Groq wire received.');
     expect(calls).toHaveLength(1); expect(calls[0]).toMatchObject({ url: '/proxy%2Fowned/v1/chat/completions', body: { model, stream: true, store: false, reasoning_effort: 'none', max_completion_tokens: 16384 } });
     expect(calls[0]?.body.max_tokens).toBeUndefined(); expect(calls[0]?.body.thinking).toBeUndefined();
-    const messages = calls[0]?.body.messages as Array<{ role: string }>; expect(messages.some(message => message.role === 'developer')).toBe(true); expect(messages.some(message => message.role === 'system')).toBe(false); expect(calls[0]?.headers.authorization).toBe(`Bearer ${key}`);
+    const messages = calls[0]?.body.messages as Array<{ role: string }>; expect(messages.some(message => message.role === 'developer')).toBe(false); expect(messages.some(message => message.role === 'system')).toBe(true); expect(calls[0]?.headers.authorization).toBe(`Bearer ${key}`);
     for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(calls[0]?.headers[name]).toBeUndefined();
     await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1);
     await expect(page.locator('.message.assistant')).toContainText('Native Groq wire received.'); expect(calls).toHaveLength(1);

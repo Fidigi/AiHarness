@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { McpProtocolClient, mcpToolNeedsRequestHeaders } from './protocol-client.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -88,6 +89,7 @@ interface ConnectionCallbacks {
 
 export interface McpHostConnection {
   tools: RemoteTool[];
+  stateless?: boolean;
   /** Present only when the peer advertises the MCP resources capability. */
   resources?: McpResourceConnection;
   callTool(name: string, input: Record<string, unknown>, signal?: AbortSignal): Promise<CallToolResult>;
@@ -310,6 +312,7 @@ async function listRemoteTools(
   requestTimeoutMs: number,
   redact: (value: string) => string,
   signal?: AbortSignal,
+  excludeHeaderTools = false,
 ): Promise<RemoteTool[]> {
   const listed = await collectPages<Tool>(async cursor => {
     const page = await client.listTools(
@@ -321,7 +324,8 @@ async function listRemoteTools(
         ...(signal ? { signal } : {}),
       },
     );
-    return { items: page.tools, nextCursor: page.nextCursor };
+    const items = excludeHeaderTools ? page.tools.filter(tool => !mcpToolNeedsRequestHeaders(tool)) : page.tools;
+    return { items, nextCursor: page.nextCursor };
   });
   return normalizeTools(listed.items, redact);
 }
@@ -335,7 +339,7 @@ async function connectMcpSession(
   const { config, resolvedSecrets } = await resolveRuntimeConfig(target, signal, options.commandTimeoutMs);
   const configRedact = createRedactor(target.config, config, resolvedSecrets);
   const redact = (value: string): string => configRedact(options.oauth?.redact(value) ?? value);
-  const client = new Client({ name: 'ai-harness-session', version: '1.0.0' }, { capabilities: {} });
+  const client = new McpProtocolClient({ name: 'ai-harness-session', version: '1.0.0' }, config.protocolVersion);
   const fetchController = new AbortController();
   let transport: Transport;
   let stdio: StdioClientTransport | undefined;
@@ -358,9 +362,9 @@ async function connectMcpSession(
       requestInit: { headers: config.headers ?? {}, redirect: 'manual' },
       ...(options.oauth ? { authProvider: options.oauth.provider } : {}),
       redirectPolicy: 'same-origin',
-      fetch: options.oauth ? boundedMcpOAuthFetch(
+      fetch: client.fetcher(new URL(config.url), options.oauth ? boundedMcpOAuthFetch(
         AbortSignal.any([signal, fetchController.signal]), options.requestTimeoutMs, new URL(config.url).href,
-      ) : boundedMcpFetch,
+      ) : boundedMcpFetch),
       reconnectionOptions: {
         maxReconnectionDelay: 500,
         initialReconnectionDelay: 100,
@@ -388,19 +392,47 @@ async function connectMcpSession(
       maxTotalTimeout: options.requestTimeoutMs,
       resetTimeoutOnProgress: true,
     });
-    client.setNotificationHandler(ToolListChangedNotificationSchema, async () => {
-      try {
-        if (client.getServerCapabilities()?.tools) options.callbacks.onToolsChanged(await listRemoteTools(client, options.requestTimeoutMs, redact));
-      } catch (error) {
-        options.callbacks.onError(error);
-      }
-    });
-    const tools = client.getServerCapabilities()?.tools ? await listRemoteTools(client, options.requestTimeoutMs, redact, signal) : [];
+    const capabilities = client.getServerCapabilities();
+    let tools: RemoteTool[] = [];
+    if (client.stateless && capabilities?.tools) {
+      let revision = 0, ready = false, refreshing = false;
+      const refresh = async (): Promise<void> => {
+        refreshing = true;
+        try {
+          // Retry at most once if a second change arrived during a bounded list read.
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const captured = revision;
+            const next = await listRemoteTools(client, options.requestTimeoutMs, redact, AbortSignal.any([signal]), 'url' in config);
+            if (captured !== revision) continue;
+            if (!client.transport || signal.aborted) throw new Error('MCP tool catalogue was retired.');
+            tools = next;
+            options.callbacks.onToolsChanged(next);
+            return;
+          }
+          throw new Error('MCP tool catalogue changed while being read.');
+        } finally { refreshing = false; }
+      };
+      if (capabilities.tools.listChanged) await client.listenForToolChanges(() => {
+        revision++;
+        tools = [];
+        options.callbacks.onToolsChanged(tools);
+        if (ready && !refreshing && !signal.aborted) void refresh().catch(options.callbacks.onError);
+      }, options.requestTimeoutMs, signal);
+      ready = true;
+      await refresh();
+    } else if (capabilities?.tools) {
+      client.setNotificationHandler(ToolListChangedNotificationSchema, async () => {
+        try { options.callbacks.onToolsChanged(await listRemoteTools(client, options.requestTimeoutMs, redact)); }
+        catch (error) { options.callbacks.onError(error); }
+      });
+      tools = await listRemoteTools(client, options.requestTimeoutMs, redact, signal);
+    }
     const resourceOptions = (callSignal: AbortSignal) => ({ signal: callSignal, timeout: options.requestTimeoutMs,
       maxTotalTimeout: options.requestTimeoutMs, resetTimeoutOnProgress: true });
     return {
-      tools,
-      ...(client.getServerCapabilities()?.resources ? { resources: {
+      get tools() { return tools; },
+      stateless: client.stateless,
+      ...(capabilities?.resources ? { resources: {
         listResources: (cursor: string | undefined, callSignal: AbortSignal) => client.listResources(cursor ? { cursor } : {}, resourceOptions(callSignal)),
         listTemplates: (cursor: string | undefined, callSignal: AbortSignal) => client.listResourceTemplates(cursor ? { cursor } : {}, resourceOptions(callSignal)),
         readResource: (uri: string, callSignal: AbortSignal) => client.readResource({ uri }, resourceOptions(callSignal)),
@@ -972,7 +1004,7 @@ export class McpSessionHost {
     }
     if (remote.resourceOperation) return this.executeResource(record, remote.resourceOperation, normalizedInput(input), context, signal);
     const currentTool = record.tools.find(tool => tool.remoteName === remote.remoteName);
-    if (!currentTool) {
+    if (!currentTool || record.connection.stateless && currentTool !== remote) {
       throw new Error(`MCP tool ${record.target.name}/${remote.name} is no longer available.`);
     }
     if (binding.requireReadOnly && !currentTool.readOnly) {
@@ -993,6 +1025,9 @@ export class McpSessionHost {
     }
     throwIfAborted(signal);
     if (record.target.registration) await this.validateResourceRecord(record, signal);
+    if (record.connection.stateless && (record.state !== 'connected' || !record.tools.includes(remote))) {
+      throw new Error(`MCP tool ${record.target.name}/${remote.name} is no longer available.`);
+    }
     const formatted = formatMcpResult(result, text => this.redact(record, text),
       (data, mime) => this.contentStore.put(this.contentOwner(record), data, mime));
     return {

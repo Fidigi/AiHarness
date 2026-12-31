@@ -21,7 +21,11 @@ import type { Message } from '../types/index.js';
 
 const flash = 'deepseek-ai/DeepSeek-V4-Flash-0731', pro = 'deepseek-ai/DeepSeek-V4-Pro-0813', mini = 'MiniMaxAI/MiniMax-M2.7', vision = 'MiniMaxAI/MiniMax-M3', gpt = 'openai/gpt-oss-120b';
 const ids = [flash, pro, 'deepseek-ai/DeepSeek-V4.1-Flash', 'meta-llama/Llama-3.3-70B-Instruct-Turbo', mini, vision, 'moonshotai/Kimi-K3', 'nvidia/nemotron-3-ultra-550b-a55b', gpt, 'Qwen/Qwen2.5-7B-Instruct-Turbo', 'Qwen/Qwen3.5-9B', 'Qwen/Qwen3.6-Plus', 'Qwen/Qwen3.7-Max', 'thinkingmachines/Inkling', 'zai-org/GLM-5.2', 'zai-org/GLM-5.3', 'zai-org/GLM-5.3-Flash'];
+const additions = ['deepseek-ai/DeepSeek-V4.1-Flash-1017', 'deepseek-ai/DeepSeek-V4.1-Flash-1017-fast', 'elorian-labs/glimpse-1.0',
+  'meta-models/Muse-Glimmer-30B', 'MiniMaxAI/MiniMax-M3.1-Flash', 'Qwen/Qwen3.7-Plus', 'Qwen/Qwen3.8-Flash', 'Qwen/Qwen4-Max',
+  'ricursive-ai/Ripple-65B-Preview', 'tencent/Hy4', 'thinkingmachines/Inkling-2-Small'];
 const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/together-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const message: Message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
@@ -53,7 +57,7 @@ describe('explicit native Together C SDK', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-together-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const first = await invoke([user]); expect(first).toMatchObject({ provider: 'together', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(first.blocks).toEqual(reference.expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const first = await invoke([user]); expect(first).toMatchObject({ provider: 'together', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(first.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -67,7 +71,7 @@ describe('explicit native Together C SDK', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned Together C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-together-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-together-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Together C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Together C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok' }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -75,7 +79,7 @@ describe('explicit native Together C SDK', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'together', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'together', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-together-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-together-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-together-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -102,10 +106,10 @@ describe('explicit native Together C SDK', () => {
       const provider = new providers.TogetherProvider({ type: 'together', apiKey: 'disposable-together-c', model, baseUrl }); provider.getProviderType = () => 'forged-together-c-provider'; provider.getModelApi = () => 'forged-together-c-api'; let reads = 0, captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned Together C reference system', sessionId: 'together-c-bound' }, options = { ...base, get model() { return ++reads === 1 && facade === 'chat' ? (model === flash ? gpt : flash) : model; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(model === flash ? gpt : flash); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'together', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'together', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.TOGETHER_MODELS.find(profile => profile.id === model)!.pricing; expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === flash ? gpt : flash)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === flash ? gpt : flash)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -126,7 +130,7 @@ describe('explicit native Together C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Together chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(12); expect(refusals).toBe(22);
+    expect(calls).toHaveLength(30); expect(refusals).toBe(26);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -144,17 +148,28 @@ describe('explicit native Together C SDK', () => {
     expect(calls[0].body).toMatchObject({ max_tokens: 64, reasoning_effort: 'high' }); expect(calls[0].body).not.toHaveProperty('reasoning');
   });
 
-  it('publishes17 immutable known-priced profiles and defensive actual-adapter metadata without discovery or factory', async () => {
+  it.each(additions)('uses binary Together effort and refuses oversized caps on %s', async model => {
+    const { baseUrl, calls } = await fixture(), provider = new providers.TogetherProvider({ type: 'together', model, baseUrl, apiKey: 'synthetic-only' });
+    expect(getSupportedThinkingLevels('together', model, undefined, provider)).toEqual(['off', 'high']);
+    const row = getProviderPublishedModel('together', model, provider)!;
+    await expect(provider.chat([message], { maxTokens: row.maxOutputTokens! + 1 })).rejects.toThrow('Invalid Together output limit');
+    await provider.chat([message], { thinking: 'off' }); await provider.chat([message], { thinking: 'high', maxTokens: 64 });
+    expect(calls.map(call => call.body.reasoning)).toEqual([{ enabled: false }, { enabled: true }]);
+    expect(calls[0].body).not.toHaveProperty('max_tokens'); expect(calls[1].body.max_tokens).toBe(64);
+    for (const call of calls) expect(call.body).not.toHaveProperty('reasoning_effort');
+  });
+  it('publishes 28 immutable known-priced profiles and defensive actual-adapter metadata without discovery or factory', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.TogetherProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
-    expect(providers.TOGETHER_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.TOGETHER_MODELS)).toBe(true);
+    expect(providers.TOGETHER_MODELS.map(profile => profile.id)).toEqual([...ids, ...additions]); expect(Object.isFrozen(providers.TOGETHER_MODELS)).toBe(true);
     expect(providers.TOGETHER_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(flash); expect(providers.ProviderFactory.has('together')).toBe(false);
+    const available = [...ids, ...additions].filter(id => !['deepseek-ai/DeepSeek-V4-Pro-0813', 'MiniMaxAI/MiniMax-M3', 'openai/gpt-oss-120b', 'thinkingmachines/Inkling'].includes(id));
+    expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(flash); expect(providers.ProviderFactory.has('together')).toBe(false);
     const row = getProviderPublishedModel('anthropic', vision, provider)!;
     expect(row).toMatchObject({ name: 'MiniMax-M3', api: 'openai-completions', contextWindow: 524288, maxOutputTokens: 250000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.3, outputPerMillion: 1.2, cacheReadPerMillion: 0.06, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
     expect(getProviderPublishedModel('anthropic', vision, provider)).toMatchObject({ contextWindow: 524288, thinkingLevelMap: { off: 'off', high: 'high', xhigh: null, max: null } });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', flash, undefined, provider)).toEqual(['off','high']); expect(getSupportedThinkingLevels('anthropic', mini, undefined, provider)).toEqual(['high']); expect(getSupportedThinkingLevels('anthropic', gpt, undefined, provider)).toEqual(['low','medium','high']);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(available); expect(calls).toEqual([]);
   });
 
   it('owns enabled versus combined or effort-only reasoning, system roles, omitted strict fields and exact caps', async () => {

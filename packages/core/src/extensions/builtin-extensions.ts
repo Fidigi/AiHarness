@@ -1,4 +1,4 @@
-import path from 'node:path';
+import { compileFileGlob } from '../security/file-glob.js';
 
 /** Optional hosted capabilities, not the mandatory workspace/security machinery. */
 export const BUILTIN_EXTENSION_NAMES = Object.freeze(['codemode', 'tool-search', 'mcp'] as const);
@@ -44,11 +44,9 @@ export function resolveBuiltinExtensionPolicy(options: {
     if (marker === '!') {
       const pattern = entry.slice(1);
       if (!/[*?[\]{}()]/u.test(pattern)) builtinName(pattern);
+      const matches = compileFileGlob(pattern, 'posix');
       for (const name of BUILTIN_EXTENSION_NAMES) {
-        let matches: boolean;
-        try { matches = path.posix.matchesGlob(`builtin:${name}`, pattern); }
-        catch { throw new Error('Built-in extension selector is invalid.'); }
-        if (matches) policy[name] = false;
+        if (matches(`builtin:${name}`)) policy[name] = false;
       }
     } else {
       const name = builtinName(marker === '+' || marker === '-' ? entry.slice(1) : entry);

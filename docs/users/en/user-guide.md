@@ -326,6 +326,8 @@ Prefix input with `!` to run a command directly in the trusted workspace. Its pr
 
 `Escape` or `Ctrl+C` stops the active process tree. Displayed and persisted output is bounded; when truncated, the CLI shows an owner-only complete-output file that expires after 24 hours. Commands reject an untrusted workspace (`/trust allow`), and child processes do not inherit environment variables whose names look like credentials. Direct CLI and Web commands use the same Core runtime; this path remains separate from the model-invoked `bash` tool.
 
+**Windows:** these commands and RPC bash now use Bash by default. Check existing CMD or PowerShell scripts before running them. Install Git for Windows or configure a trusted shell path. See [Windows executable selection](./cli-security.md#windows-and-terminal-security-matrix).
+
 ### Conversation and Session Commands
 
 | Command | Description |
@@ -345,6 +347,8 @@ Prefix input with `!` to run a command directly in the trusted workspace. Its pr
 `/session` separates active ancestors (including pre-compaction work) from full history (including abandoned branches). Summary and authenticated outer nested usage count once; missing measurements/prices remain unknown or a known subtotal, never a free request. The context estimate is not either accounting total. `--no-session` reports memory-only state. RPC automation can request the same scope details with `{"type":"get_session_stats","includeAccounting":true}`; omitting this boolean retains legacy framing. `/switch` accepts exact IDs or complete positive numeric indexes, not malformed numeric prefixes.
 
 If `cacheWarming` is omitted in agent settings, it defaults to `idle`: eligible models may send a billable cache-refresh request after a run completes successfully. Set `"cacheWarming": "streaming"` to limit warming to an active run, or `"cacheWarming": "off"` to disable it. `/session` shows the effective mode.
+
+The terminal hides all four transcript notices by default. To show only summary costs, for example, put `"notices": { "compactionCosts": true }` in your agent `settings.json`. Other switches are `cacheMisses`, `cacheWarming` and `reasoningDrops`. In each file, the old `showCacheMissNotices` boolean fills missing switches. Trusted project choices override agent choices. Use `/reload`, then `/settings` to check them. Hiding notices does not stop billable cache warming.
 
 ### Provider, Model and Thinking
 
@@ -612,7 +616,7 @@ Canonical requests use `type` and an optional string `id`:
 {"type":"follow_up","id":"follow-1","message":"Summarize the findings"}
 ```
 
-Responses use `type: "response"`, repeat the command and ID, and contain `success` plus either `data` or `error`. Prompting streams the same agent/turn/message/tool events as JSON mode but without a session header. RPC also supports prompt images and discovered prompt/skill expansion; immediate extension commands; next-turn steering, later follow-ups and abort; bounded cached configured-provider model listing/switching and ordered exact/fuzzy/glob `--models` cycling with per-entry capability-clamped thinking; session creation, switching, in-place forks, clones and nested raw-history projections; cache-aware message/compaction usage without invented unknown-model prices; provider/summarization retry events; trusted bash with incremental correlated output and a private `fullOutputPath` when truncated; HTML export; and extension dialog request/response records. Read stdout continuously and split only on LF; protocol writes and built-in provider chunks are awaited, and non-cooperative extension streams are bounded.
+Responses use `type: "response"`, repeat the command and ID, and contain `success` plus either `data` or `error`. Prompting streams the same agent/turn/message/tool events as JSON mode but without a session header. RPC also supports prompt images and discovered prompt/skill expansion; immediate extension commands; next-turn steering, later follow-ups and abort; bounded cached configured-provider model listing/switching and ordered exact/fuzzy/glob `--models` cycling with per-entry capability-clamped thinking; session creation, switching, in-place forks, clones and nested raw-history projections; cache-aware message/compaction usage without invented unknown-model prices; provider/summarization retry events; trusted bash with incremental correlated output and, when truncated, a private `fullOutputPath` or a `fullOutputError` code if the log could not be saved; HTML export; and extension dialog request/response records. A storage error does not mean the command failed: check its exit code before repeating any action. Read stdout continuously and split only on LF; protocol writes and built-in provider chunks are awaited, and non-cooperative extension streams are bounded.
 
 Normal startup selectors such as `--continue`, `--session`, `--session-id`, `--fork`, `--session-dir`, `--name`, and `--no-session` apply, as do agent settings for models, thinking, tools, resources, queues, retry and compaction. `--resume` is interactive-only, so use `--session` in RPC. **Breaking change:** the former `{id,method,params}` engine has been removed; requests containing `method` or `params` receive fixed `INVALID_REQUEST` / `Legacy method/params RPC is not supported. Use type commands.` without execution. Send canonical `type` commands instead. JSON payloads are limited to 32 MiB UTF-8 (excluding LF/terminal CR); accumulated and pending handler input is bounded at 64 MiB with read backpressure. Individual overflow closes input, emits body-free `RPC_FRAME_TOO_LARGE` on stderr and exits nonzero after cleanup; already-admitted writes are not rolled back. Diagnostics always use stderr, trusted shell children do not inherit credential-like environment variables, and retained full-output files are private and expire after 24 hours by default.
 
@@ -685,6 +689,8 @@ To explore the interface without a key:
 4. keep **Mock** provider in **Settings → Models → AI Provider**;
 5. send `Hello`: the session is only created on the server at this point.
 
+In the trust dialog, **Cancel** leaves the current selection unchanged. **Use without trusting** selects the project but does not approve it: saved history remains readable and you can draft a message, but you cannot send it.
+
 ### Default Workspace and Recovery
 
 The server takes its default from `AI_HARNESS_DEFAULT_CWD` or its launch directory. Relative defaults resolve from that launch directory; `~` denotes the server user's home. Defaults and custom selections undergo the same allowed-directory validation. The sidebar/recent list may shorten home paths to `~`, but the browser saves and revalidates the canonical absolute cwd, never that display label. Selecting a folder does not approve it.
@@ -693,7 +699,7 @@ If the saved choice and default are unavailable, the sidebar explains the failur
 
 ### Configuring Web UI
 
-Open **Settings** at the bottom of the sidebar or with `Ctrl+,` (`⌘,` on macOS). Settings opens as a dialog over chat with seven categories: **General**, **Models**, **Skills**, **Tools**, **Plugins**, **Child agents** and **MCP**. On smaller screens, use the category dropdown; **Back…** buttons return to the section or resource list.
+Open **Settings** at the bottom of the sidebar or with `Ctrl+,` (`⌘,` on macOS). Settings opens as a dialog over chat with seven categories: **General**, **Models**, **Skills**, **Tools**, **Plugins**, **Child agents** and **MCP**. The **Models** and **Skills** shortcuts at the bottom of the rail open their sections directly. Change **Language** in **General → Appearance**. On smaller screens, use the category list; **Back…** buttons return to the section or resource list.
 
 | Path | Purpose |
 |---|---|
@@ -856,7 +862,7 @@ Operators must provide a stable `AI_HARNESS_MASTER_KEY` and writable, private `<
 
 Configure a literal executable and prefix arguments with [`npmCommand`](./npm-command.md). Project-selected policy retains declaring-source trust even for a global installation; malformed policy never silently falls back. Server accepts no HTTP approval override, while explicit CLI approval stays process-local.
 
-CLI and Web use one Core package service and the same `plugins.json`; source validation, inventory, trust, updates and persistence are not duplicated. The **Plugins and packages** section groups **Project** and **Global** packages, then separately inventories standalone extensions from `.ai-harness/extensions/` and data directory. Installation is always an explicit action; viewing or refreshing the catalog contacts no registry and modifies no files. Three strict source forms are accepted:
+CLI and Web use one Core package service and the same `plugins.json`; source validation, inventory, trust, updates and persistence are not duplicated. The **Plugins and packages** section groups **Project** and **Global** packages, then separately inventories standalone extensions from `.ai-harness/extensions/` and data directory. Choose **Add plugin** from the list to open the installer. Returning to the list preserves the typed source and selected scope. Installation is always an explicit action; viewing or refreshing the catalog contacts no registry and modifies no files. Three strict source forms are accepted:
 
 ```text
 npm:@scope/package@^2.0.0
@@ -932,7 +938,7 @@ The **Apply** button keeps a compatibility Bearer token in per-tab `sessionStora
 
 The production bundle publishes an installable manifest. In a compatible browser, **Install app** adds AiHarness as a standalone application. The service worker caches only the shell and static resources; `/api` routes and conversation data are never placed in its cache.
 
-Offline, the shell reports that server actions are unavailable and offers a retry. Agents that are already running continue on the server and resynchronize when the network returns. When a new bundle is ready, a banner lets you choose when to activate it rather than silently reloading an active conversation.
+Offline, the shell reports that server actions are unavailable. Agents that are already running continue on the server and resynchronize when the network returns. In chat, warnings and errors appear above routine notifications in a scrollable area below the toolbar, leaving the composer and Stop controls reachable. When a new bundle is ready, **Update now** activates it and reloads the tab. The first service worker installation does not reload the tab.
 
 In preferences, **Web Push** asks for permission only when explicitly enabled. The **completion** and **attention** categories are independent from sound and local notifications. Clicking a notification opens the relevant conversation; a tag prevents duplicates, and the service worker displays nothing when a visible AiHarness client already handles the event. This also covers an iOS home-screen PWA.
 
@@ -942,19 +948,23 @@ The **About** section checks the latest published release in the background with
 
 ### Interface Language
 
-The interface is available in English and French. On the first visit, AiHarness selects the first compatible language declared by the browser and falls back to English. The 🌐 selector in the sidebar header changes language immediately. The choice is stored in `localStorage` under `ai-harness-locale`.
+The interface is available in English and French. On the first visit, AiHarness selects the first compatible language declared by the browser and falls back to English. The 🌐 selector at the bottom of the navigation rail, next to **Settings**, changes language immediately. The choice is stored in `localStorage` under `ai-harness-locale`.
 
 To add a language pack or modify interface text, see the [internationalization guide](../../contributors/en/i18n.md).
 
 ### Workspaces, Trust and Worktrees
 
-The workspace button opens a directory browser. It accepts an absolute path or `~`, supports navigation to the parent, and remembers recent projects. A listing shows at most 500 entries and tells you when to continue by entering a path. **New folder** opens a focused dialog that creates exactly one direct child, then navigates into the canonical folder; separators, traversal and paths outside configured roots are rejected. The `?cwd=` parameter makes a workspace shareable without creating a conversation.
+Open **Files** in the sidebar for the workspace and Git checkout selectors, or use **Open another project…** below the conversation list to open the directory browser directly. The browser accepts an absolute path or `~`, supports navigation to the parent, and remembers recent projects. A listing shows at most 500 entries and tells you when to continue by entering a path. **New folder** opens a focused dialog that creates exactly one direct child, then navigates into the canonical folder; separators, traversal and paths outside configured roots are rejected. The `?cwd=` parameter makes a workspace shareable without creating a conversation.
 
 On a locally opened, supported macOS, Windows or Linux server, the adjacent **Open workspace in file manager** button asks the host desktop to reveal the canonical workspace. It is intentionally absent for remote requests or unsupported hosts. The route is administrator-only, loopback-only and never invokes a shell.
 
 Approval is deliberate: verify the displayed canonical path before confirming. Web and CLI use the same Core store: an allow or refusal may be exact or inherited from the nearest parent. A revocation through the Web API saves an exact refusal so an older parent allow cannot silently reactivate the project. An active allow enables project resources, tools, commands and writes. A path outside allowed roots or an escaping symlink is rejected.
 
-In a Git repository, the selector shows the branch and worktrees. The adjacent **+** button creates a worktree from an existing or new branch. Removing a worktree requires confirmation. If Git detects local changes, AiHarness leaves it intact and asks for a separate force confirmation before retrying with the explicit force flag. Running agents stay bound to the cwd where they started. Switching immediately clears stale search and explorer results, unmounts PTY surfaces from the old cwd, then separately restores drafts, provider/models, skills, plugins, child-agent profiles, trust and tabs for the target workspace.
+On a phone, closing the navigation drawer hides Files if it was opened from the drawer. Reopening retains the file selection and query; an independently opened toolbar explorer is not dismissed by that action.
+
+Above an empty draft, the project name opens the directory browser and the branch opens the Git checkout selector. Switching projects preserves each project's separate draft; switching checkouts from the draft moves it with its attachments and model controls. The checkout action remains in the composer controls when the draft header is hidden in a short window.
+
+In a Git repository, the selector shows the branch and worktrees, including detached and unavailable entries. The adjacent **+** button creates a worktree from an existing or new branch. Removing a worktree requires confirmation. If Git detects local changes, AiHarness leaves it intact and asks for a separate force confirmation before retrying with the explicit force flag. Running agents stay bound to the cwd where they started. Switching immediately clears stale search and explorer results, unmounts PTY surfaces from the old cwd, then separately restores drafts, provider/models, skills, plugins, child-agent profiles, trust and tabs for the target workspace.
 
 Useful server variables:
 
@@ -967,14 +977,18 @@ export AI_HARNESS_DATA_DIR="$HOME/.ai-harness"
 
 ### Conversations and Detached Agent
 
-In the sidebar, **Organise navigation** lets you select conversation families to pin, archive or unarchive them, and rename or reorder project display entries. Archiving never deletes a session or stops an agent; the selected conversation and families with active work or attention remain visible. **Include archived** reveals the other hidden families.
+In the sidebar, **Organise navigation** lets you select conversation families to pin, archive or unarchive them, and rename or reorder project display entries. Archiving never deletes a session or stops an agent; the selected conversation and families with active work or attention remain visible. Choose **Archived** to see those families again, or **Recent** to browse the library by date. The **Conversation actions** button opens a menu beside the row on desktop and a sheet on phones. With the menu focused, `Tab` or `Escape` closes it and returns focus to the row’s action button. On phones, **Cancel** also dismisses the sheet without closing the navigation drawer or changing the selected conversation.
 
 - **+** creates a workspace-bound local draft; it is persisted only on first send;
 - draft text, images and settings survive internal navigation and a full reload within the bounded per-tab cache;
-- sidebar search queries titles and content, displays a snippet and opens the target message, loading an older history window when necessary;
-- hover actions provide inline rename, provider-assisted short titles and confirmed deletion. Nested branches trigger a second confirmation with the cascade count; dates, counters and run/unread/attention indicators stay bound to the correct workspace;
-- opening the application root restores the last valid conversation for the workspace. Header arrows move to the previous or next conversation; a deleted-session link shows a recoverable state instead of retrying forever;
-- **Branches**, **Info** and per-message actions expose the tree, **Edit from here**, **New chat from here**, full diagnostics, copy and export;
+- sidebar search queries titles and content across authorized projects by default. Choose **This project** to narrow it. `Escape` in the input clears the query and restores the list without closing the field. Results show a snippet and open the exact target message;
+- a conversation in another checkout opens in the current tab when the draft can be fully saved in the per-tab cache. Back restores the source; if the draft cannot be fully saved, the source stays open and the target opens in a new tab. **Insert into chat** also works from another authorized, trusted checkout. It adds a bounded preview and sends nothing until you press **Send**; both checkouts are checked again before the send;
+- a project menu offers pin, rename, order, open in Files, archive and confirmed deletion. Group archive leaves the selected, pinned, unread and running families alone and supports **Undo**. The project deletion confirmation counts the exact saved conversations, including any branches and side chats in the batch; protected conversations stay in place;
+- in docked **Files**, the search button reveals and focuses its field. Closing it restores the tree without removing the retained query or the selected file;
+- the row menu offers direct **Pin**, **Archive**, **Mark as unread**, **Fork** and **Insert into chat**, alongside native rename, title, copy and delete actions. On phones, **More native actions** reveals title generation, family organisation and exact-entry copy. Letter shortcuts only act while the row menu is focused. Fork uses the saved conversation; Insert adds a checked quote without editing or sending the draft. Deletion remains confirmed. Nested branches trigger a second confirmation with the cascade count; dates, counters and run/unread/attention indicators stay bound to the correct workspace;
+- opening the application root restores the last valid conversation for the workspace. **More conversation actions** contains the previous/next arrows and **Conversation map** when available. A deleted-session link shows a recoverable state instead of retrying forever;
+- **Full history** opens a read-only transcript of the saved conversation in a new tab; it does not switch branches or change the current reading position. **Branches** still switches the active branch, and **Information** provides exact field copy, usage and JSON export. The context percentage is an estimate, not the sum of billed tokens. **Context** and **Tools** open read-only inspection. **Diagnostics** shows this view's conversation activity and browser network availability, not server-wide state. **Generate title** runs directly from the saved-chat toolbar;
+- the family switcher opens the main or an existing family conversation and offers **New side chat** when the current workspace allows it. At 480 px or less, **More conversation actions** scrolls inside the strip and temporarily replaces the metrics and Files. **Stop** stays in the composer. Escape closes More first with Context open during a run; a second Escape stops the active turn without closing Context;
 - long conversations start with the latest 80 messages. **Load earlier messages** adds a page without moving the read turn; above 120 messages only visible rows render while preserving the reading anchor. An explicit separator can fill an omitted range around a search result;
 - **Conversation map** lists roles and previews for loaded entries, jumps to a selected turn, returns to recent messages and downloads full history without loading it into the browser;
 - when reading older history, new messages do not move the viewport. **Back to bottom** shows their count. Position and visible anchor are stored per conversation/workspace and restored with virtualization and historical pages;
@@ -987,7 +1001,7 @@ In the sidebar, **Organise navigation** lets you select conversation families to
 
 The latest view is cached in per-tab `sessionStorage` for display before network reconciliation. Schema v2 migrates v1 snapshots, expires after 24 hours, and is bounded to 2 MiB, three remote sessions and three local drafts per workspace. It restores the active conversation or draft, text, settings, small attachments and provider/model selection; binary previews are evicted before text when the budget is reached. No API key is written there. The server remains authoritative and replaces a remote window when its revision changes. A separate scroll registry also expires after 24 hours, keeps at most 24 conversations per workspace and writes on a delay. Browser preferences use schema v4 with v1/v2/v3 migration; PTY tabs remain isolated by workspace, and every storage path has a safe fallback.
 
-During a run, choose **steer** to influence the active turn or **follow-up** to send after its response. Both queues display their content, survive reconnection and can be cleared. Click a queued message to return it to the composer without silently removing it.
+During a run, choose **Steer now** to influence the active turn or **Follow up** to send after its response, then choose **Queue**. While a queue request is pending, the editor stays available and any newer edit is kept if the request succeeds or is refused. Pending rows scroll above the editor; **Clear queues** stays accessible and does not stop the run. Selecting a queued row copies its text into the editor without removing the row. Prompts parked during manual compaction are listed separately from steering and follow-up.
 
 The four controls below the composer set model, thinking level, tool preset and auto-compaction. Each list offers **Auto**, displays the inherited value and identifies its source: built-in, global, workspace/project, conversation or environment. Priority is `built-in < global < workspace < conversation < environment`. An explicit selection becomes a persisted conversation override; returning to **Auto** removes that override instead of copying the current value. An environment-enforced value is visible but locked. **Context** displays the effective system prompt and schemas of tools allowed by the active preset; it refreshes after a setting change or `/reload`.
 
@@ -997,7 +1011,9 @@ Deployments can enforce top-priority values with `AI_HARNESS_DEFAULT_MODEL`, `AI
 
 The composer is multiline and auto-sizing. By default, `Enter` sends and `Shift+Enter` adds a line. **Settings → Appearance → Send key** can instead require `Ctrl+Enter` or `Cmd+Enter`, leaving plain `Enter` for a new line. The choice is persisted in browser preferences; neither active IME composition nor Safari's IME confirmation key submits. `↑`/`↓` recalls history when the input has one line.
 
-Type `@` to fuzzy-search workspace files **and** directories. The palette accepts `↑`/`↓`, `Enter`, `Tab`, `Escape` and the mouse. It first filters the local index, then queries the server if that index was truncated; a path containing spaces is inserted in quotes automatically.
+To quote another conversation, type a standalone `#` at the end of a single-line draft in an idle main chat. Press `Tab` to search the picker, then `↓` to focus the first match, or tap a source. Preview the excerpt before choosing **Add quote**. You can attach up to three saved main conversations from the same trusted checkout. Quotes are bounded and omit tool results, private reasoning and inline image data. If a source changes, the send is refused and your draft is kept: remove the old quote and select the source again. Only an explicit attachment becomes model context and is saved with the sent message; pasted reference-like text stays as typed. Unsent quotes stay in the current browser app, not in its reload cache.
+
+Type `/` at the beginning of the draft to search commands, prompts and skills, or `@` to fuzzy-search workspace files **and** directories. Use `↑`/`↓` to move, `Enter` or `Tab` to insert a result, and `Escape` to dismiss without sending. `@` replaces only the mention at the caret and quotes paths with spaces. It filters the local index first and searches the full checkout if that index was truncated. For a supported extension command, **Complete argument** requests a single insertion at the caret without executing the command.
 
 Built-in Web commands:
 
@@ -1066,13 +1082,13 @@ When **selection actions** option is active, selecting text in conversation open
 
 ### Explorer, Git and Files
 
-On desktop (960 px and wider), the explorer is integrated into the left sidebar below conversations. Its **Files** and **Changes** tabs browse the workspace and Git. Opening a file shows a separate reader to the right of chat; closing the reader does not remove the explorer.
+Above 640 px, the navigation rail can stay docked. It stacks the explorer below conversations by default. **Tabbed navigation** switches the rail to a dedicated Conversations or Files view; toggle it again to return to the stack. The explorer’s **Files** and **Changes** tabs browse the workspace and Git. Above 959 px, opening a file shows a separate reader to the right of chat; on a tablet the reader overlays the chat without removing the explorer.
 
 These surfaces offer:
 
 - lazily loaded tree, optional hidden files, index search and M/A/D/U Git badges;
 - Git changes grouped by folder, with add/delete totals and direct diff opening;
-- a resizable or fullscreen **Source / Preview / Diff** reader with up to eight open file tabs, full path, metadata, line numbers, coloring, copy and download;
+- a resizable or fullscreen **Source / Preview / Diff** reader with up to eight tabs. Its toolbar groups the view modes, metadata and file actions. Focus a shortened path to read or select it in full. **Wrap long lines** switches Source or a text diff between wrapped and horizontal scrolling without changing the file. The pencil opens **Edit** for supported source files; **Save** and **Cancel** stay beside the editor;
 - sanitized Markdown preview with frontmatter and anchors, plus images, audio and video files;
 - followed, indexed, untracked, deleted or binary diffs, refreshed when open file changes;
 - cancellable multiple upload with per-file network progress, detailed error and explicit collision strategy: reject, rename or overwrite;
@@ -1084,15 +1100,15 @@ A Markdown `file:src/app.ts#L20` link or recognized path in tool output opens vi
 
 ### Workspace Terminal
 
-The terminal-icon button near the composer (**Open workspace terminal**) or shortcut Ctrl+Shift+T loads then opens a real PTY terminal in approved cwd; xterm does not download before first request. Each tab has its own shell and displays status, dimensions and exit code. **+** button creates another terminal; closing active tab asks confirmation then kills process.
+The terminal-icon button near the composer (**Open workspace terminal**) or shortcut Ctrl+Shift+T loads then opens a real PTY terminal in approved cwd; xterm does not download before first request. The terminal opens in the resizable right pane, alongside file and conversation tabs. **Move terminal to lower dock** shows the same terminal below the conversation without restarting it; **Move terminal to right pane** brings it back. Each terminal has its own shell. **+** creates another terminal. **Hide terminal** leaves it running; closing a running terminal asks for confirmation before stopping it.
 
-Size follows panel. Ctrl+Shift+C copies xterm selection and Ctrl+Shift+V pastes clipboard when browser allows it. Tabs and active terminal are remembered in `sessionStorage` by workspace for current browser tab. After reload or network cut, client resumes ANSI journal at last offset; explicitly signals if oldest part evicted from bounded journal.
+The terminal fits rows and columns to the usable panel area. On touch devices in portrait, the extra keys are disabled until the terminal is connected. A disconnect or exit is shown in the panel; an expired terminal is not silently replaced. Ctrl+Shift+C copies the terminal selection and Ctrl+Shift+V pastes from the clipboard when the browser allows it. Tabs and active terminal are remembered in `sessionStorage` by workspace for current browser tab. After reload or network cut, client resumes ANSI journal at last offset; explicitly signals if oldest part evicted from bounded journal.
 
 Server limits PTY count, input size and dimensions. Creation, input, resize and close demand terminal capability plus approved canonical workspace. Initial environment built by whitelist and does not inherit server auth tokens nor provider keys. PTY output passes through a per-terminal stateful credential redactor before replay storage, subscribers or SSE, including secrets split across chunks. All active PTYs stop with the server. A terminal can still execute commands with server system user rights: only give terminal capability to trusted administrators.
 
 ### Mobile and Tablet Screens
 
-Below 960px, sidebar and explorer become stacked drawers accessible via top-of-screen buttons. Chat takes full width, secondary actions move to mobile bar, viewer can take full screen and terminal stays anchored above PWA safe zone. Drawer background closes active panel; Escape normally closes dialogs and palettes; extension forms preserve IME composition as described above.
+At 640 px or narrower, the navigation drawer switches between Conversations and Files. The toolbar also offers direct access to the explorer. On touch phones, **Back to files** returns from the full-screen reader to the selected file in the explorer. Tap outside the navigation drawer or press `Escape` to dismiss it. Secondary actions move into the compact toolbar; extension forms preserve IME composition as described above. Above 640 px the rail can stay docked, with the file reader opening over the conversation below 960 px. In short landscape and while the mobile keyboard is open, compact attachment previews leave room for the draft, Send or Stop, and Back to bottom.
 
 Sessions load from server at startup. Multiple tabs see same server storage after reload; appearance preferences synchronized via browser events.
 

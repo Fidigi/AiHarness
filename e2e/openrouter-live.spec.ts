@@ -8,7 +8,8 @@ import { closeSettings, selectCustomModel } from './fixtures/settings-navigation
 
 test('explicit mixed OpenRouter is saved in Settings, routes native A/C and reloads private persisted history', async ({ page }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-router-web-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
-  const models = ['anthropic/claude-sonnet-4.6', 'google/gemini-3-pro-image'];
+  const glm = '~z-ai/glm-latest', models = ['anthropic/claude-sonnet-4.6', 'google/gemini-3-pro-image', glm];
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
   const key = 'disposable-router-web-key';
   const names = ['AI_HARNESS_AUTH_TOKEN', 'AI_HARNESS_ADMIN_TOKEN', 'AI_HARNESS_AGENT_DIR', 'AI_HARNESS_MASTER_KEY'] as const;
   const previous = names.map(name => process.env[name]);
@@ -28,7 +29,7 @@ test('explicit mixed OpenRouter is saved in Settings, routes native A/C and relo
         { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Native router wire received.' } },
         { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } }, { type: 'message_stop' },
       ] : [{ model: body.model, choices: [{ index: 0, delta: { content: 'Native router wire received.' } }] },
-        { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }];
+        { choices: [{ index: 0, delta: {}, finish_reason: 'stop', native_finish_reason: 'VENDOR_CODE_9' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }];
       response.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + (request.url?.endsWith('/messages') ? '' : 'data: [DONE]\n\n'));
     } catch (error) { fixtureError = error; response.statusCode = 500; response.end('Invalid OpenRouter browser fixture'); }
   });
@@ -59,7 +60,11 @@ test('explicit mixed OpenRouter is saved in Settings, routes native A/C and relo
     expect((await page.request.post(`${base}/api/provider-registry/auth/router-native/test`, { data: {} })).status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/router-native/import-models')),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(393); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200); const catalogue = await imported.json(); expect(catalogue).toHaveLength(405); expect(calls).toEqual([]);
+    expect(catalogue).toContainEqual(expect.objectContaining({ id: 'amazon/ergo-1.0', contextWindow: 1048568, maxOutputTokens: 131072,
+      capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 1, outputPerMillion: 3, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 } }));
+    expect(catalogue).toContainEqual(expect.objectContaining({ id: glm, capabilities: expect.objectContaining({ imageInput: true }),
+      pricing: { inputPerMillion: 0.7, outputPerMillion: 2.2, cacheReadPerMillion: 0.13, cacheWritePerMillion: 0 } }));
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();
     await selectCustomModel(page, 'router-native:anthropic/claude-sonnet-4.6');
     const modelSection = page.locator('#custom-models'), modelCard = modelSection.locator('[data-settings-selection="router-native:anthropic/claude-sonnet-4.6"]');
@@ -72,18 +77,21 @@ test('explicit mixed OpenRouter is saved in Settings, routes native A/C and relo
     for (const [label, value] of [['Input', '3'], ['Output', '15'], ['Cache read', '0.3'], ['Cache write', '3.75']] as const) await expect(modelForm.getByLabel(`${label} price / million tokens`, { exact: true })).toHaveValue(value);
     expect(calls).toEqual([]);
     for (const [index, model] of models.entries()) {
-      expect((await page.request.post(`${base}/api/provider-registry/models`, { data: { provider: 'router-native', id: model,
+      if (model !== glm) expect((await page.request.post(`${base}/api/provider-registry/models`, { data: { provider: 'router-native', id: model,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true }, contextWindow: 128000, maxOutputTokens: 2048 } })).status()).toBe(201);
       expect((await page.request.patch(`${base}/api/configuration/scope`, { data: { scope: 'global', values: { provider: 'router-native', model, thinking: 'off', toolPreset: 'chat-only' } } })).status()).toBe(200);
       await page.reload(); if (!index) await closeSettings(page);
       await page.getByRole('button', { name: 'New chat', exact: true }).click();
+      if (model === glm) await page.locator('input[type="file"][accept*="image"]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
       await page.getByRole('textbox', { name: 'Message composer' }).fill('Exercise native OpenRouter'); await page.getByRole('button', { name: 'Send', exact: true }).click();
       await expect(page.locator('.message.assistant')).toContainText('Native router wire received.');
       expect(calls).toHaveLength(index + 1); expect(calls[index]).toMatchObject({ url: `/proxy/api/v1/${index ? 'chat/completions' : 'messages'}`, body: { model, stream: true } });
+      if (model === glm) expect(JSON.stringify(calls[index].body.messages).split('data:image/png;base64,' + png)).toHaveLength(2);
       if (!index) { expect(calls[index]?.headers['x-api-key']).toBe(key); expect(calls[index]?.headers.authorization).toBeUndefined(); }
       else { expect(calls[index]?.headers.authorization).toBe(`Bearer ${key}`); expect(calls[index]?.headers['x-api-key']).toBeUndefined(); }
       await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1);
       await expect(page.locator('.message.assistant')).toContainText('Native router wire received.'); expect(calls).toHaveLength(index + 1);
+      await expect(page.locator('.message.assistant')).not.toContainText('VENDOR_CODE_9');
     }
     expect(fixtureError).toBeUndefined();
     for (const file of ['providers.json', 'provider-secrets.enc']) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(key);

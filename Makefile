@@ -47,6 +47,7 @@ help: ## Afficher cette aide
 	@echo "    make test-parity       Lancer les contrats CLI/JSON/RPC/session/extension/SDK"
 	@echo "    make test-architecture Vérifier couches, cycles et exports internes"
 	@echo "    make test-e2e          Lancer les tests e2e (Playwright)"
+	@echo "    make replay-ci         Rejouer un shard CI sur une image Docker immuable"
 	@echo "    make test-accessibility  Tester Chromium fenêtré, zoom natif et Orca"
 	@echo "    make typecheck         Vérifier les types TypeScript"
 	@echo ""
@@ -220,7 +221,10 @@ test-parity: ## Lancer le harnais de parité fonctionnelle dans Docker
 # TESTS E2E (Playwright)
 # =============================================================================
 
-.PHONY: test-e2e test-accessibility
+.PHONY: test-e2e test-accessibility replay-ci
+
+replay-ci: ## Rejouer un shard CI avec REPLAY_LANE, REPLAY_SHARD et REPLAY_IMAGE
+	bash .docker/replay-ci.sh
 
 test-accessibility: ## Tester le bureau/lecteur d'écran isolé, hors suite headless
 	bash .docker/accessibility/run-docker.sh

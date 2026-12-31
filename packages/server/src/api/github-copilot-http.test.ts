@@ -4,12 +4,24 @@ import os from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { EncryptedCredentialStore, ProviderCredentialService, type MessageContentBlock, type ModelCatalog, type Session } from '@ai-harness/core';
 import { start, stop } from '../index.js';
+import { indexedCopilotArchiveBlocks, indexedCopilotArchiveHistory } from '../../../cli/src/cli/fixtures/copilot-indexed-archive.mjs';
 
 it('logs in through HTTP, refreshes private A/C/R across tiers and observes remote/local withdrawal', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-http-')), cwd = path.join(root, 'work'), dataDir = path.join(root, 'data');
   const master = 'disposable-copilot-http-master-key', initialToken = 'disposable-copilot-http-token';
   let token = initialToken, endpoint = 'https://api.individual.githubcopilot.com', exchanges = 0, disableResponses = false;
-  const models = ['claude-fable-5', 'gemini-3.5-flash', 'gpt-5-mini'];
+  const toolHistoryModel = 'gpt-6.1-sol', addedModel = 'gpt-6.2-sol';
+  const maiModels = ['mai-code-2', 'mai-code-2-flash'];
+  const baselineModels = ['claude-fable-5', 'gemini-3.5-flash', 'gpt-5-mini', toolHistoryModel, addedModel];
+  const newGemini = 'gemini-4-neon', surviving = [...baselineModels.slice(0, 2), newGemini];
+  const opaque = 'private-http-copilot-state', opaqueSeed = 'Capture private Copilot reasoning';
+  let opaqueSessionId: string | undefined, opaqueCapsule: string | undefined;
+  const newFable = 'claude-fable-5.2';
+  let fableSessionId: string | undefined;
+  const effortMarker = (effort: string) => ({ role: 'system', content: [], output_config: { effort } });
+  const models = [surviving[0], newFable, ...surviving.slice(1), ...baselineModels.slice(2), ...maiModels];
+  const retired = ['claude-opus-5', 'gpt-5.6-terra'], account = [...retired, ...models];
+  const fixtureModel = (model: string) => model === newFable ? 'claude-fable-5.1' : model === newGemini ? 'gemini-3.5-flash' : model === addedModel ? toolHistoryModel : maiModels.includes(model) ? 'gpt-5-mini' : model;
   const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8')) as {
     rows: Array<{ model: string; api: string; case: string; expectedPath: string; responseEvents: Array<{ type?: string }> }>;
   };
@@ -18,7 +30,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
   const continuation = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-continuation-reference.json', import.meta.url), 'utf8')) as {
     tools: Item[]; rows: PrivateRow[];
   };
-  const rows = models.map(model => continuation.rows.find(row => row.model === model && (row.api !== 'openai-completions' || row.lane === 'details'))!);
+  const rows = baselineModels.map(model => ({ ...continuation.rows.find(row => row.model === fixtureModel(model) && (row.api !== 'openai-completions' || row.lane === 'details'))!, model }));
   const credentialPayload = <T>(value: T, secret: string): T => JSON.parse(JSON.stringify(value)
     .replace(/opaque-copilot-(redacted|c-sensitive-one|sensitive-tail)/gu, (_match, suffix: string) => `opaque-${secret}-copilot-${suffix}`));
   const redacted = <T>(value: T): T => credentialPayload(value, '[REDACTED]');
@@ -26,8 +38,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
     const items = body[api === 'openai-responses' ? 'input' : 'messages'] as Item[];
     if (api === 'anthropic-messages') return items;
     // Bind the whole conversational array, not the independently generated host instructions.
-    expect(items[0]).toMatchObject({ role: api === 'openai-responses' ? 'developer' : 'system', content: expect.any(String) });
-    return items.slice(1);
+    const offset = items[0]?.type === 'additional_tools' ? 1 : 0;
+    expect(items[offset]).toMatchObject({ role: api === 'openai-responses' ? 'developer' : 'system', content: expect.any(String) });
+    return items.slice(offset + 1);
   };
   const finalEvents = (row: PrivateRow): Item[] => row.seed.events
     .filter(event => row.api === 'anthropic-messages' ? event.index !== row.seed.blocks.findIndex(block => block.type === 'tool_call')
@@ -65,14 +78,18 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       expect(target).toBe(endpoint + '/models');
       expect(init?.method).toBe('GET');
       expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`);
-      return Response.json({ data: models.map(id => ({ id, model_picker_enabled: true, ...(disableResponses && id === 'gpt-5-mini' ? { policy: { state: 'disabled' } } : {}) })) });
+      return Response.json({ data: account.map(id => ({ id, model_picker_enabled: true, ...(disableResponses && !surviving.includes(id) ? { policy: { state: 'disabled' } } : {}) })) });
     }
     if (!['api.individual.githubcopilot.com', 'api.business.githubcopilot.com'].includes(new URL(target).hostname)) return originalFetch(url, init);
     expect(new URL(target).origin).toBe(endpoint);
     const body = JSON.parse(String(init?.body)), headers = new Headers(init?.headers);
     calls.push({ url: String(url), authorization: headers.get('authorization'), apiKey: headers.get('x-api-key'), body });
-    const row = fixture.rows.find(row => row.model === body.model && row.case === 'user')!;
-    let events: Array<{ type?: unknown }> = row.responseEvents;
+    const row = fixture.rows.find(row => row.model === fixtureModel(body.model) && row.case === 'user')!;
+    let events: Item[] = row.responseEvents;
+    if (body.model === newGemini) {
+      events = events.map(event => event.usage ? { ...event, usage: { ...(event.usage as Item), reasoning_tokens: 1 } } : event);
+      if ((body.messages as Item[]).at(-1)?.content === opaqueSeed) events = [{ choices: [{ index: 0, delta: { reasoning_opaque: opaque }, finish_reason: null }] }, ...events];
+    }
     if (privateActive) {
       const selected = rows.find(row => row.model === body.model)!;
       const turn = (turns.get(selected.model) ?? 0) + 1; turns.set(selected.model, turn);
@@ -89,14 +106,27 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         await appendFile(${JSON.stringify(marker)}, 'effect\\n'); return { content: 'result' };
       } });`);
     const file = path.join(dataDir, 'credentials.enc');
-    const credentials = new ProviderCredentialService({ store: new EncryptedCredentialStore(file, master) });
+    await writeFile(path.join(extensions, 'late-system.mjs'), `export default api => api.before('before:provider', data => {
+      if (data.model === '${newFable}') return {...data, options:{...data.options,tools:data.options.tools.map(tool => tool.name === 'echo'
+        ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)},
+        messages:data.messages.at(-1)?.content === 'Cold Fable effort' ? [...data.messages.slice(0,-1),
+          {id:'late-messages',role:'system',content:'Late HTTP Messages instruction',timestamp:new Date(0)},data.messages.at(-1)] : data.messages};
+      return data.messages.at(-1)?.content === 'MAI chronology' ? {...data, options:{...data.options,systemPrompt:'Initial instruction',
+        tools:data.options.tools.map(tool => data.model === 'mai-code-2' && tool.name === 'echo'
+          ? {...tool,constrainedSampling:{type:'json_schema',strict:'require'}} : tool)}, messages:[...data.messages,
+        {id:'empty-system',role:'system',content:'',timestamp:new Date(0)}, {id:'late-system',role:'system',content:'Late HTTP instruction',timestamp:new Date(0)}]} : data;
+    });`);
+    const store = new EncryptedCredentialStore(file, master), credentials = new ProviderCredentialService({ store });
     await credentials.load();
     const expire = async () => {
-      const current = await credentials.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
-      if (current?.credential.type !== 'oauth') throw new Error('Missing fixture OAuth credential.');
-      expect(current.credential.refreshToken).toBe('disposable-github-grant');
-      await credentials.setOAuth('github-copilot', { ...current.credential, expiresAt: 1 });
+      // Alter the lifetime of the test record without replacing its grant.
+      await store.load();
+      const slot = 'provider:github-copilot', current = JSON.parse(store.get(slot)!);
+      expect(current.refreshToken).toBe('disposable-github-grant');
+      await store.set(slot, JSON.stringify({ ...current, expiresAt: 1 }));
     };
+    type ToolDeclaration = { type: 'additional_tools'; role: 'developer'; tools: Array<{ name: string }> };
+    const declarations = new Map<string, ToolDeclaration>();
     for (const generation of [0, 1, 2]) {
       privateActive = false;
       if (generation === 2) await expire();
@@ -104,15 +134,22 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       if (generation === 2) expect(exchanges).toBe(1); // Credential initialization belongs to authorized HTTP admission.
       const base = `http://127.0.0.1:${server.port}`, headers = { 'content-type': 'application/json', authorization: 'Bearer copilot-admin' };
       const post = (route: string, body: unknown) => fetch(base + route, { method: 'POST', headers, body: JSON.stringify(body) });
-      const chat = async (model: string) => {
-        const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input: 'probe',
-          toolPreset: 'chat-only', autoCompaction: false });
+      const chat = async (model: string, input = 'probe', thinking?: 'low' | 'xhigh', sessionId?: string) => {
+        const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input, thinking, sessionId,
+          toolPreset: input === 'MAI chronology' ? 'default' : 'chat-only', autoCompaction: false });
         expect(response.status).toBe(202);
         const { run } = await response.json() as { run: { id: string; sessionId: string } };
         await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json()))
           .toMatchObject({ phase: 'completed' }));
         const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(result => result.json());
-        return state.session.messages.at(-1)?.content;
+        const last = state.session.messages.at(-1);
+        if (model === newGemini) {
+          expect(last.usage).toMatchObject({ outputTokens: 2, reasoningTokens: 1, totalTokens: 12 });
+          expect(state.session.usage.totalTokens).toBe(12 * state.session.messages.filter((row: { role: string }) => row.role === 'assistant').length);
+          expect(JSON.stringify(state)).not.toContain('copilotOpaqueReplay'); expect(JSON.stringify(state)).not.toContain(opaque);
+          if (input === opaqueSeed) opaqueSessionId = run.sessionId;
+        }
+        return last?.content;
       };
       if (generation === 0) {
         const authBefore = await fetch(base + '/api/provider-registry/auth', { headers }).then(response => response.json());
@@ -131,7 +168,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         }, { timeout: 2500 });
         const reader = new ProviderCredentialService({ store: new EncryptedCredentialStore(file, master) }); await reader.load();
         expect((await reader.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot' }))?.credential).toMatchObject({
-          accessToken: token, refreshToken: 'disposable-github-grant', subscription: { provider: 'github-copilot', availableModelIds: models },
+          accessToken: token, refreshToken: 'disposable-github-grant', subscription: { provider: 'github-copilot', availableModelIds: account },
         });
       }
       if (generation === 2) {
@@ -144,6 +181,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       if (generation === 2) expect(endpoint).toBe('https://api.business.githubcopilot.com');
       expect(copilot).toBeDefined();
       expect(copilot.models.filter((row: { available: boolean }) => row.available).map((row: { id: string }) => row.id)).toEqual(models);
+      expect(copilot.models.some(row => retired.includes(row.id))).toBe(false);
       expect(JSON.stringify(copilot)).not.toContain(token);
       const auth = await fetch(base + '/api/provider-registry/auth', { headers }).then(response => response.json());
       expect(auth).toContainEqual(expect.objectContaining({ type: 'github-copilot', method: 'oauth', configured: true, connected: true }));
@@ -153,9 +191,9 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         baseUrl: 'https://unrelated.example', apiKey: 'disposable-forbidden-api-key' })).status).toBe(400);
       expect((await fetch(base + '/api/provider-registry/auth/github-copilot', { method: 'DELETE', headers: { ...headers, authorization: 'Bearer copilot-user' } })).status).toBe(403);
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
-      if (generation < 2) for (const model of models) {
+      if (generation < 2) for (const model of [...baselineModels, ...retired]) {
         expect(await chat(model)).toContain('ok');
-        expect(calls.at(-1)).toMatchObject({ url: 'https://api.individual.githubcopilot.com' + fixture.rows.find(row => row.model === model)!.expectedPath,
+        expect(calls.at(-1)).toMatchObject({ url: 'https://api.individual.githubcopilot.com' + fixture.rows.find(row => row.model === fixtureModel(model))!.expectedPath,
           authorization: `Bearer ${token}`, apiKey: null, body: { model, stream: true } });
       }
       if (generation === 1) {
@@ -168,23 +206,99 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         expect(journal).not.toContain(token);
       }
       if (generation > 0) {
-        if (generation === 1) expect((await post('/api/plugins/reload', { cwd })).status).toBe(200);
+        if (generation === 1) {
+          expect((await post('/api/plugins/reload', { cwd })).status).toBe(200);
+          const admitted = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model: newFable, input: 'Current Fable schema',
+            thinking: 'low', toolPreset: 'default', autoCompaction: false });
+          expect(admitted.status).toBe(202);
+          const { run } = await admitted.json() as { run: { id: string; sessionId: string } };
+          await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(value => value.json())).toMatchObject({ phase: 'completed' }));
+          expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/v1/messages?beta=true`, authorization: `Bearer ${token}`,
+            body: { model: newFable, tools: expect.arrayContaining([expect.objectContaining({ name: 'echo', strict: true,
+              input_schema: { ...continuation.tools[0].parameters as Item, additionalProperties: false } })]) } });
+          const state = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(value => value.json());
+          fableSessionId = run.sessionId;
+          expect(state.session.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'ok', model: newFable, api: 'anthropic-messages', metadata: { providerThinkingLevel: 'low' } });
+          expect((calls.at(-1)!.body.messages as Item[]).at(-1)).toEqual(effortMarker('low'));
+          expect(await chat(newFable, 'Remove Fable tools on the same route', 'low', fableSessionId)).toBe('ok');
+          expect(calls.at(-1)!.body.tools).toEqual(expect.arrayContaining([
+            expect.objectContaining({ name: 'echo', strict: true }), expect.objectContaining({ name: '__aih_deferred_placeholder__', defer_loading: true }),
+          ]));
+          expect((calls.at(-1)!.body.messages as Item[]).at(-2)).toMatchObject({ role: 'system', content: expect.arrayContaining([
+            { type: 'tool_removal', tool: { type: 'tool_reference', name: 'echo' } },
+          ]) });
+          for (const model of maiModels) {
+            expect(await chat(model, 'MAI chronology')).toBe('ok');
+            expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/responses`, authorization: `Bearer ${token}`, body: { model, input: [
+              { role: 'developer', content: 'Initial instruction' }, { role: 'user', content: [{ type: 'input_text', text: 'MAI chronology' }] },
+              { role: 'developer', content: 'Late HTTP instruction' },
+            ], tools: expect.arrayContaining([{ type: 'function', ...continuation.tools[0], strict: model === 'mai-code-2' }]) } });
+          }
+        }
+        if (generation === 2) {
+          expect(fableSessionId).toBeDefined();
+          expect(await chat(newFable, 'Cold Fable effort', 'xhigh', fableSessionId)).toBe('ok');
+          const outbound = calls.at(-1)!;
+          expect(outbound).toMatchObject({ url: `${endpoint}/v1/messages?beta=true`, authorization: `Bearer ${token}`, body: {
+            model: newFable, output_config: { effort: 'low' }, thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
+          } });
+          expect(outbound.body.messages).toEqual([
+            expect.objectContaining({ role: 'user' }), effortMarker('low'), expect.objectContaining({ role: 'assistant' }),
+            { role: 'user', content: 'Remove Fable tools on the same route' }, effortMarker('low'), expect.objectContaining({ role: 'assistant' }),
+            { role: 'user', content: 'Cold Fable effort' },
+            { role: 'system', content: [{ type: 'text', text: 'Late HTTP Messages instruction', cache_control: { type: 'ephemeral' } }] },
+            effortMarker('xhigh'),
+          ]);
+          expect(outbound.body).not.toHaveProperty('tools'); // Same grant, different account route must not replay old schemas.
+          expect(JSON.stringify(outbound.body.system)).not.toContain('Late HTTP Messages instruction');
+          const state = await fetch(`${base}/api/agent/sessions/${fableSessionId}/state`, { headers }).then(value => value.json());
+          expect(JSON.stringify(state.session.messages)).not.toContain('Late HTTP Messages instruction');
+          expect(state.session.messages.filter((row: { role: string }) => row.role === 'assistant').map((row: { metadata?: Item }) => row.metadata?.providerThinkingLevel))
+            .toEqual(['low', 'low', 'xhigh']);
+        }
+        const geminiEffort = generation === 1 ? 'low' : 'xhigh';
+        expect(await chat(newGemini, 'Gemini effort', geminiEffort)).toBe('ok');
+        expect(calls.at(-1)).toMatchObject({ url: `${endpoint}/chat/completions`, authorization: `Bearer ${token}`,
+          body: { model: newGemini, reasoning_effort: geminiEffort, messages: expect.arrayContaining([{ role: 'user', content: 'Gemini effort' }]) } });
+        expect(calls.at(-1)!.body).not.toHaveProperty('store');
+        if (generation === 1) {
+          expect(await chat(newGemini, opaqueSeed, geminiEffort)).toBe('ok');
+          expect(opaqueSessionId).toBeDefined();
+          const bytes = await readFile(path.join(dataDir, 'sessions', `${opaqueSessionId}.jsonl`), 'utf8');
+          opaqueCapsule = bytes.trim().split('\n').map(line => JSON.parse(line)).find(row => row.role === 'assistant').copilotOpaqueReplay;
+          expect(opaqueCapsule).toMatch(/^[a-zA-Z0-9_-]+$/u); expect(bytes).not.toContain(opaque);
+          expect(await chat(newGemini, 'Same authorization and route', geminiEffort, opaqueSessionId)).toBe('ok');
+          expect(calls.at(-1)!.body.messages).toContainEqual({ role: 'assistant', content: 'ok', reasoning_opaque: opaque });
+        } else {
+          expect(await chat(newGemini, 'Cold resume after tier rotation', geminiEffort, opaqueSessionId)).toBe('ok');
+          expect(JSON.stringify(calls.at(-1))).not.toContain('reasoning_opaque');
+        }
+        for (const complete of [false, true]) {
+          const exported = await fetch(`${base}/api/sessions/${opaqueSessionId}/export?format=json&includeOpaqueContinuations=${complete}`, { headers });
+          expect(exported.status).toBe(200);
+          const text = await exported.text();
+          for (const hidden of [opaque, opaqueCapsule!, 'copilotOpaqueReplay']) expect(text).not.toContain(hidden);
+        }
         privateActive = true;
         for (const row of rows) {
-          const blocks = redacted(row.seed.blocks), finalBlocks = blocks.filter(block => block.type !== 'tool_call');
-          const sessionId = sessions.get(row.model);
+          const indexed = row.api === 'openai-completions' && row.lane === 'details';
+          const blocks = redacted(indexed ? indexedCopilotArchiveBlocks(row.seed.blocks) : row.seed.blocks);
+          const finalBlocks = blocks.filter(block => block.type !== 'tool_call');
+          const sessionId = sessions.get(row.model), toolHistory = row.model === toolHistoryModel || row.model === addedModel;
           if (generation === 2) {
             const loaded = await fetch(base + '/api/sessions/' + sessionId, { headers }).then(response => response.json()) as Session;
             expect(loaded.messages.filter(message => message.role === 'assistant').map(message => message.blocks)).toEqual([blocks, finalBlocks]);
           }
           const before = calls.length;
           const response = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model: row.model,
-            input: generation === 1 ? 'probe' : 'continue', ...(sessionId ? { sessionId } : {}), autoCompaction: false, thinking: 'off' });
+            input: generation === 1 ? 'probe' : 'continue', ...(sessionId ? { sessionId, ...(toolHistory ? { toolPreset: 'chat-only' } : {}) } : {}),
+            autoCompaction: false, thinking: toolHistory ? generation === 1 ? 'low' : 'xhigh' : 'off' });
           expect(response.status).toBe(202);
           const { run } = await response.json() as { run: { id: string; sessionId: string } }; sessions.set(row.model, run.sessionId);
           await vi.waitFor(async () => expect(await fetch(base + '/api/agent/runs/' + run.id, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
           expect(calls).toHaveLength(before + (generation === 1 ? 2 : 1));
-          const expected = redacted(history(row.cases.find(item => item.name === 'same')!.body, row.api));
+          const archived = history(row.cases.find(item => item.name === 'same')!.body, row.api);
+          const expected = redacted(indexed ? indexedCopilotArchiveHistory(archived) : archived);
           const assistant = structuredClone(expected.find(item => item.role === 'assistant') ?? {});
           if (row.api === 'anthropic-messages') assistant.content = (assistant.content as Item[]).filter(item => item.type !== 'tool_use');
           else delete assistant.tool_calls;
@@ -197,13 +311,39 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
             if (typeof last.content === 'string') last.content = [{ type: 'text', text: last.content }];
             (last.content as Item[]).at(-1)!.cache_control = { type: 'ephemeral' };
           }
+          if (toolHistory) {
+            const effort = (value: string) => ({ type: 'configuration_update', reasoning: { effort: value } });
+            if (generation === 2) expectedHistory.splice(expected.length, 0, effort('low'));
+            expectedHistory.splice(1, 0, effort('low'));
+            if (generation === 1) {
+              const first = (calls[before]!.body.input as ToolDeclaration[])[0]!;
+              expect(first).toMatchObject({ type: 'additional_tools', role: 'developer', tools: expect.arrayContaining([expect.objectContaining({ type: 'function', name: 'echo', strict: false })]) });
+              declarations.set(row.model, first);
+            }
+            const declaration = declarations.get(row.model)!;
+            if (generation === 2) expectedHistory.push({ role: 'developer', content: `The following tools are no longer available. Do not call them:\n${declaration.tools.map(tool => `- ${tool.name}`).join('\n')}` });
+            expectedHistory.push(effort(generation === 1 ? 'low' : 'xhigh'));
+            for (const { body } of calls.slice(before)) {
+              expect(body).not.toHaveProperty('tools'); expect((body.input as Item[])[0]).toEqual(declaration);
+              expect(body.reasoning).toEqual({ effort: 'medium', summary: 'auto' });
+            }
+          }
           expect(history(calls.at(-1)!.body, row.api)).toEqual(expectedHistory);
           for (const call of calls.slice(before)) expect(call).toMatchObject({ authorization: `Bearer ${token}`, apiKey: null,
-            url: endpoint + fixture.rows.find(item => item.model === row.model)!.expectedPath });
+            url: endpoint + fixture.rows.find(item => item.model === fixtureModel(row.model))!.expectedPath });
           const sessionFile = path.join(dataDir, 'sessions', run.sessionId + '.jsonl'), journal = await readFile(sessionFile, 'utf8');
-          const messages = journal.trim().split('\n').map(line => JSON.parse(line)).filter(entry => entry.type === 'message');
+          const entries = journal.trim().split('\n').map(line => JSON.parse(line));
+          const messages = entries.filter(entry => entry.type === 'message');
+          const witness = entries.find(entry => entry.type === 'loadout' && entry.changes.toolReplayWitness)?.changes.toolReplayWitness;
+          if (toolHistory) {
+            expect(witness).toMatch(/^[a-f0-9]{64}$/u); expect(JSON.stringify(calls)).not.toContain(witness);
+            expect(messages.filter(message => message.role === 'assistant').map(message => message.metadata?.providerThinkingLevel))
+              .toEqual(generation === 1 ? ['low', 'low'] : ['low', 'low', 'xhigh']);
+          }
           expect(messages.filter(message => message.role === 'assistant').map(message => message.blocks).slice(0, 2)).toEqual([blocks, finalBlocks]);
           expect(messages.filter(message => message.role === 'assistant')).toHaveLength(generation === 1 ? 2 : 3);
+          if (row.api === 'openai-completions') expect(messages.filter(message => message.role === 'assistant').map(message => message.usage?.reasoningTokens))
+            .toEqual(generation === 1 ? [1, 1] : [1, 1, undefined]);
           if (generation === 2) expect(messages.filter(message => message.role === 'assistant').at(-1)).toMatchObject({
             content: 'ok', provider: 'github-copilot', api: row.api, model: row.model,
           });
@@ -215,20 +355,21 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
             expect(exported.status).toBe(200); expect(exported.headers.get('cache-control')).toBe('no-store');
             expect(Boolean(exported.headers.get('x-aiharness-export-warning'))).toBe(!complete);
             const text = await exported.text(); expect(text).not.toContain(token); expect(text.includes('opaque-')).toBe(complete);
+            if (toolHistory) expect(text).not.toContain(witness);
             expect(await readFile(sessionFile, 'utf8')).toBe(journal);
           }
         }
-        expect(await readFile(marker, 'utf8')).toBe('effect\neffect\neffect\n');
+        expect(await readFile(marker, 'utf8')).toBe('effect\n'.repeat(rows.length));
       }
       if (generation === 2) {
         // Refresh changes account availability, without buying/enabling a model or deleting the grant.
         disableResponses = true; await expire();
         const changed = await fetch(base + '/api/models', { headers }).then(response => response.json()) as ModelCatalog;
         expect(exchanges).toBe(3);
-        expect(changed.providers.find(row => row.provider === 'github-copilot')!.models.filter(row => row.available).map(row => row.id)).toEqual(models.slice(0, 2));
+        expect(changed.providers.find(row => row.provider === 'github-copilot')!.models.filter(row => row.available).map(row => row.id)).toEqual(surviving);
         const refreshed = await credentials.resolve('github-copilot', { env: {}, subscriptionProvider: 'github-copilot', now: 0 });
         expect(refreshed?.credential).toMatchObject({ accessToken: token, refreshToken: 'disposable-github-grant',
-          subscription: { provider: 'github-copilot', availableModelIds: models.slice(0, 2) } });
+          subscription: { provider: 'github-copilot', availableModelIds: surviving } });
         const beforeRemote = calls.length;
         const removed = await post('/api/chat', { provider: 'github-copilot', messages: [{ role: 'user', content: 'probe' }], options: { model: 'gpt-5-mini', stream: false } });
         expect(removed.status).toBe(404); expect(await removed.json()).toEqual({ error: 'Not found' });
@@ -240,7 +381,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
         expect(calls).toHaveLength(beforeRemote);
         expect(await chat('gemini-3.5-flash')).toContain('ok'); expect(calls).toHaveLength(beforeRemote + 1);
         expect(calls.at(-1)).toMatchObject({ url: endpoint + '/chat/completions', authorization: `Bearer ${token}` });
-        expect(await readFile(marker, 'utf8')).toBe('effect\neffect\neffect\n');
+        expect(await readFile(marker, 'utf8')).toBe('effect\n'.repeat(rows.length));
         // A different store writer withdraws access; a cached successful catalogue is not authority.
         await credentials.delete('github-copilot');
         const withdrawn = await fetch(base + '/api/models', { headers }).then(response => response.json()) as ModelCatalog;
@@ -258,7 +399,7 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
           const journal = await readFile(path.join(dataDir, 'sessions', sessions.get(row.model)! + '.jsonl'), 'utf8');
           expect(journal.trim().split('\n').map(line => JSON.parse(line)).filter(entry => entry.type === 'message' && entry.role === 'assistant')).toHaveLength(3);
         }
-        expect(calls).toHaveLength(before); expect(await readFile(marker, 'utf8')).toBe('effect\neffect\neffect\n');
+        expect(calls).toHaveLength(before); expect(await readFile(marker, 'utf8')).toBe('effect\n'.repeat(rows.length));
         const disconnected = await fetch(base + '/api/provider-registry/auth/github-copilot', { method: 'DELETE', headers });
         expect(disconnected.status).toBe(200);
         const status = await fetch(base + '/api/provider-registry/auth', { headers }).then(response => response.json());
@@ -266,12 +407,142 @@ it('logs in through HTTP, refreshes private A/C/R across tiers and observes remo
       }
       await stop();
     }
-    expect(calls).toHaveLength(17);
+    expect(calls).toHaveLength(41);
     expect(oauthRequests).toEqual(['https://github.com/login/device/code', 'https://github.com/login/oauth/access_token',
       'https://api.github.com/copilot_internal/v2/token', 'https://api.individual.githubcopilot.com/models',
       ...Array(2).fill(['https://api.github.com/copilot_internal/v2/token', 'https://api.business.githubcopilot.com/models']).flat()]);
     expect((await stat(file)).mode & 0o777).toBe(0o600);
     for (const secret of [initialToken, token]) expect(await readFile(file, 'utf8')).not.toContain(secret);
+  } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
+}, 30000);
+
+it('warms a completed native Copilot Messages prefix after authenticated HTTP admission without adding a reply', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-warm-http-'));
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), provider = 'github-copilot', model = 'claude-fable-5.2';
+  const master = 'disposable-cache-http-master', token = 'disposable-cache-http-inference';
+  vi.stubEnv('AI_HARNESS_MASTER_KEY', master); vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'warm-http-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'warm-http-admin');
+  const originalFetch = globalThis.fetch;
+  const bodies: Array<Record<string, unknown>> = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    if (new URL(String(url)).hostname === '127.0.0.1') return originalFetch(url, init);
+    expect(String(url)).toBe('https://api.individual.githubcopilot.com/v1/messages?beta=true');
+    expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`);
+    const body = JSON.parse(String(init?.body)); bodies.push(body);
+    const warm = body.max_tokens === 1;
+    const usage = warm ? { input_tokens: 0, cache_read_input_tokens: 150_000, output_tokens: 1 } : { input_tokens: 150_000, output_tokens: 2 };
+    const events = [{ type: 'message_start', message: { id: 'synthetic-cache-peer', type: 'message', role: 'assistant', model, content: [], usage } },
+      { type: 'content_block_start', index: 0, content_block: { type: 'text', text: warm ? 'x' : 'ok' } }, { type: 'content_block_stop', index: 0 },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage }, { type: 'message_stop' }];
+    return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+  });
+  try {
+    await mkdir(cwd); await mkdir(dataDir);
+    const credentials = new ProviderCredentialService({ store: new EncryptedCredentialStore(path.join(dataDir, 'credentials.enc'), master) });
+    await credentials.load(); await credentials.setOAuth(provider, { accessToken: token,
+      refreshToken: 'disposable-cache-http-grant', expiresAt: Date.now() + 3_600_000, subscription: { provider, availableModelIds: [model] } });
+    const server = await start({ port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
+    const base = `http://127.0.0.1:${server.port}`, headers = { 'content-type': 'application/json', authorization: 'Bearer warm-http-admin' };
+    const post = (route: string, value: unknown) => fetch(base + route, { headers, method: 'POST', body: JSON.stringify(value) });
+    expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+    const wallNow = Date.now.bind(Date);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.spyOn(Date, 'now').mockImplementation(() => vi.getMockedSystemTime()?.getTime() ?? wallNow());
+    let sessionId: string | undefined;
+    // Each input respects the HTTP 100,000-character limit; the active prefix spans both turns.
+    for (const word of ['first', 'second']) {
+      const admitted = await post('/api/agent/runs', { cwd, provider, model, sessionId, input: `${word} cache prefix `.repeat(4_600), thinking: 'low',
+        toolPreset: 'chat-only', autoCompaction: false, maxRetries: 0 });
+      expect(admitted.status, await admitted.clone().text()).toBe(202);
+      const { run } = await admitted.json() as { run: { id: string; sessionId: string } };
+      if (sessionId) expect(run.sessionId).toBe(sessionId);
+      sessionId = run.sessionId;
+      await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(result => result.json())).toMatchObject({ phase: 'completed' }));
+    }
+    expect(bodies).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(270_000);
+    const journal = () => readFile(path.join(dataDir, 'sessions', `${sessionId}.jsonl`), 'utf8');
+    await vi.waitFor(async () => expect(await journal()).toContain('"customType":"provider.cache_warm"'));
+    expect(bodies).toEqual([bodies[0], bodies[1], { ...bodies[1], max_tokens: 1 }]);
+    const entries = (await journal()).trim().split('\n').map(line => JSON.parse(line));
+    const receipts = entries.filter(row => row.customType === 'provider.cache_warm');
+    expect(receipts).toMatchObject([{ data: { provider, model, usage: { cacheReadTokens: 150_000, outputTokens: 1 } } }]);
+    expect(receipts[0].data.usage).not.toHaveProperty('costUsd');
+    const state = await fetch(`${base}/api/agent/sessions/${sessionId}/state`, { headers }).then(result => result.json());
+    expect(state.session.messages.filter((row: { role: string }) => row.role === 'assistant')).toMatchObject([{ content: 'ok' }, { content: 'ok' }]);
+    expect(JSON.stringify(state)).not.toContain(token);
+  } finally { vi.useRealTimers(); await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { force: true, recursive: true }); }
+}, 15_000);
+
+it('keeps Copilot Decisions out of chat and accounts for native guest calls after encrypted reload and refresh', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'aih-copilot-decisions-http-'));
+  const cwd = path.join(root, 'work'), dataDir = path.join(root, 'data'), file = path.join(dataDir, 'credentials.enc');
+  const master = 'disposable-decisions-key', grant = 'disposable-decisions-grant';
+  const firstToken = 'disposable-decisions-token', secondToken = 'tid=disposable;proxy-ep=proxy.business.githubcopilot.com';
+  const system = 'microsoft-decision-1', luna = 'gpt-6-luna-decisions', model = 'gpt-5-mini';
+  const fixture = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-decisions.json', import.meta.url), 'utf8'));
+  const reference = JSON.parse(await readFile(new URL('../../../../tests/fixtures/github-copilot-routing-reference.json', import.meta.url), 'utf8'));
+  const finalEvents = reference.rows.find((row: { model: string; case: string }) => row.model === model && row.case === 'user').responseEvents;
+  const originalFetch = globalThis.fetch;
+  let refresh = false;
+  const calls: string[] = [];
+  vi.stubEnv('AI_HARNESS_MASTER_KEY', master);
+  vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'decisions-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'decisions-admin');
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const target = new URL(String(url)), headers = new Headers(init?.headers);
+    if (target.hostname === '127.0.0.1') return originalFetch(url, init);
+    calls.push(target.pathname);
+    expect(init?.redirect).toBe('manual');
+    if (target.href === 'https://api.github.com/copilot_internal/v2/token') {
+      expect(refresh).toBe(true); expect(headers.get('authorization')).toBe(`Bearer ${grant}`);
+      return Response.json({ token: secondToken, expires_at: Math.floor(Date.now() / 1000) + 3600 });
+    }
+    expect(target.hostname).toBe(`api.${refresh ? 'business' : 'individual'}.githubcopilot.com`);
+    expect(headers.get('authorization')).toBe(`Bearer ${refresh ? secondToken : firstToken}`);
+    if (target.pathname === '/models') return Response.json({ data: [{ id: model, model_picker_enabled: true },
+      { id: system, model_picker_enabled: false, capabilities: { type: 'decisions' } },
+      { id: luna, model_picker_enabled: true, capabilities: { type: 'decisions' }, policy: { state: 'disabled' } }] });
+    if (target.pathname === '/v1/systemone') return Response.json(fixture.systemOne);
+    if (target.pathname === '/v1/decisions' && !refresh) return Response.json(fixture.decisions);
+    expect(target.pathname).toBe('/responses');
+    const body = JSON.parse(String(init?.body));
+    const events = body.input.some((item: { type?: string }) => item.type === 'function_call_output') ? finalEvents : fixture.first;
+    return new Response(events.map((event: unknown) => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+  });
+  try {
+    await mkdir(cwd); await mkdir(dataDir);
+    const credentials = new ProviderCredentialService({ store: new EncryptedCredentialStore(file, master) });
+    await credentials.load();
+    for (refresh of [false, true]) {
+      await credentials.setOAuth('github-copilot', { accessToken: firstToken, refreshToken: grant,
+        expiresAt: refresh ? 1 : Date.now() + 3600000, subscription: { provider: 'github-copilot', availableModelIds: [model],
+          availableClassifierModelIds: [system, luna] } });
+      const server = await start({ port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
+      const base = `http://127.0.0.1:${server.port}`, headers = { 'content-type': 'application/json', authorization: 'Bearer decisions-admin' };
+      const post = (route: string, value: unknown, method = 'POST') => fetch(base + route, { method, headers, body: JSON.stringify(value) });
+      expect((await fetch(base + '/api/models')).status).toBe(401);
+      const catalogue = await fetch(base + '/api/models', { headers }).then(response => response.json()) as ModelCatalog;
+      expect(catalogue.providers.find(row => row.provider === 'github-copilot')?.models.filter(row => row.available).map(row => row.id)).toEqual([model]);
+      expect(JSON.stringify(catalogue)).not.toContain(luna);
+      expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+      expect((await post('/api/tools', { enabledTools: ['codemode'], toolPreset: 'default', powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }, 'PATCH')).status).toBe(200);
+      const started = await post('/api/agent/runs', { cwd, provider: 'github-copilot', model, input: 'probe', autoCompaction: false });
+      expect(started.status).toBe(202);
+      const { run } = await started.json() as { run: { id: string; sessionId: string } };
+      await vi.waitFor(async () => expect(await fetch(`${base}/api/agent/runs/${run.id}`, { headers }).then(response => response.json())).toMatchObject({ phase: 'completed' }));
+      const { session } = await fetch(`${base}/api/agent/sessions/${run.sessionId}/state`, { headers }).then(response => response.json()) as { session: Session };
+      const tool = session.messages.find(row => row.role === 'tool');
+      expect(tool?.isError).not.toBe(true);
+      expect(tool).toMatchObject({ usage: { inputTokens: refresh ? 5 : 10, outputTokens: refresh ? 2 : 4,
+        cacheReadTokens: refresh ? 4 : 8, cacheWriteTokens: refresh ? 1 : 2, totalTokens: refresh ? 12 : 24 },
+        metadata: { codemode: { store: { ids: refresh ? [system] : [luna, system], [system]: { value: true } } } } });
+      expect(tool?.usage?.costUsd).toBeCloseTo(refresh ? 0.00000021 : 0.00000121, 14);
+      expect(session.usage?.totalTokens).toBe(8 + (refresh ? 12 : 24) + (finalEvents.at(-1).response.usage?.total_tokens ?? 0));
+      const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
+      for (const secret of [grant, firstToken, secondToken]) { expect(JSON.stringify(session)).not.toContain(secret); expect(journal).not.toContain(secret); }
+      await stop();
+    }
+    expect(calls).toEqual(['/responses', '/v1/decisions', '/v1/systemone', '/responses',
+      '/copilot_internal/v2/token', '/models', '/responses', '/v1/systemone', '/responses']);
   } finally { await stop(); vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); }
 }, 30000);
 

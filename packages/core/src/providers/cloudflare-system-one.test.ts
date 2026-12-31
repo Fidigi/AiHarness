@@ -15,10 +15,11 @@ const output = () => ({ answers: { approved: { type: 'noul', noul: 0.8 }, severi
 const servers: Server[] = [];
 afterEach(async () => { vi.unstubAllGlobals(); for (const server of servers.splice(0)) { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); } });
 async function fixture(reply: (response: import('node:http').ServerResponse) => void = response => response.end(JSON.stringify({ success: true, result: output() }))) {
-  const calls: Array<{ url?: string; authorization?: string; body: unknown }> = [];
+  const calls: Array<{ url?: string; authorization?: string; imageOptIn?: string | string[]; body: unknown }> = [];
   const server = createServer(async (request, response) => {
     let text = ''; for await (const chunk of request) text += chunk;
-    calls.push({ url: request.url, authorization: request.headers.authorization, body: JSON.parse(text) });
+    calls.push({ url: request.url, authorization: request.headers.authorization, body: JSON.parse(text),
+      ...(request.headers['typesafe-danger-zone-images'] === undefined ? {} : { imageOptIn: request.headers['typesafe-danger-zone-images'] }) });
     response.setHeader('content-type', 'application/json'); reply(response);
   });
   servers.push(server); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -28,13 +29,15 @@ async function fixture(reply: (response: import('node:http').ServerResponse) => 
 }
 
 describe('native Cloudflare Workers AI System One', () => {
-  it('publishes the three pinned classifier profiles without chat/discovery or free-cost invention', async () => {
+  it('publishes the five pinned classifier profiles without widening chat/discovery', async () => {
     const { provider, calls } = await fixture();
     const profiles = new SpecializedModels(provider).getModelsOfType('classifier');
     expect(profiles).toEqual(CLOUDFLARE_CLASSIFIER_MODELS.map(profile => ({ ...profile, provider: 'operator-cloudflare', model: profile.id })));
     expect(profiles.map(profile => [profile.id, profile.name, profile.contextWindow, profile.pricing?.inputPerMillion])).toEqual([
-      [model, 'Clef', 65536, 0.24], ['@cf/cloudflare/clef-flash', 'Clef Flash', 65536, 0.09], ['typesafe/jev', 'Jev', 32000, 0],
+      [model, 'Clef', 65536, 0.24], ['@cf/cloudflare/clef-flash', 'Clef Flash', 24576, 0.038],
+      ['@cf/cloudflare/clef-omni', 'Clef Omni', 64000, 0.15], ['typesafe/jev', 'Jev', 32000, 0.042], ['typesafe/jev-1.14.0', 'Jev 1.14', 32000, 0.042],
     ]);
+    expect(profiles.every(profile => profile.imageInput)).toBe(true);
     profiles[0].pricing!.inputPerMillion = 999;
     expect(provider.getSpecializedModels()[0].pricing?.inputPerMillion).toBe(0.24);
     expect(provider.getConfiguredModel()).toBeUndefined(); expect(provider.canDiscoverModels()).toBe(false);
@@ -54,12 +57,32 @@ describe('native Cloudflare Workers AI System One', () => {
       expect(result).toMatchObject({ api: 'cloudflare-workers-ai-system-one', provider: 'operator-cloudflare', model: id, stopReason: 'stop',
         answers: { approved: { type: 'bool', probability: 0.8 }, severity: { type: 'score', score: 1.25, confidence: 0.9 } },
         usage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 } });
-      expect(result.usage?.costUsd).toBeCloseTo(wrapped ? 0 : 0.0000024, 12);
+      expect(result.usage?.costUsd).toBeCloseTo(wrapped ? 0.00000042 : 0.0000024, 12);
       expect(result.answers.severity).not.toHaveProperty('probabilities');
       expect(calls.at(-1)).toEqual({ url: '/proxy/accounts/explicit/ai/run', authorization: 'Bearer disposable-cloudflare', body: {
         model: id, input: { state: native.state, questions: { ...native.questions, approved: { ...native.questions.approved, type: 'noul' } } },
       } });
     }
+  });
+
+  it('dispatches Clef WebP data URLs and Jev PNG assets, and refuses unadmitted images before I/O', async () => {
+    const { provider, calls, baseUrl } = await fixture();
+    const webp = { mediaType: 'image/webp' as const, data: 'UklGRgAAAABXRUJQ' };
+    const png = { mediaType: 'image/png' as const, data: 'iVBORw0KGgo=' };
+    const clef = { ...native, model: '@cf/cloudflare/clef-omni' }, jev = { ...native, model: 'typesafe/jev-1.14.0' };
+    expect(await provider.classifyNativeQuestions({ ...clef, images: [webp, png] })).toMatchObject({ stopReason: 'stop', usage: { costUsd: 0.0000015 } });
+    expect(await provider.classifyNativeQuestions({ ...jev, images: [png] })).toMatchObject({ stopReason: 'stop', usage: { costUsd: expect.closeTo(0.00000042, 14) } });
+    expect(calls[0]).toMatchObject({ body: { model: clef.model, input: { state: native.state, images: [`data:image/webp;base64,${webp.data}`, `data:image/png;base64,${png.data}`] } } });
+    expect(calls[1]).toMatchObject({ body: { model: jev.model, input: { state: ['<image-1>', native.state], assets: { '<image-1>': { type: 'image', format: 'png', data_base64: png.data } } } } });
+    for (const call of calls) expect(call).not.toHaveProperty('imageOptIn');
+    const unknown = new CloudflareWorkersAiProvider({ type: 'operator-cloudflare', model: '@cf/cloudflare/clef-future', baseUrl, apiKey: 'disposable' });
+    for (const result of [await provider.classifyNativeQuestions({ ...jev, images: [webp] }),
+      await provider.classifyNativeQuestions({ ...clef, images: Array(5).fill(png) }),
+      await unknown.classifyNativeQuestions({ ...clef, model: '@cf/cloudflare/clef-future', images: [png] })]) {
+      expect(result).toMatchObject({ stopReason: 'error', answers: {}, errorMessage: 'Invalid native classifier request.' });
+      expect(result.usage).toBeUndefined();
+    }
+    expect(calls).toHaveLength(2);
   });
 
   it('preserves decoded failed-answer usage, not unsuccessful envelope claims or private error bodies', async () => {

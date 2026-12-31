@@ -1,0 +1,4 @@
+.icon-control-hint { position: fixed; z-index: 200; max-width: min(300px, calc(100vw - 16px)); overflow: auto; padding-block: 4px; font-size: .8rem; line-height: 1.4; }
+.icon-control-hint > span { display: block; padding: .35rem .5rem; overflow-wrap: anywhere; border: 1px solid var(--border-control); border-radius: 4px; color: var(--text-primary); background: var(--surface-raised); box-shadow: 0 2px 8px #0003; }
+/* Keyboard hints on touch screens must not intercept taps on adjacent buttons. */
+@media (pointer: coarse) { .icon-control-hint { pointer-events: none; } }

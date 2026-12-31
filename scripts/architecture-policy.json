@@ -72,8 +72,6 @@
     { "export": "packages/core/src/providers/fireworks.ts:fireworksThinking", "reason": "Existing native owner-local thinking policy; no policy removal authorized." },
     { "export": "packages/core/src/providers/kimi-coding.ts:kimiCodingThinking", "reason": "Existing native owner-local thinking policy; no policy removal authorized." },
     { "export": "packages/core/src/providers/meta-oauth.ts:META_OAUTH_CLIENT_ID", "reason": "Existing frozen issuer client constant; no issuer-contract removal authorized." },
-    { "export": "packages/core/src/providers/opencode-go.ts:opencodeGoThinking", "reason": "Existing native owner-local thinking policy; no policy removal authorized." },
-    { "export": "packages/core/src/providers/opencode.ts:opencodeThinking", "reason": "Existing native owner-local thinking policy; no policy removal authorized." },
     { "export": "packages/server/src/api/session-pagination.ts:DEFAULT_MESSAGE_PAGE_SIZE", "reason": "Existing owner-local paging contract; preserve bounded session browsing." },
     { "export": "packages/server/src/api/session-pagination.ts:boundedMessageLimit", "reason": "Existing owner-local page admission validator; preserve request limits." },
     { "export": "packages/server/src/config/effective-configuration.ts:DEFAULT_SCOPED_CONFIGURATION", "reason": "Existing scoped default table; preserve precedence/migrations, not a new removal candidate." },

@@ -55,7 +55,10 @@ test('explicit Cloudflare C/S is saved in Settings, imports static chats and rel
     expect(connection.status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/cf-native/import-models')),
       card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); expect(await imported.json()).toHaveLength(18); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200); const current = await imported.json(); expect(current).toHaveLength(11);
+    expect(current).toContainEqual(expect.objectContaining({ id: '@cf/daily-co/phonellm-mini-alpha-2', contextWindow: 262140, maxOutputTokens: 262140,
+      capabilities: { reasoning: false, imageInput: false, toolCalls: true } }));
+    expect(current).not.toContainEqual(expect.objectContaining({ id: model })); expect(calls).toEqual([]);
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();
     await selectCustomModel(page, 'cf-native:@cf/google/gemma-4-26b-a4b-it');
     const modelSection = page.locator('#custom-models'), modelCard = modelSection.locator('[data-settings-selection="cf-native:@cf/google/gemma-4-26b-a4b-it"]');

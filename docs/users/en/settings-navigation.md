@@ -6,7 +6,7 @@ AiHarness remembers Settings navigation separately for each server-validated pro
 
 **Settings** opens as a dialog over chat, not a long page of stacked sections. Choose **General**, **Models**, **Skills**, **Tools**, **Plugins**, **Child agents** or **MCP**. General and Models then provide a section list; catalogues show a resource list and the selected entry’s detail.
 
-On smaller screens, use the category selector, then **Back…** buttons to return to section or resource lists. **Close** or `Escape` returns to chat; affected unsaved edits require confirmation. Selecting a detail alone never tests, installs or activates a resource.
+On smaller screens, the sidebar’s **Settings** button opens the category home. Choose a category, then a section or resource. **Back…** moves up without discarding in-progress edits. Browser Back and Forward follow the Settings home, category and section entries; individual resource lists keep their own Back control. Direct Settings links and the shortcut still open the addressed or remembered section. **Close** or `Escape` returns to chat; affected unsaved edits require confirmation. Selecting a detail alone never tests, installs or activates a resource.
 
 The [catalogue screenshot](../../screenshots/05-settings/model-catalog-light.png) shows **Models → Model → Manage model catalogue** in English. The [user guide](./user-guide.md#configuring-web-ui) lists other paths and scope rules.
 

@@ -115,8 +115,9 @@ export function truncateToolTail(
     const lineBytes = Buffer.byteLength(line, 'utf8') + (selected.length ? 1 : 0);
     if (outputBytes + lineBytes > maxBytes) {
       truncatedBy = 'bytes';
-      if (selected.length === 0) {
-        selected.unshift(utf8Suffix(line, maxBytes));
+      const remaining = maxBytes - outputBytes - (selected.length ? 1 : 0);
+      if (!selected.length || (remaining > 0 && line.trim() && selected.every(item => !item.trim()))) {
+        selected.unshift(utf8Suffix(line, remaining));
         partialLine = true;
       }
       break;

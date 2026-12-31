@@ -69,11 +69,16 @@ describe('explicit mixed OpenAI Responses/Decisions SDK', () => {
       expect(failure).toBeUndefined(); expect(result).toMatchObject({ content: 'Ready', model: profile.model, api: 'openai-responses' });
       expect(result?.usage).toMatchObject({ promptTokens: physical.expected.promptTokens, completionTokens: physical.expected.completionTokens,
         cacheReadTokens: physical.expected.cacheReadTokens, cacheWriteTokens: physical.expected.cacheWriteTokens, totalTokens: physical.expected.totalTokens });
-      expect(result?.usage?.costUsd).toBeCloseTo(physical.expected.costUsd!, 12);
+      // The pinned capture still owns the counters; only Daybreak Blue's live tariff changed.
+      expect(result?.usage?.costUsd).toBeCloseTo(profile.model === 'gpt-daybreak-blue-latest' ? 0.00010275 : physical.expected.costUsd!, 12);
       const body = calls.at(-1)!.body;
       expect(body.input[0]).toEqual({ role: physical.systemRole, content: 'guard' });
       expect(body.model).toBe(profile.model); expect(body.stream).toBe(true);
-      expect(body.reasoning).toEqual(example.fields.reasoning); expect(body.include).toEqual(example.fields.include);
+      const managed = ['gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol'].includes(profile.model) && example.fields.include !== undefined;
+      expect(body.reasoning).toEqual(managed ? { effort: 'medium', summary: 'auto' } : example.fields.reasoning);
+      if (managed) expect(body.input.at(-1)).toEqual({ type: 'configuration_update', reasoning: { effort: result?.providerThinkingLevel } });
+      if (managed) expect(example.fields.reasoning).toMatchObject({ effort: result?.providerThinkingLevel });
+      expect(body.include).toEqual(example.fields.include);
       // This increment does not replace the existing raw-transport omitted-output surface with streamSimple's context allocation.
       expect(body.max_output_tokens).toBeUndefined();
     }
@@ -90,7 +95,11 @@ describe('explicit mixed OpenAI Responses/Decisions SDK', () => {
       else await provider.streamChat([message], () => {}, value => { result = value; }, error => { throw error; }, { maxTokens: 16 });
       expect(result).toMatchObject({ model: profile.model, api: vector.api });
       const { costUsd, ...counts } = vector.expected;
-      expect(result?.usage).toMatchObject(counts); expect(result?.usage?.costUsd).toBeCloseTo(costUsd!, 12);
+      expect(result?.usage).toMatchObject(counts);
+      const currentCost = profile.model !== 'gpt-daybreak-blue-latest' ? costUsd!
+        : (vector.case === 'above-threshold-272000' ? counts.promptTokens * 10 + counts.completionTokens * 45 + counts.cacheReadTokens! + counts.cacheWriteTokens! * 12.5
+          : counts.promptTokens * 5 + counts.completionTokens * 30 + counts.cacheReadTokens! * 0.5 + counts.cacheWriteTokens! * 6.25) / 1e6;
+      expect(result?.usage?.costUsd).toBeCloseTo(currentCost, 12);
     }
     expect(calls).toHaveLength(16 + accounting.length * 2);
   });
@@ -132,7 +141,8 @@ describe('explicit mixed OpenAI Responses/Decisions SDK', () => {
     expect(calls[0].body.reasoning).toBeUndefined(); expect(calls[0].headers.session_id).toBe('explicit-session'); expect(calls[0].headers['session-id']).toBeUndefined();
     const sessionId = '🙂'.repeat(70);
     await provider.chat([message], { model, thinking: 'max', sessionId, cacheRetention: 'long' });
-    expect(calls[1].body).toMatchObject({ reasoning: { effort: 'max', summary: 'auto' }, prompt_cache_key: '🙂'.repeat(64), prompt_cache_options: { ttl: '30m' } });
+    expect(calls[1].body.input.at(-1)).toEqual({ type: 'configuration_update', reasoning: { effort: 'max' } });
+    expect(calls[1].body).toMatchObject({ reasoning: { effort: 'medium', summary: 'auto' }, prompt_cache_key: '🙂'.repeat(64), prompt_cache_options: { ttl: '30m' } });
     expect(calls[1].body.prompt_cache_retention).toBeUndefined();
     await provider.chat([message], { model, sessionId: 'explicit-session', cacheRetention: 'none' });
     expect(calls[2].body.prompt_cache_options).toEqual({ mode: 'explicit' }); expect(calls[2].body.prompt_cache_key).toBeUndefined();
@@ -159,13 +169,13 @@ describe('explicit mixed OpenAI Responses/Decisions SDK', () => {
     expect(failed.isError).toBe(true); expect(failed.details?.store).toBeUndefined(); expect(failed.details).toMatchObject({ usage: { totalTokens: 12, costUsd: 0.000001 }, nestedCalls: [{ state: 'failed', usage: { totalTokens: 12 } }] });
     expect(calls.map(call => call.url)).toEqual(['/proxy%2Ftenant/v1/decisions', '/proxy%2Ftenant/v1/decisions', '/proxy%2Ftenant/v1/responses', '/proxy%2Ftenant/v1/decisions']); expect(provider.getConfiguredModel()).toBe(model);
   });
-  it('publishes 44 reviewed R conversations and distinct R/D descriptors for the overlapping physical ID without changing the existing factory', async () => {
+  it('publishes 44 current R conversations and distinct R/D descriptors for the overlapping physical ID without changing the existing factory', async () => {
     const previous = providers.ProviderFactory.getRegisteredTypes();
     const provider = new providers.OpenAiMixedProvider({ type: 'operator-openai', apiKey: 'disposable-openai', model });
     expect(await provider.getAvailableModels()).toHaveLength(44); expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi(model)).toBe('openai-responses'); expect(provider.getModelApi('future')).toBeUndefined();
     expect(new SpecializedModels(provider).getModelsOfType('classifier')).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: model, model, api: 'openai-decisions', contextWindow: 922000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }),
+      expect.objectContaining({ id: model, model, api: 'openai-decisions', contextWindow: 922000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0, cacheReadPerMillion: 0.1, cacheWritePerMillion: 0.1 } }),
       expect.objectContaining({ id: `${model}:classifier`, model, virtual: true, api: 'openai-responses', contextWindow: 272000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 } }),
     ]));
     expect(provider.getSpecializedModels()).toHaveLength(2); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);

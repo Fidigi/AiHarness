@@ -82,39 +82,43 @@ export default function ExtensionInteractionDialog({ request, waitingCount, onRe
         if (componentInput || composing.current || imeAcknowledgement.current) return;
         void resolve({ cancelled: false, value: request.kind === 'confirm' ? true : value });
       }}>
-      <header><h3 id={`extension-title-${request.id}`}>{request.title}</h3></header>
-      {waitingCount > 0 && <p role="status">{t('chat.extensionInteraction.waiting', { count: waitingCount })}</p>}
-      {request.message && <p>{request.message}</p>}
-      {request.output && (/\u001b\[[0-9;]*m/.test(request.output)
-        ? <AnsiOutput content={request.output} /> : <pre className="extension-output">{request.output}</pre>)}
-      {request.kind === 'input' && <input data-autofocus required value={String(value)} placeholder={request.placeholder}
-        onChange={event => setValue(event.target.value)} aria-label={request.title} />}
-      {request.kind === 'editor' && <textarea data-autofocus required rows={10} value={String(value)} placeholder={request.placeholder}
-        onChange={event => setValue(event.target.value)} aria-label={request.title} />}
-      {request.kind === 'select' && <select data-autofocus value={String(value)} onChange={event => setValue(event.target.value)} aria-label={request.title}>
-        {request.options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>}
-      {componentInput && <ComponentKeyboard key={request.id} title={request.title} send={componentInput} disabled={componentPending}
-        cancel={() => { void resolve({ cancelled: true }); }} errorText={t('chat.extensionInteractionFailed')} />}
-      {!componentInput && request.kind === 'custom' && <details className="extension-custom-panel" open>
-        <summary>{t('chat.extensionInteraction.fields')}</summary>
-        <div className="extension-fields">
-          {request.fields?.map(field => <label key={field.name}>
-            <span>{field.label}</span>
-            {field.type === 'textarea' ? <textarea required={field.required} placeholder={field.placeholder}
-              value={String(custom[field.name] ?? '')} onChange={event => setValue({ ...custom, [field.name]: event.target.value })} />
-              : field.type === 'select' ? <select required={field.required} value={String(custom[field.name] ?? '')}
-                onChange={event => setValue({ ...custom, [field.name]: event.target.value })}>
-                {!field.required && <option value="" />}
-                {field.options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-                : field.type === 'checkbox' ? <input type="checkbox" checked={custom[field.name] === true}
-                  onChange={event => setValue({ ...custom, [field.name]: event.target.checked })} />
-                  : <input required={field.required} placeholder={field.placeholder} value={String(custom[field.name] ?? '')}
-                    onChange={event => setValue({ ...custom, [field.name]: event.target.value })} />}
-          </label>)}
-        </div>
-      </details>}
+      <header>
+        <h3 id={`extension-title-${request.id}`}>{request.title}</h3>
+        {waitingCount > 0 && <p className="extension-waiting" role="status">{t('chat.extensionInteraction.waiting', { count: waitingCount })}</p>}
+      </header>
+      <div className="extension-interaction-body">
+        {request.message && <p>{request.message}</p>}
+        {request.output && (/\u001b\[[0-9;]*m/.test(request.output)
+          ? <AnsiOutput content={request.output} /> : <pre className="extension-output">{request.output}</pre>)}
+        {request.kind === 'input' && <input data-autofocus required value={String(value)} placeholder={request.placeholder}
+          onChange={event => setValue(event.target.value)} aria-label={request.title} />}
+        {request.kind === 'editor' && <textarea data-autofocus required rows={10} value={String(value)} placeholder={request.placeholder}
+          onChange={event => setValue(event.target.value)} aria-label={request.title} />}
+        {request.kind === 'select' && <select data-autofocus value={String(value)} onChange={event => setValue(event.target.value)} aria-label={request.title}>
+          {request.options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>}
+        {componentInput && <ComponentKeyboard key={request.id} title={request.title} send={componentInput} disabled={componentPending}
+          cancel={() => { void resolve({ cancelled: true }); }} errorText={t('chat.extensionInteractionFailed')} />}
+        {!componentInput && request.kind === 'custom' && <details className="extension-custom-panel" open>
+          <summary>{t('chat.extensionInteraction.fields')}</summary>
+          <div className="extension-fields">
+            {request.fields?.map(field => <label key={field.name}>
+              <span>{field.label}</span>
+              {field.type === 'textarea' ? <textarea required={field.required} placeholder={field.placeholder}
+                value={String(custom[field.name] ?? '')} onChange={event => setValue({ ...custom, [field.name]: event.target.value })} />
+                : field.type === 'select' ? <select required={field.required} value={String(custom[field.name] ?? '')}
+                  onChange={event => setValue({ ...custom, [field.name]: event.target.value })}>
+                  {!field.required && <option value="" />}
+                  {field.options?.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+                  : field.type === 'checkbox' ? <input type="checkbox" checked={custom[field.name] === true}
+                    onChange={event => setValue({ ...custom, [field.name]: event.target.checked })} />
+                    : <input required={field.required} placeholder={field.placeholder} value={String(custom[field.name] ?? '')}
+                      onChange={event => setValue({ ...custom, [field.name]: event.target.value })} />}
+            </label>)}
+          </div>
+        </details>}
+      </div>
       <footer>
         <button type="button" disabled={submitting} onClick={() => void resolve({ cancelled: true })}>{t('common.cancel')}</button>
         {!componentInput && <button type="submit" disabled={submitting}>{request.kind === 'confirm' ? t('common.confirm') : t('common.submit')}</button>}
@@ -124,7 +128,7 @@ export default function ExtensionInteractionDialog({ request, waitingCount, onRe
 }
 
 
-function ComponentKeyboard({ title, send, cancel, errorText, disabled }: { title: string; send(keys: string[]): Promise<void>; cancel(): void; errorText: string; disabled?: boolean }) {
+export function ComponentKeyboard({ title, send, cancel, errorText, disabled }: { title: string; send(keys: string[]): Promise<void>; cancel(): void; errorText: string; disabled?: boolean }) {
   const [draft, setDraft] = useState(''), [error, setError] = useState(false);
   const state = useRef({ alive: true, running: false, queue: [] as string[], inFlight: [] as string[], composing: false, timer: undefined as ReturnType<typeof setTimeout> | undefined });
   const sender = useRef(send); sender.current = send;

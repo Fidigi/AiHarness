@@ -52,7 +52,10 @@ test('explicit OpenAI R/D Settings retains the native dialect, static import and
     const [connection] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/auth/oa-native/test')), card.getByRole('button', { name: 'Test connection', exact: true }).click()]);
     expect(connection.status()).toBe(409); expect(calls).toEqual([]);
     const [imported] = await Promise.all([page.waitForResponse(response => response.url().endsWith('/api/provider-registry/custom/oa-native/import-models')), card.getByRole('button', { name: 'Import models', exact: true }).click()]);
-    expect(imported.status()).toBe(200); const importedModels = await imported.json(); expect(importedModels).toHaveLength(44); expect(calls).toEqual([]);
+    expect(imported.status()).toBe(200); const importedModels = await imported.json(); expect(importedModels).toHaveLength(44); expect(importedModels.some((entry: { id: string }) => ['gpt-4', 'gpt-5-chat-latest'].includes(entry.id))).toBe(false);
+    expect(importedModels).toContainEqual(expect.objectContaining({ id: 'chat-latest', name: 'Chat Latest', contextWindow: 400_000 }));
+    expect(importedModels).toContainEqual(expect.objectContaining({ id: 'gpt-6-astra-healthcare', name: 'GPT-6 Astra Healthcare', contextWindow: 1_050_000 }));
+    expect(calls).toEqual([]);
     expect(importedModels.find((entry: { id: string }) => entry.id === model)).toMatchObject({ name: 'GPT-6 Luna', contextWindow: 272000, maxOutputTokens: 128000 });
     await page.goto(`${base}/settings?cwd=${encodeURIComponent(cwd)}#custom-models`); await page.reload();
     await selectCustomModel(page, `oa-native:${model}`);
@@ -80,7 +83,7 @@ test('explicit OpenAI R/D Settings retains the native dialect, static import and
     for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(calls[0]?.headers[name]).toBeUndefined();
     await page.reload(); await expect(page.locator('.message.assistant')).toHaveCount(1); await expect(page.locator('.message.assistant')).toContainText('Native OpenAI R wire received.'); expect(calls).toHaveLength(1);
     const commandReply=page.waitForResponse(response=>response.request().method()==='POST'&&response.url().endsWith('/commands/host-media'));
-    await page.getByRole('textbox',{name:'Message composer'}).fill('/host-media');await expect(page.locator('.command-palette')).toContainText('host-media');await page.getByRole('button',{name:'Send',exact:true}).click();
+    await page.getByRole('textbox',{name:'Message composer'}).fill('/host-media');await expect(page.locator('.composer-menu-results')).toContainText('host-media');await page.getByRole('button',{name:'Send',exact:true}).click();
     const reply=await commandReply;expect(reply.status()).toBe(200);expect(JSON.parse((await reply.json()).output)).toEqual({status:'accepted'});
     await expect(page.locator('.message.assistant')).toHaveCount(2);expect(calls).toHaveLength(2);expect(JSON.stringify(calls[1].body)).toContain('input_image');expect(JSON.stringify(calls[1].body)).toContain('data:image/png;base64,');expect(JSON.stringify(calls[1].body)).toContain('review:browser-image');expect(clientModelPosts).toBe(1);
     const stored=await new JsonlSessionStore(path.join(dataDir,'sessions')).getSessionSnapshot(firstRun.sessionId);expect(stored!.entries!.filter(entry=>entry.type==='message'&&entry.role==='user')).toHaveLength(1);const custom=stored!.entries!.find(entry=>entry.type==='custom_message'&&entry.customType==='review:browser-image');expect(custom?.type).toBe('custom_message');if(custom?.type!=='custom_message')throw Error('Missing rich custom entry');expect(custom.blocks?.some(block=>block.type==='image')).toBe(true);

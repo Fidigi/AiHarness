@@ -20,11 +20,14 @@ function focusableElements(container: HTMLElement): HTMLElement[] {
 export function useFocusTrap(
   active: boolean,
   container: RefObject<HTMLElement | null>,
-  onEscape: () => void,
+  onEscape: () => void | false,
   restoreFocus?: RefObject<HTMLElement | null>,
+  shouldRestore?: () => boolean,
 ): void {
   const escapeHandler = useRef(onEscape);
   escapeHandler.current = onEscape;
+  const restorePolicy = useRef(shouldRestore);
+  restorePolicy.current = shouldRestore;
   const invocation = useRef<{ dialog: HTMLElement | null; target: HTMLElement | undefined } | null>(null);
   const cancelRestore = useRef<(() => void) | undefined>(undefined);
 
@@ -33,13 +36,15 @@ export function useFocusTrap(
     // A new modal lifetime (including StrictMode replay) retires the old return.
     cancelRestore.current?.();
     const ownedDialog = container.current;
+    const canRestore = restorePolicy.current;
     const releaseEscape = registerEscapeLayer({ document, kind: 'modal',
       element: () => container.current === ownedDialog ? ownedDialog : null,
       close: () => escapeHandler.current() });
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    // A parent can pause while a child owns the keys, without losing its invoker.
-    const previousFocus = invocation.current?.dialog === ownedDialog ? invocation.current.target
-      : document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    // A paused parent keeps its invoker unless focus now comes from outside it.
+    const focused = document.activeElement;
+    const previousFocus = invocation.current?.dialog === ownedDialog && (focused === document.body || ownedDialog?.contains(focused))
+      ? invocation.current.target : focused instanceof HTMLElement ? focused : undefined;
     invocation.current = { dialog: ownedDialog, target: previousFocus };
     let newerFocus = false;
     const rememberFocus = () => { newerFocus = true; };
@@ -75,17 +80,18 @@ export function useFocusTrap(
         first.focus();
       }
     };
-    document.addEventListener('keydown', handleKeyDown, true);
+    // A nested menu may consume Tab and return focus to its own trigger first.
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       releaseEscape();
       if (!ownedDialog?.isConnected || ownedDialog.getClientRects().length === 0 || container.current !== ownedDialog) invocation.current = null;
       window.cancelAnimationFrame(frame);
-      document.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('focusin', rememberFocus, true);
       // Closing may already have committed a newer explicit destination. Never
       // return over that focus, or over a focusin between cleanup and the frame.
       const currentFocus = document.activeElement;
-      if (currentFocus !== document.body && !ownedDialog?.contains(currentFocus)) return;
+      if (canRestore?.() === false || (currentFocus !== document.body && !ownedDialog?.contains(currentFocus))) return;
       let cancelled = false;
       const cancel = () => {
         cancelled = true;

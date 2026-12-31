@@ -13,18 +13,11 @@ async function expectAccessible(page: Page, context?: string): Promise<void> {
     impact: violation.impact,
     targets: violation.nodes.map(node => node.target.join(' ')),
   })), context).toEqual([]);
-  for (const icon of await page.locator('svg.ui-icon:visible').all()) {
-    await expect(icon).toHaveAttribute('aria-hidden', 'true');
-    await expect(icon).toHaveAttribute('focusable', 'false');
-  }
-  const controls = page.locator('button:visible:has(> svg.ui-icon), a:visible:has(> svg.ui-icon)');
-  for (const control of await controls.all()) {
-    if (await control.evaluate(element => Boolean(element.closest('[inert], [aria-hidden="true"]')))) continue;
-    await expect(control).toHaveAccessibleName(/\S/);
-  }
-  // Measure one fresh set in the browser, not indexed locators across lazy mounts.
+  // Check all visible icons together: lazy mounts can remove an indexed icon mid-scan.
+  await expect(page.locator('svg.ui-icon:visible:not([aria-hidden="true"][focusable="false"])'), context).toHaveCount(0);
+  const controls = page.locator(':is(button, a):visible:has(> svg.ui-icon):not([inert], [inert] *, [aria-hidden="true"], [aria-hidden="true"] *)');
+  await Promise.all((await controls.all()).map(control => expect(control, context).toHaveAccessibleName(/\S/)));
   await expect.poll(() => controls.evaluateAll(elements => elements
-    .filter(element => !element.closest('[inert], [aria-hidden="true"]'))
     .map(element => {
       const { width, height } = element.getBoundingClientRect();
       return { name: element.getAttribute('aria-label') || element.textContent?.trim(), width, height };
@@ -141,7 +134,8 @@ test.describe('Accessibilité des parcours majeurs', () => {
       }],
     });
     await page.goto(`/chat/${parent.id}`);
-    await page.getByRole('button', { name: 'Open child agents (1)' }).click();
+    await page.getByRole('button', { name: 'Conversation family · Child agents: 1' }).click();
+    await expect(page.getByRole('complementary', { name: 'Conversation family' }).getByText('Inspect accessibly')).toBeVisible();
     await expectAccessible(page, 'child-agent panel (light)');
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await expectAccessible(page, 'child-agent panel (dark)');
@@ -218,25 +212,120 @@ test.describe('Accessibilité des parcours majeurs', () => {
     const sidebar = page.getByRole('dialog', { name: 'Main navigation' });
     await expect(sidebar).toBeVisible();
     await expectAccessible(page, 'mobile drawer');
+    await expect(sidebar).not.toHaveCSS('box-shadow', 'none');
     expect(await sidebar.evaluate(element => getComputedStyle(element).transitionDuration)).toBe('0s');
     await page.keyboard.press('Escape');
     await expect(sidebar).toHaveCount(0);
+    await expect(page.locator('.sidebar')).toHaveCSS('box-shadow', 'none');
     await expect(toggle).toBeFocused();
   });
 
+  for (const [locale, width, theme] of [['en', 1440, 'light'], ['fr', 320, 'dark']] as const) {
+    const phone = width === 320;
+    test.describe(`forced-color shell ${locale}/${width}`, () => {
+      test.use({ viewport: { width, height: phone ? 640 : 900 }, hasTouch: phone, isMobile: phone, colorScheme: theme });
+      test('keeps focus and open or selected controls visually distinct', async ({ page }, testInfo) => {
+        await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+        await page.addInitScript(locale => {
+          localStorage.setItem('ai-harness-locale', locale);
+          localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false, sidebarVisible: true }));
+        }, locale);
+        const api = await installMockApi(page, { sessions: [mockSession('forced-shell', 'Checkout review — dossier Orchid')] });
+        await page.goto('/chat/forced-shell?cwd=%2Fworkspace');
+        const composer = page.getByRole('textbox', { name: phone ? 'Zone de rédaction' : 'Message composer', exact: true });
+        const frame = page.locator('.composer-frame');
+        const draft = 'Retain the exact draft — été';
+        await composer.fill(draft);
+        await composer.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(2, 6));
+        await expect(composer).toBeFocused();
+        await expect(frame).toHaveCSS('outline-style', 'solid');
+        await expect(frame).toHaveCSS('outline-width', '2px');
+        const systemHighlight = await page.evaluate(() => {
+          const swatch = document.createElement('span');
+          swatch.style.color = 'Highlight';
+          document.body.append(swatch);
+          const color = getComputedStyle(swatch).color;
+          swatch.remove();
+          return color;
+        });
+        await expect(frame).toHaveCSS('outline-color', systemHighlight);
+        await page.screenshot({ path: testInfo.outputPath('forced-composer.png') });
+        const nav = page.getByRole('button', { name: phone ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true });
+        await nav.focus();
+        await expect(frame).toHaveCSS('outline-style', 'none');
+        if (phone) await nav.press('Enter');
+        const rail = page.getByRole(phone ? 'dialog' : 'complementary', { name: phone ? 'Navigation principale' : 'Main navigation' });
+        const search = rail.getByRole('button', { name: phone ? 'Rechercher dans les conversations' : 'Search conversations', exact: true });
+        await expect(search).toHaveCSS('border-bottom-width', '0px');
+        await search.press('Enter');
+        await expect(rail.getByRole('searchbox')).toBeFocused();
+        await expect(search).toHaveAttribute('aria-expanded', 'true');
+        await expect(search).toHaveCSS('border-bottom-width', '2px');
+        await expect(search).toHaveCSS('border-bottom-style', 'solid');
+        const current = rail.locator('.sidebar-nav li.active');
+        await expect(current.getByRole('link')).toHaveAttribute('aria-current', 'page');
+        await expect(current).toHaveCSS('border-inline-start-width', '3px');
+        if (phone) {
+          const sessions = rail.getByRole('button', { name: 'Navigation des conversations', exact: true });
+          const files = rail.getByRole('button', { name: 'Navigation des fichiers', exact: true });
+          await expect(sessions).toHaveAttribute('aria-pressed', 'true');
+          await expect(sessions).toHaveCSS('border-bottom-width', '2px');
+          await expect(files).toHaveCSS('border-bottom-width', '0px');
+          for (const control of [search, sessions, files]) {
+            await expect(control).toBeInViewport({ ratio: 1 });
+            const { width, height } = (await control.boundingBox())!;
+            expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+          }
+        }
+        await page.screenshot({ path: testInfo.outputPath('forced-shell-search.png') });
+        const field = rail.getByRole('searchbox');
+        await field.fill('Orchid');
+        await page.keyboard.press('Escape');
+        await expect(field).toHaveValue('');
+        await expect(field).toBeFocused();
+        await expect(search).toHaveAttribute('aria-expanded', 'true');
+        await search.press('Enter');
+        await expect(search).toBeFocused();
+        await expect(search).toHaveAttribute('aria-expanded', 'false');
+        if (phone) {
+          await page.keyboard.press('Escape');
+          await expect(rail).toHaveCount(0);
+          await expect(nav).toBeFocused();
+        } else {
+          const context = page.getByRole('button', { name: 'Context', exact: true });
+          await context.press('Enter');
+          await expect(context).toHaveAttribute('aria-expanded', 'true');
+          await expect(context).toHaveCSS('border-bottom-width', '2px');
+          await page.screenshot({ path: testInfo.outputPath('forced-context.png') });
+          await page.keyboard.press('Escape');
+          await expect(context).toBeFocused();
+          await expect(context).toHaveAttribute('aria-expanded', 'false');
+        }
+        await expect(composer).toHaveValue(draft);
+        expect(await composer.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([2, 6]);
+        expect(api.requests.some(request => request.method === 'POST' && /^\/api\/agent\/(runs|commands)(\/|$)/.test(request.path))).toBe(false);
+      });
+    });
+  }
+
   for (const locale of ['en', 'fr'] as const) {
     test(`icon hints preserve keyboard focus, translated names and mode states: ${locale}`, async ({ page }) => {
-      await page.addInitScript(theme => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
-        version: 4, theme, filesOpen: true, sidebarVisible: true,
-      })), locale === 'en' ? 'light' : 'dark');
+      await page.addInitScript(locale => {
+        localStorage.setItem('ai-harness-locale', locale);
+        localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme: locale === 'en' ? 'light' : 'dark', filesOpen: true, sidebarVisible: true }));
+        localStorage.setItem('ai-harness-sidebar-width', '210');
+      }, locale);
       await installMockApi(page, { sessions: [mockSession('hints', 'Icon hints')],
         workspaceFiles: [{ path: 'hint.md', content: '# Hint' }, { path: 'binary.bin', content: '', binary: true }] });
       await page.goto('/chat/hints');
-      await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption(locale);
-      const language = page.getByRole('combobox', { name: locale === 'en' ? 'Language' : 'Langue', exact: true });
+      const skills = page.locator('.sidebar-footer').getByRole('button', { name: locale === 'en' ? 'Skills' : 'Compétences', exact: true });
       const newChat = page.getByRole('button', { name: locale === 'en' ? 'New chat' : 'Nouvelle conversation', exact: true });
       const hint = page.locator('.icon-control-hint');
-      await language.focus(); await page.keyboard.press('Tab');
+      const rail = page.getByRole('complementary', { name: locale === 'en' ? 'Main navigation' : 'Navigation principale' });
+      await skills.focus(); await page.keyboard.press('Tab');
+      await expect(rail.getByRole('button', { name: locale === 'en' ? 'Settings' : 'Réglages', exact: true })).toBeFocused();
+      const search = rail.getByRole('button', { name: locale === 'en' ? 'Search conversations' : 'Rechercher dans les conversations', exact: true });
+      await search.focus(); await page.keyboard.press('Shift+Tab');
       await expect(newChat).toBeFocused();
       await expect(hint).toHaveText(await newChat.getAttribute('aria-label') as string);
       await expect(hint).toBeInViewport({ ratio: 1 });
@@ -258,9 +347,14 @@ test.describe('Accessibilité des parcours majeurs', () => {
       await preview.click();
       await expect(preview).toHaveAttribute('aria-pressed', 'true');
       await expect(source).toHaveAttribute('aria-pressed', 'false');
-      await reader.locator('.viewer-path').focus(); await page.keyboard.press('Tab');
+      await reader.getByRole('tab', { name: 'hint.md', exact: true }).focus();
+      await page.keyboard.press('Tab');
       const maximize = reader.getByRole('button', { name: locale === 'en' ? 'Maximize file viewer' : 'Agrandir le viewer', exact: true });
       await expect(maximize).toBeFocused(); await expect(hint).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(reader.getByRole('button', { name: locale === 'en' ? 'Close file hint.md' : 'Fermer le fichier hint.md', exact: true })).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(maximize).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(reader.getByRole('dialog')).toBeVisible();
       await page.keyboard.press('Escape');
@@ -297,8 +391,9 @@ test.describe('Accessibilité des parcours majeurs', () => {
       await expectAccessible(page, `icon utilities (${locale})`);
       await page.setViewportSize({ width: 960, height: 720 });
       await expectChatControlsToFit(page);
-      await reader.locator('.viewer-path').focus(); await page.keyboard.press('Tab');
-      await expect(hint).toBeVisible();
+      await reader.getByRole('tab', { name: 'binary.bin', exact: true }).focus();
+      await page.keyboard.press('Tab');
+      await expect(maximize).toBeFocused(); await expect(hint).toBeVisible();
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(hint).toHaveCount(0);
     });

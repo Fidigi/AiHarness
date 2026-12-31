@@ -24,30 +24,34 @@ export function reserveReadBudget(request: APIRequestContext, baseURL = '', prot
   return pending;
 }
 
+export async function useServerReadBudget(request: APIRequestContext, protectedReadReserve: number,
+  use: () => Promise<void>, info: TestInfo, baseURL = ''): Promise<void> {
+  const owner: Owner = { start: 0, controller: new AbortController(), pending: new Set() };
+  const start = performance.now();
+  let quotaMs: number | null = null;
+  try {
+    await base.step('Quota admission', () => reserveQuota(request, baseURL, protectedReadReserve));
+    quotaMs = performance.now() - start;
+    owner.start = performance.now();
+    owners.set(info, owner);
+    requestOwners.set(request, owner);
+    await use();
+  } finally {
+    const cleanup = performance.now();
+    owner.controller.abort();
+    await Promise.allSettled([...owner.pending]);
+    // Weak identities retain the closed owner for late calls; never reopen
+    // an old request just because a later test is now displayed.
+    await info.attach('quota-admission-timing', { contentType: 'application/json', body: JSON.stringify({
+      quotaMs, cleanupMs: performance.now() - cleanup, admissionBudgetMs: quotaAdmissionMs,
+      independentFixtureBudgetMs: 70_000, requestCapMs: 5_000,
+      authority: 'Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.',
+    }) });
+  }
+}
+
 export const test = base.extend<{ serverReadBudget: void; protectedReadReserve: number }>({
   protectedReadReserve: [200, { option: true }],
-  serverReadBudget: [async ({ request, protectedReadReserve }, use, info) => {
-    const owner: Owner = { start: 0, controller: new AbortController(), pending: new Set() };
-    const start = performance.now();
-    let quotaMs: number | null = null;
-    try {
-      await base.step('Quota admission', () => reserveQuota(request, '', protectedReadReserve));
-      quotaMs = performance.now() - start;
-      owner.start = performance.now();
-      owners.set(info, owner);
-      requestOwners.set(request, owner);
-      await use();
-    } finally {
-      const cleanup = performance.now();
-      owner.controller.abort();
-      await Promise.allSettled([...owner.pending]);
-      // Weak identities retain the closed owner for late calls; never reopen
-      // an old request just because a later test is now displayed.
-      await info.attach('quota-admission-timing', { contentType: 'application/json', body: JSON.stringify({
-        quotaMs, cleanupMs: performance.now() - cleanup, admissionBudgetMs: quotaAdmissionMs,
-        independentFixtureBudgetMs: 70_000, requestCapMs: 5_000,
-        authority: 'Quota setup and owned admission cleanup,not body/hook timing. Null quota means setup did not complete.',
-      }) });
-    }
-  }, { auto: true, timeout: 70_000 }],
+  serverReadBudget: [({ request, protectedReadReserve }, use, info) =>
+    useServerReadBudget(request, protectedReadReserve, use, info), { auto: true, timeout: 70_000 }],
 });

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { EditorState } from './editor-state.js';
+import { EditorState, rememberPrompt } from './editor-state.js';
 
 describe('shared native terminal draft', () => {
+  it('keeps 100 distinct prompts and recalls the latest original whitespace', () => {
+    const history: string[] = [];
+    for (let i = 0; i <= 100; i++) rememberPrompt(history, String(i));
+    rememberPrompt(history, ' 2\n'); rememberPrompt(history, '  ');
+    expect(history).toHaveLength(100);
+    expect(history.slice(0, 2)).toEqual(['1', '3']);
+    expect(history.slice(-2)).toEqual(['100', ' 2\n']);
+  });
   it('fences text/caret ABA, undo and modal restoration without changing revision on reads',()=>{
     const editor=new EditorState();editor.replace('draft');const original=editor.revision;
     editor.perform('editor.left');editor.perform('editor.right');expect(editor.snapshot()).toEqual({value:'draft',cursor:5});expect(editor.revision).toBeGreaterThan(original);

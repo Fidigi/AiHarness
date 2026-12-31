@@ -95,7 +95,7 @@ describe('real HTTP sidebar state, distinct from session journals', () => {
     const journals = await Promise.all(files.filter(file => file.endsWith('.jsonl')).map(async file => [file, await readFile(path.join(journalDir, file), 'utf8')] as const));
     const a = await get(), b = await get(); expect(a.status).toBe(200); expect(a.headers.get('cache-control')).toBe('no-store');
     const clientA = await a.json(), clientB = await b.json(); expect(clientA.revision).toBe(clientB.revision);
-    const changed = await post({ revision: clientA.revision, change: { kind: 'families', ids: [source.id, clone.id], pinned: true, archived: true } });
+    const changed = await post({ revision: clientA.revision, change: { kind: 'families', ids: [source.id, clone.id], archived: true } });
     expect(changed.status).toBe(200); const saved = await changed.json();
     expect(saved.state.families).toHaveLength(2);
     const conflict = await post({ revision: clientB.revision, change: { kind: 'families', ids: [source.id], pinned: false } });

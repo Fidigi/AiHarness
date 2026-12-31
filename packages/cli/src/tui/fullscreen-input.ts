@@ -1,7 +1,7 @@
 import readline from 'readline';
 import type { AgentMessageQueueKind } from '@ai-harness/core';
 import type { FullscreenUI } from './fullscreen-ui.js';
-import { EditorState } from './editor-state.js';
+import { EditorState, rememberPrompt } from './editor-state.js';
 import { commonCompletion } from './terminal-settings.js';
 import { EDITOR_ACTION_KEYS, type TerminalActionId } from '../utils/terminal-actions.js';
 import {
@@ -247,10 +247,7 @@ export class FullscreenInput {
 
   private submit(kind: AgentMessageQueueKind): void {
     const line = this.value;
-    if (line.trim() && this.handlers.recordHistory?.() !== false) {
-      this.history.push(line);
-      if (this.history.length > 100) this.history.shift();
-    }
+    if (this.handlers.recordHistory?.() !== false) rememberPrompt(this.history, line);
     this.historyIndex = this.history.length;
     this.historyDraft = '';
     this.editor.reset();

@@ -12,6 +12,7 @@ import { CredentialRedactor } from './credentials.js';
 import { ExtensionRegistry } from '../extensions/extension-registry.js';
 import { runToolLoop } from '../agent/tool-loop.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
+import { ProviderContextOverflowError } from './context-overflow.js';
 import * as providers from './index.js';
 import { getProviderPublishedModel } from './provider-model-metadata.js';
 import { getSupportedThinkingLevels } from './model-metadata.js';
@@ -21,22 +22,24 @@ import type { Message } from '../types/index.js';
 
 const continuation = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/opencode-go-continuation-reference.json', import.meta.url), 'utf8'));
 const continuationModels: string[] = continuation.rows.map((row: { model: string }) => row.model);
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/opencode-go-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 
 const a = 'claude-haiku-5-5', c = 'glm-5.3', r = 'gpt-6-luna', numeric = 'qwen3.7-plus';
 const input: Message = { id: 'input', role: 'user', content: 'Continue', timestamp: new Date(0) };
-const usage = { A: { input_tokens: 5, output_tokens: 2, cache_read_input_tokens: 4, cache_creation_input_tokens: 1 }, C: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } }, R: { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } };
+const usage = { A: { input_tokens: 5, output_tokens: 2, cache_read_input_tokens: 4, cache_creation_input_tokens: 1 }, C: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } }, R: { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } }, G: { promptTokenCount: 9, cachedContentTokenCount: 4, candidatesTokenCount: 2, totalTokenCount: 11 } };
 const servers: Server[] = [];
 afterEach(async () => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); for (const server of servers.splice(0)) { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); } });
 function sse(response: ServerResponse, values: unknown[], done = false): void { response.setHeader('content-type', 'text/event-stream'); response.end(values.map(value => `data: ${JSON.stringify(value)}\n\n`).join('') + (done ? 'data: [DONE]\n\n' : '')); }
-async function fixture(override?: (api: 'A' | 'C' | 'R', body: Record<string, any>, response: ServerResponse) => void, text = 'Ready') {
+async function fixture(override?: (api: 'A' | 'C' | 'R' | 'G', body: Record<string, any>, response: ServerResponse) => void, text = 'Ready') {
   const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, any> }> = [];
   const server = createServer(async (request, response) => {
     let raw = ''; for await (const chunk of request) raw += chunk;
-    const body = JSON.parse(raw), api = request.url?.endsWith('/messages') ? 'A' : request.url?.endsWith('/responses') ? 'R' : 'C'; calls.push({ url: request.url, headers: request.headers, body });
+    const body = JSON.parse(raw), api = request.url?.endsWith('/messages') ? 'A' : request.url?.endsWith('/responses') ? 'R' : request.url?.includes(':streamGenerateContent?alt=sse') ? 'G' : 'C'; calls.push({ url: request.url, headers: request.headers, body });
     if (override) { override(api, body, response); return; }
-    if (api === 'R') sse(response, [{ type: 'response.created', response: { id: 'answer', status: 'in_progress', output: [] } }, { type: 'response.output_text.delta', delta: text.slice(0, 2) }, { type: 'response.output_text.delta', delta: text.slice(2) }, { type: 'response.completed', response: { id: 'answer', status: 'completed', model: 'remote-alias', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] }], usage: usage.R } }]);
+    if (api === 'G') sse(response, [{ candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }], usageMetadata: usage.G }]);
+    else if (api === 'R') sse(response, [{ type: 'response.created', response: { id: 'answer', status: 'in_progress', output: [] } }, { type: 'response.output_text.delta', delta: text.slice(0, 2) }, { type: 'response.output_text.delta', delta: text.slice(2) }, { type: 'response.completed', response: { id: 'answer', status: 'completed', model: 'remote-alias', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] }], usage: usage.R } }]);
     else if (body.stream) sse(response, api === 'A' ? [{ type: 'message_start', message: { id: 'answer', model: 'remote-alias', usage: { ...usage.A, output_tokens: 0 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(0, 2) } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(2) } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 2 } }, { type: 'message_stop' }] : [{ model: 'remote-alias', choices: [{ delta: { content: text.slice(0, 2) } }] }, { choices: [{ delta: { content: text.slice(2) }, finish_reason: 'stop' }], usage: usage.C }], api === 'C');
     else response.end(JSON.stringify(api === 'A' ? { model: 'remote-alias', content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: usage.A } : { model: 'remote-alias', choices: [{ message: { content: text }, finish_reason: 'stop' }], usage: usage.C }));
   });
@@ -44,7 +47,118 @@ async function fixture(override?: (api: 'A' | 'C' | 'R', body: Record<string, an
   return { calls, baseUrl: `http://127.0.0.1:${(server.address() as { port: number }).port}/owned%2Fgo` };
 }
 
-describe('explicit native OpenCode Go A/C/R SDK', () => {
+describe('explicit native OpenCode Go SDK', () => {
+  it.each([undefined, 'http://127.0.0.1:49123/owned%2Fgo/v1beta/'])('dispatches only explicit Argon through Go Google REST at %s', async baseUrl => {
+    const model = 'gemini-4-argon', key = 'disposable-go-google', frames = { modelVersion: 'remote-alias',
+      candidates: [{ content: { role: 'model', parts: [{ text: 'Ready' }] }, finishReason: 'STOP' }],
+      usageMetadata: { promptTokenCount: 9, cachedContentTokenCount: 4, candidatesTokenCount: 2, totalTokenCount: 11 } };
+    const wire = vi.fn(async (_url: string, _init: RequestInit) => new Response(`data: ${JSON.stringify(frames)}\n\n`, { headers: { 'content-type': 'text/event-stream' } }));
+    vi.stubGlobal('fetch', wire);
+    const config = { type: 'operator-go', apiKey: key, baseUrl, customHeaders: { authorization: 'Bearer not-used', 'X-Api-Key': 'not-used', 'X-Goog-Api-Key': 'not-used', 'X-Proxy-Tag': 'kept' } };
+    const go = new providers.OpenCodeGoProvider(config);
+    expect(go.getConfiguredModel()).toBe(a);
+    expect(go.getModelApi(model)).toBe('google-generative-ai');
+    expect(await go.getAvailableModels()).toContain(model);
+    expect(getProviderPublishedModel('operator-go', model, go)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 65536,
+      capabilities: { imageInput: true }, pricing: { inputPerMillion: 4, outputPerMillion: 20, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0 } });
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=';
+    const image: Message = { ...input, blocks: [{ type: 'image', mediaType: 'image/png', url: `data:image/png;base64,${png}` }] };
+    await expect(go.chat([input], { model, maxTokens: 65537 })).rejects.toThrow('Invalid OpenCode Go output limit.');
+    await expect(go.chat([input], { model: 'gemini-4-carbon' })).rejects.toThrow('OpenCode Go chat model is not supported.');
+    class DerivedGo extends providers.OpenCodeGoProvider {}
+    await expect(new DerivedGo(config).chat([input], { model })).rejects.toThrow('OpenCode Go chat model is not supported.');
+    expect(new DerivedGo(config).getPublishedModels().some(row => row.id === model)).toBe(false);
+    await expect(go.classify({ model, input: 'Pick', labels: ['one', 'two'] })).rejects.toThrow('OpenCode Go chat model is not supported.');
+    await expect(go.classifyQuestions({ model, state: 'Pick', questions: { q: { prompt: 'Pick', type: 'choice', choices: ['one', 'two'] } } })).rejects.toThrow('OpenCode Go chat model is not supported.');
+    expect(wire).not.toHaveBeenCalled();
+    const response = await go.chat([image], { model, maxTokens: 64, thinking: 'high' });
+    go.setConfiguredModel(model);
+    expect(go.getSpecializedModels().some(row => row.model === model)).toBe(false);
+    const finished = vi.fn(); await go.streamChat([input], vi.fn(), finished);
+    for (const result of [response, finished.mock.calls[0][0]]) expect(result).toMatchObject({ content: 'Ready', provider: 'operator-go', model, api: 'google-generative-ai',
+      usage: { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) } });
+    expect(wire).toHaveBeenCalledTimes(2);
+    for (const [url, init] of wire.mock.calls) {
+      expect(url).toBe(`${baseUrl?.replace(/\/$/u, '') ?? 'https://opencode.ai/inference/go/google/v1beta'}/models/${model}:streamGenerateContent?alt=sse`);
+      const headers = new Headers(init.headers); expect(headers.get('x-goog-api-key')).toBe(key); expect(headers.get('x-proxy-tag')).toBe('kept');
+      for (const name of ['authorization', 'x-api-key', 'api-key']) expect(headers.has(name)).toBe(false);
+      expect(init.redirect).toBe('manual');
+    }
+    const [high, omitted] = wire.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    expect(high).toMatchObject({ contents: [{ role: 'user', parts: [{ text: 'Continue' }, { inlineData: { mimeType: 'image/png', data: png } }] }],
+      generationConfig: { maxOutputTokens: 64, thinkingConfig: { includeThoughts: true, thinkingLevel: 'HIGH' } } });
+    expect(omitted.generationConfig).toEqual({ maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: 'LOW' } });
+    await new providers.OpenCodeProvider(config).chat([input], { model });
+    expect(wire).toHaveBeenCalledTimes(3);
+    expect(wire.mock.calls[2][0]).toBe(`${baseUrl?.replace(/\/$/u, '') ?? 'https://opencode.ai/inference/google/v1beta'}/models/${model}:streamGenerateContent?alt=sse`);
+    expect(new Headers(wire.mock.calls[2][1].headers).get('x-goog-api-key')).toBe('not-used');
+  });
+
+  it('refuses direct Google API endpoints without sending the Go key', async () => {
+    const wire = vi.fn(async () => new Response(null, { status: 500 })); vi.stubGlobal('fetch', wire);
+    for (const baseUrl of ['https://generativelanguage.googleapis.com/v1beta', 'https://us-central1-aiplatform.googleapis.com./v1']) {
+      const provider = new providers.OpenCodeGoProvider({ type: 'operator-go', apiKey: 'disposable-go-google', baseUrl });
+      await expect(provider.chat([input], { model: 'gemini-4-argon' })).rejects.toThrow('Invalid OpenCode Go endpoint.');
+    }
+    expect(wire).not.toHaveBeenCalled();
+  });
+
+  it('does not follow a refused Go Google proxy to another route', async () => {
+    const wire = vi.fn(async () => new Response(null, { status: 307, headers: { location: 'https://other.invalid/private' } }));
+    vi.stubGlobal('fetch', wire);
+    const provider = new providers.OpenCodeGoProvider({ type: 'operator-go', apiKey: 'disposable-go-google', baseUrl: 'http://127.0.0.1:49123/google' });
+    await expect(provider.chat([input], { model: 'gemini-4-argon' })).rejects.toThrow('OpenCode Go chat request failed.');
+    expect(wire).toHaveBeenCalledTimes(1);
+    expect(wire).toHaveBeenCalledWith('http://127.0.0.1:49123/google/models/gemini-4-argon:streamGenerateContent?alt=sse', expect.anything());
+  });
+  it.each([
+    [{ promptFeedback: { blockReason: 'SAFETY' } }, 'prompt'],
+    [{ candidates: [{ content: { parts: [{ text: 'blocked output' }] }, finishReason: 'SAFETY' }] }, 'response'],
+  ] as const)('reports an Argon safety refusal before publication (%s)', async (frame, phase) => {
+    const { calls, baseUrl } = await fixture((_api, _body, response) => sse(response, [frame]));
+    const go = new providers.OpenCodeGoProvider({ type: 'operator-go', apiKey: 'disposable-go-google', baseUrl });
+    const chunk = vi.fn(), complete = vi.fn(), failure = vi.fn();
+    await go.streamChat([input], chunk, complete, failure, { model: 'gemini-4-argon' });
+    expect(failure).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'GoogleBlockedResponseError', phase, reason: 'SAFETY' }));
+    expect(chunk).not.toHaveBeenCalled(); expect(complete).not.toHaveBeenCalled(); expect(calls).toHaveLength(1);
+  });
+
+  it.each([a, c, r, 'gemini-4-argon'])('recognizes the Go gateway HTTP 400 before any output for %s', async model => {
+    let status = 400;
+    const overflow = { param: null, type: 'invalid_request_error', code: 'invalid_request_error',
+      message: 'Upstream request failed: [invalid_request_error] decoded body exceeds 50331648 bytes (request_id: private-fixture)' };
+    let payload: object = overflow;
+    const { calls, baseUrl } = await fixture((_api, _body, response) => {
+      response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(payload));
+    });
+    const provider = new providers.OpenCodeGoProvider({ type: 'owned-go', model, apiKey: 'disposable-go-limit', baseUrl });
+    await expect(provider.chat([input])).rejects.toBeInstanceOf(ProviderContextOverflowError);
+    const chunk = vi.fn(), complete = vi.fn(), error = vi.fn();
+    await provider.streamChat([input], chunk, complete, error);
+    expect(chunk).not.toHaveBeenCalled(); expect(complete).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledExactlyOnceWith(new ProviderContextOverflowError());
+    payload = { ...overflow, code: 'plugin_request_too_large' };
+    await expect(provider.chat([input])).rejects.toEqual(new Error('OpenCode Go chat request failed.'));
+    status = 403; payload = overflow;
+    await expect(provider.chat([input])).rejects.toEqual(new Error('OpenCode Go chat request failed.'));
+    expect(calls).toHaveLength(4);
+  });
+
+  it('refuses oversized native JSON before dispatch and does not apply the Go gateway signature to generic C', async () => {
+    const { calls, baseUrl } = await fixture((_api, _body, response) => {
+      response.writeHead(400).end(JSON.stringify({ type: 'invalid_request_error', code: 'invalid_request_error',
+        message: 'Upstream request failed: [invalid_request_error] decoded body exceeds 50331648 bytes' }));
+    });
+    const config = { type: 'owned-go', model: c, apiKey: 'disposable-go-limit', baseUrl };
+    const generic = new providers.OpenAiProvider(config), go = new providers.OpenCodeGoProvider(config);
+    const overLimit = [{ ...input, content: 'é'.repeat(8 * 1024 * 1024) }]; // text alone is 16 MiB, before JSON framing
+    await expect(generic.chat(overLimit)).rejects.toThrow('The provider request exceeded the input limit.');
+    await expect(go.chat(overLimit)).rejects.toEqual(new Error('OpenCode Go chat request failed.'));
+    expect(calls).toEqual([]);
+    await expect(generic.chat([input])).rejects.toEqual(new Error('OpenAI API error (400).'));
+    expect(calls).toHaveLength(1);
+  });
+
   it.each(continuation.rows.filter((row: { kind: string }) => row.kind === 'R').map((row: { model: string }) => row.model) as string[])('does not grant or revoke Go R replay through mutable facade/delegate fields for %s', async model => {
     const reference = continuation.rows.find((row: { model: string }) => row.model === model);
     let events = reference.seedResponseEvents;
@@ -101,7 +215,7 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
       };
       replyEvents = reference.seedResponseEvents; reply = reference.syntheticJsonResponse;
       const first = await invoke([user]); expect(first).toMatchObject({ provider: 'opencode-go', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' });
-      expect(first.blocks).toEqual(reference.expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      expect(first.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
         const source: Message = { id: 'c-a', role: 'assistant', content: first.content, timestamp: new Date(0), ...projection.source,
           blocks: structuredClone(projection.blocks), toolCalls: structuredClone(projection.toolCalls), ...(projection.failed ? { metadata: { outputError: 'Failed Go C producer' } } : {}) };
@@ -118,7 +232,7 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-go-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-go-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
       const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Go C private replay' }), registry = new ExtensionRegistry();
-      const same = reference.cases[0].expectedBody.messages;
+      const same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok', ...(providers.OPENCODE_GO_MODELS.find(profile => profile.id === model)!.requiresReasoningContent ? { reasoning_content: '' } : {}) };
       const native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; replyEvents = reference.cases[0].responseEvents; reply = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } }));
@@ -132,7 +246,7 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
             createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
         const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant');
-        expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-go-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-go-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!;
         expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true });
@@ -176,12 +290,12 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned OpenCode Go C reference system', sessionId: 'go-c-bound' };
       const options = { ...base, get model() { return ++reads === 1 ? model : a; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(a); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'opencode-go', api: 'openai-completions', model, blocks: reference.expectedBlocks });
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'opencode-go', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks });
       const rates = providers.OPENCODE_GO_MODELS.find(profile => profile.id === model)!.pricing!;
       expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls },
         { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false));
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false));
       const other = completions.rows.find((row: { model: string }) => row.model === (model === c ? 'deepseek-v4-flash' : c));
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
@@ -211,7 +325,7 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
         { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); }
       expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(22); expect(refusals).toBe(18);
+    expect(calls).toHaveLength(30); expect(refusals).toBe(20);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without exposing opaque fields', async () => {
@@ -384,12 +498,55 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
     expect(calls[0].headers['x-opencode-session']).toBeUndefined(); expect(getProviderPublishedModel('opencode-go', c, new providers.OpenAiProvider({ type: 'opencode-go', model: c }))).toBeUndefined();
   });
 
-  it('publishes31 frozen physical A/C/R profiles with defensive metadata and two unknown zero-only prices', async () => {
+  it.each([
+    ['beam-contributor', 1048576, 131072, false, 'low', undefined],
+    ['glm-5.4', 1000000, 131072, true, 'low', (5 * 1.4 + 2 * 4.4 + 4 * 0.26) / 1e6],
+    ['hy4-flash', 1048576, 65536, true, 'none', (5 * 0.07 + 2 * 0.281 + 4 * 0.003) / 1e6],
+    ['longcat-2.5', 1000000, 262144, true, undefined, (5 * 0.3 + 2 * 1.2 + 4 * 0.006) / 1e6],
+    ['step-5', 1000000, 65536, true, undefined, (5 * 1 + 2 * 2.7 + 4 * 0.1) / 1e6],
+  ] as const)('uses the released Go Completions profile %s on its default route', async (model, contextWindow, maxOutputTokens, vision, off, expectedCost) => {
+    const calls: Array<{ url: string; headers: Headers; body: Record<string, unknown> }> = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      calls.push({ url: String(url), headers: new Headers(init.headers), body: JSON.parse(String(init.body)) });
+      return Response.json({ model: 'remote-alias', choices: [{ message: { content: 'Ready' }, finish_reason: 'stop' }], usage: usage.C });
+    });
+    const provider = new providers.OpenCodeGoProvider({ type: 'operator-go', apiKey: 'disposable-go-release' });
+    const metadata = getProviderPublishedModel('operator-go', model, provider);
+    expect(metadata).toMatchObject({ api: 'openai-completions', contextWindow, maxOutputTokens, capabilities: { imageInput: vision } });
+    const image = { type: 'image' as const, mediaType: 'image/png', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=' };
+    if (!vision) await expect(provider.chat([{ ...input, blocks: [image] }], { model })).rejects.toThrow('OpenCode Go chat model does not support images.');
+    const response = await provider.chat(vision ? [{ ...input, blocks: [image] }] : [input], { model, thinking: 'off', maxTokens: 64 });
+    expect(response).toMatchObject({ model, api: 'openai-completions', usage: { promptTokens: 5, cacheReadTokens: 4, cacheWriteTokens: 1, completionTokens: 2, totalTokens: 12 } });
+    if (expectedCost === undefined) expect(response.usage).not.toHaveProperty('costUsd');
+    else expect(response.usage?.costUsd).toBeCloseTo(expectedCost, 12);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://opencode.ai/inference/go/openai/v1/chat/completions');
+    expect(calls[0].headers.get('authorization')).toBe('Bearer disposable-go-release');
+    expect(calls[0].body).toMatchObject({ model, max_tokens: 64 });
+    expect(calls[0].body.reasoning_effort).toBe(off);
+    expect(calls[0].body).not.toHaveProperty('thinking'); expect(calls[0].body).not.toHaveProperty('store');
+    expect(JSON.stringify(calls[0].body).includes(image.url)).toBe(vision);
+  });
+
+  it('uses the refreshed Hy4 preview cap without replacing the existing default or an explicit proxy', async () => {
+    const { calls, baseUrl } = await fixture();
+    const provider = new providers.OpenCodeGoProvider({ type: 'operator-go', apiKey: 'disposable', baseUrl });
+    expect(provider.getConfiguredModel()).toBe(a);
+    expect(getProviderPublishedModel('operator-go', 'hy4-preview', provider)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 65536 });
+    await expect(provider.chat([input], { model: 'hy4-preview', maxTokens: 65537 })).rejects.toThrow('Invalid OpenCode Go output limit.');
+    await provider.chat([input], { model: 'hy4-preview', maxTokens: 65536 });
+    await provider.chat([input], { model: 'hy4-flash', thinking: 'high' });
+    expect(calls.map(call => call.url)).toEqual(Array(2).fill('/owned%2Fgo/v1/chat/completions'));
+    expect(calls[0].body).toMatchObject({ model: 'hy4-preview', max_tokens: 65536 });
+    expect(calls[1].body).toMatchObject({ model: 'hy4-flash', reasoning_effort: 'high' });
+  });
+
+  it('publishes 37 frozen physical A/C/R/G profiles with defensive metadata and unknown zero-only prices', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.OpenCodeGoProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl }), profiles = providers.OPENCODE_GO_MODELS;
-    expect(profiles).toHaveLength(31); expect(new Set(profiles.map(p => p.id)).size).toBe(31); expect(profiles.filter(p => p.api === 'anthropic-messages')).toHaveLength(5); expect(profiles.filter(p => p.api === 'openai-completions')).toHaveLength(20); expect(profiles.filter(p => p.api === 'openai-responses')).toHaveLength(6);
+    expect(profiles).toHaveLength(37); expect(new Set(profiles.map(p => p.id)).size).toBe(37); expect(profiles.filter(p => p.api === 'google-generative-ai')).toHaveLength(1); expect(profiles.filter(p => p.api === 'anthropic-messages')).toHaveLength(5); expect(profiles.filter(p => p.api === 'openai-completions')).toHaveLength(25); expect(profiles.filter(p => p.api === 'openai-responses')).toHaveLength(6);
     expect(Object.isFrozen(profiles)).toBe(true); for (const p of profiles) expect(Object.isFrozen(p) && Object.isFrozen(p.declaredInput) && Object.isFrozen(p.declaredPricing) && Object.isFrozen(p.thinkingLevelMap)).toBe(true);
-    expect(profiles.filter(p => p.pricing)).toHaveLength(29); expect(profiles.filter(p => !p.pricing).map(p => p.id)).toEqual(['longcat-2.5-preview-free', 'step-5-preview-free']);
-    expect(await provider.getAvailableModels()).toEqual(profiles.map(p => p.id)); expect(provider.canDiscoverModels()).toBe(false); expect(providers.ProviderFactory.has('opencode-go')).toBe(false); expect(provider.getModelApi(a)).toBe('anthropic-messages'); expect(provider.getModelApi(c)).toBe('openai-completions'); expect(provider.getModelApi(r)).toBe('openai-responses'); expect(provider.getModelApi('future')).toBeUndefined();
+    expect(profiles.filter(p => p.pricing)).toHaveLength(34); expect(profiles.filter(p => !p.pricing).map(p => p.id)).toEqual(['longcat-2.5-preview-free', 'step-5-preview-free', 'beam-contributor']);
+    expect(await provider.getAvailableModels()).toEqual(profiles.map(p => p.id).filter(id => !['kimi-k2.7-code', 'longcat-2.0', 'mimo-v2.5', 'mimo-v2.5-pro'].includes(id))); expect(provider.canDiscoverModels()).toBe(false); expect(providers.ProviderFactory.has('opencode-go')).toBe(false); expect(provider.getModelApi(a)).toBe('anthropic-messages'); expect(provider.getModelApi(c)).toBe('openai-completions'); expect(provider.getModelApi(r)).toBe('openai-responses'); expect(provider.getModelApi('future')).toBeUndefined();
     const row = getProviderPublishedModel('anthropic', 'mimo-v2.5-pro', provider)!; expect(row).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 128000, pricing: { inputPerMillion: 0.435, outputPerMillion: 0.87, cacheReadPerMillion: 0.003625 } }); row.contextWindow = 1; row.pricing!.inputPerMillion = 999; row.thinkingLevelMap!.high = 'foreign'; expect(getProviderPublishedModel('anthropic', 'mimo-v2.5-pro', provider)?.contextWindow).toBe(1048576); expect(getProviderPublishedModel('anthropic', 'mimo-v2.5-pro', provider)?.pricing?.inputPerMillion).toBe(0.435); expect(getProviderPublishedModel('anthropic', 'mimo-v2.5-pro', provider)?.thinkingLevelMap?.high).toBe('high');
     expect(getProviderPublishedModel('anthropic', 'step-5-preview-free', provider)?.pricing).toBeUndefined(); expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', 'kimi-k3', undefined, provider)).toEqual(['max']); expect(getSupportedThinkingLevels('anthropic', a, undefined, provider)).toEqual(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']); expect(calls).toEqual([]);
   });
@@ -398,11 +555,22 @@ describe('explicit native OpenCode Go A/C/R SDK', () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.OpenCodeGoProvider({ type: 'openai', apiKey: 'disposable', baseUrl });
     for (const p of providers.OPENCODE_GO_MODELS) {
       const options = { model: p.id, thinking: 'high' as const, sessionId: 'go-session', systemPrompt: 'System', cacheRetention: 'long' as const, tools: [{ name: 'read', description: 'Read', parameters: { type: 'object' } }] }, complete = vi.fn(), answer = await provider.chat([input], options); await provider.streamChat([input], () => {}, complete, error => { throw error; }, options);
+      if (p.api === 'google-generative-ai') {
+        expect(answer).toMatchObject({ provider: 'openai', model: p.id, api: p.api, content: 'Ready', usage: { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, totalTokens: 11, costUsd: expect.closeTo(0.0000608, 12) } });
+        expect(complete).toHaveBeenCalledExactlyOnceWith(answer);
+        for (const call of calls.slice(-2)) {
+          expect(call.url).toBe('/owned%2Fgo/models/gemini-4-argon:streamGenerateContent?alt=sse');
+          expect(call.headers['x-goog-api-key']).toBe('disposable'); expect(call.headers.authorization).toBeUndefined();
+          expect(call.body.generationConfig).toEqual({ maxOutputTokens: 65536, thinkingConfig: { includeThoughts: true, thinkingLevel: 'HIGH' } });
+          expect(call.body.tools[0].functionDeclarations[0].name).toBe('read');
+        }
+        continue;
+      }
       const cost = p.pricing ? (5 * p.pricing.inputPerMillion + 2 * p.pricing.outputPerMillion + 4 * p.pricing.cacheReadPerMillion + p.pricing.cacheWritePerMillion) / 1e6 : undefined;
       for (const result of [answer, complete.mock.calls[0][0]]) { expect(result).toMatchObject({ provider: 'openai', model: p.id, api: p.api, content: 'Ready', usage: { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 } }); expect(result.usage.costUsd).toBe(cost); }
       for (const call of calls.slice(-2)) { expect(call.url).toBe('/owned%2Fgo/v1/' + (p.api === 'anthropic-messages' ? 'messages' : p.api === 'openai-completions' ? 'chat/completions' : 'responses')); expect(call.headers['x-opencode-session']).toBe('go-session'); if (p.api === 'anthropic-messages') { expect(call.headers['x-api-key']).toBe('disposable'); expect(call.headers.authorization).toBeUndefined(); expect(call.body.max_tokens).toBe(p.maxOutputTokens); expect(call.body.tools[0]).toMatchObject({ input_schema: { type: 'object' }, eager_input_streaming: true, cache_control: { type: 'ephemeral', ttl: '1h' } }); expect(call.body.tools[0]).not.toHaveProperty('strict'); } else { expect(call.headers.authorization).toBe('Bearer disposable'); expect(call.headers['x-api-key']).toBeUndefined(); expect(call.body).not.toHaveProperty('max_completion_tokens'); if (p.api === 'openai-completions') { expect(call.body).not.toHaveProperty('store'); expect(call.body).not.toHaveProperty('max_tokens'); expect(call.body.tools[0].function.strict).toBe(false); } else { expect(call.body.store).toBe(false); expect(call.body.input[0].role).toBe('developer'); expect(call.body).not.toHaveProperty('instructions'); expect(call.body.tools[0]).not.toHaveProperty('strict'); } } }
     }
-    expect(calls).toHaveLength(62);
+    expect(calls).toHaveLength(74);
   });
 
   it('owns adaptive versus numeric A and routed C effort without borrowing direct-vendor policies', async () => {

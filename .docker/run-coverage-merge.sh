@@ -18,8 +18,10 @@ if [[ -n ${CI_WEIGHTED_UNITS:-} ]]; then
 fi
 timings=()
 timing_failed=false
+timing_enabled=false
+if [[ ${PERF_TIMING:-} == 1 || ${CI_PHASE_TIMING:-} == 1 ]]; then timing_enabled=true; fi
 timing() {
-  if [[ ${PERF_TIMING:-} == 1 ]]; then
+  if "$timing_enabled"; then
     local elapsed rest
     # Same monotonic, centisecond-resolution clock as the unit collector.
     if read -r elapsed rest < /proc/uptime && [[ $elapsed =~ ^[0-9]+\.[0-9]{2}$ ]]; then
@@ -99,7 +101,7 @@ cleanup() {
     docker rm -f "$container" >/dev/null 2>&1 || export_failed=true
     timing retirement end
   fi
-  if [[ ${PERF_TIMING:-} == 1 ]]; then
+  if "$timing_enabled"; then
     printf '%s\n' "${timings[@]}" > "$output/transport.jsonl" || timing_failed=true
   fi
   if [[ -n $staged ]]; then rm -rf -- "$staged" || export_failed=true; fi

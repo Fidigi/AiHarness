@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import './ansi-output.css';
 
 export default function AnsiOutput({ content }: { content: string }) {
   const colors: Record<number, string> = {

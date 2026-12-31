@@ -7,9 +7,10 @@ function fixture() {
   const activity=createExtensionHostActivity({scope,signal:lifetime.signal,authorize:()=>true,read:()=>({idle:true,steering:0,followUp:0,nextTurn:0})});
   const cached=createExtensionHostContext({scope,signal:lifetime.signal,authorize:()=>true,read:()=>({systemPrompt:'OWNED_CONTEXT',tokens:12,contextWindow:128000})});
   const session=createExtensionHostSession({scope,signal:lifetime.signal,authorize:()=>true,apply:(_action,_scope,_signal,commit)=>{commit();return 'target';}});
-  const hostControl=Object.freeze({...createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop}),activity,context:cached,session});
+  const record=vi.fn(async()=>({status:'accepted' as const}));
+  const hostControl=Object.freeze({...createExtensionHostControl({scope,signal:lifetime.signal,authorize:()=>true,send,stop}),activity,context:cached,session,recordExternalUsage:record});
   const context:ExtensionRuntimeContext={sessionManager:new SessionManager(),currentSessionId:scope.sessionId,cwd:scope.cwd,hostControl,notify(){}};
-  return{context,lifetime,send,stop,hostControl};
+  return{context,lifetime,send,stop,hostControl,record};
 }
 it.each(['command','tool'] as const)('retires an actual %s control on unload and refuses retained same-ID generations',async kind=>{
   const registry=new ExtensionRegistry(),f=fixture();let retained!:ExtensionHostControl,finish!:()=>void;
@@ -17,7 +18,14 @@ it.each(['command','tool'] as const)('retires an actual %s control on unload and
   await registry.load('owner',api=>{api.registerCommand('control',{description:'Control',handler:(_args,context)=>invoke(context)});api.registerTool({name:'control',description:'Control',execute:async(_args,context)=>({content:await invoke(context)})});});
   const command=registry.getCommand('control')!, pending=kind==='command'?command.handler('',f.context):registry.executeTool('control',{},f.context);
   await vi.waitFor(()=>expect(f.send).toHaveBeenCalledTimes(1));await registry.unload('owner');
-  if(kind==='command')expect(await retained.session!.apply({kind:'new'})).toEqual({status:'cancelled'});else expect(retained.session).toBeUndefined();
+  if(kind==='command') {
+    expect(await retained.session!.apply({kind:'new'})).toEqual({status:'cancelled'});
+    expect(await retained.recordExternalUsage!({id:'stale',usage:{costUsd:1}})).toEqual({status:'cancelled'});
+  } else {
+    expect(retained.session).toBeUndefined();
+    expect(retained.recordExternalUsage).toBeUndefined();
+  }
+  expect(f.record).not.toHaveBeenCalled();
   expect(await retained.context!.read()).toEqual({status:'cancelled'});expect(await retained.activity!.read()).toEqual({status:'cancelled'});expect(await retained.stop()).toEqual({status:'cancelled'});expect(f.stop).not.toHaveBeenCalled();finish();await pending;
   await registry.load('owner',api=>api.registerCommand('replacement',{description:'Replacement',handler:()=> 'new'}));
   await expect(command.handler('',f.context)).rejects.toThrow('retired');

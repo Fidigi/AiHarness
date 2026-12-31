@@ -8,20 +8,29 @@ import { parseSidebarChange, SidebarStateStore } from './sidebar-state.js';
 let root: string, file: string, store: SidebarStateStore;
 beforeEach(async () => { root = await mkdtemp(path.join(os.tmpdir(), 'aih-sidebar-')); file = path.join(root, 'sidebar-state.json'); store = new SidebarStateStore(file); });
 afterEach(async () => { vi.restoreAllMocks(); await rm(root, { recursive: true, force: true }); });
-const change = { kind: 'families', ids: ['root', 'other'], pinned: true, archived: true } as const;
+const change = { kind: 'families', ids: ['root', 'other'], pinned: true } as const;
 const pin = () => ({ ...change, ids: [...change.ids] });
 
 describe('independent private sidebar state', () => {
   it('persists a bounded bulk operation, refreshes another store and restores exact prior state', async () => {
     const initial = await store.read();
     const result = await store.mutate(initial.revision, pin());
-    expect(result.state.families).toEqual(change.ids.map(id => ({ id, pinned: true, archived: true })));
+    expect(result.state.families).toEqual(change.ids.map(id => ({ id, pinned: true, archived: false, pinnedAt:expect.any(Number) })));
     const restarted = new SidebarStateStore(file);
     expect(await restarted.read()).toEqual(result.state);
     expect((await lstat(file)).mode & 0o777).toBe(0o600);
     const restored = await store.mutate(result.state.revision, undefined, result.undoToken);
     expect(restored.state.families).toEqual([]); expect(restored.state.revision).not.toBe(initial.revision);
     await expect(store.mutate(restored.state.revision, undefined, result.undoToken)).rejects.toMatchObject({ status: 409 });
+  });
+  it('archives without pins, pins out of archive, and restores exact timestamps on Undo', async () => {
+    const first = await store.mutate('initial',pin());
+    const archive = await store.mutate(first.state.revision,{kind:'families',ids:['root'],archived:true});
+    expect(archive.state.families.find(row=>row.id==='root')).toEqual({id:'root',archived:true,pinned:false,archivedAt:expect.any(Number)});
+    const pinned = await store.mutate(archive.state.revision,{kind:'families',ids:['root'],pinned:true});
+    expect(pinned.state.families.find(row=>row.id==='root')).toEqual({id:'root',archived:false,pinned:true,pinnedAt:expect.any(Number)});
+    const undone = await store.mutate(pinned.state.revision,undefined,pinned.undoToken);
+    expect(undone.state.families).toEqual(archive.state.families);
   });
   it('admits only one concurrent writer and never loses the winning revision', async () => {
     const revision = (await store.read()).revision;
@@ -103,6 +112,7 @@ describe('independent private sidebar state', () => {
   it.each([
     { kind: 'families', ids: ['x', 'x'], pinned: true }, { kind: 'families', ids: [], pinned: true },
     { kind: 'families', ids: ['draft:x'], archived: true }, { kind: 'families', ids: ['x'], pinned: 'true' },
+    { kind: 'families', ids: ['x'], pinned: true, archived: true },
     { kind: 'families', ids: Array.from({ length: 101 }, (_, i) => `${i}`), pinned: true },
     { kind: 'project', cwd: '/p', name: '\u0000' }, { kind: 'project', cwd: '/p', name: 'x'.repeat(121) },
     { kind: 'families', ids: ['x'], pinned: true, secret: 'not-accepted' }, { kind: 'unknown' },

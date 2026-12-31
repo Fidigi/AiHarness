@@ -64,7 +64,17 @@ export function prepareDeepSeekChat(body: Record<string, unknown>, options?: Cha
       if (!profile.declaredInput.includes('image') && Array.isArray(message.content)
         && message.content.some(part => record(part) && part.type === 'image_url')) throw new Error('DeepSeek chat model does not support images.');
     }
-    body.messages = body.messages.filter(message => !record(message) || message.role !== 'assistant' || message.content || message.tool_calls);
+    const replay = body.messages.filter(message => !record(message) || message.role !== 'assistant' || message.content || message.tool_calls);
+    if (!nativeReplay) body.messages = replay;
+    else if (profile.id === 'deepseek-v4-pro') {
+      const system: string[] = [];
+      const context = replay.filter(message => {
+        if (!record(message) || message.role !== 'system' || typeof message.content !== 'string') return true;
+        if (message.content) system.push(message.content);
+        return false;
+      });
+      body.messages = system.length ? [{ role: 'system', content: system.join('\n\n') }, ...context] : context;
+    } else body.messages = replay.filter(message => !record(message) || message.role !== 'system' || message.content !== '');
   }
   if (Array.isArray(body.tools)) for (const tool of body.tools) if (record(tool) && record(tool.function)) tool.function.strict = !nativeReplay;
   if (body.tools === undefined && messages.some(message => message.role === 'assistant' && message.toolCalls?.length)) body.tools = [];

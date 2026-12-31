@@ -1,6 +1,6 @@
 import { retireScheduledSessionWarm } from '../providers/cache-warmer.js';
 import { TerminalComponentHost } from './terminal-component-host.js';
-import type { TerminalComponentRequester } from '../extensions/terminal-component.js';
+import type { TerminalComponentRequester, WebPanelRequester } from '../extensions/terminal-component.js';
 import type { AiProvider, ChatResponse, ChatToolDefinition, ThinkingBudgets } from '../providers/index.js';
 import { prepareMessageImages, resolveRoutedImageTarget } from '../media/message-images.js';
 import { processExtensionInput } from '../extensions/input-hooks.js';
@@ -55,6 +55,7 @@ import { readExtensionCatalogue, type ExtensionHostCatalogueState } from '../ext
 import { createExtensionHostContext, type ExtensionHostSettings } from '../extensions/host-context.js';
 import { createExtensionHostSelection, readExtensionToolMetadata, type ExtensionHostSelectionState, type ExtensionHostSelectionChange } from '../extensions/host-selection.js';
 import { createExtensionHostControl, type ExtensionHostControl, type ExtensionHostMessage, type ExtensionHostScope } from '../extensions/host-control.js';
+import { createExtensionHostUsage } from '../extensions/host-usage.js';
 import { copyAgentRunTrigger, type AgentRunTrigger } from '../extensions/execution-hooks.js';
 import type { CodemodeSettings } from '../tools/codemode.js';
 import { assertInteractionCapacity, interactionHandle, interactionTimeout } from './interaction-handle.js';
@@ -63,7 +64,7 @@ export interface StartAgentRunRequest {
   sessionId: string;
   /** Optional exact journal position required for a staged history resend. */
   expectedActiveLeafId?: string | null;
-  expectedTreeRevision?: string;
+  expectedTreeRevision?: string | null;
   cwd: string;
   /** Caller-owned cancellation across pending admission and the admitted run. */
   signal?: AbortSignal;
@@ -94,9 +95,12 @@ export interface StartAgentRunRequest {
   allowedExtensions?: string[];
   steeringMode?: AgentQueueMode;
   followUpMode?: AgentQueueMode;
+  /** Optional host policy read at a delivery boundary, not from model input. */
+  resolveQueueMode?: (kind: AgentMessageQueueKind) => AgentQueueMode;
 }
 
 export interface AgentRuntimeOptions {
+  retainCheckoutUse?: (cwd: string) => () => void;
   /** Explicit host composition; no automatic SDK/provider/default discovery. */
   resolveHostControlRequest?(session: Session, signal: AbortSignal): Promise<Omit<StartAgentRunRequest, 'sessionId' | 'cwd' | 'input' | 'trigger' | 'signal' | 'admissionOnly'>>;
   resolveHostControlCwd?(cwd: string): Promise<string>;
@@ -151,6 +155,7 @@ interface ActiveRun {
   preparedTools?: PreparedRunTools;
   sideChat?: { tools: string[]; authorize: () => Promise<boolean> };
   queue: AgentMessageQueue<NativeQueuedMessage>;
+  resolveQueueMode?: StartAgentRunRequest['resolveQueueMode'];
 }
 
 interface PendingInteraction {
@@ -318,7 +323,10 @@ export class AgentRuntime {
   private readonly mcpHost?: McpSessionHost;
   private readonly authorizeSideChat?: AgentRuntimeOptions['authorizeSideChat'];
 
+  private readonly retainCheckoutUse?: AgentRuntimeOptions['retainCheckoutUse'];
+
   constructor(options: AgentRuntimeOptions) {
+    this.retainCheckoutUse = options.retainCheckoutUse;
     this.sessionManager = options.sessionManager;
     this.hostControlOptions = {readHostCatalogue:options.readHostCatalogue, readHostSettings:options.readHostSettings, resolveHostControlRequest: options.resolveHostControlRequest, resolveHostControlCwd: options.resolveHostControlCwd, resolveHostSelection: options.resolveHostSelection, applyHostSelection: options.applyHostSelection };
     this.extensionRegistry = options.extensionRegistry;
@@ -342,13 +350,15 @@ export class AgentRuntime {
     const resolveComponentCwd = options.resolveTerminalComponentCwd;
     if (options.terminalComponents) this.componentHost = new TerminalComponentHost({
       authorize: async sessionId => {
-        const cwd = this.sessionManager.get(sessionId)?.cwd;
+        const source = this.sessionManager.get(sessionId), cwd = source?.cwd, workspace = source?.workspaceId;
         if (!cwd) throw Object.assign(new Error('Session not found.'), { status: 404, code: 'SESSION_NOT_FOUND' });
         if (resolveComponentCwd && await resolveComponentCwd(cwd) !== cwd) {
           throw Object.assign(new Error('Session workspace changed.'), { status: 409, code: 'SESSION_CHANGED' });
         }
         if (!await this.isProjectTrusted(cwd)) throw Object.assign(new Error('Project trust required.'), { status: 403, code: 'PROJECT_TRUST_REQUIRED' });
-        if (this.sessionManager.get(sessionId)?.cwd !== cwd) throw Object.assign(new Error('Session changed.'), { status: 409, code: 'SESSION_CHANGED' });
+        if (this.sessionManager.get(sessionId) !== source || source.cwd !== cwd || source.workspaceId !== workspace) {
+          throw Object.assign(new Error('Session changed.'), { status: 409, code: 'SESSION_CHANGED' });
+        }
         return cwd;
       },
       others: sessionId => this.getSessionRun(sessionId)?.extensionRequests ?? [],
@@ -368,11 +378,11 @@ export class AgentRuntime {
     }
   }
 
-  async start(request: StartAgentRunRequest): Promise<AgentRunSnapshot> {
-    return this.startRun(request);
+  async start(request: StartAgentRunRequest, parked: readonly QueuedAgentMessage[] = []): Promise<AgentRunSnapshot> {
+    return this.startRun(request, undefined, parked);
   }
 
-  private async startRun(request: StartAgentRunRequest, customPresentation?: NativeCustomPresentation): Promise<AgentRunSnapshot> {
+  private async startRun(request: StartAgentRunRequest, customPresentation?: NativeCustomPresentation, parked: readonly QueuedAgentMessage[] = []): Promise<AgentRunSnapshot> {
     // Capture values and borrowed signal before any host await; later caller
     // mutation cannot change the approved workspace or selected capabilities.
     request = { ...request };
@@ -381,7 +391,8 @@ export class AgentRuntime {
     if (!session) throw new Error('Session introuvable.');
     const side = readSideChat(session);
     const sideUnavailable = () => Object.assign(new Error('Side chat scope or tool ceiling is unavailable.'), { status: 409, code: 'SIDE_CHAT_UNAVAILABLE' });
-    if (side === false || side && !this.authorizeSideChat) throw sideUnavailable();
+    if (side === false || side && (!this.authorizeSideChat || parked.length)) throw sideUnavailable();
+    const queuedAtAdmission = this.redactJson(structuredClone(parked));
     const parent = side && session.parentId ? this.sessionManager.get(session.parentId) : undefined;
     const sideCwd = session.cwd, sideWorkspace = session.workspaceId;
     const sideCurrent = () => !side || Boolean(parent && session.parentId === parent.id && this.sessionManager.get(parent.id) === parent
@@ -438,6 +449,7 @@ export class AgentRuntime {
       }
       if (!sideCurrent()) throw sideUnavailable();
     };
+    const releaseCheckout = this.retainCheckoutUse?.(effectiveRequest.cwd);
     let settleAdmission!:(completion?:Promise<void>)=>void;
     this.starting.set(session.id,new Promise<void>(resolve=>{settleAdmission=resolve;}));
     const widgetRevision=registry.getUIRevision(),widgetEpoch=this.captureSessionExtensionSignal(session);
@@ -513,11 +525,16 @@ export class AgentRuntime {
           excludedTools: effectiveRequest.excludedTools, allowedSkills: effectiveRequest.allowedSkills,
           allowedExtensions: effectiveRequest.allowedExtensions, codemode: effectiveRequest.codemode,
         }),
+        resolveQueueMode: effectiveRequest.resolveQueueMode,
         queue: new AgentMessageQueue({
           steeringMode: effectiveRequest.steeringMode,
           followUpMode: effectiveRequest.followUpMode,
         }),
       };
+      if (queuedAtAdmission.length + (this.hostControlSessions.get(session.id)?.next.size() ?? 0) > 100) {
+        throw new Error('Agent message queue is full (100 entries).');
+      }
+      for (const message of queuedAtAdmission) active.queue.enqueue(message.kind, message);
       // Once admitted to storage, an update must physically settle; cancellation
       // prevents subsequent run/message/provider publication, not write rollback.
       await this.sessionManager.update(session.id, {
@@ -540,6 +557,7 @@ export class AgentRuntime {
       settleAdmission(completion);
       if (request.admissionOnly) detach();
       this.publish(active, 'run.queued', customPresentation?.display === false ? {} : { input: hook.data.input });
+      if (queuedAtAdmission.length) this.publishQueue(active);
       const releaseWork = retainAgentWork();
       void this.execute(active, effectiveRequest, provider,widgetRevision,widgetEpoch,customPresentation).catch(error => {
         // Even cleanup failures belong to this run, never to an unobserved task.
@@ -551,13 +569,14 @@ export class AgentRuntime {
         detach();
         active.settled = true;
         active.resolveCompletion();
+        releaseCheckout?.();
         releaseWork();
       });
       return this.redactJson(cloneSnapshot(snapshot));
     } finally {
       releaseAdmission();
       this.starting.delete(session.id);
-      if (!admitted) { settleAdmission();detach(); }
+      if (!admitted) { releaseCheckout?.();settleAdmission();detach(); }
     }
   }
 
@@ -760,15 +779,15 @@ export class AgentRuntime {
   }
 
   /** Capture executable epoch before an adapter awaits session/workspace preparation. */
-  captureHostControl(caller?: AbortSignal, source?:Session): (sessionId: string) => ExtensionHostControl | undefined {
+  captureHostControl(caller?: AbortSignal, source?:Session, command = false): (sessionId: string) => ExtensionHostControl | undefined {
     const epoch=this.captureSessionExtensionSignal(source);
     const signal = caller ? AbortSignal.any([epoch,caller]) : epoch;
     return sessionId => source && (signal.aborted || this.sessionManager.get(sessionId)!==source)
-      ? undefined : this.createHostControl(sessionId, signal);
+      ? undefined : this.createHostControl(sessionId, signal, command);
   }
 
   /** Explicit host composition; every call captures its current run before asynchronous authorization. */
-  createHostControl(sessionId: string, caller?: AbortSignal): ExtensionHostControl | undefined {
+  createHostControl(sessionId: string, caller?: AbortSignal, command = false): ExtensionHostControl | undefined {
     const resolveRequest = this.hostControlOptions.resolveHostControlRequest, resolveCwd = this.hostControlOptions.resolveHostControlCwd;
     const session = this.sessionManager.get(sessionId), cwd = session?.cwd;
     if (!resolveRequest || !resolveCwd || !session || !cwd || this.hostControlsClosed) return undefined;
@@ -901,7 +920,12 @@ export class AgentRuntime {
         return{catalogue:this.hostControlOptions.readHostCatalogue?.(session)??readExtensionCatalogue(registry),...(typeof prompt==='string'?{systemPrompt:prompt}:{}),
           ...(settings ? {settings} : {}),tokens:this.sessionManager.estimateContextTokens(sessionId),contextWindow:this.sessionManager.getCompactionContextWindow(sessionId)??null};},
     });
-    return Object.freeze({ scope, activity, context, ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
+    const sameTree = this.captureTreeEpoch(session);
+    const idle = () => current() && sameTree() && !active() && !this.starting.has(sessionId);
+    const recordExternalUsage = command ? createExtensionHostUsage({scope,sessionManager:this.sessionManager,signal,
+      authorize: async (_scope,caller) => idle() && !caller.aborted && await resolveCwd(cwd) === cwd && await this.isProjectTrusted(cwd) && idle(),
+    }) : undefined;
+    return Object.freeze({ scope, activity, context, ...(recordExternalUsage?{recordExternalUsage}:{}), ...(this.mcpHost?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}), ...(selection?{selection}:{}), send: (message: ExtensionHostMessage, options?: {signal?: AbortSignal}) => {
       if (message === undefined) return Promise.resolve({ status: 'refused' as const });
       return invoke(message, options);
     }, stop: (options?: {signal?: AbortSignal}) => invoke(undefined, options) });
@@ -911,9 +935,24 @@ export class AgentRuntime {
     const source=this.sessionManager.get(sessionId);
     if (!this.componentHost) return async () => ({ status: 'cancelled' });
     const epoch=this.captureSessionExtensionSignal(source);
-    const request=this.componentHost.bind(sessionId,signal ? AbortSignal.any([epoch,signal]) : epoch);
-    return (factory,options)=>!source || this.sessionManager.get(sessionId)===source ? request(factory,options) : Promise.resolve({status:'cancelled'});
+    const cwd = source?.cwd, workspace = source?.workspaceId;
+    return this.componentHost.bind(sessionId, signal ? AbortSignal.any([epoch,signal]) : epoch,
+      () => !source || this.sessionManager.get(sessionId) === source && source.cwd === cwd && source.workspaceId === workspace, epoch);
   }
+
+  createWebPanelRequester(sessionId: string, operation: AbortSignal): WebPanelRequester | undefined {
+    const source = this.sessionManager.get(sessionId), cwd = source?.cwd, workspace = source?.workspaceId;
+    if (!source || !cwd || !this.componentHost || source.metadata?.subagent === true || readSideChat(source)) return undefined;
+    return this.componentHost.bindPanel(sessionId, this.captureSessionExtensionSignal(source),
+      () => this.sessionManager.get(sessionId) === source && source.cwd === cwd && source.workspaceId === workspace, operation);
+  }
+
+  async readWebComponent(sessionId: string, id: string, cwd: string) {
+    if (!this.componentHost) throw Object.assign(new Error('Web component unavailable.'), { status: 404 });
+    return this.componentHost.moduleSource(sessionId, id, cwd);
+  }
+
+  revokeWebComponents(cwd: string): void { this.componentHost?.revokeWeb(cwd); }
 
   async inputTerminalComponent(sessionId: string, id: string, input: import('./events.js').TerminalComponentInput): Promise<AgentStateSnapshot> {
     if (!this.componentHost) throw Object.assign(new Error('Terminal components unavailable.'), { status: 404 });
@@ -1075,9 +1114,10 @@ export class AgentRuntime {
   }
 
   private reserveSessionMutation(id:string):()=>void {
+    const cwd = this.sessionManager.get(id)?.cwd, releaseCheckout = cwd ? this.retainCheckoutUse?.(cwd) : undefined;
     let settle!:()=>void;
     const pending=new Promise<void>(resolve=>{settle=resolve;});this.starting.set(id,pending);
-    return ()=>{if(this.starting.get(id)===pending)this.starting.delete(id);settle();};
+    return ()=>{if(this.starting.get(id)===pending)this.starting.delete(id);releaseCheckout?.();settle();};
   }
 
   /** Capture this session's current startup/run or reserved mutation settlement only. */
@@ -1197,6 +1237,7 @@ export class AgentRuntime {
         const preparedTools = await this.prepareRunTools(run, request);
         run.preparedTools=preparedTools;
         if (run.controller.signal.aborted) throw new AgentAbortError();
+        const followUp = queued.some(message => message.kind === 'follow-up' && !message.customType);
         if (initial) {
           const pending = this.hostControlSessions.get(run.snapshot.sessionId);
           if (pending && pending.session === this.sessionManager.get(run.snapshot.sessionId) && pending.cwd === run.snapshot.cwd) await this.persistQueued(run, request, pending.next.clear().ordered);
@@ -1208,7 +1249,7 @@ export class AgentRuntime {
           request = { ...request, trigger: triggering?.customType ? { kind: 'custom', type: triggering.customType } : { kind: 'user' } };
           queued = [];
         }
-        await this.executePrompt(run, request, provider, preparedTools);
+        await this.executePrompt(run, request, provider, preparedTools, followUp);
         if (run.controller.signal.aborted) throw new AgentAbortError();
         await this.flushQuietCustom(run, request);
         let batch = this.takeNextQueued(run);
@@ -1267,6 +1308,7 @@ export class AgentRuntime {
     request: StartAgentRunRequest,
     provider: AiProvider,
     preparedTools: PreparedRunTools,
+    followUp: boolean,
   ): Promise<void> {
     const registry=run.registry;
     let latestMessageId: string | undefined;
@@ -1307,7 +1349,7 @@ export class AgentRuntime {
       onToolCall: async call => {
         const name=this.redactText(call.name),resolve=this.hostControlOptions.resolveHostControlCwd;
         const callDisplay=this.markdownEnabled&&registry.hasToolRenderer(name,'call');
-        const progressDisplay=this.markdownEnabled&&registry.hasToolRenderer(name,'progress');
+        const progressDisplay=!run.sideChat&&this.markdownEnabled&&registry.hasToolRenderer(name,'progress');
         const present=resolve&&(callDisplay||progressDisplay);
         const sessionId=run.snapshot.sessionId,cwd=run.snapshot.cwd,source=present?this.sessionManager.get(sessionId):undefined;
         const revision=registry.getMarkdownRevision(),epoch=this.captureSessionExtensionSignal(source);
@@ -1437,7 +1479,9 @@ export class AgentRuntime {
             messageId = `stream:${run.snapshot.id}:${crypto.randomUUID()}`;
             latestMessageId = messageId;
             run.snapshot.partialMessage = { id: messageId, content: '' };
-            this.publish(run, 'message.start', { attempt: 1, model, messageId });
+            // Announce already persisted input, not a released queue item or another delivery on retry.
+            this.publish(run, 'message.start', { attempt: 1, model, messageId, ...(followUp ? { followUp: true } : {}) });
+            followUp = false;
           },
           onTextDelta: delta => {
             content += delta;
@@ -1573,12 +1617,17 @@ export class AgentRuntime {
   }
 
   private takeQueued(run: ActiveRun, kind: AgentMessageQueueKind): NativeQueuedMessage[] {
+    if (run.resolveQueueMode) run.queue.setMode(kind, run.resolveQueueMode(kind));
     const queued = run.queue.take(kind);
     if (queued.length) this.publishQueue(run);
     return queued;
   }
 
   private takeNextQueued(run: ActiveRun): AgentMessageQueueBatch<NativeQueuedMessage> | undefined {
+    if (run.resolveQueueMode) {
+      run.queue.setMode('steer', run.resolveQueueMode('steer'));
+      run.queue.setMode('follow-up', run.resolveQueueMode('follow-up'));
+    }
     const queued = run.queue.takeNext();
     if (queued) this.publishQueue(run);
     return queued;

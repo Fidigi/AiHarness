@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { restoreWhileOwned } from './scroll-restoration';
+import { trackReadingPosition } from './track-reading-position';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -44,6 +45,121 @@ describe('layout restoration ownership', () => {
     expect(root.scrollTop).toBe(10);
     expect(remove).toHaveBeenCalledTimes(4);
     expect(vi.getTimerCount()).toBe(0);
+  });
+  it.each([[1360, 41], [1039, 225]])('keeps following a tool through a clamp to %i but retires on a reader scroll', (top, growth) => {
+    Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const root = Object.assign(new ScrollRoot(), {
+      getBoundingClientRect: () => ({ top: 0 }), querySelectorAll: () => [],
+      scrollTop: 1968, scrollHeight: 2368,
+    });
+    const controller = new AbortController(), follow = { current: true };
+    trackReadingPosition(root as unknown as HTMLElement, '/workspace', 'tool', follow, controller.signal);
+    // Markdown shrinks the old range and the card grows before the coalesced scroll event.
+    root.scrollHeight = top + root.clientHeight + growth;
+    root.scrollTop = top;
+    root.dispatchEvent(new Event('scroll'));
+    expect(follow.current).toBe(true);
+    root.scrollTop -= 20;
+    root.dispatchEvent(new Event('scroll'));
+    expect(follow.current).toBe(false);
+    controller.abort();
+  });
+  it('does not accumulate fractional row offsets across successive typography changes', () => {
+    let reflow!: () => void;
+    Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      aihTypography: { subscribe(callback: () => void) { reflow = callback; } } });
+    let top = 100, rowTop = 104;
+    const row = { id: 'reading', getBoundingClientRect: () => ({ top: rowTop - top, bottom: rowTop + 100 - top }) };
+    const log = Object.assign(new ScrollRoot(), {
+      clientWidth: 830, getBoundingClientRect: () => ({ top: 0 }), contains: () => true, querySelectorAll: () => [row],
+    });
+    Object.defineProperty(log, 'scrollTop', { get: () => top, set: (value: number) => { top = Math.round(value); } });
+    vi.stubGlobal('document', { getElementById: () => row });
+    const controller = new AbortController();
+    trackReadingPosition(log as unknown as HTMLElement, '/workspace', 'chat', { current: false }, controller.signal);
+    for (const shift of [20.375, 20.375, 20.265625]) {
+      rowTop += shift;
+      reflow();
+      log.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(180);
+    }
+    expect(Math.abs(rowTop - top - 4)).toBeLessThan(1);
+    controller.abort();
+  });
+  it('retains the last measured row when a delayed save runs before resize observation', () => {
+    Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const setItem = vi.fn();
+    vi.stubGlobal('sessionStorage', { getItem: () => null, setItem });
+    const root = Object.assign(new ScrollRoot(), { clientWidth: 800 });
+    const log = Object.assign(root, {
+      getBoundingClientRect: () => ({ top: 0 }),
+      querySelectorAll: () => [
+        { id: 'previous', getBoundingClientRect: () => ({ top: -175, bottom: root.clientWidth === 800 ? -12 : 97 }) },
+        { id: 'reading', getBoundingClientRect: () => ({ top: 4, bottom: 164 }) },
+      ],
+    });
+    const controller = new AbortController();
+    trackReadingPosition(log as unknown as HTMLElement, '/workspace', 'chat', { current: false }, controller.signal);
+    root.dispatchEvent(new Event('scroll'));
+    root.clientWidth = 420;
+    vi.advanceTimersByTime(180);
+    expect(JSON.parse(setItem.mock.calls[0]![1]).chat).toMatchObject({ anchorId: 'reading', anchorOffset: 4 });
+    controller.abort();
+  });
+  it('gives pagination priority over both pending and incoming width restorations', () => {
+    Object.assign(window, { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    let resize!: () => void;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    const root = Object.assign(new ScrollRoot(), {
+      clientWidth: 860, scrollTop: 11_840, scrollHeight: 23_122,
+      getBoundingClientRect: () => ({ top: 0 }), contains: () => true,
+      querySelectorAll: (): typeof row[] => [row],
+    });
+    let rowTop = 11_840;
+    const row = { id: 'temporary', getBoundingClientRect: (): { top: number; bottom: number } => ({
+      top: rowTop - root.scrollTop, bottom: rowTop + 120 - root.scrollTop,
+    }) };
+    vi.stubGlobal('document', { getElementById: () => row });
+    const controller = new AbortController();
+    trackReadingPosition(root as unknown as HTMLElement, '/workspace', 'paged', { current: false }, controller.signal);
+    root.clientWidth = 1000;
+    resize();
+    root.scrollTop = 11_020;
+    restoreWhileOwned(root, () => { root.scrollTop = 10_846; });
+    root.scrollHeight = 21_780;
+    vi.advanceTimersByTime(16);
+    expect(root.scrollTop).toBe(10_846);
+    root.clientWidth = 770;
+    resize();
+    expect(root.scrollTop).toBe(10_846);
+    root.dispatchEvent(new Event('wheel'));
+    root.scrollTop = 11_860;
+    root.dispatchEvent(new Event('scroll'));
+    root.clientWidth = 860;
+    rowTop += 30;
+    resize();
+    expect(root.scrollTop).toBe(11_890);
+    controller.abort();
+  });
+  it('lets the prepend anchor correct late measurements without a second virtualizer adjustment', () => {
+    const root = new ScrollRoot();
+    const list = { shouldAdjustScrollPositionOnItemSizeChange: undefined as (() => boolean) | undefined };
+    const restore = vi.fn(() => { root.scrollTop = 10_846; });
+    restoreWhileOwned(root, restore, list);
+    vi.advanceTimersByTime(16);
+    // The total height is already committed when the delayed correction arrives.
+    if (list.shouldAdjustScrollPositionOnItemSizeChange?.() ?? true) root.scrollTop += 522;
+    vi.advanceTimersByTime(16);
+    expect(root.scrollTop).toBe(10_846);
+    root.dispatchEvent(new Event('wheel'));
+    expect(list.shouldAdjustScrollPositionOnItemSizeChange).toBeUndefined();
+    root.scrollTop = 500;
+    vi.runAllTimers();
+    expect(root.scrollTop).toBe(500);
   });
   it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])('retires on %s even when layout changes concurrently', type => {
     const root = new ScrollRoot();

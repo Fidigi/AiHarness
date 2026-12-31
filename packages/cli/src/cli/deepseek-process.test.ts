@@ -14,7 +14,9 @@ describe('emitted CLI DeepSeek composition', () => {
     const provider = native ? 'deepseek' : 'deepseek-native';
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-deepseek-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
-    const key = 'disposable-cli-deepseek-key', model = 'deepseek-flash', api = 'openai-completions';
+    const checkSystems = native && mode === 'rpc' && thinking === 'high';
+    const key = 'disposable-cli-deepseek-key', model = checkSystems ? 'deepseek-v4-pro' : 'deepseek-flash', api = 'openai-completions';
+    const lateSystem = path.join(root, 'late-system.mjs');
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
     const wire = createServer(async (request, response) => {
@@ -31,10 +33,13 @@ describe('emitted CLI DeepSeek composition', () => {
     try {
       await mkdir(cwd); await mkdir(path.join(agent, 'extensions'), { recursive: true });
       await writeFile(path.join(agent, 'settings.json'), JSON.stringify({ cacheWarming: 'off' }));
+      if (checkSystems) await writeFile(lateSystem, `export default api=>api.before('before:provider', data=>({...data, options:{...data.options,systemPrompt:'Initial instruction'},
+        messages:[...data.messages,{id:'late-system',role:'system',content:'Late CLI instruction', timestamp:new Date(0)}]}));`);
       if (!native) await writeFile(path.join(agent, 'extensions/deepseek.mjs'), `import { DeepSeekProvider } from ${JSON.stringify(core)};
         export default api => api.registerProvider('deepseek-native', { defaultConfig: { model:${JSON.stringify(model)},baseUrl:'http://127.0.0.1:${(wire.address() as { port: number }).port}/owned%2Fdeepseek' }, create(config) { return new DeepSeekProvider(config); } });`);
       const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve, reject) => {
         const child = spawn(process.execPath, [cli, '--approve', '--offline', '--session-dir', sessions, ...(native ? ['--no-extensions'] : ['--api-key', key]),
+          ...(checkSystems ? ['-e', lateSystem, '--no-context-files'] : []),
           '--model', `${provider}/${model}`, '--thinking', thinking, ...(mode === 'print' ? ['--print'] : ['--mode', mode]), ...(mode === 'rpc' ? [] : ['hello'])], {
           cwd, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), TMPDIR: root, NO_COLOR: '1', AI_HARNESS_AGENT_DIR: agent,
             ...(native ? { DEEPSEEK_API_KEY: key, DEEPSEEK_BASE_URL: `http://127.0.0.1:${(wire.address() as { port: number }).port}/owned%2Fdeepseek` } : {}) }, stdio: ['pipe', 'pipe', 'pipe'],
@@ -53,11 +58,12 @@ describe('emitted CLI DeepSeek composition', () => {
         const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
         expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api);
         if (mode === 'rpc') {
-          const profile = { id: model, api, name: 'DeepSeek V4.1 Flash', reasoning: true, input: ['text', 'image'], contextWindow: 1000000, maxTokens: 384000,
-            cost: { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 } };
+          const profile = { id: model, api, reasoning: true, contextWindow: 1000000, maxTokens: 384000, ...(checkSystems
+            ? { name: 'DeepSeek V4 Pro', input: ['text'], cost: { input: 1.32, output: 3.96, cacheRead: 0.044, cacheWrite: 0 } }
+            : { name: 'DeepSeek V4.1 Flash', input: ['text', 'image'], cost: { input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0 } }) };
           expect(records.find(record => record.id === 'deepseek-state')?.data.model).toMatchObject(profile);
           expect(records.find(record => record.id === 'deepseek-state')?.data.thinkingLevel).toBe(thinking);
-          expect(records.find(record => record.id === 'deepseek-levels')?.data.levels).toEqual(['off', 'low', 'high', 'max']);
+          expect(records.find(record => record.id === 'deepseek-levels')?.data.levels).toEqual(checkSystems ? ['off', 'high', 'max'] : ['off', 'low', 'high', 'max']);
           const models = records.find(record => record.id === 'deepseek-models')?.data.models;
           expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(2);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
@@ -67,6 +73,9 @@ describe('emitted CLI DeepSeek composition', () => {
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1);
       expect(calls[0]).toMatchObject({ url: '/owned%2Fdeepseek/chat/completions', body: { model, stream: true, max_tokens: 384000, thinking: { type: thinking === 'off' ? 'disabled' : 'enabled' }, stream_options: { include_usage: true } } });
       if (thinking === 'off') expect(calls[0].body).not.toHaveProperty('reasoning_effort'); else expect(calls[0].body.reasoning_effort).toBe('high');
+      if (checkSystems) expect(calls[0].body.messages).toEqual([
+        { role: 'system', content: 'Initial instruction\n\nLate CLI instruction' }, { role: 'user', content: 'hello' },
+      ]);
       expect(calls[0].body).not.toHaveProperty('max_completion_tokens');
       expect(calls[0]?.headers.authorization).toBe(`Bearer ${key}`);
       for (const name of ['x-api-key', 'api-key', 'anthropic-version']) expect(calls[0]?.headers[name]).toBeUndefined();

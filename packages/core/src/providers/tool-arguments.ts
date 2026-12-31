@@ -1,3 +1,6 @@
+/** Shared limit for provider tool payloads, including accumulated tool declarations. */
+export const MAX_PROVIDER_STREAM_TOOL_CALLS = 1_024;
+
 /** Internal protocol failure: never turn malformed final JSON into tool input. */
 export class ProviderToolArgumentsError extends Error {
   constructor() {

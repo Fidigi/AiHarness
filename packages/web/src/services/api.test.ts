@@ -1,14 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from './api';
+import { compactSession } from './compaction-queue';
+import { deleteSession } from './session-deletion';
+import { getFileManagerAvailability, openWorkspaceInFileManager } from './workspace-file-manager';
+import { getFileContent } from './workspace-file-content';
 import {
   appendSessionMessage,
   autoNameSession,
   checkPluginUpdates,
   cloneSession,
-  compactSession,
   createSubagentProfile,
   createSession,
-  deleteSession,
   forkSession,
   getAgentRun,
   getAppUpdateStatus,
@@ -643,7 +645,7 @@ describe('Web API service', () => {
     await expect(searchSessions('needle', '/workspace', controller.signal)).resolves.toMatchObject({ success: true });
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/agent/running', expect.objectContaining({ signal: controller.signal }));
     expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/agent/runs/run%2F1', expect.objectContaining({ signal: controller.signal }));
-    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/sessions/search?q=needle&cwd=%2Fworkspace', expect.objectContaining({ signal: controller.signal }));
+    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/sessions/search?q=needle&syntax=terms&cwd=%2Fworkspace', expect.objectContaining({ signal: controller.signal }));
   });
 
   it('covers successful JSON API operations and authentication headers', async () => {
@@ -758,7 +760,7 @@ describe('Web API service', () => {
     ]);
   });
 
-  it('retains a file download descriptor only when the server supplies a downloadable path', async () => {
+  it('keeps bounded file descriptors and distinguishes a trust refusal from a missing editable file', async () => {
     const cwd = '/workspace?owner=one';
     const path = 'notes/ä #1.txt';
     const signal = new AbortController().signal;
@@ -766,11 +768,13 @@ describe('Web API service', () => {
     const descriptor = { downloadable: true, path, size: 12_345, error };
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json(descriptor, { status: 413 }))
-      .mockResolvedValueOnce(Response.json({ downloadable: true, error }, { status: 413 }));
+      .mockResolvedValueOnce(Response.json({ downloadable: true, error }, { status: 413 }))
+      .mockResolvedValueOnce(Response.json({ error: 'Trust required', code: 'PROJECT_TRUST_REQUIRED' }, { status: 409 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(api.getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error, data: descriptor });
-    await expect(api.getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error });
+    await expect(getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error, data: descriptor });
+    await expect(getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error });
+    await expect(getFileContent(cwd, path, signal)).resolves.toEqual({ success: false, error: 'Trust required', code: 'FILE_READ_FORBIDDEN' });
     for (const [url, init] of fetchMock.mock.calls) {
       expect(url).toBe('/api/files/content?cwd=%2Fworkspace%3Fowner%3Done&path=notes%2F%C3%A4%20%231.txt');
       expect(init).toMatchObject({ signal, credentials: 'same-origin' });
@@ -820,6 +824,16 @@ describe('Web API service', () => {
       ['/api/auth/logout', { method: 'POST', credentials: 'same-origin' }],
       ['/api/probe', { headers: {}, credentials: 'same-origin' }],
     ]);
+  });
+
+  it('keeps sign-in refusal codes without forwarding server or transport error strings', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(Response.json({ error: 'private fixture diagnostic' }, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ error: 'private rate-limit detail' }, { status: 429 }))
+      .mockRejectedValueOnce(new Error('private transport detail')));
+    await expect(api.loginWeb('synthetic')).resolves.toEqual({ success: false, code: '401' });
+    await expect(api.loginWeb('synthetic')).resolves.toEqual({ success: false, code: '429' });
+    await expect(api.loginWeb('synthetic')).resolves.toEqual({ success: false });
   });
 
   it('keeps extension view authority opt-in on the session-scoped command wire', async () => {
@@ -903,8 +917,9 @@ describe('Web API service', () => {
     await expect(api.startAgentRun(input, signal)).resolves.toEqual({ success: false, error: 'Tree revision changed' });
     const updated = { ...input, expectedTreeRevision: 'rev-10' };
     await expect(api.startAgentRun(updated, signal)).resolves.toEqual({ success: true, data: { run } });
-    await expect(api.enqueueAgentMessage(runId, 'steer', 'follow this')).resolves.toEqual({ success: true, data: run });
-    await expect(api.clearAgentQueue(runId, 'steer')).resolves.toEqual({ success: true, data: run });
+    const { enqueueAgentMessage, clearAgentQueue } = await import('./agent-queue');
+    await expect(enqueueAgentMessage(runId, 'steer', 'follow this')).resolves.toEqual({ success: true, data: run });
+    await expect(clearAgentQueue(runId, 'steer')).resolves.toEqual({ success: true, data: run });
     await expect(api.stopAgentRun(runId)).resolves.toEqual({ success: true, data: { ...run, phase: 'stopped' } });
     expect(fetchMock.mock.calls).toEqual([
       ['/api/agent/sessions/session%20%26%20one/state?messageLimit=20&visibleCustom=true&widgets=true', expect.objectContaining({ signal })],
@@ -979,8 +994,8 @@ describe('Web API service', () => {
     await expect(api.validateWorkspace('./A & B')).resolves.toEqual({ success: true, data: selected });
     await expect(api.browseWorkspace(cwd, true)).resolves.toEqual({ success: true, data: listing });
     await expect(api.createWorkspaceDirectory(cwd, 'docs')).resolves.toEqual({ success: false, ...mkdirRefusal });
-    await expect(api.getFileManagerAvailability(signal)).resolves.toEqual({ success: true, data: availability });
-    await expect(api.openWorkspaceInFileManager(cwd)).resolves.toEqual({ success: true });
+    await expect(getFileManagerAvailability(signal)).resolves.toEqual({ success: true, data: availability });
+    await expect(openWorkspaceInFileManager(cwd)).resolves.toEqual({ success: true });
     expect(fetchMock.mock.calls).toEqual([
       ['/api/workspaces/default', { credentials: 'same-origin', headers: {} }],
       ['/api/workspaces/validate', expect.objectContaining({ method: 'POST', body: JSON.stringify({ cwd: './A & B' }) })],
@@ -1003,7 +1018,8 @@ describe('Web API service', () => {
       .mockResolvedValueOnce(Response.json(index)).mockResolvedValueOnce(Response.json(git)).mockResolvedValueOnce(Response.json(diff));
     vi.stubGlobal('fetch', fetchMock);
     await expect(api.listFiles(cwd, 'docs', signal)).resolves.toEqual({ success: true, data: entries });
-    await expect(api.searchFiles(cwd, 'Note #1', signal)).resolves.toEqual({ success: true, data: index });
+    const { searchFiles } = await import('./file-index');
+    await expect(searchFiles(cwd, 'Note #1', signal)).resolves.toEqual({ success: true, data: index });
     await expect(api.getGitStatus(cwd, signal)).resolves.toEqual({ success: true, data: git });
     await expect(api.getFileDiff(cwd, path, signal)).resolves.toEqual({ success: true, data: diff });
     expect(fetchMock.mock.calls).toEqual([
@@ -1062,6 +1078,22 @@ describe('Web API service', () => {
     ]);
   });
 
+  it('binds checkout recovery to the expected source and never retries a refused move', async () => {
+    const signal = new AbortController().signal;
+    const response = { error: 'Workspace changed' };
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json(response, { status: 409 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(api.recoverCheckoutSession('session/one', '/work/original', '/work/destination', signal))
+      .resolves.toEqual({ success: false, error: response.error });
+    expect(fetchMock.mock.calls).toEqual([
+      ['/api/sessions/session%2Fone/recover', expect.objectContaining({
+        method: 'POST', signal,
+        body: JSON.stringify({ expectedCwd: '/work/original', destinationCwd: '/work/destination', confirm: true }),
+      })],
+    ]);
+  });
+
   it('ties extension enrollment to its choice generation and rejects frames after the final result', async () => {
     const signal = new AbortController().signal;
     const route = '/api/provider-registry/extension-oauth';
@@ -1116,6 +1148,35 @@ describe('Web API service', () => {
     ]);
   });
 
+  it('bounds untrusted argument completions and forwards the exact draft and cancellation signal', async () => {
+    const controller = new AbortController();
+    const draft = { cwd: '/project one', completionId: 'generation-7', text: 'open Do', cursor: 7 };
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ insertion: 'Docs/é' }))
+      .mockResolvedValueOnce(Response.json({ insertion: 'é'.repeat(2048) }))
+      .mockResolvedValueOnce(Response.json({ insertion: 'é'.repeat(2049) }))
+      .mockResolvedValueOnce(Response.json({ insertion: 'first\nsecond' }))
+      .mockResolvedValueOnce(Response.json({ insertion: 'hidden\u202edirection' }))
+      .mockResolvedValueOnce(new Response('not json'))
+      .mockResolvedValueOnce(Response.json({ insertion: 'ignored' }, { status: 409 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockRejectedValueOnce(new DOMException('Aborted', 'AbortError'));
+    vi.stubGlobal('fetch', fetchMock);
+    const { completeExtensionArgument } = await import('./argument-completion');
+    const complete = () => completeExtensionArgument('session/one', 'fixture/open', draft, controller.signal);
+
+    await expect(complete()).resolves.toEqual({ success: true, data: 'Docs/é' });
+    await expect(complete()).resolves.toEqual({ success: true, data: 'é'.repeat(2048) });
+    for (let i = 0; i < 5; i++) await expect(complete()).resolves.toEqual({ success: false });
+    await expect(complete()).resolves.toEqual({ success: true });
+    controller.abort();
+    await expect(complete()).resolves.toEqual({ success: false });
+    expect(fetchMock).toHaveBeenCalledTimes(9);
+    for (const call of fetchMock.mock.calls) expect(call).toEqual([
+      '/api/agent/sessions/session%2Fone/command-completion/fixture%2Fopen',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify(draft), signal: controller.signal }),
+    ]);
+  });
+
   it('keeps command discovery read-only and returns uncommitted resource reload diagnostics', async () => {
     const cwd = '/workspace', projectId = 'project & one';
     const palette = [{ name: 'build/docs', description: 'Build docs', source: 'prompt' }];
@@ -1134,11 +1195,37 @@ describe('Web API service', () => {
     ]);
   });
 
+  it('separates release-note reads from explicit scoped initialization and acknowledgement', async () => {
+    const scope = { cwd: '/work one', projectId: 'project/one' };
+    const note = { ...scope, key: 'plugin/one', receipt: 'current-receipt' };
+    const route = '/api/plugins/release-notes';
+    const status = { ...scope, truncated: false, packages: [] };
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json(status))
+      .mockResolvedValueOnce(Response.json(status))
+      .mockResolvedValueOnce(Response.json({ error: 'private fixture detail' }, { status: 409 }))
+      .mockResolvedValueOnce(new Response('invalid json'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(api.pluginReleaseNotes(scope)).resolves.toEqual({ success: true, data: status });
+    await expect(api.pluginReleaseNotes(scope, 'initialize')).resolves.toEqual({ success: true, data: status });
+    const refused = { success: false, error: 'Release notes unavailable' };
+    await expect(api.pluginReleaseNotes(note, 'acknowledge')).resolves.toEqual(refused);
+    await expect(api.pluginReleaseNotes({})).resolves.toEqual(refused);
+    expect(fetchMock.mock.calls).toEqual([
+      [`${route}?cwd=%2Fwork+one&projectId=project%2Fone`, { credentials: 'same-origin', headers: {} }],
+      [`${route}/initialize`, expect.objectContaining({ method: 'POST', body: JSON.stringify(scope) })],
+      [`${route}/acknowledge`, expect.objectContaining({ method: 'POST', body: JSON.stringify(note) })],
+      [route, { credentials: 'same-origin', headers: {} }],
+    ]);
+  });
+
   it('reports preparation and real transport progress for file uploads', async () => {
     const requests: Array<{ url: string; body: FormData; headers: Record<string, string> }> = [];
+    let conflict = false;
     class MockXMLHttpRequest {
-      status = 201;
-      responseText = JSON.stringify({ files: ['progress.txt'], collision: 'reject' });
+      status = conflict ? 409 : 201;
+      responseText = JSON.stringify(conflict ? { error: 'Already exists.', code: 'FILE_EXISTS' }
+        : { files: ['progress.txt'], collision: 'reject' });
       readonly headers: Record<string, string> = {};
       private listeners = new Map<string, () => void>();
       readonly upload = {
@@ -1180,6 +1267,12 @@ describe('Web API service', () => {
     const cancelled = await uploadFiles('/workspace', '.', [file], { signal: AbortSignal.abort() });
     expect(cancelled.success).toBe(false);
     expect(requests).toHaveLength(1);
+
+    conflict = true;
+    progress.length = 0;
+    await expect(uploadFiles('/workspace', '.', [file], { onProgress: value => progress.push(value.phase) }))
+      .resolves.toEqual({ success: false, error: 'Already exists.', code: 'FILE_EXISTS' });
+    expect(progress).not.toContain('complete');
   });
 
 });

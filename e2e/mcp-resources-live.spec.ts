@@ -135,11 +135,14 @@ for (const registered of [false, true]) for (const locale of ['en', 'fr'] as con
       const card = page.locator('#mcp .mcp-server-card'); await expect(card).toHaveCount(1);
       await expect(card.locator('.mcp-server-detail')).toContainText(locale === 'en' ? 'Temporary server registered by' : 'Serveur temporaire inscrit par');
       await expect(card.locator('.mcp-exposure-control select').first()).toBeDisabled();
-      const buttons = card.locator('.mcp-row-actions button');
-      await expect(buttons.nth(0)).toBeEnabled();
-      for (const index of [1, 2, 3]) await expect(buttons.nth(index)).toBeDisabled();
+      const action = (name: string) => card.getByRole('button', { name: `${name} docs`, exact: true });
+      const testServer = action(locale === 'en' ? 'Test' : 'Tester');
+      await expect(testServer).toBeEnabled();
+      for (const name of locale === 'en' ? ['Edit', 'Disable', 'Remove'] : ['Modifier', 'Désactiver', 'Supprimer']) {
+        await expect(action(name)).toBeDisabled();
+      }
       const testing = page.waitForResponse(response => response.url() === base + '/api/mcp/test' && response.request().method() === 'POST');
-      await buttons.first().click(); expect((await testing).status()).toBe(200);
+      await testServer.click(); expect((await testing).status()).toBe(200);
       await expect(card.locator('.mcp-test-summary .status-success')).toBeVisible();
     }
     const started = await page.request.post(base + '/api/agent/runs', { headers: { Origin: base }, data: {
@@ -148,7 +151,9 @@ for (const registered of [false, true]) for (const locale of ['en', 'fr'] as con
     expect(started.status()).toBe(202);
     const { run } = await started.json() as { run: { sessionId: string } };
     await page.goto(`${base}/chat/${run.sessionId}?cwd=${encodeURIComponent(cwd)}`);
-    await expect(page.locator('.message.assistant').last()).toContainText('MCP resources complete');
+    // The fallback already contains the final text, but rendering the tool messages can move the link mid-click.
+    await expect(page.locator('.message.assistant').last().getByRole('paragraph')).toHaveText('MCP resources complete');
+    await expect(page.locator('.message .markdown-loading')).toHaveCount(0);
     await expect(page.locator('.message.tool img[src^="data:image/png;base64,"]')).toHaveCount(2);
     await expect(page.locator('.message.tool')).toContainText(['resources', 'resourceTemplates', 'MCP returned no text', 'mcp-content:', '42']);
     const links = page.locator('a.mcp-content-download'); await expect(links).toHaveCount(2);
@@ -156,7 +161,8 @@ for (const registered of [false, true]) for (const locale of ['en', 'fr'] as con
     expect(await page.evaluate(() => (globalThis as typeof globalThis & { mcpAppRan?: unknown }).mcpAppRan)).toBeUndefined();
     const href = await links.first().getAttribute('href'); expect(href).toMatch(new RegExp(`/api/mcp/content/${run.sessionId}/[a-f0-9-]{36}$`));
     const downloading = page.waitForEvent('download'); await links.first().click();
-    const download = await downloading; expect(download.suggestedFilename()).toBe('mcp-content.bin');
+    const download = await downloading; expect(download.url()).toBe(base + href);
+    expect(download.suggestedFilename()).toBe('mcp-content.bin');
     expect((await readFile((await download.path())!)).toString()).toBe('disposable-audio');
     const retained = await page.request.get(base + href!);
     expect(retained.status()).toBe(200); expect(retained.headers()['content-type']).toContain('application/octet-stream');

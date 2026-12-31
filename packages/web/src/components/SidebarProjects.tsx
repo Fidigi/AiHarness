@@ -5,15 +5,19 @@ import { isPlainLinkActivation, projectLinkTo } from './session-links.js';
 import { organisationMessages } from './sidebar-organisation.js';
 import { Icon } from './Icon';
 
-export default function SidebarProjects({ projects, locale, disabled, onChange, onRequestClose }: {
-  projects: Array<{ cwd: string; name: string }>; locale: string; disabled: boolean; onChange(change: SidebarChange): void; onRequestClose?(): void;
+export default function SidebarProjects({ projects, cwd, dirty, locale, disabled, onChange, onRequestClose }: {
+  projects: Array<{ cwd: string; name: string }>; cwd?: string; dirty: boolean; locale: string; disabled: boolean; onChange(change: SidebarChange): void; onRequestClose?(): void;
 }) {
   const copy = organisationMessages(locale);
   const [editing, setEditing] = useState<string>();
   const [name, setName] = useState('');
   return <details className="sidebar-projects"><summary>{copy.projects}</summary><ul>
-    {projects.map((project, index) => <li key={project.cwd}>
-      <Link to={projectLinkTo(project.cwd)} title={project.cwd} onClick={event => { if (isPlainLinkActivation(event)) onRequestClose?.(); }}>{project.name}</Link>
+    {projects.map((project, index) => {
+      const foreign = project.cwd !== cwd, newTab = foreign && dirty;
+      return <li key={project.cwd}>
+      <Link to={projectLinkTo(project.cwd)} title={project.cwd} reloadDocument={foreign} target={newTab ? '_blank' : undefined}
+        rel={newTab ? 'noopener noreferrer' : undefined} onClick={event => { if (!newTab && isPlainLinkActivation(event)) onRequestClose?.(); }}>
+        {project.name}{newTab && <Icon name="external-link" />}</Link>
       <div>
         <button disabled={disabled || index === 0} aria-label={`${copy.up}: ${project.name}`}
           onClick={() => onChange({ kind: 'move-project', cwd: project.cwd, before: projects[index - 1]!.cwd })}><Icon name="arrow-up" /></button>
@@ -28,6 +32,6 @@ export default function SidebarProjects({ projects, locale, disabled, onChange, 
         <button disabled={disabled || !name.trim()}>{copy.save}</button>
         <button type="button" disabled={disabled} onClick={() => { onChange({ kind: 'project', cwd: project.cwd, name: null }); setEditing(undefined); }}>{copy.reset}</button>
       </form>}
-    </li>)}
+    </li>; })}
   </ul></details>;
 }

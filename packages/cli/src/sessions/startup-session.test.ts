@@ -4,6 +4,7 @@ import { SessionManager } from '@ai-harness/core';
 import {
   resolveStartupSession,
   resolveStartupSessionDirectory,
+  resolveStartupSessionFile,
   type StartupSessionArguments,
 } from './startup-session.js';
 
@@ -116,7 +117,7 @@ describe('startup session resolution', () => {
     expect(manager.get(source.id)?.title).toBe('Source');
   });
 
-  it('resolves explicit directories, environment fallback, tilde, and session-file parents', () => {
+  it('resolves new-session storage separately from an explicit source file', () => {
     expect(resolveStartupSessionDirectory(
       args({ sessionDir: './sessions' }),
       '/workspace',
@@ -144,10 +145,12 @@ describe('startup session resolution', () => {
       './settings-sessions',
     )).toBe(path.resolve('/workspace/settings-sessions'));
     expect(resolveStartupSessionDirectory(
-      args({ session: './fixtures/example.jsonl', sessionDir: '/ignored' }),
+      args({ session: './fixtures/example.jsonl', sessionDir: '/new-sessions' }),
       '/workspace',
       {},
       '/home/test',
-    )).toBe(path.resolve('/workspace/fixtures'));
+    )).toBe(path.resolve('/new-sessions'));
+    expect(resolveStartupSessionFile('./fixtures/example.jsonl', '/workspace')).toBe(path.resolve('/workspace/fixtures/example.jsonl'));
+    expect(resolveStartupSessionFile('existing-session', '/workspace')).toBeUndefined();
   });
 });

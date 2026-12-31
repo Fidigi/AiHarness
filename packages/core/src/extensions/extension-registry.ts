@@ -4,9 +4,12 @@ import { normalizeExtensionShortcut, type ExtensionShortcut } from './shortcuts.
 import { copyExtensionInput, type ExtensionInputEvent, type ExtensionInputPatch } from './input-hooks.js';
 import { copyShellReplacement, type ExtensionShellEvent } from './shell-hooks.js';
 import type { ShellCommandReplacement } from '../tools/shell-command-runtime.js';
+import type { ShellOutputRetention } from '../tools/process-execution.js';
 import { AgentAbortError } from '../agent/agent-errors.js';
 import { bindExtensionHostControl, type ExtensionHostControl } from './host-control.js';
-import type { TerminalComponentRequester } from './terminal-component.js';
+import type { TerminalComponentRequester, WebPanelRequester } from './terminal-component.js';
+import { isAbsolute } from 'node:path';
+import { webComponentOwners } from './web-component-asset.js';
 import type { AiProvider, ChatOptions, ChatResponse } from '../providers/index.js';
 import { streamProviderTurn } from '../agent/provider-turn.js';
 import type { BeforeSpecializedModel, SpecializedModelType, SpecializedModelRequest, SpecializedProviderSource } from '../providers/specialized-models.js';
@@ -74,6 +77,8 @@ export interface ExtensionInteractionRequest {
   fields?: ExtensionInteractionField[];
   output?: string;
   ansi?: boolean;
+  /** Optional classification for a physical terminal waiting on this dialog. */
+  blockedKind?: 'permission' | 'question' | 'auth';
   /** Optional host-side timeout for dialog interactions, in milliseconds. */
   timeoutMs?: number;
   /** Optional cancellation signal; never serialized to clients. */
@@ -145,6 +150,8 @@ export interface ExtensionRuntimeContext {
   requestInteraction?(request: ExtensionInteractionRequest): ExtensionInteractionPromise;
   /** Optional native executable UI host, never a serialized factory or browser code payload. */
   requestTerminalComponent?: TerminalComponentRequester;
+  /** Present for an installed command in a Web host. Open a session-owned, nonblocking panel. */
+  openWebPanel?: WebPanelRequester;
   /** Optional session-scoped host message/run admission, never a raw runtime or process controller. */
   hostControl?: ExtensionHostControl;
   /** RPC presentation intents only; never terminal control sequences or input execution. */
@@ -158,6 +165,8 @@ export interface ExtensionCommandView {
 export interface ExtensionCommand {
   description: string;
   usage?: string;
+  /** Web argument completion: text after the slash command, with an argument-relative UTF-16 cursor. Return an insertion, not a command or draft replacement. */
+  completeArgument?: ExtensionDraftCompleter;
   /** Optional request-local draft intent sink. No readback, dispatch or submission. */
   handler(args: string, context: ExtensionRuntimeContext, setDraftText?: (text: string) => void, view?:Readonly<ExtensionCommandView>, pasteToEditor?: (text:string)=>void): void | string | Promise<void | string>;
 }
@@ -498,6 +507,7 @@ export class ExtensionRegistry {
   captureEditorInput() { return this.editorInput; }
   private readonly draftCompletions = new Map<string,Owned<Readonly<{complete:ExtensionDraftCompleter;signal:AbortSignal;projectCwd?:string}>>>();
   private readonly commandMetadata = new WeakMap<ExtensionCommand, {description:string;usage?:string}>();
+  private readonly argumentCompletions = new WeakMap<ExtensionCommand, Readonly<{id:string; complete:ExtensionDraftCompleter; signal:AbortSignal}>>();
   private readonly contributionLayers = new WeakMap<object, Map<string, Array<Owned<unknown>>>>();
   private contributionOrder = 0;
   private readonly providerRouters = new Map<string, () => void>();
@@ -750,23 +760,25 @@ export class ExtensionRegistry {
   }
 
   /** Host-only registration provenance; no guest callback or trust lookup. */
-  captureCommand(name:string): {command:ExtensionCommand;projectCwd?:string}|undefined {
+  captureCommand(name:string) {
     const normalized=this.normalizeName(name);
     const entry=this.resolvedCommands().find(item=>item.name===normalized)?.entry;
     const owner=entry && this.loaded.get(entry.owner);
     if(!entry || !owner)return;
-    return {command:entry.value,...(owner.source?.project?{projectCwd:owner.source.cwd}:{})};
+    return {command:entry.value, argumentCompletion:this.argumentCompletions.get(entry.value),
+      projectCwd:owner.source?.project?owner.source.cwd:undefined};
   }
 
   getShortcut(chord:string):ExtensionShortcut|undefined {return this.shortcuts.get(normalizeExtensionShortcut(chord))?.value;}
   getShortcuts():Array<{chord:string;description:string;extensionId:string}>{return [...this.shortcuts].map(([chord,entry])=>({chord,description:entry.value.description,extensionId:entry.owner}));}
 
   /** A supplied scope exposes only global commands and commands from its admitted project root. */
-  getCommands(scope?: { projectCwd?: string }): Array<{ name: string; description: string; usage?: string; extensionId: string }> {
+  getCommands(scope?: { projectCwd?: string; includeArgumentCompletion?: boolean }): Array<{ name: string; description: string; usage?: string; extensionId: string; completionId?: string }> {
     return this.resolvedCommands().flatMap(({name, entry}) => {
       const source=this.loaded.get(entry.owner)?.source;
       if(scope && source?.project && source.cwd!==scope.projectCwd)return [];
-      return [{name,...this.commandMetadata.get(entry.value)!,extensionId:entry.owner}];
+      const completionId=scope?.includeArgumentCompletion && this.argumentCompletions.get(entry.value)?.id;
+      return [{name,...this.commandMetadata.get(entry.value)!,extensionId:entry.owner,...(completionId?{completionId}:{})}];
     });
   }
 
@@ -822,19 +834,26 @@ export class ExtensionRegistry {
     });
   }
 
-  private readonly operatorShellContexts = new WeakMap<ExtensionRuntimeContext, AbortSignal | undefined>();
+  private readonly operatorShellContexts = new WeakMap<ExtensionRuntimeContext, {
+    admissionSignal?: AbortSignal;
+    finishOutput?: (truncated: boolean) => Promise<ShellOutputRetention>;
+  }>();
 
   /** Explicit operator entry; guest tool arguments never select this admission path. */
   executeOperatorShell(input: {command: string; excludeFromContext?: boolean; timeout?: number}, context: ExtensionRuntimeContext,
-    signal?: AbortSignal, admissionSignal?: AbortSignal): Promise<ExtensionToolResult> {
+    signal?: AbortSignal, admissionSignal?: AbortSignal,
+    finishOutput?: (truncated: boolean) => Promise<ShellOutputRetention>): Promise<ExtensionToolResult> {
     if (signal?.aborted || admissionSignal?.aborted) return Promise.reject(new AgentAbortError());
     const owned = {...context};
-    this.operatorShellContexts.set(owned,admissionSignal);
+    this.operatorShellContexts.set(owned, { admissionSignal, finishOutput });
     return this.executeTool('bash', input, owned, signal);
   }
 
   isOperatorShellContext(context: ExtensionRuntimeContext): boolean { return this.operatorShellContexts.has(context); }
-  operatorShellAdmissionSignal(context: ExtensionRuntimeContext): AbortSignal | undefined { return this.operatorShellContexts.get(context); }
+  operatorShellAdmissionSignal(context: ExtensionRuntimeContext): AbortSignal | undefined { return this.operatorShellContexts.get(context)?.admissionSignal; }
+  finishOperatorOutput(context: ExtensionRuntimeContext, truncated: boolean) {
+    return this.operatorShellContexts.get(context)?.finishOutput?.(truncated);
+  }
 
   async executeTool(
     name: string,
@@ -879,11 +898,11 @@ export class ExtensionRegistry {
     const hostTerminalComponent = context.requestTerminalComponent;
     const hostControl = context.hostControl;
     const admission = toolAdmissions.get(context);
-    const operatorShell = this.operatorShellContexts.has(context);
+    const operatorShell = this.operatorShellContexts.get(context);
     const operatorContext = operatorShell ? {cwd:context.cwd,currentSessionId:context.currentSessionId,
       sessionManager:context.sessionManager,isProjectTrusted:context.isProjectTrusted,projectTrusted:context.projectTrusted,
       onProcessOutput:context.onProcessOutput,processOutputPath:context.processOutputPath,notify:context.notify} : undefined;
-    const operatorAdmission = this.operatorShellContexts.get(context);
+    const operatorAdmission = operatorShell?.admissionSignal;
     const operatorExclusion = operatorShell ? (input as {excludeFromContext?: boolean}).excludeFromContext : undefined;
     const beforeSignal = operatorAdmission ? AbortSignal.any([...(signal ? [signal] : []),operatorAdmission]) : signal;
     const {sessionManager, currentSessionId, cwd}=context;
@@ -914,10 +933,10 @@ export class ExtensionRegistry {
       admission?.();
       const executionContext = { ...hook.data.context, toolCallId: hostToolCallId,
         onProgress: hostToolCallId ? hostProgress : undefined, executeTool: hostExecuteTool,
-        requestTerminalComponent: hostTerminalComponent, hostControl };
+        requestTerminalComponent: hostTerminalComponent, openWebPanel: undefined, hostControl };
       if (operatorShell) {
         Object.assign(executionContext,operatorContext);
-        this.operatorShellContexts.set(executionContext,operatorAdmission);
+        this.operatorShellContexts.set(executionContext, operatorShell);
       }
       if (operatorAdmission?.aborted) throw new AgentAbortError();
       if (signal?.aborted) throw new Error(`Tool execution aborted: ${name}`);
@@ -938,22 +957,39 @@ export class ExtensionRegistry {
   }
 
   private withHostCapabilities<T>(extension: LoadedExtension, context: ExtensionRuntimeContext,
-    invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal, command = false): T | Promise<T> {
+    invoke: (context: ExtensionRuntimeContext) => T | Promise<T>, signal?: AbortSignal, surface?: 'command' | 'tool'): T | Promise<T> {
     const request = context.requestTerminalComponent;
-    const control = !command && context.hostControl?.session ? {...context.hostControl,session:undefined} : context.hostControl;
-    if (!request && !control) return invoke(context);
+    const command = surface === 'command';
+    const installed = extension.packageContributions && extension.source && isAbsolute(extension.id);
+    const panel = installed && command ? context.openWebPanel : undefined;
+    const webOwner = installed && (command || surface === 'tool' && context.toolCallId) ? {
+      moduleFile: extension.id, signal: extension.componentLifetime.signal,
+      toolCallId: surface === 'tool' ? context.toolCallId : undefined,
+    } : undefined;
+    const source = context.hostControl;
+    const control = !command && (source?.session || source?.recordExternalUsage)
+      ? {...source,session:undefined,recordExternalUsage:undefined} : source;
+    if (!request && !control && !context.openWebPanel) return invoke(context);
     const operation = new AbortController();
     const lifetime = AbortSignal.any([extension.componentLifetime.signal, operation.signal, ...(signal ? [signal] : [])]);
     const bound: TerminalComponentRequester = (factory, options) => {
       const combined = options.signal ? AbortSignal.any([lifetime, options.signal]) : lifetime;
-      return combined.aborted ? Promise.resolve({ status: 'cancelled' })
-        : request!(factory, { ...options, signal: combined });
+      const owned = { ...options, signal: combined };
+      if (webOwner && options.web) webComponentOwners.set(owned, webOwner);
+      return combined.aborted ? Promise.resolve({ status: 'cancelled' }) : request!(factory, owned);
     };
     return (async () => {
       try {
-        const owned = {...context, ...(request ? {requestTerminalComponent:bound} : {}),
+        const openWebPanel: WebPanelRequester | undefined = panel && webOwner ? (factory, options) => {
+          if (lifetime.aborted) return Promise.resolve(false);
+          const owned = { ...options, signal: options.signal ? AbortSignal.any([options.signal, lifetime]) : lifetime };
+          webComponentOwners.set(owned, webOwner);
+          return panel(factory, owned);
+        } : undefined;
+        const owned = {...context, ...(request ? {requestTerminalComponent:bound} : {}), openWebPanel,
           ...(control ? {hostControl:bindExtensionHostControl(control,{sessionId:context.currentSessionId??'',cwd:context.cwd??''},lifetime)} : {})};
-        if (this.operatorShellContexts.has(context)) this.operatorShellContexts.set(owned,this.operatorShellContexts.get(context));
+        const operator = this.operatorShellContexts.get(context);
+        if (operator) this.operatorShellContexts.set(owned, operator);
         return await invoke(owned);
       }
       finally { operation.abort(); }
@@ -1680,9 +1716,10 @@ export class ExtensionRegistry {
       },
       registerCommand: (name, command) => {
         active();
-        const normalized = this.normalizeName(name), {handler,description,usage}=command;
+        const normalized = this.normalizeName(name), {handler,description,usage,completeArgument}=command;
         active();
         if(typeof handler!=='function')throw Error('Invalid command handler.');
+        if(completeArgument!==undefined && typeof completeArgument!=='function')throw Error('Invalid command argument completer.');
         const registered=Object.freeze<ExtensionCommand>({description,...(usage===undefined?{}:{usage}),handler:(args,context,sink,view,paste)=>this.withHostCapabilities(extension,context,bound=>{
           active();
           if (!sink && !view && !paste) return handler.call(command,args,bound);
@@ -1703,10 +1740,13 @@ export class ExtensionRegistry {
             open=false;
             return result;
           } catch (error) { open=false; throw error; }
-        },undefined,true)});
+        },undefined,'command')});
         const metadata=copySessionCustomValue({description:registered.description,...(registered.usage===undefined?{}:{usage:registered.usage})},64*1024) as {description:string;usage?:string};
         if(typeof metadata.description!=='string'||metadata.description.length>16384||metadata.usage!==undefined&&(typeof metadata.usage!=='string'||metadata.usage.length>16384))throw new Error('Invalid command metadata.');
         this.commandMetadata.set(registered,Object.freeze(metadata));
+        if(completeArgument)this.argumentCompletions.set(registered,Object.freeze({
+          id:crypto.randomUUID(), complete:completeArgument, signal:extension.componentLifetime.signal,
+        }));
         extension.cleanups.push(this.registerContribution(this.commands,normalized,registered,extension,'command'));
       },
       registerShortcut:(chord,shortcut)=>{
@@ -1766,7 +1806,7 @@ export class ExtensionRegistry {
         const normalized = this.normalizeName(tool.name);
         const source = extension.source;
         const execute: ExtensionTool['execute'] = (input, context, signal) =>
-          this.withHostCapabilities(extension, context, bound => tool.execute(input, bound, signal), signal);
+          this.withHostCapabilities(extension, context, bound => tool.execute(input, bound, signal), signal, 'tool');
         extension.cleanups.push(this.registerContribution(this.tools, normalized, { ...tool, name: normalized,
           execute: source?.project ? async (input, context, signal) => {
             const {cwd, currentSessionId, sessionManager, isProjectTrusted} = context;

@@ -59,9 +59,9 @@ describe('emitted CLI Groq composition', () => {
           expect(records.find(record => record.id === 'groq-state')?.data.thinkingLevel).toBe(thinking);
           expect(records.find(record => record.id === 'groq-levels')?.data.levels).toEqual(['off', 'high']);
           const models = records.find(record => record.id === 'groq-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(7);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(5);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
-          expect(models).toContainEqual(expect.objectContaining({ provider, id: 'qwen/qwen3.8-27b', name: 'Qwen3.8 27B', contextWindow: 131042, maxTokens: 16384, input: ['text', 'image'], cost: { input: 0.8, output: 4, cacheRead: 0, cacheWrite: 0 } }));
+          expect(models).toContainEqual(expect.objectContaining({ provider, id: 'qwen/qwen3.8-27b', name: 'Qwen3.8 27B', contextWindow: 131072, maxTokens: 16384, input: ['text', 'image'], cost: { input: 0.8, output: 4, cacheRead: 0, cacheWrite: 0 } }));
         }
       }
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1);

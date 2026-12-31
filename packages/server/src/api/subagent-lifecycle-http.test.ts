@@ -37,6 +37,14 @@ describe('native authenticated child runtime, policy and journal HTTP', () => {
       const history = await f.request(`/api/sessions/${child.childSessionId}`).then(response => response.json());
       expect(history).toMatchObject({ parentId: parent.id, metadata: { subagent: true, subagentDepth: 1 } });
       expect(history.messages.at(-1).content).toBe('CHILD_RESULT_é😀');
+      const page = (id: string, parentId: string) => f.request(`/api/sessions/${id}/messages?${new URLSearchParams({
+        expectedCwd: f.cwd, expectedParentId: parentId, limit: '1',
+      })}`);
+      expect(await (await page(child.childSessionId, parent.id)).json()).toMatchObject({ messages: [{ content: 'CHILD_RESULT_é😀' }] });
+      for (const [id, owner] of [[child.childSessionId, 'different-parent'], [parent.id, parent.id]]) {
+        const refused = await page(id, owner); expect(refused.status).toBe(409);
+        expect(await refused.json()).toMatchObject({ code: 'SESSION_FAMILY_CHANGED' });
+      }
       expect(await f.request('/api/subagents/runs').then(response => response.json())).toEqual([]);
     } finally { await f.close(); }
   }, 30_000);

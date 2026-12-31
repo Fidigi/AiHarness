@@ -47,7 +47,7 @@ import {
 import { createCliProviderRuntime } from '../providers/provider-runtime.js';
 import { resolveOfflineMode } from '../cli/offline-mode.js';
 import { cliToolsDisabled, cliToolSelectionOptions, unknownCliToolNames } from '../cli/tool-selection.js';
-import { resolveStartupSession, resolveStartupSessionDirectory } from '../sessions/startup-session.js';
+import { resolveStartupSession, resolveStartupSessionDirectory, resolveStartupSessionFile } from '../sessions/startup-session.js';
 import { ResourceManager } from '../resources/resource-manager.js';
 import { RpcExtensionUiBridge } from './rpc-extension-ui.js';
 import { isRpcCommandRequest, RpcController, rpcParseError } from './rpc-controller.js';
@@ -292,17 +292,16 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       }
     }
     const sessionDirectory = resolveStartupSessionDirectory(
-      {
-        session: options.session,
-        sessionDir: options.sessionDir,
-      },
+      options,
       canonicalCwd,
       process.env,
       undefined,
       settingsResolution.settings.sessionDir,
     );
+    const sourceSessionFile = options.fork ? undefined : resolveStartupSessionFile(options.session, canonicalCwd);
+    const store = new JsonlSessionStore(sessionDirectory, !options.noSession, sourceSessionFile);
     if (!options.noSession) {
-      sessionManager.setStore(new JsonlSessionStore(sessionDirectory));
+      sessionManager.setStore(store);
       // Defer hydration until credential discovery; controller/session selection is later.
     }
 
@@ -480,8 +479,7 @@ export async function runRpcMode(options: RpcStartupOptions = {}): Promise<'SIGI
       providers,
       sessionManager,
       sessionId: startupSession.id,
-      sessionDir: options.noSession ? undefined : sessionDirectory
-        ?? path.join(process.env.HOME || '.', '.ai-harness', 'sessions'),
+      sessionFile: id => store.getSessionFilePath(id),
       extensionRegistry,
       resourceManager,
       providerName: startup.providerName,

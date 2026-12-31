@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { McpProtocolClient } from './protocol-client.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { FetchLike } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { McpServerTestTarget } from './config-inventory.js';
@@ -307,8 +308,8 @@ async function runDefaultDriver(
   await validate();
   if (!('url' in resolved.config)) throw new McpOAuthFlowServiceError('not-oauth', 'The MCP server does not use OAuth.');
   const fetcher = boundedMcpOAuthFetch(context.signal, options.requestTimeoutMs);
-  const transport = createHttpTransport(resolved.config, binding.provider, fetcher);
-  const client = new Client({ name: 'ai-harness-oauth', version: '1.0.0' }, { capabilities: {} });
+  const client = new McpProtocolClient({ name: 'ai-harness-oauth', version: '1.0.0' }, resolved.config.protocolVersion);
+  const transport = createHttpTransport(resolved.config, binding.provider, client.fetcher(new URL(resolved.config.url), fetcher));
   try {
     try {
       await client.connect(transport, {
@@ -358,11 +359,8 @@ async function runDefaultDriver(
       },
       validateWrite: async () => { await validate(); },
     });
-    const verifyTransport = createHttpTransport(verifyResolved.config, passive.provider, fetcher);
-    const verifyClient = new Client(
-      { name: 'ai-harness-oauth-verify', version: '1.0.0' },
-      { capabilities: {} },
-    );
+    const verifyClient = new McpProtocolClient({ name: 'ai-harness-oauth-verify', version: '1.0.0' }, verifyResolved.config.protocolVersion);
+    const verifyTransport = createHttpTransport(verifyResolved.config, passive.provider, verifyClient.fetcher(new URL(verifyResolved.config.url), fetcher));
     try {
       await validate();
       await verifyClient.connect(verifyTransport, {

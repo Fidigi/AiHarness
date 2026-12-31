@@ -9,6 +9,10 @@ it('uses the shipped renderer and keeps unsupported, nested, narrow and retired 
   const text = await renderer.project(source, 120);
   expect(text).toMatch(drawing); expect(text).not.toContain('```mermaid');
   expect(await renderer.project(source, 12)).toBe(source);
+  const narrow = new MermaidStream('streaming', renderer, () => 12);
+  expect(await narrow.feed(source)).toBe(source);
+  expect(await narrow.feed('', true)).toContain('Mermaid diagram not rendered: needs 33 columns, 12 available');
+  expect(await narrow.feed('', true)).toBe('');
   const wrong = '```mermaid\nunknownGraphKind AH_GRAPH\n```\n';
   expect(await renderer.project(wrong, 120)).toBe(wrong);
   const nested = '````text\n' + source + '````\n';

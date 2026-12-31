@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { createLocalTLSFixture } from './fixtures/oauth-local-tls.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer, type Server } from 'node:https';
-import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,6 +144,32 @@ afterEach(async () => {
 });
 
 describe('actual top-level provider auth CLI', () => {
+  it('targets only the explicit standalone profile and never falls back on a refused logout', async () => {
+    const selected = path.join(root, 'selected profile'), link = path.join(root, 'linked');
+    await mkdir(selected); await symlink(agent, link);
+    for (const dir of [agent, selected]) {
+      const service = new ProviderCredentialService({ store: new EncryptedCredentialStore(path.join(dir, 'credentials.enc'), master) });
+      await service.load(); await service.setApiKey('synthetic', token, true);
+    }
+    const original = await readFile(path.join(agent, 'credentials.enc'));
+    const env = { AI_HARNESS_OFFLINE: '1' };
+    const listed = await invoke(['auth', 'list', '--json', '--agent-dir=../selected profile'], env);
+    expect(listed).toMatchObject({ code: 0, signal: null, stderr: '' });
+    expect(listed.stdout).not.toContain(token);
+    expect(JSON.parse(listed.stdout)).toContainEqual(expect.objectContaining({ provider: 'synthetic', stored: expect.anything() }));
+    for (const dir of [cwd, link, '   ']) {
+      const denied = await invoke(['auth', 'logout', 'synthetic', '--agent-dir', dir], env);
+      expect(denied).toMatchObject({ code: 2, signal: null, stdout: '' });
+      expect(denied.stderr).toContain('--agent-dir');
+    }
+    const result = await invoke(['--agent-dir', agent, '--agent-dir', '../selected profile', 'auth', 'logout', 'synthetic'], env);
+    expect(result).toMatchObject({ code: 0, signal: null, stdout: expect.stringContaining('Stored provider credentials removed') });
+    const reload = new ProviderCredentialService({ store: new EncryptedCredentialStore(path.join(selected, 'credentials.enc'), master) });
+    await reload.load(); expect(reload.list()).toEqual([]);
+    expect(await readFile(path.join(agent, 'credentials.enc'))).toEqual(original);
+    expect(requests).toEqual([]); expect(await readdir(cwd)).toEqual([]);
+  }, 20_000);
+
   it('discovers help and rejects unknown/boolean/conflicting options before startup', async () => {
     const help = await invoke(['auth', '--help']);
     expect(help).toMatchObject({ code: 0, signal: null, stderr: '' });

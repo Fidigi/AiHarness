@@ -39,8 +39,8 @@ export class KeyBindingManager {
   private bindings: KeyBinding[] = [];
   private isStreaming = false;
   private loadGeneration = 0;
-  constructor(private readonly redactText: (value: string) => string = value => value) { this.registerDefaults(); }
-  registerDefaults(): void { this.defaults = defaultTerminalBindings(); }
+  constructor(private readonly redactText: (value: string) => string = value => value, private readonly wsl = false) { this.registerDefaults(); }
+  registerDefaults(): void { this.defaults = defaultTerminalBindings(this.wsl); }
   registerAction(id: string, action: Action): void { this.actions.set(id, actionSnapshot(action)); }
   registerHandler(handler: KeyBindingHandler): void {
     const key = this.normalizeKeys(handler.keys);

@@ -139,6 +139,17 @@ describe('bounded executable extension selectors', () => {
     expect(test.registry.getCommands().map(command => command.name)).toEqual(['retained']);
   });
 
+  it('rejects a partial brace exclusion even with no candidates and keeps the previous generation', async () => {
+    const test = await fixture();
+    const selected = await test.file('global/selected.mjs', 'export default api => api.registerCommand("kept", { description: "kept", handler: () => "kept" });');
+    let selectors = [selected];
+    const loader = new ExtensionModuleLoader(test.registry, { cwd: test.cwd, includeGlobalLocation: false, selectors: () => selectors });
+    expect(await loader.loadAll()).toMatchObject({ committed: true, loaded: [selected] });
+    selectors = [`!${test.global}/{1..200001..2}.mjs`];
+    expect(await loader.reload()).toMatchObject({ committed: false, generation: 1, loaded: [selected], errors: [{ path: '<discovery>' }] });
+    expect(test.registry.getCommands().map(command => command.name)).toEqual(['kept']);
+  });
+
   it.each(['glob', 'exact selector', 'ordinary path'])('fails closed on a truncated %s directory rather than importing an arbitrary prefix', async mode => {
     const test = await fixture();
     await Promise.all(Array.from({ length: 1_001 }, (_, index) => test.file(`global/${index}.mjs`)));

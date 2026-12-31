@@ -17,6 +17,7 @@ import { CloudflareWorkersAiChatProvider, CLOUDFLARE_CHAT_MODELS, ProviderFactor
 import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/cloudflare-workers-ai-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const first = '@cf/deepseek-ai/deepseek-v4-flash-0731', second = '@cf/deepseek-ai/deepseek-v4-pro-0813';
@@ -42,6 +43,34 @@ async function fixture(reply?: ((body: Record<string, unknown>) => Record<string
 }
 
 describe('explicit Cloudflare Workers AI C SDK', () => {
+  it.each([
+    ['@cf/ibm-granite/granite-4.0-h-micro', ''], ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', ''],
+    ['@cf/openai/gpt-oss-120b', ''], ['@cf/openai/gpt-oss-20b', ''], ['@cf/zai-org/glm-5.3', null],
+  ] as const)('%s uses %j textless replay without splitting the tool pair', async (model, content) => {
+    const { calls, baseUrl } = await fixture();
+    const assistant = (id: string, text: string): Message => ({ id, role: 'assistant', content: text, timestamp: new Date(1),
+      provider: 'cloudflare-workers-ai', api: 'openai-completions', model, toolCalls: [{ id, name: 'echo', input: { x: 1 } }] });
+    const output = (id: string): Message => ({ id: `${id}-result`, role: 'tool', content: 'result', toolCallId: id, timestamp: new Date(2) });
+    const input = [message, assistant('textless', ''), output('textless'), { ...message, id: 'later' }, assistant('visible', 'Keep text'), output('visible')];
+    const before = structuredClone(input);
+    const declaration = (id: string) => [{ id, type: 'function', function: { name: 'echo', arguments: '{"x":1}' } }];
+    const expected = [{ role: 'user', content: 'Hello' }, { role: 'assistant', content, tool_calls: declaration('textless') },
+      { role: 'tool', content: 'result', tool_call_id: 'textless' }, { role: 'user', content: 'Hello' },
+      { role: 'assistant', content: 'Keep text', tool_calls: declaration('visible') }, { role: 'tool', content: 'result', tool_call_id: 'visible' }];
+    const config = { type: 'cloudflare-workers-ai', model, baseUrl, apiKey: 'disposable-workers-textless' };
+    for (const Owner of [CloudflareWorkersAiChatProvider, providers.CloudflareWorkersAiMixedProvider]) {
+      const provider = new Owner(config);
+      await provider.chat(input);
+      expect(calls.at(-1)?.body.messages).toEqual(expected);
+      await provider.streamChat(input, () => {});
+      expect(calls.at(-1)?.body.messages).toEqual(expected);
+    }
+    class Derived extends CloudflareWorkersAiChatProvider {}
+    await new Derived(config).chat(input);
+    expect(calls.at(-1)?.body.messages.find((item: { role: string }) => item.role === 'assistant')?.content).toBeNull();
+    expect(input).toEqual(before);
+  });
+
   it.each(completionModels)('compares independently bound whole private Cloudflare Workers AI C bodies and typed carriers for %s', async model => {
     const reference = completions.rows.find((row: { model: string }) => row.model === model), events = { C: reference.seedResponseEvents }, replies = { C: reference.syntheticJsonResponse };
     const { calls, baseUrl } = await fixture(events, replies);
@@ -54,7 +83,7 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-cloudflare-workers-ai-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'cloudflare-workers-ai', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(reference.expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'cloudflare-workers-ai', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -68,7 +97,7 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned Cloudflare Workers AI C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-cloudflare-workers-ai-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-cloudflare-workers-ai-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Cloudflare Workers AI C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Cloudflare Workers AI C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok', ...(reference.published.compat.requiresReasoningContentOnAssistantMessages ? { reasoning_content: '' } : {}) }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -76,7 +105,7 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'cloudflare-workers-ai', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'cloudflare-workers-ai', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-cloudflare-workers-ai-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-cloudflare-workers-ai-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-cloudflare-workers-ai-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -104,10 +133,10 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
       const provider = new Ctor({ type: 'cloudflare-workers-ai', apiKey: 'disposable-cloudflare-workers-ai-c', model, baseUrl }); provider.getProviderType = () => 'forged-cloudflare-workers-ai-c-provider'; provider.getModelApi = () => 'forged-cloudflare-workers-ai-c-api'; let captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned Cloudflare Workers AI C reference system', sessionId: 'cloudflare-workers-ai-c-bound' }, options = { ...base, get model() { return model; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(model === first ? second : first); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'cloudflare-workers-ai', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'cloudflare-workers-ai', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.CLOUDFLARE_CHAT_MODELS.find(profile => profile.id === model)!.pricing!; expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? second : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? second : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -129,7 +158,7 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Cloudflare chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', ...(profile.compat.requiresReasoningContentOnAssistantMessages ? { reasoning_content: '' } : {}), tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(28); expect(refusals).toBe(44);
+    expect(calls).toHaveLength(28); expect(refusals).toBe(48);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -142,11 +171,38 @@ describe('explicit Cloudflare Workers AI C SDK', () => {
   });
 
 
-  it('publishes eighteen reviewed chat profiles, not classifier/image models or a factory reservation', async () => {
+  it.each([CloudflareWorkersAiChatProvider, providers.CloudflareWorkersAiMixedProvider, providers.CloudflareAiGatewayProvider])(
+    'keeps PhoneLLM chat-only with route-specific caps, tools and affinity on %s', async Adapter => {
+      const { calls, baseUrl } = await fixture(), gateway = Adapter === providers.CloudflareAiGatewayProvider;
+      const model = (gateway ? 'workers-ai/' : '') + '@cf/daily-co/phonellm-mini-alpha-2';
+      const provider = new Adapter({ type: 'operator', apiKey: 'synthetic-phone', model, baseUrl });
+      expect(await provider.getAvailableModels()).toContain(model);
+      expect(provider.getSpecializedModels().some(row => row.virtual)).toBe(false);
+      await expect(provider.classify({ model, input: 'x', labels: ['yes', 'no'] })).rejects.toThrow('classifier is not supported');
+      await expect(provider.classifyQuestions({ model, state: {}, questions: { ok: { type: 'boolean', prompt: 'OK?' } } })).rejects.toThrow('classifier is not supported');
+      await expect(provider.chat([message], { maxTokens: 262141 })).rejects.toThrow();
+      await expect(provider.chat([{ ...message, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,aGVsbG8=' }] }])).rejects.toThrow();
+      expect(calls).toHaveLength(0);
+      const reply = await provider.chat([message], { thinking: 'max', sessionId: 'phone' });
+      expect(reply.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, totalTokens: 12, costUsd: expect.closeTo(0.00000078, 14) });
+      const field = gateway ? 'max_tokens' : 'max_completion_tokens';
+      expect(calls[0].body[field]).toBe(258042);
+      expect(calls[0].headers).toMatchObject({ session_id: 'phone', 'x-client-request-id': 'phone', 'x-session-affinity': 'phone' });
+      await provider.chat([message], { maxTokens: 64, sessionId: 'phone', cacheRetention: 'none',
+        tools: [{ name: 'echo', description: 'echo', parameters: { type: 'object', properties: {} } }] });
+      expect(calls[1].body[field]).toBe(64);
+      expect(calls[1].body.tools[0].function.strict).toBe(gateway ? undefined : false);
+      for (const header of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(calls[1].headers[header]).toBeUndefined();
+      for (const { body } of calls) for (const key of ['thinking', 'reasoning_effort', gateway ? 'max_completion_tokens' : 'max_tokens']) expect(body).not.toHaveProperty(key);
+    });
+
+  it('publishes nineteen reviewed chat profiles, not classifier/image models or a factory reservation', async () => {
     const { provider, calls } = await fixture();
-    expect(CLOUDFLARE_CHAT_MODELS).toHaveLength(18); expect(Object.isFrozen(CLOUDFLARE_CHAT_MODELS)).toBe(true);
+    expect(CLOUDFLARE_CHAT_MODELS).toHaveLength(19); expect(Object.isFrozen(CLOUDFLARE_CHAT_MODELS)).toBe(true);
     expect(CLOUDFLARE_CHAT_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(CLOUDFLARE_CHAT_MODELS.map(profile => profile.id));
+    expect(await provider.getAvailableModels()).toEqual(CLOUDFLARE_CHAT_MODELS.map(profile => profile.id).filter(id => ![
+      first, second, '@cf/moonshotai/kimi-k2.6', '@cf/moonshotai/kimi-k2.7-code', '@cf/nvidia/nemotron-3-120b-a12b',
+      '@cf/qwen/qwen3-30b-a3b-fp8', '@cf/zai-org/glm-5.2', '@cf/zai-org/glm-5.3-flash'].includes(id)));
     expect(provider.canDiscoverModels()).toBe(false); expect(provider.getModelApi(model)).toBe('openai-completions');
     expect(provider.getConfiguredModel()).toBe(model); expect(ProviderFactory.has('cloudflare-workers-ai')).toBe(false);
     expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);

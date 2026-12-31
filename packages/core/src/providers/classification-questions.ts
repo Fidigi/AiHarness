@@ -14,6 +14,7 @@ export interface QuestionClassificationRequest {
   images?: GeneratedImage[];
 }
 export interface QuestionClassificationResult {
+  responseId?: string;
   answers: Record<string, { value: string | number | boolean; probabilities: Array<{ value: string | number | boolean; probability: number }> }>;
   usage?: TokenUsage;
 }

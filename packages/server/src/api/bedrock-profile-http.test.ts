@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,10 +14,42 @@ async function fixture() { const root = await mkdtemp(path.join(os.tmpdir(), 'ai
 function requests(base: string, transport: typeof fetch) { return (route: string, body?: unknown, method = 'POST') => transport(base + route, { method, headers: { authorization: 'Bearer profile-admin', 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); }
 const json = () => Response.json({ output: { message: { role: 'assistant', content: [{ text: 'profile-key-ready' }] } }, stopReason: 'end_turn', usage: { inputTokens: 8, outputTokens: 2, totalTokens: 10 } });
 const binary = (text: string) => new Response(Buffer.concat([bedrockFrame('messageStart', { role: 'assistant' }), bedrockFrame('contentBlockDelta', { contentBlockIndex: 0, delta: { reasoningContent: { text: 'consider' } } }), bedrockFrame('contentBlockDelta', { contentBlockIndex: 0, delta: { reasoningContent: { signature } } }), bedrockFrame('contentBlockStop', { contentBlockIndex: 0 }), bedrockFrame('contentBlockDelta', { contentBlockIndex: 1, delta: { text } }), bedrockFrame('contentBlockStop', { contentBlockIndex: 1 }), bedrockFrame('messageStop', { stopReason: 'end_turn' }), bedrockFrame('metadata', { usage: { inputTokens: 8, outputTokens: 2, totalTokens: 10 } })]), { headers: { 'content-type': 'application/vnd.amazon.eventstream' } });
+it('routes Bedrock SSO renewal through the runtime proxy without exposing its credentials in HTTP or the journal', async () => {
+  const f = await fixture(), tunnels: string[] = [], proxy = createServer();
+  proxy.on('connect', (request, socket) => { tunnels.push(request.url!); socket.end('HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n'); });
+  await new Promise<void>(resolve => proxy.listen(0, '127.0.0.1', resolve));
+  try {
+    vi.stubEnv('https_proxy', `http://proxy-user:private-proxy-secret@127.0.0.1:${(proxy.address() as { port: number }).port}`);
+    vi.stubEnv('no_proxy', 'oidc.eu-west-1.amazonaws.com');
+    const cache = path.join(path.dirname(f.file), 'sso', 'cache'); await mkdir(cache, { recursive: true });
+    await writeFile(path.join(cache, createHash('sha1').update('proxy-session').digest('hex') + '.json'), JSON.stringify({
+      accessToken: 'expired', expiresAt: new Date(0).toISOString(), clientId: 'private-id', clientSecret: 'private-secret', refreshToken: 'private-refresh' }));
+    await writeFile(f.file, '[unused]\n');
+    await writeFile(path.join(path.dirname(f.file), 'config'), '[profile chosen]\nsso_session=proxy-session\nsso_account_id=123456789012\nsso_role_name=SyntheticAccess\n[sso-session proxy-session]\nsso_start_url=https://synthetic.awsapps.com/start\nsso_region=eu-west-1\n');
+    const app = await start(f.config), request = requests(`http://127.0.0.1:${app.port}`, globalThis.fetch);
+    const status = await request('/api/provider-registry/auth', undefined, 'GET'); expect(status.status).toBe(200); expect(tunnels).toEqual([]);
+    expect((await request('/api/workspaces/trust', { cwd: f.cwd, confirm: true })).status).toBe(200);
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected direct request'));
+    const response = await request('/api/agent/runs', { cwd: f.cwd, provider: 'bedrock', model, input: 'proxy probe', toolPreset: 'chat-only', autoCompaction: false });
+    expect(response.status).toBe(202); const { run } = await response.json() as { run: { id: string; sessionId: string } };
+    const failed = await vi.waitFor(async () => {
+      const state = await request('/api/agent/runs/' + run.id, undefined, 'GET').then(result => result.json());
+      expect(state).toMatchObject({ phase: 'failed' }); return state;
+    }, { timeout: 5000 });
+    expect(tunnels).toEqual(Array(4).fill('oidc.eu-west-1.amazonaws.com:443'));
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    const journal = await readFile(path.join(f.dataDir, 'sessions', run.sessionId + '.jsonl'), 'utf8');
+    expect(JSON.stringify(failed) + await status.text() + journal).not.toMatch(/proxy-user|private-proxy-secret|private-refresh|private-secret|oidc\.eu-west-1/);
+  } finally { proxy.close(); }
+});
+
 it.each(['static', 'process', 'sso'] as const)('binds actual HTTP profile metadata/read-only admission, native signed restart/file rotation/privacy and once-only usage (%s)', async sourceKind => {
   const processProfile = sourceKind === 'process', ssoProfile = sourceKind === 'sso', f = await fixture(), transport = globalThis.fetch; let calls = 0, ssoCalls = 0, oidcCalls = 0, revision = 'A', region = 'us-west-2';
   const ssoCache = path.join(path.dirname(f.file), 'sso', 'cache', createHash('sha1').update('http-sso-session').digest('hex') + '.json'), oidcUrl = 'https://oidc.eu-west-1.amazonaws.com/token', ssoUrl = 'https://portal.sso.eu-west-1.amazonaws.com/federation/credentials?account_id=123456789012&role_name=SyntheticAccess';
-  if (ssoProfile) await mkdir(path.dirname(ssoCache), { recursive: true });
+  if (ssoProfile) {
+    vi.stubEnv('https_proxy', 'http://127.0.0.1:9'); vi.stubEnv('no_proxy', 'synthetic-profile-http.test:443');
+    await mkdir(path.dirname(ssoCache), { recursive: true });
+  }
   const helper = path.join(f.root, 'credential-helper.mjs'), output = path.join(f.root, 'helper-output.json'), marker = path.join(f.root, 'helper-executions');
   const save = async () => {
     if (ssoProfile) { await writeFile(ssoCache, JSON.stringify({ accessToken: 'HttpSsoToken' + revision, expiresAt: new Date(0).toISOString(), clientId: 'HttpSsoClient' + revision, clientSecret: 'HttpSsoSecret' + revision, refreshToken: 'HttpSsoRefresh' + revision, startUrl: 'https://synthetic.awsapps.com/start', region: 'eu-west-1' })); await writeFile(path.join(path.dirname(f.file), 'config'), '[profile chosen]\nsso_session=http-sso-session\nsso_account_id=123456789012\nsso_role_name=SyntheticAccess\nregion=' + region + '\n[sso-session http-sso-session]\nsso_start_url=https://synthetic.awsapps.com/start\nsso_region=eu-west-1\n'); return writeFile(f.file, '[unused]\n'); }

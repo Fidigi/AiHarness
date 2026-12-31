@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { copySessionCustomValue } from '../sessions/session-custom-data.js';
 import { refreshXaiToken, validXaiOAuthIdentity, type XaiOAuthIdentity } from './xai-oauth.js';
 import { refreshMetaApiKey, validMetaOAuthIdentity, type MetaOAuthIdentity } from './meta-oauth.js';
@@ -57,6 +57,8 @@ export interface ProviderOAuthCredential {
     provider: 'github-copilot';
     enterpriseDomain?: string;
     availableModelIds: string[];
+    /** Account-confirmed Decisions IDs. Legacy records without this list do not authorize classifiers. */
+    availableClassifierModelIds?: string[];
   } | {
     provider: 'openai-codex';
     accountId: string;
@@ -224,22 +226,69 @@ function validateCredential(value: unknown): ProviderCredential {
       credential.subscription = { provider: 'kimi-coding', oauthHost: subscription.oauthHost, grantId: subscription.grantId };
     } else {
       if (!subscription || typeof subscription !== 'object' || Array.isArray(subscription)
-        || subscription.provider !== 'github-copilot' || !credential.refreshToken || credential.expiresAt === undefined
-        || !Array.isArray(subscription.availableModelIds) || subscription.availableModelIds.length > 2048) invalid();
-      const ids = [...subscription.availableModelIds];
-      if (!ids.every(id => typeof id === 'string' && id.length > 0 && id.length <= 256
-        && !/[\u0000-\u0020\u007f-\u009f]/u.test(id)) || Buffer.byteLength(JSON.stringify(ids)) > MAX_OAUTH_RESPONSE_BYTES) invalid();
+        || subscription.provider !== 'github-copilot' || !credential.refreshToken || credential.expiresAt === undefined) invalid();
+      const modelIds = (value: unknown) => {
+        if (!Array.isArray(value) || value.length > 2048) return invalid();
+        const ids = [...value];
+        if (!ids.every(id => typeof id === 'string' && id.length > 0 && id.length <= 256
+          && !/[\u0000-\u0020\u007f-\u009f]/u.test(id)) || Buffer.byteLength(JSON.stringify(ids)) > MAX_OAUTH_RESPONSE_BYTES) invalid();
+        return [...new Set(ids)] as string[];
+      };
       try { getGitHubCopilotOAuthConfig(subscription.enterpriseDomain); }
       catch { invalid(); }
-      credential.subscription = { provider: 'github-copilot', availableModelIds: [...new Set(ids)],
+      credential.subscription = { provider: 'github-copilot', availableModelIds: modelIds(subscription.availableModelIds),
+        ...(subscription.availableClassifierModelIds === undefined ? {} : { availableClassifierModelIds: modelIds(subscription.availableClassifierModelIds) }),
         ...(subscription.enterpriseDomain === undefined ? {} : { enterpriseDomain: subscription.enterpriseDomain.toLowerCase() }) };
     }
   }
   return credential;
 }
 
+const subscriptionToolGrants = new WeakMap<ProviderCredential, { grant: string; identity: string; current?: () => boolean }>();
+function subscriptionToolIdentity(credential: ProviderCredential): string | undefined {
+  if (credential.type !== 'oauth') return undefined;
+  const subscription = credential.subscription;
+  if (subscription?.provider !== 'openai-codex' && subscription?.provider !== 'github-copilot') return undefined;
+  return createHash('sha256').update(JSON.stringify([subscription.provider,
+    subscription.provider === 'openai-codex' ? subscription.accountId : subscription.enterpriseDomain,
+    credential.accessToken, credential.refreshToken])).digest('hex');
+}
+function bindSubscriptionToolGrant(credential: ProviderCredential, grant: string | undefined): ProviderCredential {
+  if (!grant) return credential;
+  const identity = subscriptionToolIdentity(credential);
+  if (identity) subscriptionToolGrants.set(credential, { grant, identity });
+  return credential;
+}
+function subscriptionToolGrant(credential: ProviderCredential): string | undefined {
+  const record = subscriptionToolGrants.get(credential);
+  return record && record.identity === subscriptionToolIdentity(credential) ? record.grant : undefined;
+}
+/** An internal, session-scoped witness, not a credential or public account identifier. */
+export function subscriptionToolWitness(credential: ProviderCredential | undefined, sessionId: string): string | undefined {
+  const grant = credential && subscriptionToolGrant(credential);
+  if (!grant || !sessionId || Buffer.byteLength(sessionId) > 256 || sessionId.includes('\0')) return undefined;
+  return createHmac('sha256', grant).update('ai-harness/oauth-tool-witness/v1\0').update(sessionId).digest('hex');
+}
+/** Check the captured local slot without refreshing or accepting another resolved object. */
+export function isCurrentSubscriptionToolCredential(credential: ProviderCredential, sessionId: string, witness: string): boolean {
+  return subscriptionToolGrants.get(credential)?.current?.() === true && subscriptionToolWitness(credential, sessionId) === witness;
+}
+/** Domain-separated key for Copilot's private journal capsule, only while the local slot is current. */
+export function copilotOpaqueReplayKey(credential: ProviderOAuthCredential, sessionId: string): Buffer | undefined {
+  const grant = subscriptionToolGrant(credential);
+  if (!grant || credential.subscription?.provider !== 'github-copilot' || subscriptionToolGrants.get(credential)?.current?.() !== true
+    || !sessionId || Buffer.byteLength(sessionId) > 256 || sessionId.includes('\0')) return undefined;
+  return createHmac('sha256', grant).update('ai-harness/copilot-opaque-replay/v1\0').update(sessionId).digest();
+}
+function storedCredentialValue(credential: ProviderCredential): string {
+  return JSON.stringify({ ...credential, toolReplayGrant: subscriptionToolGrant(credential), revision: randomUUID() });
+}
 function parseStoredCredential(value: string): ProviderCredential {
-  try { return validateCredential(JSON.parse(value)); }
+  try {
+    const payload = JSON.parse(value), credential = validateCredential(payload);
+    const grant = payload.toolReplayGrant;
+    return bindSubscriptionToolGrant(credential, typeof grant === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u.test(grant) ? grant : undefined);
+  }
   catch (error) {
     if (error instanceof ProviderCredentialError) throw error;
     throw new ProviderCredentialError('invalid-credential', 'The provider credential is invalid.');
@@ -846,7 +895,7 @@ export class ProviderCredentialService {
 
   async setOAuth(provider: string, value: Omit<ProviderOAuthCredential, 'version' | 'type'>, persist = true): Promise<ProviderCredentialDescriptor> {
     const id = providerId(provider);
-    const credential = validateCredential({ version: 1, type: 'oauth', ...value });
+    const credential = bindSubscriptionToolGrant(validateCredential({ version: 1, type: 'oauth', ...value }), randomUUID());
     await this.save(id, credential, persist);
     return descriptor(id, credential, persist && this.options.store ? 'encrypted-store' : 'memory');
   }
@@ -883,12 +932,12 @@ export class ProviderCredentialService {
     }
     let consumed = false;
     return async value => {
-      const credential = validateCredential(value);
+      const credential = bindSubscriptionToolGrant(validateCredential(value), randomUUID());
       this.rememberCredential(credential);
       if (consumed) throw new ProviderCredentialError('credential-changed', 'The provider credential changed during resolution.');
       consumed = true;
       this.assertCurrent(id, generation, signal);
-      const serialized = JSON.stringify({ ...credential, revision: randomUUID() });
+      const serialized = storedCredentialValue(credential);
       const published = await store.compareAndSet(name, expected, serialized, revision);
       if (!published) throw new ProviderCredentialError('credential-changed', 'The provider credential changed during resolution.');
       try {
@@ -1046,11 +1095,11 @@ export class ProviderCredentialService {
     const generation = (this.generations.get(provider) ?? 0) + 1;
     this.generations.set(provider, generation);
     if (persist && this.options.store) {
-      await this.options.store.set(this.storageName(provider), JSON.stringify({ ...credential, revision: randomUUID() }));
+      await this.options.store.set(this.storageName(provider), storedCredentialValue(credential));
       this.assertCurrent(provider, generation);
       this.volatile.delete(provider);
     } else {
-      this.volatile.set(provider, structuredClone(credential));
+      this.volatile.set(provider, bindSubscriptionToolGrant(structuredClone(credential), subscriptionToolGrant(credential)));
     }
   }
 
@@ -1070,6 +1119,16 @@ export class ProviderCredentialService {
     this.redactor.add(credential.refreshToken);
   }
 
+  private bindResolvedToolSlot(provider: string, credential: ProviderCredential, generation: number, stored?: string): ProviderCredential {
+    const record = subscriptionToolGrants.get(credential);
+    if (record) {
+      const memory = this.volatile.get(provider);
+      record.current = () => (this.generations.get(provider) ?? 0) === generation && this.volatile.get(provider) === memory
+        && (stored === undefined || this.options.store?.get(this.storageName(provider)) === stored);
+    }
+    return credential;
+  }
+
   private async resolveStored(
     provider: string,
     credential: ProviderCredential,
@@ -1084,7 +1143,8 @@ export class ProviderCredentialService {
       && getKimiCodingOAuthConfig(options.kimiOAuthHost).tokenUrl !== getKimiCodingOAuthConfig(credential.subscription.oauthHost).tokenUrl) return undefined;
     const now = options.now ?? Date.now();
     if (credential.type !== 'oauth' || credential.expiresAt === undefined || credential.expiresAt > now + 60_000) {
-      return { credential: structuredClone(credential), descriptor: descriptor(provider, credential, source) };
+      const copy = bindSubscriptionToolGrant(structuredClone(credential), subscriptionToolGrant(credential));
+      return { credential: this.bindResolvedToolSlot(provider, copy, generation, expected), descriptor: descriptor(provider, credential, source) };
     }
     if (options.allowRefresh === false) return undefined;
     if (!credential.refreshToken || !options.oauth && !options.oauthRefresh && !credential.subscription) {
@@ -1093,11 +1153,13 @@ export class ProviderCredentialService {
     if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
     this.assertCurrent(provider, generation, options.signal);
     const refreshed = await this.refresh(credential, options.oauth, options);
+    bindSubscriptionToolGrant(refreshed, subscriptionToolGrant(credential));
     this.rememberCredential(refreshed);
     if (options.authorizeRefresh && !await options.authorizeRefresh()) return undefined;
     this.assertCurrent(provider, generation, options.signal);
+    let serialized: string | undefined;
     if (source === 'encrypted-store') {
-      const serialized = JSON.stringify({ ...refreshed, revision: randomUUID() });
+      serialized = storedCredentialValue(refreshed);
       const published = await this.options.store!.compareAndSet(this.storageName(provider), expected, serialized);
       if (!published) throw new ProviderCredentialError('credential-changed', 'The provider credential changed during resolution.');
       try {
@@ -1109,9 +1171,10 @@ export class ProviderCredentialService {
       }
     } else {
       this.generations.set(provider, generation + 1);
-      this.volatile.set(provider, structuredClone(refreshed));
+      this.volatile.set(provider, bindSubscriptionToolGrant(structuredClone(refreshed), subscriptionToolGrant(refreshed)));
     }
-    return { credential: refreshed, descriptor: descriptor(provider, refreshed, source) };
+    return { credential: this.bindResolvedToolSlot(provider, refreshed, serialized === undefined ? generation + 1 : generation, serialized),
+      descriptor: descriptor(provider, refreshed, source) };
   }
 
   private async refresh(
@@ -1182,6 +1245,7 @@ export class ProviderCredentialService {
         return { version: 1, type: 'oauth', accessToken: exchanged.accessToken, refreshToken: exchanged.refreshToken,
           expiresAt: exchanged.expiresAt, ...(current.tokenType ? { tokenType: current.tokenType } : {}),
           subscription: { provider: 'github-copilot', availableModelIds: exchanged.availableModelIds,
+            availableClassifierModelIds: exchanged.availableClassifierModelIds,
             ...(exchanged.enterpriseDomain === undefined ? {} : { enterpriseDomain: exchanged.enterpriseDomain }) } };
       } catch {
         if (options.signal?.aborted) throw options.signal.reason;

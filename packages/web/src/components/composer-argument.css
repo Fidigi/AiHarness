@@ -1,0 +1,2 @@
+.composer-controls .argument-completion { min-height: 44px; margin: 0; color: var(--text-primary); background: var(--surface-raised); }
+.composer-controls .argument-completion[aria-disabled=true] { cursor: progress; }

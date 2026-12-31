@@ -10,7 +10,10 @@ import { createAgentSession, ExtensionRegistry, JsonlSessionStore, SessionManage
 
 const [mode, scenario, steeringMode = 'one-at-a-time', followUpMode = 'one-at-a-time'] = process.argv.slice(2);
 assert.ok(['print', 'json', 'rpc', 'sdk', 'regular', 'fullscreen'].includes(mode));
-assert.ok(['tools', 'overflow', 'length', 'length-tools', 'queues'].includes(scenario));
+assert.ok(['tools', 'overflow', 'go-size', 'length', 'length-tools', 'queues'].includes(scenario));
+const goSize = scenario === 'go-size';
+const recoveryScenario = ['overflow', 'go-size', 'length'].includes(scenario);
+const model = goSize ? 'glm-5.3' : 'fixture-model';
 const root = await mkdtemp(path.join(os.tmpdir(), 'aih-run-contract-'));
 const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
 const executionFile = path.join(cwd, 'executions.txt');
@@ -33,17 +36,20 @@ const server = createServer(async (request, response) => {
     let text = ''; for await (const chunk of request) { text += chunk; assert.ok(text.length < 2_000_000); }
     assert.equal(request.headers.authorization, `Bearer ${secret}`);
     const body = JSON.parse(text);
+    if (goSize) { assert.equal(request.url, '/v1/chat/completions'); assert.equal(body.model, model); }
     if (!body.stream) {
-      summaries++; assert.ok(['overflow', 'length'].includes(scenario)); assert.equal(summaries, 1);
+      summaries++; assert.ok(recoveryScenario); assert.equal(summaries, 1);
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify({ choices: [{ message: { content: 'Earlier facts compressed.' }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 2, completion_tokens: 1, total_tokens: 3 } })); return;
     }
     attempts++; inputs.push(body.messages.filter(message => message.role === 'user' && typeof message.content === 'string').map(message => message.content));
     if (scenario === 'queues' && attempts === 1) { first.resolve(); await release.promise; }
-    if (scenario === 'overflow' && attempts === 1) {
+    if ((scenario === 'overflow' || goSize) && attempts === 1) {
       response.writeHead(400, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({ error: { code: 'context_length_exceeded', message: secret } })); return;
+      response.end(JSON.stringify(goSize ? { param: null, type: 'invalid_request_error', code: 'invalid_request_error',
+        message: 'Upstream request failed: [invalid_request_error] decoded body exceeds 50331648 bytes (request_id: private-go-size-peer)' }
+        : { error: { code: 'context_length_exceeded', message: secret } })); return;
     }
     let delta = { content: `RUN_CONTRACT_OK_${attempts}` }, finish_reason = 'stop';
     if (scenario === 'tools') {
@@ -88,17 +94,17 @@ const server = createServer(async (request, response) => {
     } else if (scenario === 'length' && attempts === 1) { delta = { content: 'unfinished answer' }; finish_reason = 'length'; }
     else { assert.equal(attempts, 2); assert.equal(summaries, 1); assert.ok(JSON.stringify(body.messages).includes('Earlier facts compressed.')); assert.ok(!JSON.stringify(body.messages).includes('unfinished answer')); }
     response.writeHead(200, { 'content-type': 'text/event-stream' });
-    response.end(`data: ${JSON.stringify({ choices: [{ delta, finish_reason }], model: 'fixture-model', usage: { prompt_tokens: 2, completion_tokens: 3, total_tokens: 5 } })}\n\ndata: [DONE]\n\n`);
+    response.end(`data: ${JSON.stringify({ choices: [{ delta, finish_reason }], model, usage: { prompt_tokens: 2, completion_tokens: 3, total_tokens: 5 } })}\n\ndata: [DONE]\n\n`);
   } catch (error) { serverError ??= error; response.writeHead(500); response.end('Invalid run fixture'); }
 });
 const deadline = (promise, phase = 'operation') => Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Run contract deadline: ${mode}/${scenario}/${phase}, attempts=${attempts}\n${stdout.slice(-4000)}`)), 12_000); })]).finally(() => clearTimeout(timer));
 try {
   await mkdir(cwd); await mkdir(agent); await writeFile(path.join(cwd, 'input.txt'), 'fixture input');
-  const settings = { quietStartup: true, steeringMode, followUpMode, retry: { enabled: false }, compaction: { enabled: ['overflow', 'length'].includes(scenario), keepRecentTokens: 20 } };
+  const settings = { quietStartup: true, steeringMode, followUpMode, retry: { enabled: false }, compaction: { enabled: recoveryScenario, keepRecentTokens: 20 } };
   await writeFile(path.join(agent, 'settings.json'), JSON.stringify(settings));
   const store = new JsonlSessionStore(sessions), manager = new SessionManager({ store });
   const session = await manager.create({ title: 'Run contract', cwd });
-  if (['overflow', 'length'].includes(scenario)) for (let i = 0; i < 3; i++) {
+  if (recoveryScenario) for (let i = 0; i < 3; i++) {
     await manager.addMessage(session.id, { role: 'user', content: `old-${i}: ${'x'.repeat(2000)}` });
     await manager.addMessage(session.id, { role: 'assistant', content: 'old answer' });
   }
@@ -132,6 +138,9 @@ export default api => api.registerTool({ name: 'recover', description: 'Record a
  return { content: 'safe retry executed' };
 } });`);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); const endpoint = `http://127.0.0.1:${server.address().port}/v1`;
+  if (goSize) await writeFile(extension, `import { OpenCodeGoProvider } from ${JSON.stringify(import.meta.resolve('@ai-harness/core'))};
+    export default api => api.registerProvider('owned-go', { defaultConfig: { model: ${JSON.stringify(model)}, baseUrl: ${JSON.stringify(endpoint)} },
+      create(config) { return new OpenCodeGoProvider(config); } });`);
   const waitUntil = async check => {
     const until = Date.now() + 8_000;
     while (!check()) { if (serverError) throw serverError; assert.ok(Date.now() < until, stdout.slice(-4000)); await new Promise(resolve => setTimeout(resolve, 10)); }
@@ -158,7 +167,8 @@ export default api => api.registerTool({ name: 'recover', description: 'Record a
       ...(mode === 'print' ? ['--print'] : ['regular', 'fullscreen'].includes(mode) ? ['--tui-mode', mode, '--verbose', '--theme', 'dark'] : ['--mode', mode]),
       '--offline', '--approve', '--no-mcp', '--no-extensions', '--no-context-files', '--session-dir', sessions, '--session-id', session.id,
       ...(scenario === 'tools' ? ['--tools', 'a,b,parent,child,mutate'] : scenario === 'length-tools' ? ['--tools', 'recover'] : scenario === 'queues' ? ['--tools', 'read'] : ['--no-tools']),
-      ...(['tools', 'length-tools'].includes(scenario) ? ['-e', extension] : []), '--model', 'local/fixture-model', ...(['rpc', 'regular', 'fullscreen'].includes(mode) ? [] : ['initial'])];
+      ...(['tools', 'length-tools', 'go-size'].includes(scenario) ? ['-e', extension] : []),
+      ...(goSize ? ['--api-key', secret] : []), '--model', `${goSize ? 'owned-go' : 'local'}/${model}`, ...(['rpc', 'regular', 'fullscreen'].includes(mode) ? [] : ['initial'])];
     const env = { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent, LOCAL_BASE_URL: endpoint, LOCAL_MODEL: 'fixture-model', LOCAL_API_KEY: secret, TERM: 'xterm-256color', NO_COLOR: '1' };
     if (['regular', 'fullscreen'].includes(mode)) {
       const { spawn } = await import(process.env.AIH_TEST_MODULES_ROOT
@@ -240,6 +250,11 @@ export default api => api.registerTool({ name: 'recover', description: 'Record a
     assert.equal(attempts, 2); assert.equal(summaries, 1); assert.ok(raw.some(entry => entry.type === 'custom' && entry.customType === 'run.context_recovery'));
     assert.ok(raw.some(entry => entry.type === 'compaction')); assert.ok(disk.includes('old-0:'));
     if (scenario === 'length') { assert.ok(raw.some(entry => entry.type === 'context_edit')); assert.ok(disk.includes('unfinished answer')); }
+    if (goSize) {
+      assert.deepEqual(inputs.map(messages => messages.some(input => input.startsWith('old-0:'))), [true, false]);
+      assert.equal(getSessionAccounting(raw, reloaded.get(session.id).activeLeafId).active.usage.totalTokens, 8);
+      assert.ok(!`${stdout}${stderr}${disk}`.includes('private-go-size-peer'));
+    }
   }
   console.log('RUN_CONTRACT_OK');
 } finally {

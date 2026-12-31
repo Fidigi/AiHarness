@@ -23,8 +23,9 @@ async function fixture() {
   await file(path.join(agent, 'more/nested/restored.mjs'), factory('restored'));
   await file(path.join(agent, 'more/nested/entry[1].mjs'), factory('literal'));
   await file(path.join(agent, 'more/nested/blocked.mjs'), 'throw new Error("excluded glob module executed");');
+  await file(path.join(agent, 'more/nested/skip100001.mjs'), 'throw new Error("excluded numeric module executed");');
   await file(path.join(agent, 'settings.json'), JSON.stringify({ extensions: [
-    'more/**/*.mjs', '!extensions/automatic.mjs', '!more/**/blocked.mjs', '!more/**/restored.mjs',
+    'more/**/*.mjs', '!more/**/skip{1..100001}.mjs', '!extensions/automatic.mjs', '!more/**/blocked.mjs', '!more/**/restored.mjs',
     '!more/**/entry*.mjs', '+more/nested/entry[1].mjs',
   ] }));
   await file(path.join(cwd, '.ai-harness/settings.json'), JSON.stringify({ extensions: [

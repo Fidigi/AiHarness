@@ -1,12 +1,13 @@
 import { expect, test, type Page } from './fixtures/test-budget';
 import { installMockApi, mockSession } from './fixtures/mock-api';
 import { switchSettingsWorkspace } from './fixtures/mcp-navigation';
-import { selectCatalogueModel, selectCustomModel, selectGeneralSettings, selectInstalledSkill, selectModelSettings, selectProviderConnection, selectProviderCredential, selectRegistryEntry, selectSettingsCategory, selectSettingsTool } from './fixtures/settings-navigation';
+import { selectCatalogueModel, selectCustomModel, selectGeneralSettings, selectInstalledSkill, selectModelSettings, selectProviderConnection, selectProviderCredential, selectRegistryEntry, selectSettingsCategory, selectSettingsTool, trackSkillInstructions } from './fixtures/settings-navigation';
 import { mcpFreshProjectInventory, mcpFreshProjectPreviewFixture } from './fixtures/mcp';
 import { selectionAnchorControl } from './fixtures/selection-anchor';
 
 const url = '/chat/pane-lifetime?cwd=%2Fworkspace';
 const pane = (page: Page) => page.getByRole('region', { name: 'Workspace explorer' });
+const openProject = (page: Page) => page.getByRole('button', { name: 'Open another project…', exact: true });
 
 async function product(page: Page) {
   await page.addInitScript(() => localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({
@@ -21,6 +22,7 @@ test('built Settings assets restore project-specific group, row and scope intent
     customModels: ['workspace-a', 'workspace-b'].map(id => ({ key: `openai:${id}`, provider: 'openai', id, name: id,
       capabilities: { reasoning: false, imageInput: false, toolCalls: true },
       createdAt: '2025-01-01T12:00:00.000Z', updatedAt: '2025-01-01T12:00:00.000Z' })) });
+  const reads = await trackSkillInstructions(page);
   await page.goto('/settings?cwd=%2Fworkspace#model');
   const catalog = page.locator('#model .model-catalog');
   await catalog.locator('summary').click();
@@ -31,7 +33,9 @@ test('built Settings assets restore project-specific group, row and scope intent
   const scope = page.locator('#tools').getByRole('combobox', { name: 'Scope', exact: true });
   await scope.selectOption('global');
   await selectSettingsTool(page, 'write');
+  expect(reads).toEqual([]);
   await selectInstalledSkill(page, 'release-notes');
+  await expect(page.locator('#skill-content-detail')).toContainText('global:release-notes:e2e');
   await selectProviderCredential(page, 'Anthropic');
   await selectProviderConnection(page, 'builtin', 'openai');
   await selectCustomModel(page, 'openai:workspace-a');
@@ -47,6 +51,7 @@ test('built Settings assets restore project-specific group, row and scope intent
   const skillNavigation = page.locator('#skills').getByRole('navigation');
   await expect(skillNavigation.getByRole('button', { name: 'review-project', exact: true })).toHaveAttribute('aria-current', 'true');
   await selectInstalledSkill(page, 'test-plan');
+  await expect(page.locator('#skill-content-detail')).toContainText('package:test-plan:e2e');
   await selectModelSettings(page, 'providers');
   const credentialNavigation = page.locator('#providers').getByRole('navigation');
   await expect(credentialNavigation.getByRole('button', { name: 'OpenAI', exact: true })).toHaveAttribute('aria-current', 'true');
@@ -86,7 +91,10 @@ test('built Settings assets restore project-specific group, row and scope intent
   await page.reload();
   await expect(row).toBeInViewport();
   expect(await row.getAttribute('data-settings-selection')).toBe(identity);
-  expect(api.requests.filter(request => request.path === '/api/skills/content')).toEqual([]);
+  expect(reads).toEqual([
+    { method: 'GET', key: 'global:release-notes:e2e', cwd: '/workspace', projectId: 'workspace-e2e' },
+    { method: 'GET', key: 'package:test-plan:e2e', cwd: '/workspace/other', projectId: 'workspace-e2e-workspace-other' },
+  ]);
   expect(api.requests.filter(request => request.method !== 'GET'
     && !['/api/workspaces/validate', '/api/mcp/oauth/status'].includes(request.path))).toEqual([]);
   expect(await page.evaluate(() => performance.getEntriesByType('resource')
@@ -172,7 +180,7 @@ test('a shortcut at the bootstrap DOM commit is registered before the passive ta
 test('picker return cannot overwrite a newer explicit focus at close commit', async ({ page }) => {
   await product(page);
   await page.goto(url);
-  const opener = page.locator('.workspace-button');
+  const opener = openProject(page);
   await opener.click();
   const picker = page.locator('.directory-picker');
   await expect(picker.getByLabel('Workspace path')).toBeFocused();
@@ -219,7 +227,7 @@ test('bootstrap file preference survives the next sidebar shortcut', async ({ pa
 test('picker retirement does not cancel the nested folder modal initial focus', async ({ page }) => {
   await product(page); await page.goto(url);
   await page.getByRole('textbox', { name: 'Message composer', exact: true }).waitFor({ state: 'visible' });
-  await page.locator('.workspace-button').click();
+  await openProject(page).click();
   const picker = page.locator('.directory-picker');
   await expect(picker.getByLabel('Workspace path')).toBeFocused();
   await picker.getByRole('button', { name: 'New folder', exact: true }).click();
@@ -261,19 +269,24 @@ for (const coarse of [false, true]) {
       const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
       await composer.fill('Keep busy'); await composer.press('Enter');
       await expect(page.locator('.stop-button')).toBeVisible();
-      await composer.fill('/echo'); await expect(page.locator('.input-container .command-palette')).toBeVisible();
+      const commands = page.getByRole('listbox', { name: 'Commands, prompts, and skills', exact: true });
+      const files = page.getByRole('listbox', { name: 'Workspace files and directories', exact: true });
+      await composer.fill('/echo'); await expect(commands.getByRole('option', { name: /\/echo/ })).toBeVisible();
       expect(await composingEscape(page, '.input-container textarea')).toBe(false);
-      await expect(page.locator('.input-container .command-palette')).toBeVisible(); expect(stops(api)).toHaveLength(0);
+      // Suggestions pause during composition; the draft and run do not.
+      await expect(commands).toHaveCount(0);
+      await expect(composer).toHaveValue('/echo'); expect(stops(api)).toHaveLength(0);
       await composer.evaluate(element => element.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })));
+      await expect(commands.getByRole('option', { name: /\/echo/ })).toBeVisible();
       for (const extra of [{ isComposing: true }, { keyCode: 229 }, { repeat: true }]) {
         await composer.evaluate((element, extra) => element.dispatchEvent(new KeyboardEvent('keydown',
           { key: 'Escape', bubbles: true, cancelable: true, ...extra })), extra);
-        await expect(page.locator('.input-container .command-palette')).toBeVisible(); expect(stops(api)).toHaveLength(0);
+        await expect(commands).toBeVisible(); expect(stops(api)).toHaveLength(0);
       }
-      await composer.press('Escape'); await expect(page.locator('.input-container .command-palette')).toHaveCount(0);
+      await composer.press('Escape'); await expect(commands).toHaveCount(0);
       await expect(composer).toHaveValue('/echo'); expect(stops(api)).toHaveLength(0);
-      await composer.fill('@README'); await expect(page.locator('.file-palette')).toBeVisible();
-      await composer.press('Escape'); await expect(page.locator('.file-palette')).toHaveCount(0);
+      await composer.fill('@README'); await expect(files.getByRole('option', { name: /README\.md/ })).toBeVisible();
+      await composer.press('Escape'); await expect(files).toHaveCount(0);
       await expect(composer).toHaveValue('@README'); expect(stops(api)).toHaveLength(0);
       await composer.press('Escape'); await expect.poll(() => stops(api).length).toBe(1);
       await expect(page.locator('.stop-button')).toHaveCount(0);
@@ -283,7 +296,7 @@ for (const coarse of [false, true]) {
     test('nested folder and picker consume separate Escapes and return focus without an unsolicited mobile editor', async ({ page }) => {
       await escapeProduct(page);
       if (coarse) await page.getByRole('button', { name: 'Toggle navigation' }).click();
-      const opener = page.locator('.workspace-button'); await opener.click();
+      const opener = openProject(page); await opener.click();
       const picker = page.locator('.directory-picker'); await expect(picker).toBeVisible();
       if (coarse) await expect(picker).toBeFocused(); else await expect(picker.getByLabel('Workspace path')).toBeFocused();
       expect(await composingEscape(page, '.directory-picker input')).toBe(false);
@@ -300,8 +313,10 @@ for (const coarse of [false, true]) {
       await escapeProduct(page);
       if (coarse) await page.getByRole('button', { name: 'Toggle navigation' }).click();
       await page.locator('.sidebar-footer').getByRole('button', { name: /Settings/ }).click();
-      await expect(page).toHaveURL(/\/settings/); await expect(page.locator('.settings-view')).toBeVisible();
-      const field = page.locator('.settings-view input').first();
+      await expect(page).toHaveURL(/\/settings/);
+      await selectGeneralSettings(page, 'behavior');
+      const field = page.locator('#defaults').getByLabel('Model', { exact: true });
+      await expect(field).toBeVisible();
       expect(await field.evaluate(element => {
         element.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
         const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }); element.dispatchEvent(event);
@@ -345,7 +360,7 @@ for (const coarse of [false, true]) {
     test('a global palette takes priority over an already open picker and returns ownership to it', async ({ page }) => {
       await escapeProduct(page);
       if (coarse) await page.getByRole('button', { name: 'Toggle navigation' }).click();
-      await page.locator('.workspace-button').click(); await expect(page.locator('.directory-picker')).toBeVisible();
+      await openProject(page).click(); await expect(page.locator('.directory-picker')).toBeVisible();
       await page.keyboard.press('Control+k'); await expect(page.locator('.global-command-palette')).toBeVisible();
       if (coarse) await expect(page.locator('.global-command-palette')).toBeFocused();
       await page.keyboard.press('Escape'); await expect(page.locator('.global-command-palette')).toHaveCount(0);

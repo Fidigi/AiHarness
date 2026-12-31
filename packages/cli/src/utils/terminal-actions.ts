@@ -37,10 +37,16 @@ export const RESERVED_TERMINAL_KEYS = new Map<string, TerminalActionId>([
   ['c+ctrl', 'app.interrupt'], ['ctrl+d', 'app.exit'], ['escape', 'app.escape'],
   ['alt+escape', 'app.escape'], // Node may mark a bare Escape as meta.
 ]);
-export function defaultTerminalBindings(): KeyBinding[] {
-  return TERMINAL_ACTIONS.flatMap(action => action.keys.map(chord => ({
-    id: `${action.id}:${chord}`, action: action.id, keys: chord.split('+').sort(), description: action.description,
-  })));
+export function defaultTerminalBindings(wsl = false): KeyBinding[] {
+  return TERMINAL_ACTIONS.flatMap(action => {
+    let keys: readonly string[] = action.keys;
+    if (wsl && action.id === 'editor.undo') keys = [...keys, 'alt+z'];
+    if (wsl && action.id === 'editor.redo') keys = [];
+    if (wsl && action.id === 'input.dequeue') keys = [...keys, 'alt+q'];
+    return keys.map(chord => ({
+      id: `${action.id}:${chord}`, action: action.id, keys: chord.split('+').sort(), description: action.description,
+    }));
+  });
 }
 
 /** Native editor methods bypass the stream's keypress gate, so remaps never recurse. */

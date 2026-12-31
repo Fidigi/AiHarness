@@ -25,6 +25,10 @@ describe('optional built-in extension policy', () => {
     expect(resolveBuiltinExtensionPolicy({ global: ['!builtin:*'], projectTrusted: true,
       project: ['+builtin:mcp', '-builtin:mcp', '+builtin:mcp', '+./builtin:codemode', '+mcp', 'a/*.mjs'] })).toEqual({ ...none, mcp: true });
   });
+  it('rejects an oversized built-in exclusion instead of publishing a partial policy', () => {
+    expect(resolveBuiltinExtensionPolicy({ global: ['!builtin:{codemode,mcp}'] })).toEqual({ ...none, 'tool-search': true });
+    expect(() => resolveBuiltinExtensionPolicy({ global: ['!builtin:{{1..200001..2},mcp}'] })).toThrow(/glob/i);
+  });
   it('applies broad resource globs to virtual IDs without filesystem expansion', () => {
     expect(resolveBuiltinExtensionPolicy({ global: ['!*'] })).toEqual(none);
     expect(resolveBuiltinExtensionPolicy({ global: ['!**/*.mjs', '!builtin:tool-*'] })).toEqual({ ...all, 'tool-search': false });

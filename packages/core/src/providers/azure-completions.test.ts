@@ -15,6 +15,7 @@ import { streamProviderTurn } from '../agent/provider-turn.js';
 import * as providers from './index.js';
 import type { Message } from '../types/index.js';
 
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/azure-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionScopes: string[] = completions.rows.map((row: { deploymentScope: string }) => row.deploymentScope);
 afterEach(async () => { vi.unstubAllGlobals(); await closeProviderNetworkDispatchers(); });
@@ -42,7 +43,7 @@ describe('independently bound native Azure C continuation', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-azure-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'azure', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(reference.expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(firstResult.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }); expect(firstResult.usage?.costUsd).toBeCloseTo(0.000017941, 12); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'azure', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(firstResult.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }); expect(firstResult.usage?.costUsd).toBeCloseTo(0.000017941, 12); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -56,7 +57,7 @@ describe('independently bound native Azure C continuation', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned Azure C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-azure-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-azure-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Azure C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Azure C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok', reasoning_content: '' }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -64,7 +65,7 @@ describe('independently bound native Azure C continuation', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'azure', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'azure', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-azure-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-azure-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-azure-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -97,11 +98,11 @@ describe('independently bound native Azure C continuation', () => {
       else await provider.streamChat([user], async () => { await Promise.resolve(); provider.setConfiguredModel('changed-after-send'); }, value => { result = value; }, error => { throw error; }, options);
       expect(reads).toBe(1); expect(current).toBe(changing ? 'unowned-after-selection' : model); if (changing) changingCallers++;
       const expected: Record<string, unknown> = { ...structuredClone(reference.expectedInitialBody), stream: facade === 'stream' }; if (facade === 'chat') delete expected.stream_options;
-      expect(calls.at(-1)!.body).toEqual(expected); expect(result).toMatchObject({ provider: 'azure', api: 'openai-completions', model, blocks: reference.expectedBlocks });
+      expect(calls.at(-1)!.body).toEqual(expected); expect(result).toMatchObject({ provider: 'azure', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks });
       expect(result!.usage).toMatchObject({ promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }); expect(result!.usage!.costUsd).toBeCloseTo(0.000017941, 12);
       for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(result).not.toHaveProperty(field);
       const history: Message[] = [user, { id: 'c-owned-a', role: 'assistant', content: result!.content, provider: result!.provider, api: result!.api, model: result!.model, blocks: result!.blocks, toolCalls: result!.toolCalls, timestamp: new Date(0) }, { id: 'c-owned-r', role: 'tool', name: 'echo', toolCallId: result!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...reference.options, model, tools: completions.tools, systemPrompt: 'owned Azure C reference system' }); const replay = { ...structuredClone(reference.cases[0].expectedBody), stream: false }; delete replay.stream_options;
+      await provider.chat(history, { ...reference.options, model, tools: completions.tools, systemPrompt: 'owned Azure C reference system' }); const replay = { ...structuredClone(indexedCapture(reference, facade).expectedBody), stream: false }; delete replay.stream_options;
       expect(calls.at(-1)!.body).toEqual(replay); expect(history).toEqual(before); expect(calls).toHaveLength(2); capturedRequests += calls.length;
     }
     expect(capturedRequests).toBe(48); expect(changingCallers).toBe(12); // Azure pins the first selection; this is not internal logical/body divergence.

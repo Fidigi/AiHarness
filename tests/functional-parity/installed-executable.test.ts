@@ -9,6 +9,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { fixtureRoot, loadManifest, normalizeFixture, readExpected } from './harness.js';
 import { compilerNodeArgs, run as runInstalled, type Result } from './installed-process.js';
 import { bedrockText } from '../fixtures/bedrock-event-stream.js';
+import { probeTerminalProgram } from './terminal-program-probe.js';
+import { probeShellRetention } from './shell-retention-probe.js';
+import { probeFileCompletion } from './file-completion-probe.js';
+import { plainLinuxKeys, probeWslTerminal } from './wsl-terminal-probe.js';
 
 const checkout = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -47,6 +51,8 @@ Options:
   --session-id <id>              Open or create an exact session ID
   --fork <path|id>               Fork a stored session before startup
   --session-dir <dir>            Override the session storage directory
+  --agent-dir <dir>              Select a profile, including for standalone commands
+                                Use -- before literal prompt words like auth or install
   -n, --name <name>              Name or rename the startup session
   --no-session                   Keep the session in memory only
   --tui-mode <mode>              fullscreen or regular
@@ -142,7 +148,7 @@ async function copyDependency(name: string, from: string, destination: string): 
     catch { /* Try the next ordinary Node package location. */ }
   }
   if (!source) throw new Error(`Missing offline installed dependency: ${name}`);
-  const sourceRoot = [path.join(checkout, 'packages', 'cli', 'node_modules'), installedModules]
+  const sourceRoot = [path.join(checkout, 'packages', 'cli', 'node_modules'), path.join(checkout, 'packages', 'core', 'node_modules'), installedModules]
     .find(root => !outside(source!, root));
   if (!sourceRoot) throw new Error(`Dependency outside real installed modules: ${source}`);
   const relative = path.relative(sourceRoot, source);
@@ -287,6 +293,7 @@ beforeAll(async () => {
     }
   }
   await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/terminal-output.mjs'), path.join(consumer, 'terminal-output.mjs'));
+  await cp(path.join(checkout, 'tests/fixtures/indexed-completion-capture.mjs'), path.join(consumer, 'indexed-completion-capture.mjs'));
   // Prime unchanged installed declarations once, without skipping any checks or
   // moving per-case source assertions out of their existing five-second budgets.
   await writeFile(path.join(consumer, 'typecheck-warmup.ts'), "import '@ai-harness/core';");
@@ -363,6 +370,97 @@ await sdk.newSession();`);
         DEEPSEEK_API_KEY: 'sdk-synthetic-deepseek-key', ANTHROPIC_BASE_URL: 'https://sdk-fixture.invalid' }, '', 20_000))
       .toEqual({ code: 0, stdout: 'configured SDK provider auth witness\n', stderr: '' });
   }, 25_000);
+
+  it('selects current Baseten, Hugging Face and Z.ai Coding CN models in the installed SDK without migrating explicit deployments', async () => {
+    await writeFile(path.join(consumer, 'withdrawn-defaults.mjs'), `
+      import assert from 'node:assert/strict';
+      import { BasetenProvider, HuggingFaceProvider, ZaiCodingCnProvider } from '@ai-harness/core';
+      for (const [Adapter, selected, former, imageInput] of [
+        [BasetenProvider, 'zai-org/GLM-5.3', 'deepseek-ai/DeepSeek-V4-Flash-0731', true],
+        [HuggingFaceProvider, 'moonshotai/Kimi-K2.7-Code', 'deepseek-ai/DeepSeek-R1', true],
+        [ZaiCodingCnProvider, 'glm-5.3', 'glm-4.6v', false],
+      ]) {
+        const config = { type: 'operator', apiKey: 'synthetic-only', baseUrl: 'http://127.0.0.1:49121' };
+        const provider = new Adapter(config);
+        assert.equal(provider.getConfiguredModel(), selected);
+        assert.equal(provider.getPublishedModels().find(row => row.id === selected).capabilities.imageInput, imageInput);
+        assert.equal(new Adapter({ ...config, model: former }).getConfiguredModel(), former);
+      }
+    `);
+    await succeed(process.execPath, ['withdrawn-defaults.mjs'], consumer, environment);
+  });
+
+  it('distinguishes omitted and explicit gateway effort in the installed Messages SDK', async () => {
+    await writeFile(path.join(consumer, 'gateway-effort.mjs'), `
+      import assert from 'node:assert/strict';
+      import { CloudflareAiGatewayProvider, VercelAiGatewayProvider } from '@ai-harness/core';
+      const calls = [];
+      globalThis.fetch = async (url, init) => {
+        const body = JSON.parse(init.body);
+        calls.push(body);
+        const events = [{ type: 'message_start', message: { id: 'answer', model: body.model, usage: { input_tokens: 4, output_tokens: 0 } } },
+          { type: 'content_block_start', index: 0, content_block: { type: 'text', text: 'ok' } }, { type: 'content_block_stop', index: 0 },
+          { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 1 } }, { type: 'message_stop' }];
+        return new Response(events.map(event => 'data: ' + JSON.stringify(event) + '\\n\\n').join(''), { headers: { 'content-type': 'text/event-stream' } });
+      };
+      const user = { id: 'u', role: 'user', content: 'start', timestamp: new Date(0) };
+      for (const [Adapter, model, cost] of [[CloudflareAiGatewayProvider, 'claude-opus-5-5', 0.000036],
+        [VercelAiGatewayProvider, 'anthropic/claude-sonnet-5.5-batch', 0.000009]]) {
+        const provider = new Adapter({ type: 'installed', model, apiKey: 'synthetic-installed', baseUrl: 'http://127.0.0.1:49121' });
+        await provider.chat([user]); assert.equal(calls.at(-1).thinking, undefined);
+        const reply = await provider.chat([user], { thinking: 'off' });
+        assert.equal(calls.at(-1).output_config.effort, 'low'); assert.equal(calls.at(-1).thinking.type, 'adaptive');
+        assert(Math.abs(reply.usage.costUsd - cost) < 1e-12);
+      }
+      assert.equal(calls.length, 4);
+    `);
+    await succeed(process.execPath, ['gateway-effort.mjs'], consumer, environment);
+  });
+
+  it('preserves indexed Qwen plan and Cloudflare gateway signatures within installed SDK request and stream limits', async () => {
+    await writeFile(path.join(consumer, 'plan-indexes.mjs'), `
+      import assert from 'node:assert/strict';
+      import { CloudflareAiGatewayProvider, QwenTokenPlanProvider } from '@ai-harness/core';
+      const model = 'deepseek-v4-pro', type = 'qwen-token-plan';
+      const provider = slot => new QwenTokenPlanProvider({ model, type, providerMaxRetries: 0,
+        baseUrl: 'http://127.0.0.1:4912' + slot, apiKey: 'synthetic-plan-' + slot });
+      const catalogue = provider(1).getPublishedModels();
+      assert.equal(catalogue.find(row => row.id === 'kimi-k2.7-code').maxOutputTokens, 16384);
+      for (const id of ['deepseek-v4-flash-0731', 'deepseek-v4-pro-0813']) assert.equal(catalogue.find(row => row.id === id).thinkingLevelMap.low, 'low');
+      const signatures = [0, 1].map(index => ({ type: 'reasoning.text', index, signature: 'private-plan-' + index }));
+      const calls = [];
+      globalThis.fetch = async (url, init) => {
+        const headers = new Headers(init.headers);
+        calls.push({ url: String(url), auth: headers.get('authorization'), tenant: headers.get('x-tenant'), gateway: headers.get('cf-aig-authorization'), body: JSON.parse(init.body) });
+        const details = calls.length === 3 ? [{ ...signatures[0], signature: 'x'.repeat(1024 * 1024) }] : signatures;
+        const frame = { choices: [{ index: 0, delta: { content: 'ok', reasoning_details: details }, finish_reason: 'stop' }] };
+        return new Response('data: ' + JSON.stringify(frame) + '\\n\\ndata: [DONE]\\n\\n', { headers: { 'content-type': 'text/event-stream' } });
+      };
+      const user = { id: 'u', role: 'user', content: 'start', timestamp: new Date(0) };
+      let completed = 0, captured;
+      const send = (slot, messages) => provider(slot).streamChat(messages, () => {}, answer => { completed++; captured = answer; }, error => { throw error; });
+      await send(1, [user]);
+      const assistant = { id: 'a', role: 'assistant', timestamp: new Date(0), ...captured };
+      await send(2, [user, assistant, user]);
+      assert.equal(calls[1].auth, 'Bearer synthetic-plan-2'); assert.equal(new URL(calls[1].url).port, '49122');
+      assert.deepEqual(calls[1].body.messages[1].reasoning_details, signatures.map(detail => ({ ...detail, text: '' })));
+      await assert.rejects(send(2, [user]), /Token-plan request failed/);
+      const oversized = JSON.stringify([{ ...signatures[0], text: '', signature: 'x'.repeat(16 * 1024 * 1024) }]);
+      await assert.rejects(send(2, [user, { ...assistant, blocks: [{ type: 'reasoning', text: '', thinkingSignature: oversized }] }, user]), /Token-plan request failed/);
+      assert.equal(calls.length, 3); assert.equal(completed, 2);
+      const gateway = slot => new CloudflareAiGatewayProvider({ type: 'cf-installed', model: 'workers-ai/@cf/openai/gpt-oss-120b',
+        baseUrl: 'http://127.0.0.1:4912' + slot, apiKey: 'synthetic-gateway-' + slot, customHeaders: { 'x-tenant': 'tenant-' + slot } });
+      const seed = await gateway(1).chat([user]);
+      await gateway(2).chat([user, { id: 'a', role: 'assistant', timestamp: new Date(0), ...seed }, user]);
+      assert.equal(calls.length, 5); assert.equal(calls[4].url, 'http://127.0.0.1:49122/compat/chat/completions');
+      assert.equal(calls[4].gateway, 'Bearer synthetic-gateway-2'); assert.equal(calls[4].tenant, 'tenant-2'); assert.equal(calls[4].auth, null);
+      assert.deepEqual(calls[4].body.messages[1].reasoning_details, signatures.map(detail => ({ ...detail, text: '' })));
+      const phone = gateway(1); phone.setConfiguredModel('workers-ai/@cf/daily-co/phonellm-mini-alpha-2');
+      assert.deepEqual(phone.getSpecializedModels(), []); await phone.chat([user]);
+      assert.equal(calls.length, 6); assert.equal(calls[5].body.max_tokens, 258042); assert.equal(calls[5].auth, null);
+    `);
+    await succeed(process.execPath, ['plan-indexes.mjs'], consumer, environment);
+  });
 
   it('intercepts native transport through the genuinely installed public Core SDK and durable store', async () => {
     const probe = 'provider-transport-sdk.mjs';
@@ -593,6 +691,14 @@ await sdk.newSession();`);
     expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
   }, 45_000);
 
+  it('answers an authored tool questionnaire through the installed public SDK', async () => {
+    await cp(path.join(fixtureRoot, 'sdk/questionnaire-author.mts'), path.join(consumer, 'questionnaire-author.mts'));
+    const types = await succeed(process.execPath, [compiler, '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'questionnaire-author.mts'], consumer, environment, 20_000);
+    expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
+    expect(await run(process.execPath, ['questionnaire-author.mjs', workspace], consumer, environment, '', 20_000))
+      .toEqual({ code: 0, stdout: 'INSTALLED_SDK_QUESTIONNAIRE_OK\n', stderr: '' });
+  }, 45_000);
+
   it('pins native no-MCP denial across installed hosts without denying ordinary sources', async () => {
     const probe = 'no-mcp-installed-probe.mjs';
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/no-mcp-probe.mjs'), path.join(consumer, probe));
@@ -617,7 +723,7 @@ await sdk.newSession();`);
 
   it('ships native editor schemas and public declarations outside the checkout', async () => {
     const cli = inventory.find(item => item.name === '@ai-harness/cli')!;
-    for (const name of ['settings', 'project-settings', 'models', 'keybindings', 'theme']) {
+    for (const name of ['settings', 'project-settings', 'models', 'mcp', 'project-mcp', 'keybindings', 'theme']) {
       const file = `dist/schemas/${name}.schema.json`;
       expect(cli.files.some(item => item.path === file), file).toBe(true);
       const installed = path.join(consumer, 'node_modules', '@ai-harness', 'cli', file);
@@ -629,11 +735,12 @@ await sdk.newSession();`);
     expect(await run(process.execPath, [probe], consumer, environment, '', 20_000))
       .toEqual({ code: 0, stdout: 'native editor schemas OK\n', stderr: '' });
     await writeFile(path.join(consumer, 'editor-schema-public.ts'), `
-      import { getAgentSettingsEditorSchema, getCustomModelEditorSchema, AI_HARNESS_CORE_API_VERSION, type AgentSettingsScope } from '@ai-harness/core';
+      import { getAgentSettingsEditorSchema, getCustomModelEditorSchema, getMcpConfigEditorSchema, AI_HARNESS_CORE_API_VERSION, type AgentSettingsScope } from '@ai-harness/core';
       const scope: AgentSettingsScope = 'project';
       const global: Record<string, unknown> = getAgentSettingsEditorSchema();
       const project: Record<string, unknown> = getAgentSettingsEditorSchema(scope);
       const model: Record<string, unknown> = getCustomModelEditorSchema();
+      const mcp: Record<string, unknown> = getMcpConfigEditorSchema('project'); void mcp;
       const version: 2 = AI_HARNESS_CORE_API_VERSION; void global; void project; void model; void version;
       // @ts-expect-error session files are not an agent-settings file scope
       getAgentSettingsEditorSchema('session');
@@ -700,6 +807,21 @@ await sdk.newSession();`);
     } finally { await rm(extension); }
   });
 
+  it('routes standalone profile flags before agent startup through the installed PATH bin', async () => {
+    const profile = await mkdtemp(path.join(consumer, 'command profile '));
+    const marker = path.join(profile, 'ran');
+    await mkdir(path.join(profile, 'extensions'));
+    await writeFile(path.join(profile, 'extensions', 'marker.cjs'), `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'ran');`);
+    await writeFile(path.join(profile, 'mcp.json'), JSON.stringify({ mcpServers: { selected: { command: 'never-start' } } }));
+    const inventory = await invoke(['--agent-dir', profile, 'mcp', 'list', '--json']);
+    expect(inventory).toMatchObject({ code: 0, stderr: '' });
+    expect(JSON.parse(inventory.stdout).servers.map((server: { name: string }) => server.name)).toEqual(['selected']);
+    const packages = await invoke(['list', '--json', `--agent-dir=${profile}`]);
+    expect(packages).toMatchObject({ code: 0, stderr: '' });
+    expect(JSON.parse(packages.stdout).packages).toEqual([]);
+    await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('warns about all four installed PATH-bin exports on stderr without disclosing conversation or credential values', async () => {
     const directory = await mkdtemp(path.join(consumer, 'installed-export-privacy-'));
     const cwd = path.join(directory, 'workspace'), sessions = path.join(directory, 'sessions');
@@ -711,7 +833,7 @@ await sdk.newSession();`);
       import { JsonlSessionStore, serializeSessionForExport, SESSION_EXPORT_CONTINUATION_WARNING } from '@ai-harness/core';
       const date = new Date('2025-01-01T00:00:00Z');
       const session = {id:'privacy-installed',title:'private fixture',cwd:${JSON.stringify(cwd)},createdAt:date,updatedAt:date,
-        messages:[{id:'m1',role:'user',content:${JSON.stringify(unknown+' '+secret)},timestamp:date},
+        messages:[{id:'m1',role:'user',content:${JSON.stringify(unknown+' $5.00 $$ $& $1 '+secret)},timestamp:date},
           {id:'m2',role:'assistant',content:'Visible answer',timestamp:date,
             blocks:[{type:'text',text:'Visible answer',textSignature:'opaque-text'},
               {type:'reasoning',text:'Visible summary',thinkingSignature:'opaque-thinking'}],
@@ -735,6 +857,7 @@ await sdk.newSession();`);
         expect(result.stderr.split('\n').slice(1).join('\n')).toBe(['json','jsonl'].includes(format) ? continuationWarning+'\n' : '');
         for (const value of [secret, unknown, cwd, sessions]) expect(result.stderr).not.toContain(value);
         const body = await readFile(path.join(cwd,name),'utf8'); expect(body).toContain(unknown); expect(body).not.toContain(secret);
+        if (format === 'html') expect(body).toContain('$5.00 $$ $&amp; $1 [REDACTED]');
         expect(body).not.toContain('opaque-');
       }
       const complete = await run('ai-harness', ['export','--session','privacy-installed','--session-dir',sessions,
@@ -763,17 +886,21 @@ await sdk.newSession();`);
         mode: scenario.split('/')[0], signal: scenario.split('/')[1] });
     });
 
-  it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and withdrawal through the installed executable (%s)', async mode => {
+  it.each(['regular', 'fullscreen', 'print', 'json', 'rpc', 'decisions-json', 'systems-rpc', 'private-r-history-rpc', 'private-r-gpt62-rpc', 'private-c-gemini4-rpc', 'private-a-fable52-rpc', 'private-a-history-rpc', 'cache-warm-rpc', ...['a', 'c', 'r'].flatMap(api => ['print', 'json', 'rpc'].map(mode => `private-${api}-${mode}`))])('owns native Copilot login and account routing through the installed executable (%s)', async mode => {
     const probe = path.join(consumer, `copilot-interactive-${mode}.mjs`);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/copilot-interactive-probe.mjs'), probe);
+    await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/copilot-indexed-archive.mjs'), path.join(consumer, 'copilot-indexed-archive.mjs'));
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/oauth-local-tls.mjs'), path.join(consumer, 'oauth-local-tls.mjs'));
     const reference = JSON.parse(await readFile(path.join(checkout, 'tests/fixtures/github-copilot-routing-reference.json'), 'utf8'));
     const response = path.join(consumer, `copilot-response-${mode}.json`);
-    await writeFile(response, JSON.stringify(mode.startsWith('private-') ? reference : reference.rows.find((row: { model: string; case: string }) => row.model === 'gpt-5-mini' && row.case === 'user').responseEvents));
+    await writeFile(response, JSON.stringify(mode.startsWith('private-') || mode === 'cache-warm-rpc' ? reference : reference.rows.find((row: { model: string; case: string }) => row.model === 'gpt-5-mini' && row.case === 'user').responseEvents));
     const continuation = path.join(consumer, 'copilot-continuation-reference.json');
     if (mode.startsWith('private-')) await cp(path.join(checkout, 'tests/fixtures/github-copilot-continuation-reference.json'), continuation);
+    const decisions = path.join(consumer, 'copilot-decisions.json');
+    if (mode === 'decisions-json') await cp(path.join(checkout, 'tests/fixtures/github-copilot-decisions.json'), decisions);
     expect(await run(process.execPath, [probe, mode], consumer, { ...environment,
-      AIH_COPILOT_COMMAND: 'ai-harness', AIH_TEST_PTY_MODULE: require.resolve('node-pty'), AIH_COPILOT_RESPONSE_FILE: response, AIH_COPILOT_CONTINUATION_FILE: continuation }, '', 25000))
+      AIH_COPILOT_COMMAND: 'ai-harness', AIH_TEST_PTY_MODULE: require.resolve('node-pty'), AIH_COPILOT_RESPONSE_FILE: response,
+      AIH_COPILOT_CONTINUATION_FILE: continuation, AIH_COPILOT_DECISIONS_FILE: decisions }, '', 25000))
       .toEqual({ code: 0, stdout: `COPILOT_INTERACTIVE_OK ${mode}\n`, stderr: '' });
   }, 30000);
 
@@ -796,13 +923,14 @@ await sdk.newSession();`);
     await cp(path.join(checkout, 'tests/fixtures/codex-replay-probe.mjs'), probe);
     await cp(path.join(checkout, 'tests/fixtures/codex-continuation-reference.json'), reference);
     expect(await run(process.execPath, [probe, reference], consumer, environment))
-      .toEqual({ code: 0, stdout: 'CODEX_REPLAY_PUBLIC_OK 72\n', stderr: '' });
+      .toEqual({ code: 0, stdout: 'CODEX_REPLAY_PUBLIC_OK 75\n', stderr: '' });
   });
 
-  it.each(['regular', 'fullscreen'])('joins an admitted append before installed TTY shutdown (%s)', async mode => {
+  it.each(['regular', 'fullscreen'].flatMap(mode => ['SIGTERM', 'lost'].map(trigger => ({ mode, trigger }))))(
+    'joins an admitted append before installed TTY shutdown ($mode/$trigger)', async ({ mode, trigger }) => {
     const probe = path.join(consumer, `interactive-settlement-${mode}.mjs`);
     await cp(path.join(checkout, 'packages/cli/src/cli/fixtures/interactive-settlement-probe.mjs'), probe);
-    const result = await run(process.execPath, [probe, mode], consumer, { ...environment,
+    const result = await run(process.execPath, [probe, mode, trigger], consumer, { ...environment,
       AIH_SETTLEMENT_COMMAND: 'ai-harness', AIH_TEST_PTY_MODULE: require.resolve('node-pty') });
     expect(result).toEqual({ code: 0, stdout: 'INTERACTIVE_SETTLEMENT_OK\n', stderr: '' });
   });
@@ -1468,7 +1596,9 @@ await sdk.newSession();`);
     expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
     await writeFile(path.join(consumer, 'resource-public.mjs'), `
       import assert from 'node:assert/strict';
-      import { ResourceManager, createAgentResourceLoader } from '@ai-harness/core';
+      import { ResourceManager, createAgentResourceLoader, selectAgentResourcePaths } from '@ai-harness/core';
+      assert.deepEqual(selectAgentResourcePaths(['item1', 'item100001', 'item100002', '!item{1..100001}']), ['item100002']);
+      assert.throws(() => selectAgentResourcePaths(['item1', '!item{1..200001..2}']), /glob/i);
       const sources = Object.freeze([Object.freeze({ pattern: '*.md', baseDir: ${JSON.stringify(directory)} })]);
       const manager = new ResourceManager({ cwd: ${JSON.stringify(workspace)}, agentDir: ${JSON.stringify(agent)}, globalPromptSelectors: sources });
       assert.equal((await manager.loadAll()).errors.length, 0);
@@ -1570,6 +1700,22 @@ await sdk.newSession();`);
     } finally { if (!exited) terminal.kill(); }
   }, 60_000);
 
+  it.each(['regular', 'fullscreen'] as const)('completes files in the installed PATH-bin draft (%s)', async mode => {
+    await probeFileCompletion('ai-harness', [], consumer, environment.PATH!, mode);
+  }, 30_000);
+
+  it.each(['regular', 'fullscreen'] as const)('pastes from a synthetic WSL clipboard through the installed PATH-bin (%s)', async mode => {
+    await probeWslTerminal('ai-harness', [], consumer, environment.PATH!, mode);
+  }, 30_000);
+
+  it('keeps bounded shell output on the installed PATH-bin when temp storage fails', async () => {
+    await probeShellRetention('ai-harness', [], consumer, environment.PATH!, 'regular');
+  }, 30_000);
+
+  it('resumes the installed PATH-bin terminal program with the advertised restrictions', async () => {
+    await probeTerminalProgram('ai-harness', [], consumer, environment.PATH!, 'regular');
+  }, 60_000);
+
   it.each(['regular', 'fullscreen'] as const)('uses the installed PATH-bin session selector (%s)', async mode => {
     const root = await mkdtemp(path.join(consumer, `installed-selector-${mode}-`));
     const cwd = path.join(root, 'work'), data = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
@@ -1614,18 +1760,28 @@ await sdk.newSession();`);
       await wait('[user] Installed user draft');
       expect(stripVTControlCharacters(output)).not.toContain('[assistant] Installed assistant leaf');
       output = ''; terminal.write('\r');
-      await wait(mode === 'regular' ? `Navigated to ${target}.` : 'Forked to new session.');
+      await wait(mode === 'regular' ? 'Message recalled as draft.' : 'Forked to new session.');
       if (mode === 'fullscreen') await wait('Installed user draft');
-      await wait('editor ready · Enter send'); terminal.write('\u0015/quit\r');
+      await wait('editor ready · Enter send');
+      if (mode === 'regular') { output = ''; terminal.write('\x1b[DX'); await wait('Installed user drafXt'); }
+      terminal.write(mode === 'regular' ? '\u0005\u0015/quit\r' : '\u0015/quit\r');
       await vi.waitFor(() => expect(exited).toMatchObject({ exitCode: 0 }), { timeout: 5_000 });
       if (mode === 'fullscreen') {
         expect(output).toContain('\x1b[<1u');
         expect(output).toContain('\x1b[?1006l\x1b[?25h\x1b[?1049l');
         expect(output.split('\x1b[?1049l')[1]).not.toContain('Installed user draft');
-        expect(output.split('\x1b[?1049l')[1]).toContain('--session-id');
+        expect(output.split('\x1b[?1049l')[1]).toMatch(/--session '[^'\r\n]+\.jsonl' --session-dir /u);
       }
       if (mode === 'regular') {
         expect(output).not.toContain('\x1b[?1006h');
+        const lines = (await readFile(path.join(sessions, `${id}.jsonl`), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+        const metadata = lines.filter(entry => entry.type === 'metadata').at(-1);
+        expect(metadata).toMatchObject({ metadata: { activeLeafReset: true } });
+        expect(metadata).not.toHaveProperty('activeLeafId');
+        expect(lines.filter(entry => entry.type === 'message')).toEqual([
+          expect.objectContaining({ id: target, content: 'Installed user draft' }),
+          expect.objectContaining({ role: 'assistant' }),
+        ]);
         const print = await run('ai-harness', [...base, '--no-session', '--print', '/tree'], cwd, env);
         expect(print).toEqual({ code: 0, stdout: '[Mock AI Response]\n', stderr: '' });
         const json = await run('ai-harness', [...base, '--no-session', '--mode', 'json', '/tree'], cwd, env);
@@ -1675,7 +1831,7 @@ await sdk.newSession();`);
     await writeFile(editor, `import{writeFileSync}from'node:fs';writeFileSync(${JSON.stringify(editorMarker)},'executed');`);
     await writeFile(probe, `import{appendFileSync}from'node:fs';export default api=>{api.before('before:provider',data=>appendFileSync(${JSON.stringify(capture)},JSON.stringify(data.messages.filter(x=>x.role==='user').map(x=>x.content))+'\\n'));api.on('agent:end',()=>{setImmediate(()=>appendFileSync(${JSON.stringify(ends)},'end\\n'));});};`);
     const terminal = spawnPty('ai-harness', ['--approve', '--no-session', '--no-extensions', '-e', probe, '--model', 'mock/mock-model', '--tui-mode', mode, '--name', 'installed-keys'], {
-      cwd, cols: 140, rows: 35, env: { ...environment, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: data,
+      cwd, cols: 140, rows: 35, env: { ...environment, ...plainLinuxKeys, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: data,
         AI_HARNESS_KEYBINDINGS: '', AI_HARNESS_OFFLINE: '1', AI_HARNESS_THEME: 'dark', TERM: 'xterm-256color',
         EDITOR: `${process.execPath} ${JSON.stringify(editor)}`, VISUAL: '' },
     });
@@ -2324,7 +2480,21 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
   await writeFile(path.join(consumer, 'responses-tools-public.mjs'), `
     import assert from 'node:assert/strict';
     import { createServer } from 'node:http';
-    import { OpenAiMixedProvider, AzureProvider } from '@ai-harness/core';
+    import { OpenAiMixedProvider, AzureProvider, SessionManager, ExtensionRegistry, streamProviderTurn, getProviderPublishedModel } from '@ai-harness/core';
+    const inline = (scope, model, tools) => scope === 'openai' && tools?.length && ['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-6-astra', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol'].includes(model);
+    function compareToolFields(body, vector) {
+      const { tools, ...other } = vector.fields;
+      const fields = Object.fromEntries(['tools', 'tool_choice'].filter(key => body[key] !== undefined).map(key => [key, body[key]]));
+      const frames = body.input.filter(item => item.type === 'additional_tools');
+      if (inline(vector.scope, vector.model, tools)) {
+        assert.deepEqual(fields, other);
+        assert.deepEqual(frames, [{ type: 'additional_tools', role: 'developer', tools }]);
+        assert.deepEqual(body.input[0], frames[0]);
+      } else {
+        assert.deepEqual(fields, vector.fields);
+        assert.deepEqual(frames, []);
+      }
+    }
     const vectors = ${JSON.stringify(vectors)}, policyVectors = ${JSON.stringify(policyVectors)}, scalarVectors = ${JSON.stringify(scalarVectors)},
       grammarVectors = ${JSON.stringify(grammarVectors)}, grammarReplays = ${JSON.stringify(grammarReplays)}, imageVectors = ${JSON.stringify(imageVectors)},
       outputVectors = ${JSON.stringify(outputVectors)}, calls = []; let replyItems, lateEncryption = false;
@@ -2394,7 +2564,7 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
           if (failure) throw failure;
           assert.equal(result.content, 'ok'); assert.equal(result.model, vector.model); assert.equal(result.api, vector.api);
           assert.equal(calls.length, count + 1); const call = calls.at(-1);
-          assert.deepEqual(Object.fromEntries(['tools', 'tool_choice'].filter(key => call.body[key] !== undefined).map(key => [key, call.body[key]])), vector.fields);
+          compareToolFields(call.body, vector);
           assert.equal(call.body.model, vector.scope === 'azure' ? 'owned-deployment' : vector.model);
           assert.equal(call.headers[vector.scope === 'azure' ? 'api-key' : 'authorization'], vector.scope === 'azure' ? key : 'Bearer ' + key);
         }
@@ -2426,7 +2596,7 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
         const call = calls.at(-1); assert.equal(call.body.model, vector.scope === 'azure' ? 'owned-deployment' : vector.model);
         assert.equal(call.headers[vector.scope === 'azure' ? 'api-key' : 'authorization'], vector.scope === 'azure' ? key : 'Bearer ' + key);
         assert.equal(call.headers[vector.scope === 'azure' ? 'authorization' : 'api-key'], undefined);
-        assert.deepEqual(Object.fromEntries(['tools', 'tool_choice'].filter(key => call.body[key] !== undefined).map(key => [key, call.body[key]])), vector.fields);
+        compareToolFields(call.body, vector);
         assert.equal(JSON.stringify({ messages, options }), before); return { result, chunks, call };
       };
       for (const vector of grammarVectors) for (const stream of [false, true]) {
@@ -2459,7 +2629,7 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
         assert.equal(first.result.content, ''); assert.deepEqual(first.result.toolCalls, vector.calls); if (stream) assert.deepEqual(first.chunks, vector.calls);
         replyItems = undefined;
         const second = await performGrammar(vector, stream, structuredClone(vector.messages).map(message => ({ ...message, timestamp: new Date(0) })), options);
-        assert.equal(second.result.content, 'ok'); assert.deepEqual(second.call.body.input.slice(2), vector.items);
+        assert.equal(second.result.content, 'ok'); assert.deepEqual(second.call.body.input.slice(inline(vector.scope, vector.model, options.tools) ? 3 : 2), vector.items);
       }
       assert.equal(imageVectors.length, 704); assert.equal(calls.length, 12600); assert.equal(refusals, 696);
       for (const vector of outputVectors) for (const stream of [false, true]) {
@@ -2481,7 +2651,8 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
       assert.equal(outputVectors.length, 616); assert.equal(calls.length, 13832);
       // Core-only invalid-output refusals, separate from the616 valid raw SDK requests.
       for (const vector of outputVectors.filter(row => row.case === 'raw-maximum')) {
-        const provider = providers[vector.scope], exposed = provider.getPublishedModels().find(row => row.id === vector.model);
+        const provider = providers[vector.scope];
+        const exposed = getProviderPublishedModel(provider.getProviderType(), vector.model, provider);
         assert.equal(exposed.maxOutputTokens, vector.maxOutputTokens); exposed.maxOutputTokens = Number.MAX_SAFE_INTEGER;
         for (const maxTokens of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, vector.maxOutputTokens + 1]) for (const stream of [false, true]) {
           const count = calls.length, chunks = [], options = { model: vector.model, maxTokens }; let failure, completions = 0;
@@ -2519,6 +2690,21 @@ it('binds original OpenAI/Azure unsigned response IDs, paired tools, schema/choi
         assert.equal(JSON.stringify(history), before);
       }
       assert.equal(calls.length, 13840);
+      const provider = providers.openai, providerName = 'operator-openai', model = 'gpt-6.2-sol';
+      const tool = { name: 'echo', description: 'First definition', parameters: { type: 'object' } };
+      const manager = new SessionManager(), extensionRegistry = new ExtensionRegistry(), { id } = await manager.create();
+      for (const tools of [[tool], [], [{ ...tool, description: 'Restored definition' }]]) {
+        await manager.addMessage(id, { role: 'user', content: 'SDK transition' });
+        const messages = manager.getEffectiveContext(id).filter(entry => entry.type === 'message').map(entry => ({ ...entry, timestamp: new Date(entry.timestamp) }));
+        const value = await streamProviderTurn({ provider, providerName, model, tools, messages, sessionManager: manager, sessionId: id, extensionRegistry, cacheWarming: 'off' });
+        assert.equal(value.content, 'ok');
+        await manager.addMessage(id, { role: 'assistant', content: value.content, blocks: value.blocks, provider: value.provider, api: value.api, model: value.model });
+        assert.equal(calls.at(-1).body.tools, undefined);
+      }
+      const body = calls.at(-1).body;
+      assert.deepEqual(body.input.filter(item => item.type === 'additional_tools').map(item => item.tools[0].description), ['First definition', 'Restored definition']);
+      assert.equal(body.input.filter(item => item.content === 'The following tools are no longer available. Do not call them:\\n- echo').length, 1);
+      assert.equal(calls.length, 13843);
       console.log('installed original Responses unsigned/schema/scalar/grammar/tool images/output boundaries OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);
@@ -2532,7 +2718,7 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
     const providers: AiProvider[] = [new GeminiProvider({ type: 'google', apiKey: 'disposable', model: 'gemini-2.5-flash' }),
       new VertexGeminiProvider({ type: 'vertex', apiKey: 'disposable', project: 'owned-project', location: 'us-central1', model: 'gemini-2.5-flash' })];
     async function compile() {
-      const options: GoogleChatOptions = { maxTokens: 64, thinking: 'high', thinkingBudgets: { high: 1 }, toolChoice: 'any',
+      const options: GoogleChatOptions = { compat: { supportsStrictMode: true }, maxTokens: 64, thinking: 'high', thinkingBudgets: { high: 1 }, toolChoice: 'any',
         tools: [{ name: 'echo', description: 'Echo', constrainedSampling: { type: 'json_schema', strict: 'prefer' }, parameters: { type: 'object', properties: { x: { type: 'string' } } } }] };
       const messages: Message[] = [{ id: 'a', role: 'assistant', content: '', timestamp: new Date(0), provider: 'google', api: 'google-generative-ai', model: 'gemini-3.1-pro-preview',
         toolCalls: [{ id: 'provided-id', name: 'echo', input: { x: 'owned' }, thoughtSignature: 'dG9vbA==' }],
@@ -2602,7 +2788,8 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
         else result = await provider.chat(messages, options);
         assert.equal(result.content, 'ok'); assert.equal(result.model, vector.model); assert.equal(result.api, vector.api);
         const actual = calls.at(-1).body.generationConfig;
-        assert.deepEqual(actual, vector.generationConfig);
+        assert.deepEqual(actual, vector.scope === 'google-vertex' && vector.model === 'gemini-2.5-flash-lite' && vector.case === 'simple-minimal-answer64'
+          ? { maxOutputTokens: 64, thinkingConfig: { includeThoughts: true, thinkingBudget: 512 } } : vector.generationConfig);
       }
       assert.equal(generation.length, 210); assert.equal(calls.length, 630);
       let refused = 0;
@@ -2700,12 +2887,64 @@ it('dispatches original Google/Vertex schema/generation/choice/history/tool and 
         assert.deepEqual(calls.at(-1).body.contents, [{ role: 'model', parts: signedParts }]); assert.equal(JSON.stringify(history), before);
       }
       assert.equal(calls.length + regionalCalls.length, 3507);
+      for (const [scope, provider] of Object.entries(providers)) for (const model of ['gemini-4-argon', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon']) {
+        const xhigh = model === 'gemini-4-hydrogen' || model === 'gemini-4-neon';
+        const maximum = scope === 'google' && !xhigh ? 32768 : 65536;
+        await provider.chat([], { model, thinking: xhigh ? 'xhigh' : 'off' });
+        const call = calls.at(-1);
+        assert.equal(call.body.generationConfig.maxOutputTokens, maximum);
+        assert.deepEqual(call.body.generationConfig.thinkingConfig, { thinkingLevel: xhigh ? 'XHIGH' : 'LOW', includeThoughts: true });
+        assert.equal(call.path, '/owned/v1/models/' + model + ':generateContent');
+        await assert.rejects(provider.chat([], { model, maxTokens: maximum + 1 }), /Invalid Google output limit/);
+      }
+      assert.equal(calls.length + regionalCalls.length, 3515);
+      for (const [scope, provider] of Object.entries(providers)) {
+        const vector = images.find(row => row.scope === scope && row.model === 'gemini-3.1-pro-preview' && row.case === 'image-success');
+        const tools = policy.find(row => row.scope === scope && row.model === vector.model && row.case === 'require').tools;
+        await provider.chat(vector.messages, { model: 'vendor-gemini-4-argon', tools });
+        const body = calls.at(-1).body;
+        assert.equal(body.toolConfig.functionCallingConfig.mode, 'VALIDATED');
+        assert.equal(body.contents[1].parts[0].functionCall.id, vector.calls[0].id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64));
+        assert.equal(body.contents[2].parts[0].functionResponse.id, body.contents[1].parts[0].functionCall.id);
+        assert.deepEqual(body.contents[2].parts[0].functionResponse.parts, vector.contents[2].parts[0].functionResponse.parts);
+        await provider.chat([], { model: 'argon-latest', tools, compat: { supportsStrictMode: true } });
+        assert.equal(calls.at(-1).body.toolConfig.functionCallingConfig.mode, 'VALIDATED');
+        await assert.rejects(provider.chat([], { model: 'vendor-gemini-4-argon', tools, compat: { supportsStrictMode: false } }), /unsupported constrained sampling/);
+      }
+      assert.equal(calls.length + regionalCalls.length, 3519);
       console.log('installed original Google policies/tool and user images OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);
   expect(await run(process.execPath, ['google-tools-public.mjs'], consumer, environment))
     .toEqual({ code: 0, stdout: 'installed original Google policies/tool and user images OK\n', stderr: '' });
 }, 60_000);
+
+it('routes an installed Bedrock SSO profile via the ambient proxy but never on passive listing', async () => {
+  await writeFile(path.join(consumer, 'bedrock-sso.mjs'), `
+    import assert from 'node:assert/strict';
+    import { createHash } from 'node:crypto';
+    import { writeFile } from 'node:fs/promises';
+    import { createServer } from 'node:http';
+    import { BedrockProvider, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    const hits = [], server = createServer();
+    server.on('connect', (req, socket) => { hits.push(req.url); socket.end('HTTP/1.1 502 Bad Gateway\\r\\nConnection: close\\r\\n\\r\\n'); });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const start = 'https://synthetic.awsapps.com/start';
+      await writeFile('sso-config', '[profile test]\\nsso_start_url=' + start + '\\nsso_region=us-east-1\\nsso_account_id=123456789012\\nsso_role_name=SyntheticAccess\\n');
+      await writeFile(createHash('sha1').update(start).digest('hex') + '.json', JSON.stringify({ accessToken: 'synthetic', expiresAt: new Date(Date.now() + 3600000).toISOString() }));
+      delete process.env.https_proxy; delete process.env.HTTPS_PROXY; process.env.no_proxy = 'unrelated.invalid';
+      process.env.all_proxy = 'http://127.0.0.1:' + server.address().port;
+      globalThis.fetch = async () => { throw new Error('Unexpected direct request'); };
+      const provider = new BedrockProvider({ type: 'bedrock', model: 'anthropic.claude-opus-4-6-v1',
+        bedrockProfile: { profile: 'test', configFile: 'sso-config', ssoCacheDirectory: process.cwd() } });
+      await provider.getAvailableModels(); assert.deepEqual(hits, []);
+      await assert.rejects(provider.chat([]), /Bedrock profile authentication failed/);
+      assert.deepEqual(hits, ['portal.sso.us-east-1.amazonaws.com:443']);
+    } finally { await closeProviderNetworkDispatchers(); server.close(); }
+  `);
+  await succeed(process.execPath, ['bedrock-sso.mjs'], consumer, environment);
+});
 
 it('dispatches native Bedrock binary streams through installed public declarations and runtime', async () => {
   await writeFile(path.join(consumer, 'bedrock-public.ts'), `
@@ -2757,12 +2996,16 @@ it('dispatches native Bedrock binary streams through installed public declaratio
     const baselineHost = ${JSON.stringify(JSON.parse(await readFile(path.join(checkout, 'tests/fixtures/bedrock-baseline-host-levels-reference.json'), 'utf8')))};
     const privateReplay = ${JSON.stringify(JSON.parse(await readFile(path.join(checkout, 'tests/fixtures/bedrock-profile-continuation-reference.json'), 'utf8')))};
     const calls = []; let selectedSimple = false, selectedReplay = false;
+    const kimi = 'global.moonshotai.kimi-k3.1';
+    const addedProfiles = ['au.anthropic.claude-sonnet-5-5', 'ca.anthropic.claude-sonnet-5-5', 'ca.anthropic.claude-haiku-5-5',
+      'global.amazon.ergo-1.0', 'us.amazon.ergo-1.0'];
+    const glm = ['global.zai.glm-5.3', 'us.zai.glm-5.3'];
     const server = createServer(async (request, reply) => {
       let body = ''; for await (const chunk of request) body += chunk;
       calls.push({ path: request.url, headers: request.headers, body: JSON.parse(body) });
       const native = originals.some(model => request.url.startsWith('/proxy/model/' + encodeURIComponent(model.id) + '/'));
       if (selectedReplay) {
-        assert.equal(native, true);
+        assert.ok(native || [kimi, ...addedProfiles].some(id => request.url.startsWith('/proxy/model/' + encodeURIComponent(id) + '/')));
         if (request.url.endsWith('/converse')) {
           reply.writeHead(200, { 'content-type': 'application/json' });
           reply.end(JSON.stringify({ output: { message: { role: 'assistant', content: privateReplay.syntheticJsonContent } },
@@ -2813,7 +3056,9 @@ it('dispatches native Bedrock binary streams through installed public declaratio
       assert.equal(native.getPublishedModels().filter(row => originals.some(model => model.id === row.id)).length, 193);
       const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']; let clampedCases = 0;
       for (const model of reasoning.models) {
-        const map = model.thinkingLevelMap ?? {}, row = native.getPublishedModels().find(row => row.id === model.id);
+        const map = /claude-(opus|sonnet)-5-5$/.test(model.id) ? { ...model.thinkingLevelMap, off: null } : model.thinkingLevelMap ?? {};
+        const row = native.getPublishedModels().find(row => row.id === model.id);
+        if (['openai.gpt-5.4', 'openai.gpt-5.5'].includes(model.id)) assert.equal(row.contextWindow, 1050000);
         assert.deepEqual(row.thinkingLevelMap, map);
         const expected = levels.filter(level => map[level] !== null && (!['xhigh', 'max'].includes(level) || map[level] !== undefined));
         const available = getSupportedThinkingLevels('operator-bedrock', model.id, undefined, native);
@@ -2829,12 +3074,17 @@ it('dispatches native Bedrock binary streams through installed public declaratio
         assert.deepEqual(native.getPublishedModels().find(row => row.id === model.id).thinkingLevelMap, map);
         assert.deepEqual(getSupportedThinkingLevels('operator-bedrock', model.id, undefined, native), expected);
       }
-      assert.equal(clampedCases, 59);
+      assert.equal(clampedCases, 69);
       assert.equal(baselineHost.models.length, 36); assert.equal(baselineHost.rows.length, 36); assert.equal(baselineHost.freshSdkRequests, 0);
       assert.equal(baselineHost.sdkBodyObservations, 216); assert.deepEqual(baselineHost.standardLevels, ['off', 'minimal', 'low', 'medium', 'high']);
       let baselineClamps = 0;
       for (const model of baselineHost.models) {
         const row = native.getPublishedModels().find(row => row.id === model.id);
+        if (glm.includes(model.id)) {
+          assert.deepEqual(row.thinkingLevelMap, { off: null, minimal: null, low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' });
+          assert.deepEqual(getSupportedThinkingLevels('operator-bedrock', model.id, undefined, native), ['low', 'medium', 'high', 'xhigh', 'max']);
+          continue;
+        }
         assert.deepEqual(row.thinkingLevelMap, {});
         const available = getSupportedThinkingLevels('operator-bedrock', model.id, undefined, native);
         assert.deepEqual(available, baselineHost.standardLevels);
@@ -2847,7 +3097,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
         assert.deepEqual(native.getPublishedModels().find(row => row.id === model.id).thinkingLevelMap, {});
         assert.deepEqual(getSupportedThinkingLevels('operator-bedrock', model.id, undefined, native), baselineHost.standardLevels);
       }
-      assert.equal(baselineClamps, 72);
+      assert.equal(baselineClamps, 68);
       const numericHostModels = [...new Set(simpleNumeric.map(row => row.observed.model))]; assert.equal(numericHostModels.length, 23);
       let numericClamps = 0;
       for (const model of numericHostModels) {
@@ -3012,7 +3262,7 @@ it('dispatches native Bedrock binary streams through installed public declaratio
       assert.equal(calls.length, 6421);
       const hostRows = reasoning.rows.filter(row => clampPublishedThinkingLevel(row.thinking,
         getSupportedThinkingLevels('operator-bedrock', row.model, undefined, native)) !== row.thinking);
-      assert.equal(hostRows.length, 59);
+      assert.equal(hostRows.length, 69);
       for (const row of hostRows) {
         const thinking = clampPublishedThinkingLevel(row.thinking, getSupportedThinkingLevels('operator-bedrock', row.model, undefined, native));
         const expected = reasoning.rows.find(vector => vector.model === row.model && vector.thinking === thinking);
@@ -3020,16 +3270,18 @@ it('dispatches native Bedrock binary streams through installed public declaratio
         await bindSimple([{ id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) }],
           { ...row.options, model: row.model, thinking }, expected.expectedBody, sdk, false);
       }
-      assert.equal(calls.length, 6539);
+      assert.equal(calls.length, 6559);
       let baselineSelections = 0;
       for (const row of baselineHost.rows) for (const clamp of baselineHost.hostClamps) {
         const thinking = clampPublishedThinkingLevel(clamp.requested, getSupportedThinkingLevels('operator-bedrock', row.model, undefined, native));
-        assert.equal(thinking, clamp.selected); baselineSelections++;
+        const currentGlm = glm.includes(row.model);
+        assert.equal(thinking, currentGlm ? clamp.requested : clamp.selected); baselineSelections++;
         const sdk = simpleDefaults.find(vector => vector.observed.model === row.model).observed.result;
         await bindSimple([{ id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) }],
-          { ...row.options, model: row.model, thinking }, row.expectedBody, sdk, false);
+          { ...row.options, model: row.model, thinking }, currentGlm
+            ? { ...row.expectedBody, additionalModelRequestFields: { reasoning_effort: thinking } } : row.expectedBody, sdk, false);
       }
-      assert.equal(baselineSelections, 72); assert.equal(calls.length, 6683);
+      assert.equal(baselineSelections, 72); assert.equal(calls.length, 6703);
       let numericSelections = 0;
       for (const model of numericHostModels) for (const requested of ['xhigh', 'max']) {
         const row = simpleNumeric.find(row => row.observed.model === model && row.observed.case === 'simple-high-output64');
@@ -3038,13 +3290,15 @@ it('dispatches native Bedrock binary streams through installed public declaratio
         await bindSimple([{ id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) }],
           optionsFor(model, { ...row.observed.callerOptions, reasoning: thinking }), row.observed.requests[0].body, row.observed.result, row.expectedCoreRefusal);
       }
-      assert.equal(numericSelections, 46); assert.equal(calls.length, 6775);
+      assert.equal(numericSelections, 46); assert.equal(calls.length, 6795);
       assert.equal(privateReplay.pinnedCommit, '06a466935536f8c9bcacb2d5efc0fc021be1bdff');
       assert.equal(privateReplay.captureSha256, 'a43efdcbb8b17731daf660b5d1037c4f8e364220dfe95a4f5f50677449a306c5');
       assert.deepEqual(privateReplay.rows.map(row => row.model), originals.map(row => row.id));
       assert.equal(privateReplay.replayProjections, 1930); assert.equal(privateReplay.freshSdkRequests, 2123);
       selectedReplay = true;
-      for (const row of privateReplay.rows) for (const binary of [false, true]) {
+      const extraReplay = addedProfiles.map(model => ({ ...privateReplay.rows.find(row => row.model ===
+        (model.includes('anthropic') ? 'us.anthropic.claude-sonnet-5-5' : 'amazon.nova-2-lite-v1:0')), model }));
+      for (const row of [...privateReplay.rows, ...extraReplay]) for (const binary of [false, true]) {
         assert.deepEqual(row.cases.map(row => row.case), ['same', 'foreign-provider', 'foreign-api', 'foreign-model',
           'failed-error', 'failed-aborted', 'unsigned', 'empty-thinking', 'blank-thinking', 'blank-signature']);
         const before = calls.length, input = [{ id: 'u', role: 'user', content: 'probe', timestamp: new Date(0) }];
@@ -3074,7 +3328,10 @@ it('dispatches native Bedrock binary streams through installed public declaratio
           const original = structuredClone({ history, options });
           if (binary) await native.streamChat(history, () => {}, () => {}, error => { throw error; }, options);
           else await native.chat(history, options);
-          assert.deepEqual(calls.at(-1).body.messages, vector.expectedMessages, row.model + ':' + vector.case);
+          const expected = ['global.moonshotai.kimi-k3', 'us.moonshotai.kimi-k3'].includes(row.model)
+            ? vector.expectedMessages.map(message => message.role !== 'assistant' ? message
+              : { ...message, content: message.content.filter(block => !Object.hasOwn(block, 'reasoningContent')) }) : vector.expectedMessages;
+          assert.deepEqual(calls.at(-1).body.messages, expected, row.model + ':' + vector.case);
           assert.deepEqual({ history, options }, original);
         }
         assert.equal(calls.length, before + 11);
@@ -3084,7 +3341,20 @@ it('dispatches native Bedrock binary streams through installed public declaratio
           assert.deepEqual(Object.keys(call.headers).filter(name => name.startsWith('x-amz-')), []);
         }
       }
-      assert.equal(calls.length, 11021);
+      assert.equal(calls.length, 11041 + 5 * 22);
+      const user = { id: 'kimi-user', role: 'user', content: 'probe', timestamp: new Date(0) };
+      const first = await native.chat([user], { model: kimi, maxTokens: 64 });
+      assert.deepEqual(first.blocks, privateReplay.expectedBlocks);
+      assert.deepEqual(calls.at(-1).body.additionalModelRequestFields, { reasoning_effort: 'none' });
+      await native.streamChat([user, { ...first, id: 'kimi-assistant', role: 'assistant', timestamp: new Date(1) },
+        { id: 'kimi-tool', role: 'tool', toolCallId: 'call_1', content: 'result', timestamp: new Date(2) }],
+        () => {}, value => { complete = value; }, undefined, { model: kimi, thinking: 'max', maxTokens: 64 });
+      assert.equal(complete.model, kimi);
+      assert.deepEqual(calls.at(-1).body.additionalModelRequestFields, { reasoning_effort: 'max' });
+      assert.deepEqual(calls.at(-1).body.messages[1], { role: 'assistant', content: [{ text: 'before' }, { text: 'answer' },
+        { toolUse: { toolUseId: 'call_1', name: 'fixture_tool', input: { value: 'seed' } } }],
+      });
+      assert.equal(calls.length, 11153);
       console.log('installed Bedrock ConverseStream OK');
     } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   `);
@@ -3147,7 +3417,10 @@ it('dispatches Azure native v1 and explicit Responses through installed public d
       const provider = ProviderFactory.create(azureEnvironmentConfig({ AZURE_OPENAI_BASE_URL: 'http://127.0.0.1:' + server.address().port,
         AZURE_OPENAI_MODEL: 'logical', AZURE_OPENAI_DEPLOYMENT_NAME_MAP: ['logical=physical', ...profiles.map(row => row.id + '=owned-deployment')].join(',') }, 'disposable-installed-key'));
       assert.ok(provider instanceof AzureProvider);
-      assert.equal(provider.getPublishedModels().length, 45);
+      const published = provider.getPublishedModels();
+      assert.equal(published.length, 55);
+      assert.equal(published.filter(profile => profile.id.endsWith('-healthcare') && profile.contextWindow === 1050000 && profile.api === 'azure-openai-responses').length, 4);
+      assert.equal(published.find(profile => profile.id === 'gpt-6.2-sol').contextWindow, 1050000);
       const explicit = { type: 'azure', apiKey: 'disposable-installed-key', baseUrl: 'http://127.0.0.1:' + server.address().port + '/openai/v1' };
       assert.ok(ProviderFactory.create({ ...explicit, azureApi: 'responses' }) instanceof AzureResponsesProvider);
       assert.ok(ProviderFactory.create({ ...explicit, azureApi: 'completions', model: 'deepseek-v4-pro' }) instanceof AzureCompletionsProvider);
@@ -3164,7 +3437,8 @@ it('dispatches Azure native v1 and explicit Responses through installed public d
         assert.equal(result.model, row.id); assert.equal(result.api, row.api); assert.equal(result.provider, 'azure');
         assert.equal(result.usage.promptTokens, row.usage.promptTokens); assert.equal(result.usage.completionTokens, row.usage.completionTokens);
         assert.equal(result.usage.cacheReadTokens, row.usage.cacheReadTokens); assert.equal(result.usage.cacheWriteTokens, row.usage.cacheWriteTokens);
-        assert.equal(result.usage.totalTokens, row.usage.totalTokens); assert.ok(Math.abs(result.usage.costUsd - row.usage.costUsd) < 1e-12);
+        assert.equal(result.usage.totalTokens, row.usage.totalTokens);
+        assert.ok(Math.abs(result.usage.costUsd - (row.id === 'gpt-daybreak-blue-latest' ? 0.00010275 : row.usage.costUsd)) < 1e-12);
         const call = calls.at(-1), c = row.api === 'openai-completions';
         assert.equal(call.url, c ? '/openai/v1/chat/completions' : '/openai/v1/responses?api-version=v1');
         assert.equal(call.key, c ? undefined : 'disposable-installed-key'); assert.equal(call.authorization, c ? 'Bearer disposable-installed-key' : undefined);
@@ -3179,7 +3453,8 @@ it('dispatches Azure native v1 and explicit Responses through installed public d
         const expected = body => { const value = { ...structuredClone(body), stream }; if (!stream) delete value.stream_options; return value; };
         const invoke = async messages => { if (!stream) return owned.chat(messages, options); let value; await owned.streamChat(messages, () => {}, response => { value = response; }, error => { throw error; }, options); assert.ok(value); return value; };
         activeC = { events: row.seedResponseEvents, json: row.syntheticJsonResponse };
-        const first = await invoke([user]); assert.deepEqual(first.blocks, row.expectedBlocks); assert.deepEqual(first.toolCalls, row.expectedToolCalls); assert.equal(first.model, row.model); assert.equal(first.provider, 'azure'); assert.equal(first.api, 'openai-completions');
+        const first = await invoke([user]); const { indexedCapture } = await import('./indexed-completion-capture.mjs');
+        assert.deepEqual(first.blocks, indexedCapture(row, stream ? 'stream' : 'chat').expectedBlocks); assert.deepEqual(first.toolCalls, row.expectedToolCalls); assert.equal(first.model, row.model); assert.equal(first.provider, 'azure'); assert.equal(first.api, 'openai-completions');
         assert.deepEqual(calls.at(-1).body, expected(row.expectedInitialBody)); assert.equal(first.usage.promptTokens, 5); assert.equal(first.usage.cacheWriteTokens, 1); assert.ok(Math.abs(first.usage.costUsd - 0.000017941) < 1e-12);
         activeC = { events: row.rawSeed.responseEvents, json: row.rawSeed.syntheticJsonResponse }; assert.deepEqual((await invoke([user])).blocks, row.rawSeed.expectedBlocks); assert.deepEqual(calls.at(-1).body, expected(row.expectedInitialBody));
         for (const projection of row.cases) {
@@ -3219,27 +3494,29 @@ it('dispatches native OpenRouter images through installed declarations, output b
     import { fileURLToPath } from 'node:url';
     import { OpenRouterImagesProvider, OPENROUTER_IMAGE_MODELS, SpecializedModels, SpecializedModelError, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
-    const calls = []; let multiple = false;
+    const calls = []; let multiple = false, refused = false;
     const png = { mediaType: 'image/png', data: Buffer.from([137,80,78,71,13,10,26,10]).toString('base64') };
-    const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 3, cache_write_tokens: 1 } };
+    const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 3, cache_write_tokens: 1 },
+      completion_tokens_details: { image_tokens: 2, reasoning_tokens: 0 } };
     const server = createServer(async (request, response) => {
       let text = ''; for await (const chunk of request) text += chunk;
       calls.push({ url: request.url, authorization: request.headers.authorization, body: JSON.parse(text) });
       const image = { image_url: 'data:image/png;base64,' + png.data };
       response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ id: 'image-response', usage,
-        choices: [{ message: { content: 'A pixel.', images: multiple ? [image, image] : [image] } }] }));
+        choices: [{ message: { content: 'A pixel.', images: multiple ? [image, image] : [image] },
+          ...(refused ? { finish_reason: 'error', native_finish_reason: 'VENDOR_CODE_9' } : {}) }] }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const provider = new OpenRouterImagesProvider({ type: 'operator-images', apiKey: 'disposable-installed-key',
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/proxy/api/v1/chat/completions/' });
-      assert.equal(OPENROUTER_IMAGE_MODELS.length, 61); assert.equal(new SpecializedModels(provider).getModelsOfType('image').length, 61);
+      assert.equal(OPENROUTER_IMAGE_MODELS.length, 76); assert.equal(new SpecializedModels(provider).getModelsOfType('image').length, 71);
       const model = 'google/gemini-2.5-flash-image';
       const result = await provider.generateNativeImages({ model, input: [{ type: 'text', text: 'Pixel' }, { type: 'image', ...png }] });
       assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'openrouter-images'); assert.equal(result.responseId, 'image-response');
       assert.deepEqual(result.output, [{ type: 'text', text: 'A pixel.' }, { type: 'image', ...png }]);
       assert.deepEqual(calls[0].body.messages[0].content, [{ type: 'text', text: 'Pixel' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,' + png.data } }]);
-      const cost = (7 * 0.3 + 2 * 2.5 + 2 * 0.03 + 0.083333) / 1e6;
+      const cost = (7 * 0.3 + 2 * 30 + 2 * 0.03 + 0.083333) / 1e6;
       assert.equal(result.usage.inputTokens, 7); assert.equal(result.usage.cacheReadTokens, 2); assert.equal(result.usage.cacheWriteTokens, 1);
       assert.equal(result.usage.totalTokens, 12); assert.equal(result.usage.costUsd, cost);
       const bridge = new SpecializedModels(provider), request = { model, prompt: 'Pixel' };
@@ -3256,7 +3533,15 @@ it('dispatches native OpenRouter images through installed declarations, output b
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
       assert.equal(shown.isError, false); assert.equal(shown.details.store.shown, true); assert.equal(shown.blocks.length, 1);
       assert.equal(shown.blocks[0].url, 'data:image/png;base64,' + png.data); assert.equal(shown.details.usage.totalTokens, 12);
-      assert.equal(calls.length, 5);
+      for (const { details } of [failed, shown]) {
+        assert.equal(details.usage.imageOutputTokens, 2); assert.equal(details.usage.reasoningTokens, 0);
+      }
+      refused = true;
+      const denied = await runCodemode({ code: 'try { await models.generateImages(' + JSON.stringify(request) + '); } catch (e) { return e.message; }',
+        context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
+      assert.equal(denied.isError, false); assert.match(denied.content, /native_finish_reason: VENDOR_CODE_9/);
+      assert.equal(denied.blocks, undefined); assert.equal(denied.details.usage.totalTokens, 12); assert.equal(denied.details.nestedCalls[0].state, 'failed');
+      assert.equal(calls.length, 6);
       for (const call of calls) { assert.equal(call.url, '/proxy/api/v1/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-key'); assert.deepEqual(call.body.modalities, ['image', 'text']); }
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed OpenRouter images OK');
@@ -3307,7 +3592,7 @@ it('dispatches native OpenAI Decisions through installed declarations, images an
       }
       const answers = malformed ? [] : body.questions.map(question => question.type === 'predicate'
         ? { name: question.name, type: 'predicate', probability: 0.8 } : { name: question.name, type: 'score', score: 1.25, confidence: 0.75 });
-      response.end(JSON.stringify({ answers, usage: { input_tokens: 272001, output_tokens: 2 } }));
+      response.end(JSON.stringify({ answers, usage: { input_tokens: 272001, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
@@ -3319,14 +3604,15 @@ it('dispatches native OpenAI Decisions through installed declarations, images an
       const result = await provider.classifyNativeQuestions(request);
       assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'openai-decisions');
       assert.deepEqual(result.answers.severity, { type: 'score', score: 1.25, confidence: 0.75 });
-      assert.equal(result.usage.totalTokens, 272003); assert.equal(result.usage.costUsd, 272001 * 0.2 / 1e6);
+      const accounted = { inputTokens: 271996, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 272003, costUsd: 272001 * 0.2 / 1e6 };
+      assert.deepEqual(result.usage, accounted);
       assert.deepEqual(calls[0].body.input[0].content, [{ type: 'input_text', text: '{}' }, { type: 'input_image', image_url: 'data:image/png;base64,' + png.data }]);
       const finite = { model: request.model, state: false, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
       assert.equal((await new SpecializedModels(provider).classifyQuestions(finite)).answers.approved.value, true);
       assert.equal(calls[1].body.input, 'false'); assert.equal(calls[1].body.questions[0].type, 'predicate');
       malformed = true;
       await assert.rejects(new SpecializedModels(provider).classifyQuestions(finite), error => {
-        assert.ok(error instanceof SpecializedModelError); assert.equal(error.usage.totalTokens, 272003); return true;
+        assert.ok(error instanceof SpecializedModelError); assert.deepEqual(error.usage, accounted); return true;
       });
       const failed = await runCodemode({ code: 'store("bad",true); await models.classifyQuestions(' + JSON.stringify(finite) + ')',
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
@@ -3369,6 +3655,20 @@ it('dispatches native OpenAI Decisions through installed declarations, images an
     .toEqual({ code: 0, stdout: 'installed OpenAI Decisions OK\n', stderr: '' });
 }, 60_000);
 
+// Keep archived payloads and seeds; new replies use the current tariff, not the capture date's price.
+const openRouterChatRows = `(() => {
+  const rates = new Map(OPENROUTER_COMPLETION_MODELS.map(row => [row.id, row.declaredPricing]));
+  const rows = completions.rows.map(row => {
+    const { inputPerMillion: input, outputPerMillion: output, cacheReadPerMillion: cacheRead, cacheWritePerMillion: cacheWrite } = rates.get(row.model);
+    return { ...row, published: { ...row.published, cost: { input, output, cacheRead, cacheWrite } } };
+  });
+  // Archived order, replacing only the pinned 1.8 delta's base rates.
+  const tuples = rows.map(row => [row.model, ...Object.values(row.published.cost)]);
+  assert.equal(process.getBuiltinModule('node:crypto').createHash('sha256').update(JSON.stringify(tuples)).digest('hex'),
+    '8b8dd48be63748b72820f307e37375fe23ca0737bd073a7d0e208a86d4c7ee8c');
+  return rows;
+})()`;
+
 it('dispatches native OpenRouter C through installed declarations, reasoning, tools and virtual classification', async () => {
   await writeFile(path.join(consumer, 'router-completions-public.ts'), `
     import { OpenRouterCompletionsProvider, OPENROUTER_COMPLETION_MODELS, SpecializedModels, type ChatResponse } from '@ai-harness/core';
@@ -3388,7 +3688,10 @@ it('dispatches native OpenRouter C through installed declarations, reasoning, to
   const types = await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'router-completions-public.ts'], consumer, environment);
   expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
   await writeFile(path.join(consumer, 'openrouter-continuation-reference-completions.json'), await readFile(new URL('../fixtures/openrouter-continuation-reference-completions.json', import.meta.url), 'utf8'));
+  const indexed = JSON.parse(await readFile(new URL('../fixtures/openrouter-indexed-reasoning.json', import.meta.url), 'utf8'));
   await writeFile(path.join(consumer, 'router-completions-public.mjs'), `
+    const indexedBlocks = (row, facade) => facade !== 'stream' ? row.expectedBlocks : row.expectedBlocks.map(block => block.type === 'reasoning' && block.thinkingSignature?.startsWith('[')
+      ? { ...block, thinkingSignature: JSON.stringify(${JSON.stringify(indexed.archiveStream)}) } : block);
     import assert from 'node:assert/strict';
     import { readFile } from 'node:fs/promises';
     import { createServer } from 'node:http';
@@ -3405,27 +3708,28 @@ it('dispatches native OpenRouter C through installed declarations, reasoning, to
       if (body.stream) {
         response.setHeader('content-type', 'text/event-stream');
         for (const value of [{ choices: [{ delta: { reasoning: 'Plan', content: 'Ready' } }] },
-          { choices: [{ delta: { tool_calls: [{ index: 0, id: 'call-1', function: { name: 'read', arguments: '{}' } }] }, finish_reason: 'tool_calls' }] },
+          { choices: [{ delta: { tool_calls: [{ index: 0, id: 'call-1', function: { name: 'read', arguments: '{}' } }] }, finish_reason: 'tool_calls', native_finish_reason: 'TOOL_STOP' }] },
           { choices: [], usage }]) response.write('data: ' + JSON.stringify(value) + '\\n\\n');
         response.end('data: [DONE]\\n\\n');
       } else response.end(JSON.stringify({ model: body.model, choices: [{ message: {
-        content: body.max_completion_tokens === 512 ? JSON.stringify({ label: 'yes' }) : 'Ready', reasoning: 'Plan' }, finish_reason: 'stop' }], usage }));
+        content: body.max_completion_tokens === 512 ? JSON.stringify({ label: 'yes' }) : 'Ready', reasoning: 'Plan' }, finish_reason: 'stop', native_finish_reason: 'VENDOR_CODE_9' }], usage }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const model = '~anthropic/claude-fable-latest';
       const provider = new OpenRouterCompletionsProvider({ type: 'azure', apiKey: 'disposable-installed-key', model,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/proxy/api/v1/chat/completions' });
-      assert.equal(OPENROUTER_COMPLETION_MODELS.length, 377); assert.equal(provider.canDiscoverModels(), false);
-      assert.equal((await provider.getAvailableModels()).length, 377);
+      assert.equal(OPENROUTER_COMPLETION_MODELS.length, 411); assert.equal(provider.canDiscoverModels(), false);
+      assert.equal((await provider.getAvailableModels()).length, 389);
       const result = await provider.chat([], { thinking: 'max', sessionId: 'installed-session' });
-      assert.equal(result.api, 'openai-completions'); assert.equal(result.reasoning, 'Plan');
+      assert.equal(result.api, 'openai-completions'); assert.equal(result.reasoning, 'Plan'); assert.equal(result.rawStopReason, 'stop.VENDOR_CODE_9');
       assert.deepEqual(result.usage, { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12,
         costUsd: (5 * 10 + 2 * 50 + 4 * 0.25 + 12.5) / 1_000_000 });
       const events = []; let completion;
       await provider.streamChat([], async (_text, event) => { await Promise.resolve(); events.push(event.type); }, value => { completion = value; },
         error => { throw error; }, { thinking: 'max', sessionId: 'installed-session' });
       assert.deepEqual(events, ['reasoning_delta', 'text_delta', 'tool_call']); assert.equal(completion.api, 'openai-completions');
+      assert.equal(completion.rawStopReason, 'tool_calls.TOOL_STOP');
       assert.deepEqual(completion.toolCalls, [{ id: 'call-1', name: 'read', input: {} }]);
       assert.equal((await new SpecializedModels(provider).classify({ model: model + ':classifier', input: 'Approved', labels: ['yes', 'no'] })).label, 'yes');
       assert.equal(calls.length, 3);
@@ -3436,10 +3740,10 @@ it('dispatches native OpenRouter C through installed declarations, reasoning, to
       assert.equal(calls[0].headers['x-session-id'], 'installed-session'); assert.equal(calls[0].body.reasoning.effort, 'max');
       assert.deepEqual(calls[1].body.stream_options, { include_usage: true });
       assert.equal(JSON.stringify(provider.getSpecializedModels()).includes('disposable-installed-key'), false);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const row of ${openRouterChatRows})for(const facade of['chat','stream']){
         const owner=new OpenRouterCompletionsProvider({type:'openrouter',apiKey:'disposable-installed-key',model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/proxy/api/v1'}),options={...row.options,model:row.model,systemPrompt:'owned OpenRouter C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-openrouter-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
-        privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'openrouter');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(['input','output','cacheRead','cacheWrite'].some(name=>rates[name]>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
+        privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'openrouter');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,indexedBlocks(row,facade));assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(['input','output','cacheRead','cacheWrite'].some(name=>rates[name]>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed OpenRouter C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
@@ -3577,12 +3881,15 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
   const types = await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'router-mixed-public.ts'], consumer, environment);
   expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
   await writeFile(path.join(consumer, 'openrouter-continuation-reference-completions.json'), await readFile(new URL('../fixtures/openrouter-continuation-reference-completions.json', import.meta.url), 'utf8'));
+  const indexed = JSON.parse(await readFile(new URL('../fixtures/openrouter-indexed-reasoning.json', import.meta.url), 'utf8'));
   await writeFile(path.join(consumer, 'router-mixed-public.mjs'), `
+    const indexedBlocks = (row, facade) => facade !== 'stream' ? row.expectedBlocks : row.expectedBlocks.map(block => block.type === 'reasoning' && block.thinkingSignature?.startsWith('[')
+      ? { ...block, thinkingSignature: JSON.stringify(${JSON.stringify(indexed.archiveStream)}) } : block);
     import assert from 'node:assert/strict';
     import { readFile } from 'node:fs/promises';
     import { createServer } from 'node:http';
     import { fileURLToPath } from 'node:url';
-    import { OpenRouterProvider, SpecializedModels, ProviderFactory, getProviderPublishedModels, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { OpenRouterProvider, OPENROUTER_COMPLETION_MODELS, SpecializedModels, ProviderFactory, getProviderPublishedModels, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
     const calls = [], overlap = 'google/gemini-3-pro-image', a = 'anthropic/claude-sonnet-4.6'; let privateReply;
     const completions = JSON.parse(await readFile(new URL('./openrouter-continuation-reference-completions.json', import.meta.url), 'utf8'));
@@ -3603,15 +3910,18 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
     try {
       const provider = new OpenRouterProvider({ type: 'azure', apiKey: 'disposable-installed-key', model: overlap,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/proxy/api/v1' });
-      assert.equal(provider.canDiscoverModels(), false); assert.equal((await provider.getAvailableModels()).length, 393);
-      const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 393); assert.equal(profiles.filter(model => model.pricing === undefined).length, 21);
+      assert.equal(provider.canDiscoverModels(), false); assert.equal((await provider.getAvailableModels()).length, 405);
+      const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 405); assert.equal(profiles.filter(model => model.pricing === undefined).length, 24);
       const profile = profiles.find(model => model.id === a); assert.equal(profile.name, 'Anthropic: Claude Sonnet 4.6'); assert.equal(profile.contextWindow, 1000000);
       assert.equal(profile.api, 'anthropic-messages'); assert.deepEqual(profile.pricing, { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 });
       assert.ok(profiles.every(model => !model.pricing || !('tiers' in model.pricing))); assert.equal(calls.length, 0);
       profile.name = 'mutated'; profile.pricing.inputPerMillion = 999; assert.equal(getProviderPublishedModels(provider).find(model => model.id === a).pricing.inputPerMillion, 3);
       assert.equal(ProviderFactory.has('openrouter'), false);
       const models = new SpecializedModels(provider), messages = [{ id: 'u', role: 'user', content: 'Hello', timestamp: 1 }];
-      assert.equal(models.getModelsOfType('image').length, 61); assert.equal(models.getModelsOfType('classifier').length, 22);
+      assert.equal(models.getModelsOfType('image').length, 71); assert.equal(models.getModelsOfType('classifier').length, 53);
+      await assert.rejects(models.generateImages({ model: 'openai/gpt-image-1', prompt: 'Pixel' }), /not available/);
+      await assert.rejects(models.classify({ model: 'liquid/d1', input: 'Check', labels: ['yes'] }), /not available/);
+      assert.equal(calls.length, 0);
       const nativeA = await provider.chat(messages, { model: a, thinking: 'high', maxTokens: 64 });
       assert.equal(nativeA.api, 'anthropic-messages'); assert.equal(nativeA.usage.costUsd, 0.0000522);
       const nativeC = await provider.chat(messages);
@@ -3626,14 +3936,22 @@ it('dispatches mixed OpenRouter A/C/I/T through one installed SDK without overla
       for (const call of calls.slice(1)) { assert.equal(call.headers.authorization, 'Bearer disposable-installed-key'); assert.equal(call.headers['x-api-key'], undefined); }
       assert.equal(calls[0].body.thinking.type, 'adaptive'); assert.equal(calls[1].body.modalities, undefined); assert.ok(calls[3].body.modalities.includes('image'));
       assert.equal(JSON.stringify(provider.getSpecializedModels()).includes('disposable-installed-key'), false);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const row of ${openRouterChatRows})for(const facade of['chat','stream']){
         const owner=new OpenRouterProvider({type:'openrouter',apiKey:'disposable-installed-key',model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/proxy/api/v1'}),options={...row.options,model:row.model,systemPrompt:'owned OpenRouter C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-openrouter-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
-        privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'openrouter');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(['input','output','cacheRead','cacheWrite'].some(name=>rates[name]>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
+        privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'openrouter');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,indexedBlocks(row,facade));assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(['input','output','cacheRead','cacheWrite'].some(name=>rates[name]>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed OpenRouter C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,15084);for(const c of calls.slice(4)){assert.equal(c.url,'/proxy/api/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer disposable-installed-key');for(const name of['x-session-id','session_id','x-client-request-id','x-session-affinity','nvcf-poll-seconds'])assert.equal(c.headers[name],undefined);}
+      privateReply = undefined;
+      const glm = '~z-ai/glm-latest', images = [{ mediaType: 'image/png', data: png }];
+      provider.setConfiguredModel(glm);
+      assert.equal(provider.getPublishedModels().find(row => row.id === glm).capabilities.imageInput, true);
+      await provider.chat([{ ...messages[0], blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,' + png }] }]);
+      assert.equal(calls.at(-1).body.messages[0].content[1].image_url.url, 'data:image/png;base64,' + png);
+      await assert.rejects(models.classify({ model: glm + ':classifier', input: 'Check', labels: ['yes', 'no'], images }), /does not support image/);
+      assert.equal(calls.length, 15085);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed mixed OpenRouter OK');
   `);
@@ -3656,7 +3974,12 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
       // @ts-expect-error SDK prices are readonly too
       OPENROUTER_CLASSIFIER_MODELS[0].pricing.inputPerMillion = 999;
     }
-    void result; void bridge;
+    void result.then(value => { const id: string | undefined = value.responseId; void id; });
+    function ids(label: import('@ai-harness/core').ClassificationResult, answers: import('@ai-harness/core').QuestionClassificationResult,
+      failure: import('@ai-harness/core').SpecializedModelError): Array<string | undefined> {
+      return [label.responseId, answers.responseId, failure.responseId];
+    }
+    void bridge; void ids;
   `);
   const types = await succeed(process.execPath, [compiler, '--noEmit', '--strict', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--types', 'node', 'router-classifiers-public.ts'], consumer, environment);
   expect(types.stdout).toBe(''); expect(types.stderr).toBe('');
@@ -3671,31 +3994,41 @@ it('dispatches native OpenRouter classifiers through installed declarations, nat
       let text = ''; for await (const chunk of request) text += chunk;
       const body = JSON.parse(text); calls.push({ url: request.url, authorization: request.headers.authorization, body });
       response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({
+        id: 'gen-installed-usage',
         answers: malformed ? {} : Object.fromEntries(Object.entries(body.questions).map(([id, question]) => [id,
           question.type === 'score' ? { type: 'score', score: 1.25, confidence: 0.75 } : { type: 'noul', noul: 0.8 }])),
-        usage: { input_tokens: 10, output_tokens: 2 } }));
+        usage: { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 },
+          ...(body.model === '~typesafe/jev-latest' ? { cost: 0.004, is_byok: false } : {}) } }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const provider = new OpenRouterClassifiersProvider({ type: 'operator-router', apiKey: 'disposable-installed-key',
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/proxy/api/v1/systemone' });
-      assert.equal(OPENROUTER_CLASSIFIER_MODELS.length, 21); assert.equal(provider.getSpecializedModels().length, 21);
-      const request = { model: '~typesafe/jev-latest', state: {}, questions: { severity: { type: 'score', instructions: 'Severity?', criteria: ['Low', 'High'] } } };
+      assert.equal(OPENROUTER_CLASSIFIER_MODELS.length, 53); assert.equal(provider.getSpecializedModels().length, 53);
+      assert.equal(provider.getSpecializedModels().filter(row => row.imageInput).length, 36);
+      const png = 'iVBORw0KGgo=';
+      const request = { model: '~typesafe/jev-latest', state: {}, questions: { severity: { type: 'score', instructions: 'Severity?', criteria: ['Low', 'High'] } },
+        images: [{ mediaType: 'image/png', data: png }] };
       const result = await provider.classifyNativeQuestions(request);
       assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'typesafe-system-one');
       assert.deepEqual(result.answers.severity, { type: 'score', score: 1.25, confidence: 0.75 });
-      assert.equal(result.usage.totalTokens, 12); assert.equal(result.usage.costUsd, 10 * 0.042 / 1_000_000);
+      assert.equal(result.responseId, 'gen-installed-usage');
+      assert.deepEqual(calls[0].body.state, [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }, {}]);
+      assert.deepEqual(result.usage, { inputTokens: 5, outputTokens: 2, totalTokens: 12, cacheReadTokens: 4, cacheWriteTokens: 1, costUsd: 0.004 });
       const finite = { model: request.model, state: {}, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
-      assert.equal((await new SpecializedModels(provider).classifyQuestions(finite)).answers.approved.value, true);
+      const receipt = await new SpecializedModels(provider).classifyQuestions(finite);
+      assert.equal(receipt.answers.approved.value, true); assert.equal(receipt.responseId, 'gen-installed-usage');
       malformed = true;
       await assert.rejects(new SpecializedModels(provider).classifyQuestions(finite), error => {
-        assert.ok(error instanceof SpecializedModelError); assert.equal(error.usage.totalTokens, 12); return true;
+        assert.ok(error instanceof SpecializedModelError); assert.equal(error.usage.totalTokens, 12);
+        assert.equal(error.responseId, 'gen-installed-usage'); return true;
       });
       const failed = await runCodemode({ code: 'store("bad",true); await models.classifyQuestions(' + JSON.stringify(finite) + ')',
         context: { provider }, tools: () => [], execute: async () => { throw Error('Unexpected tool'); } });
       assert.equal(failed.isError, true); assert.equal(failed.details.store, undefined); assert.equal(failed.details.nestedCalls.length, 1);
       assert.equal(failed.details.nestedCalls[0].state, 'failed'); assert.equal(failed.details.usage.totalTokens, 12);
-      assert.equal(failed.details.usage.costUsd, 10 * 0.042 / 1_000_000); assert.equal(failed.details.costComplete, true);
+      assert.equal(failed.details.usage.costUsd, 0.004); assert.equal(failed.details.costComplete, true);
+      assert(!JSON.stringify(failed).includes('gen-installed-usage'));
       malformed = false;
       const unpriced = { ...finite, model: 'respan/span-01-lite' };
       assert.equal((await new SpecializedModels(provider).classifyQuestions(unpriced)).usage.costUsd, undefined);
@@ -3750,9 +4083,13 @@ it('dispatches overlapping OpenAI R/D through one installed SDK with operation-o
       const previous = ProviderFactory.getRegisteredTypes();
       const provider = new OpenAiMixedProvider({ type: 'azure', apiKey: key, model, transport: 'sse', baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fproxy/v1/decisions' });
       const sdk = new SpecializedModels(provider), message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
-      assert.equal(OPENAI_RESPONSE_MODELS.length, 44); assert.ok(Object.isFrozen(OPENAI_RESPONSE_MODELS[0].pricing));
+      assert.equal(OPENAI_RESPONSE_MODELS.length, 54); assert.ok(Object.isFrozen(OPENAI_RESPONSE_MODELS[0].pricing));
       assert.equal((await provider.getAvailableModels()).length, 44); assert.equal(provider.canDiscoverModels(), false); assert.equal(provider.getModelApi(model), 'openai-responses');
       const published = getProviderPublishedModels(provider); assert.equal(published.length, 44); assert.ok(published.every(profile => profile.api === 'openai-responses'));
+      assert.equal(published.filter(profile => profile.id.endsWith('-healthcare') && profile.contextWindow === 1050000).length, 4);
+      assert.equal(published.find(profile => profile.id === 'gpt-6.2-sol').contextWindow, 272000);
+      assert.equal(published.find(profile => profile.id === 'chat-latest').name, 'Chat Latest');
+       assert.equal(published.some(profile => profile.id === 'gpt-4'), false);
       assert.deepEqual(published.find(profile => profile.id === model), { id: model, name: 'GPT-6 Luna', api: 'openai-responses', capabilities: { reasoning: true, imageInput: true, toolCalls: true },
         contextWindow: 272000, maxOutputTokens: 128000, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.5, cacheReadPerMillion: 0.01, cacheWritePerMillion: 0.125 },
         thinkingLevelMap: { off: 'none', minimal: null, low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } });
@@ -3775,6 +4112,15 @@ it('dispatches overlapping OpenAI R/D through one installed SDK with operation-o
       assert.equal(calls.length, 6); assert.equal(calls.filter(call => call.path.endsWith('/decisions')).length, 3);
       for (const call of calls) { assert.equal(call.body.model, model); assert.equal(call.headers.authorization, 'Bearer ' + key); assert.equal(call.headers['api-key'], undefined); assert.equal(call.headers['x-api-key'], undefined); }
       assert.ok(!JSON.stringify([result, guest, failed, provider.getSpecializedModels()]).includes(key));
+      const inlineTool = { name: 'echo', description: 'Echo a token.', parameters: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] } };
+      const inline = await provider.chat([message], { model: 'gpt-6.2-sol', thinking: 'low', tools: [inlineTool] });
+      assert.equal(inline.model, 'gpt-6.2-sol'); assert.equal(inline.api, 'openai-responses'); assert.equal(inline.usage.totalTokens, 12);
+      assert.equal(inline.providerThinkingLevel, 'low');
+      assert.equal(calls.length, 7); assert.equal(calls[6].path, '/owned%2Fproxy/v1/responses'); assert.equal(calls[6].headers.authorization, 'Bearer ' + key);
+      assert.equal(calls[6].body.tools, undefined);
+      assert.deepEqual(calls[6].body.input[0], { type: 'additional_tools', role: 'developer', tools: [{ type: 'function', ...inlineTool, strict: false }] });
+      assert.deepEqual(calls[6].body.reasoning, { effort: 'medium', summary: 'auto' });
+      assert.deepEqual(calls[6].body.input.at(-1), { type: 'configuration_update', reasoning: { effort: 'low' } });
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed mixed OpenAI OK');
   `);
@@ -3814,15 +4160,16 @@ it('dispatches mixed Cloudflare C/S through one installed SDK without changing n
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
-      const provider = new CloudflareWorkersAiMixedProvider({ type: 'azure', apiKey: key, baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned/ai/v1/chat/completions' });
+      const provider = new CloudflareWorkersAiMixedProvider({ type: 'azure', apiKey: key, model: chat, baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned/ai/v1/chat/completions' });
       const message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) }, sdk = new SpecializedModels(provider);
-      assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal((await provider.getAvailableModels()).length, 18); assert.equal(provider.canDiscoverModels(), false);
-      const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 18); assert.equal(profiles.filter(model => model.capabilities.imageInput).length, 7);
+      assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal((await provider.getAvailableModels()).length, 11); assert.equal(provider.canDiscoverModels(), false);
+      const profiles = getProviderPublishedModels(provider); assert.equal(profiles.length, 12); assert.equal(profiles.filter(model => model.capabilities.imageInput).length, 4);
+      assert.equal(profiles.find(row => row.id === '@cf/daily-co/phonellm-mini-alpha-2').maxOutputTokens, 262140);
       const profile = profiles.find(model => model.id === vision); assert.equal(profile.name, 'Gemma 4 26B A4B IT'); assert.equal(profile.contextWindow, 256000);
       assert.equal(profile.api, 'openai-completions'); assert.deepEqual(profile.pricing, { inputPerMillion: 0.1, outputPerMillion: 0.3, cacheReadPerMillion: 0.05, cacheWritePerMillion: 0 });
       assert.equal(calls.length, 0); profile.pricing.inputPerMillion = 999; assert.equal(getProviderPublishedModels(provider).find(model => model.id === vision).pricing.inputPerMillion, 0.1);
       assert.equal(provider.getModelApi(native), 'cloudflare-workers-ai-system-one'); assert.equal(provider.getModelApi(chat), 'openai-completions'); assert.equal(provider.getModelApi('future'), undefined);
-      assert.equal(sdk.getModelsOfType('classifier').length, 4); assert.equal(sdk.getModelsOfType('image').length, 0);
+      assert.equal(sdk.getModelsOfType('classifier').length, 6); assert.equal(sdk.getModelsOfType('image').length, 0);
       assert.equal(new CloudflareWorkersAiProvider({ type: 'legacy', accountId: 'explicit' }).getConfiguredModel(), undefined);
       const result = await provider.chat([message]); assert.equal(result.provider, 'azure'); assert.equal(result.api, 'openai-completions'); assert.equal(result.usage.promptTokens, 5);
       for (const model of [native, chat + ':classifier']) assert.equal((await sdk.classifyQuestions({ model, state: {}, questions })).answers.approved.value, true);
@@ -3839,7 +4186,7 @@ it('dispatches mixed Cloudflare C/S through one installed SDK without changing n
       assert.equal(calls.length, 8); assert.equal(calls.filter(call => call.path === '/owned/ai/run').length, 4);
       for (const call of calls) { assert.ok(['/owned/ai/run', '/owned/ai/v1/chat/completions'].includes(call.path)); assert.equal(call.headers.authorization, 'Bearer ' + key); assert.equal(call.headers['api-key'], undefined); assert.equal(call.headers['x-api-key'], undefined); }
       assert.ok(!JSON.stringify([result, completed, guest, failed, provider.getSpecializedModels()]).includes(key));
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new CloudflareWorkersAiMixedProvider({type:'cloudflare-workers-ai',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned/ai/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Cloudflare Workers AI C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-cloudflare-workers-ai-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'cloudflare-workers-ai');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);
@@ -3891,8 +4238,8 @@ it('dispatches native Cloudflare C through installed public declarations, reason
     try {
       const provider = new CloudflareWorkersAiChatProvider({ type: 'azure', model, apiKey: key, baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned/ai/v1/chat/completions' });
       const message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
-      assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal(CLOUDFLARE_CHAT_MODELS.length, 18); assert.ok(Object.isFrozen(CLOUDFLARE_CHAT_MODELS[0].pricing));
-      assert.equal((await provider.getAvailableModels()).length, 18); assert.equal(provider.canDiscoverModels(), false); assert.equal(calls.length, 0);
+      assert.equal(ProviderFactory.has('cloudflare-workers-ai'), false); assert.equal(CLOUDFLARE_CHAT_MODELS.length, 19); assert.ok(Object.isFrozen(CLOUDFLARE_CHAT_MODELS[0].pricing));
+      assert.equal((await provider.getAvailableModels()).length, 11); assert.equal(provider.canDiscoverModels(), false); assert.equal(calls.length, 0);
       const result = await provider.chat([message], { thinking: 'max', sessionId: 'installed-affinity' });
       assert.equal(result.provider, 'azure'); assert.equal(result.api, 'openai-completions'); assert.equal(result.reasoning, 'Thought');
       assert.deepEqual(result.usage, { promptTokens: 5, completionTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12, costUsd: (5 * 0.44 + 2 * 1.32 + 4 * 0.014) / 1_000_000 });
@@ -3908,7 +4255,7 @@ it('dispatches native Cloudflare C through installed public declarations, reason
       assert.equal(calls.length, 4);
       for (const call of calls) { assert.equal(call.path, '/owned/ai/v1/chat/completions'); assert.equal(call.headers.authorization, 'Bearer ' + key); assert.equal(call.headers['api-key'], undefined); assert.equal(call.headers['x-api-key'], undefined); }
       assert.ok(!JSON.stringify([result, complete, provider.getSpecializedModels()]).includes(key));
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new CloudflareWorkersAiChatProvider({type:'cloudflare-workers-ai',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned/ai/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Cloudflare Workers AI C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-cloudflare-workers-ai-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'cloudflare-workers-ai');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);
@@ -3916,6 +4263,17 @@ it('dispatches native Cloudflare C through installed public declarations, reason
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Cloudflare C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,724);for(const c of calls.slice(4)){assert.equal(c.path,'/owned/ai/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer '+key);for(const name of['session_id','x-client-request-id','x-session-affinity','cf-aig-authorization','nvcf-poll-seconds'])assert.equal(c.headers[name],undefined);}
+      privateReply = undefined; mode = 'normal';
+      await provider.chat([message, { ...message, id: 'tool-call', role: 'assistant', content: '',
+        provider: 'azure', api: 'openai-completions', model: '@cf/openai/gpt-oss-20b', toolCalls: [{ id: 'call', name: 'echo', input: {} }] },
+        { ...message, role: 'tool', id: 'tool-result', toolCallId: 'call', content: 'result' }], { model: '@cf/openai/gpt-oss-20b' });
+      assert.deepEqual(calls.at(-1).body.messages, [{ role: 'user', content: 'Hello' },
+        { role: 'assistant', content: '', tool_calls: [{ id: 'call', type: 'function', function: { name: 'echo', arguments: '{}' } }] },
+        { role: 'tool', content: 'result', tool_call_id: 'call' }]);
+      assert.equal(calls.length, 725);
+      provider.setConfiguredModel('@cf/daily-co/phonellm-mini-alpha-2'); assert.deepEqual(provider.getSpecializedModels(), []);
+      const phone = await provider.chat([message]); assert(Math.abs(phone.usage.costUsd - 0.00000078) < 1e-14);
+      assert.equal(calls.length, 726); assert.equal(calls.at(-1).body.max_completion_tokens, 258042);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Cloudflare C OK');
   `);
@@ -3951,20 +4309,25 @@ it('dispatches native Cloudflare classifiers through installed public declaratio
       const body = JSON.parse(text); calls.push({ url: request.url, authorization: request.headers.authorization, body });
       const result = { answers: malformed ? {} : { severity: { type: 'score', score: 1.25, confidence: 0.75 } }, usage: { input_tokens: 10, output_tokens: 2 } };
       response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ success: true,
-        result: body.model === 'typesafe/jev' ? { state: 'Completed', result } : result }));
+        result: body.model === 'typesafe/jev-1.14.0' ? { state: 'Completed', result } : result }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const provider = new CloudflareWorkersAiProvider({ type: 'operator-cloudflare', apiKey: 'disposable-installed-key',
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/accounts/explicit/ai' });
-      assert.equal(CLOUDFLARE_CLASSIFIER_MODELS.length, 3); assert.equal(provider.getSpecializedModels().length, 3);
+      assert.equal(CLOUDFLARE_CLASSIFIER_MODELS.length, 5); assert.equal(provider.getSpecializedModels().length, 5);
       const request = { model: '@cf/cloudflare/clef', state: {}, questions: { severity: { type: 'score', instructions: 'Severity?', criteria: ['Low', 'High'] } } };
-      for (const model of ['@cf/cloudflare/clef', 'typesafe/jev']) {
-        const result = await provider.classifyNativeQuestions({ ...request, model });
+      const data = 'iVBORw0KGgo=';
+      for (const model of ['@cf/cloudflare/clef', 'typesafe/jev-1.14.0']) {
+        const result = await provider.classifyNativeQuestions({ ...request, model, images: [{ mediaType: 'image/png', data }] });
         assert.equal(result.stopReason, 'stop'); assert.equal(result.api, 'cloudflare-workers-ai-system-one');
         assert.deepEqual(result.answers.severity, { type: 'score', score: 1.25, confidence: 0.75 });
-        assert.equal(result.usage.totalTokens, 12); assert.equal(result.usage.costUsd, model === 'typesafe/jev' ? 0 : 0.0000024);
+        assert.equal(result.usage.totalTokens, 12);
+        assert.ok(Math.abs(result.usage.costUsd - (model === 'typesafe/jev-1.14.0' ? 0.00000042 : 0.0000024)) < 1e-14);
       }
+      assert.deepEqual(calls[0].body.input, { state: {}, questions: request.questions, images: ['data:image/png;base64,' + data] });
+      assert.deepEqual(calls[1].body.input, { state: ['<image-1>', {}], questions: request.questions,
+        assets: { '<image-1>': { type: 'image', format: 'png', data_base64: data } } });
       malformed = true;
       const finite = { model: request.model, state: {}, questions: { approved: { type: 'boolean', prompt: 'Approved?' } } };
       await assert.rejects(new SpecializedModels(provider).classifyQuestions(finite), error => {
@@ -3987,7 +4350,9 @@ it('dispatches native Cloudflare classifiers through installed public declaratio
 
 it('dispatches native TypeSafe classifiers through installed public declarations, runtime and guest bridge', async () => {
   await writeFile(path.join(consumer, 'typesafe-public.ts'), `
-    import { TypesafeProvider, TYPESAFE_CLASSIFIER_MODEL, SpecializedModelError, SpecializedModels, type AiProvider, type SpecializedModel, type ModelPricing, type QuestionClassificationResult, type TokenUsage, type NativeClassifierQuestion, type NativeClassifierRequest, type NativeClassifierAnswer, type NativeClassifierResult } from '@ai-harness/core';
+    import { TypesafeProvider, TYPESAFE_CLASSIFIER_MODEL, VERCEL_AI_GATEWAY_CLASSIFIER_MODELS, SpecializedModelError, SpecializedModels, type AiProvider, type SpecializedModel, type ModelPricing, type QuestionClassificationResult, type TokenUsage, type NativeClassifierQuestion, type NativeClassifierRequest, type NativeClassifierAnswer, type NativeClassifierResult } from '@ai-harness/core';
+    // @ts-expect-error gateway descriptors cannot be appended through the public SDK
+    VERCEL_AI_GATEWAY_CLASSIFIER_MODELS.push(VERCEL_AI_GATEWAY_CLASSIFIER_MODELS[0]);
     const native = new TypesafeProvider({ type: 'operator-typesafe', apiKey: 'disposable' });
     const provider: AiProvider = native;
     const bridge = new SpecializedModels(provider);
@@ -4002,7 +4367,12 @@ it('dispatches native TypeSafe classifiers through installed public declarations
     if (failure.usage) failure.usage.inputTokens = 0;
     const nativeQuestion: NativeClassifierQuestion = { type: 'score', instructions: 'Severity?', criteria: ['Low', 'High'] };
     const nativeRequest: NativeClassifierRequest = { model: 'jev-latest', state: {}, questions: { level: nativeQuestion } };
-    const nativeResult: Promise<NativeClassifierResult> = native.classifyNativeQuestions(nativeRequest);
+    const nativeResult: Promise<NativeClassifierResult> = native.classifyNativeQuestions(nativeRequest, { onResponse(event) {
+      const status: number = event.status, delay: number | undefined = event.retryAfterSeconds;
+      // @ts-expect-error raw response headers are not host SDK metadata
+      void event.headers;
+      void [status, delay];
+    } });
     function checkAnswer(answer: NativeClassifierAnswer) {
       if (answer.type === 'score') {
         const score: number = answer.score; const confidence: number = answer.confidence;
@@ -4019,7 +4389,7 @@ it('dispatches native TypeSafe classifiers through installed public declarations
     import assert from 'node:assert/strict';
     import { createServer } from 'node:http';
     import { fileURLToPath } from 'node:url';
-    import { TypesafeProvider, TYPESAFE_CLASSIFIER_MODEL, SpecializedModelError, SpecializedModels, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { TypesafeProvider, TYPESAFE_CLASSIFIER_MODEL, VercelAiGatewayProvider, SpecializedModelError, SpecializedModels, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
     const calls = []; let malformed = false, scalar = false;
     const server = createServer(async (request, response) => {
@@ -4063,6 +4433,17 @@ it('dispatches native TypeSafe classifiers through installed public declarations
       assert.equal(rejected.stopReason, 'error'); assert.deepEqual(rejected.answers, {});
       assert.equal(rejected.errorMessage, 'Invalid System One response.'); assert.equal(rejected.usage.totalTokens, 12);
       assert.equal(calls.length, 6);
+      scalar = false; malformed = false;
+      const gateway = new VercelAiGatewayProvider({ type: 'operator-vercel', apiKey: 'synthetic-installed-gateway', baseUrl: 'http://127.0.0.1:' + server.address().port + '/gateway' });
+      const auxiliary = new SpecializedModels(provider, undefined, undefined, () => new Map([['second', gateway]]));
+      const seen = [];
+      const routed = await auxiliary.classifyQuestions({ ...request, model: 'second::baseten/groundhog-1' }, { onResponse: event => seen.push(event) });
+      assert.deepEqual(seen, [{ status: 200 }]);
+      assert.equal(routed.answers.approved.value, true); assert.equal(routed.usage.costUsd, 10 * 0.035 / 1e6);
+      assert.equal(calls[6].body.model, 'baseten/groundhog-1'); assert.equal(calls[6].url, '/gateway/typesafe/v1/systemone');
+      assert.equal(calls[6].authorization, 'Bearer synthetic-installed-gateway');
+      await assert.rejects(auxiliary.classifyQuestions({ ...request, model: 'second::liquid/d1' }), /not available/);
+      assert.equal(calls.length, 7);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed TypeSafe classifier OK');
   `);
@@ -4109,13 +4490,13 @@ it('dispatches native Groq through installed public declarations and captured C 
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
-      const provider = new GroqProvider({ type: 'azure', apiKey: 'disposable-installed-groq', model,
+      const provider = new GroqProvider({ type: 'azure', apiKey: 'disposable-installed-groq',
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fgroq/openai/v1/chat/completions/' });
-      assert.equal(ProviderFactory.has('groq'), false); assert.equal(GROQ_MODELS.length, 7); assert.ok(Object.isFrozen(GROQ_MODELS));
+      assert.equal(ProviderFactory.has('groq'), false); assert.equal(provider.getConfiguredModel(), model); assert.equal(GROQ_MODELS.length, 7); assert.ok(Object.isFrozen(GROQ_MODELS));
       for (const profile of GROQ_MODELS) { assert.ok(Object.isFrozen(profile)); assert.ok(Object.isFrozen(profile.pricing)); assert.ok(Object.isFrozen(profile.declaredInput)); }
       assert.equal(getProviderPublishedModel('azure', model, provider).contextWindow, 131072);
       assert.equal(getProviderPublishedModel('azure', 'gpt-4o', provider), undefined);
-      assert.equal(getProviderPublishedModel('azure', 'qwen/qwen3.8-27b', provider).contextWindow, 131042);
+      assert.equal(getProviderPublishedModel('azure', 'qwen/qwen3.8-27b', provider).contextWindow, 131072);
       assert.equal(getProviderPublishedModel('azure', model, provider).capabilities.imageInput, false);
       assert.deepEqual(getSupportedThinkingLevels('azure', model, undefined, provider), ['low','medium','high']);
       assert.equal(calls.length, 0);
@@ -4125,18 +4506,23 @@ it('dispatches native Groq through installed public declarations and captured C 
       assert.deepEqual(events, ['reasoning_delta', 'text_delta']); assert.equal(complete.content, 'Installed Groq');
       assert.equal(complete.api, 'openai-completions'); assert.equal(complete.provider, 'azure'); assert.equal(complete.model, model);
       assert.equal(complete.usage.promptTokens, 6); assert.equal(complete.usage.cacheReadTokens, 4);
-      assert.equal(complete.usage.costUsd, (6 * 0.15 + 2 * 0.6 + 4 * 0.075) / 1e6);
+      assert.equal(complete.usage.costUsd, (6 * 0.33 + 2 * 0.71 + 4 * 0.17) / 1e6);
       assert.equal(provider.getSpecializedModels().length, 1); assert.equal(provider.getSpecializedModels()[0].model, 'qwen/qwen3.8-27b');
       provider.setConfiguredModel('qwen/qwen3.6-27b');
       const sdk = new SpecializedModels(provider); assert.deepEqual(sdk.getModelsOfType('image'), []);
       const result = await sdk.classify({ model: 'qwen/qwen3.6-27b:classifier', input: 'Approve', labels: ['safe','review'] });
       assert.equal(result.label, 'safe'); assert.equal(result.usage.totalTokens, 12);
-      assert.equal(calls.length, 2); assert.equal(calls[0].body.max_completion_tokens, 64); assert.equal(calls[0].body.tools[0].function.strict, false);
-      assert.equal(calls[0].body.reasoning_effort, 'low'); assert.equal(calls[0].body.messages[0].role, 'developer'); assert.equal(calls[1].body.reasoning_effort, 'none');
+      assert.equal(calls.length, 2); assert.equal(calls[0].body.max_completion_tokens, 64); assert.equal(Object.hasOwn(calls[0].body.tools[0].function, 'strict'), false);
+      assert.equal(calls[0].body.reasoning_effort, 'low'); assert.equal(calls[0].body.messages[0].role, 'system'); assert.equal(calls[1].body.reasoning_effort, 'none');
       for (const call of calls) { assert.equal(call.url, '/owned%2Fgroq/openai/v1/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-groq'); assert.equal(call.apiKey, undefined); assert.equal(call.body.max_tokens, undefined); assert.equal(call.body.thinking, undefined); assert.equal(call.body.store, false); }
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new GroqProvider({type:'groq',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fgroq/openai/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Groq C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
-        const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-groq-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
+        const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;
+          if(['openai/gpt-oss-120b','openai/gpt-oss-20b','openai/gpt-oss-safeguard-20b','qwen/qwen3.8-27b'].includes(body.model)){
+            for(const message of value.messages)if(message.role==='developer')message.role='system';
+            for(const tool of value.tools??[])delete tool.function.strict;
+          }
+          return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-groq-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'groq');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Groq C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
@@ -4176,7 +4562,7 @@ it('dispatches native Z.ai through installed public declarations and captured C 
     import { readFile } from 'node:fs/promises';
     import { ZaiProvider, ZAI_MODELS, SpecializedModels, getProviderPublishedModel, getSupportedThinkingLevels, ProviderFactory, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
-    const calls = [], model = 'glm-5.3-flash', key = 'disposable-installed-zai';
+    const calls = [], model = 'glm-5.4', key = 'disposable-installed-zai';
     const completions = JSON.parse(await readFile(new URL('./zai-continuation-reference-completions.json', import.meta.url), 'utf8')); let privateReply;
     const usage = { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4 } };
     const server = createServer(async (request, response) => {
@@ -4190,7 +4576,8 @@ it('dispatches native Z.ai through installed public declarations and captured C 
     try {
       const provider = new ZaiProvider({ type: 'azure', apiKey: 'disposable-installed-zai', model,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fzai/api/coding/paas/v4/chat/completions/' });
-      assert.equal(ProviderFactory.has('zai'), false); assert.equal(ZAI_MODELS.length, 7); assert.ok(Object.isFrozen(ZAI_MODELS));
+      assert.equal(ProviderFactory.has('zai'), false); assert.equal(ZAI_MODELS.length, 8);
+      for (const id of ['glm-4.7', 'glm-5-turbo']) assert.equal(getProviderPublishedModel('azure', id, provider).contextWindow, 202752); assert.ok(Object.isFrozen(ZAI_MODELS));
       for (const profile of ZAI_MODELS) { assert.ok(Object.isFrozen(profile)); assert.ok(Object.isFrozen(profile.declaredPricing)); assert.ok(Object.isFrozen(profile.declaredInput)); }
       assert.equal(getProviderPublishedModel('azure', model, provider).contextWindow, 1000000);
       assert.equal(getProviderPublishedModel('azure', 'gpt-4o', provider), undefined);
@@ -4204,7 +4591,7 @@ it('dispatches native Z.ai through installed public declarations and captured C 
       assert.deepEqual(events, ['reasoning_delta', 'text_delta']); assert.equal(complete.content, 'Installed Z.ai');
       assert.equal(complete.api, 'openai-completions'); assert.equal(complete.provider, 'azure'); assert.equal(complete.model, model);
       assert.equal(complete.usage.promptTokens, 6); assert.equal(complete.usage.cacheReadTokens, 4);
-      assert.equal(complete.usage.costUsd, (6 * 0.15 + 2 * 0.5 + 4 * 0.03) / 1e6);
+      assert.equal(complete.usage.costUsd, (6 * 1.4 + 2 * 4.4 + 4 * 0.26) / 1e6);
       assert.equal(provider.getSpecializedModels().length, 1); assert.equal(provider.getSpecializedModels()[0].model, 'glm-5.3-highspeed'); assert.equal(provider.getSpecializedModels()[0].pricing, undefined);
       provider.setConfiguredModel('glm-5.2');
       const sdk = new SpecializedModels(provider); assert.deepEqual(sdk.getModelsOfType('image'), []);
@@ -4214,7 +4601,7 @@ it('dispatches native Z.ai through installed public declarations and captured C 
       assert.equal(calls[0].body.reasoning_effort, 'low'); assert.equal(calls[0].body.messages[0].role, 'system'); assert.deepEqual(calls[0].body.thinking, { type:'enabled', clear_thinking:false });
       assert.equal(calls[1].body.reasoning_effort, undefined); assert.deepEqual(calls[1].body.thinking, { type:'disabled' }); assert.equal(calls[1].body.tool_stream, undefined);
       for (const call of calls) { assert.equal(call.url, '/owned%2Fzai/api/coding/paas/v4/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-zai'); assert.equal(call.apiKey, undefined); assert.equal(call.body.max_completion_tokens, undefined); assert.equal(call.body.store, undefined); }
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new ZaiProvider({type:'zai',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fzai/api/coding/paas/v4'}),options={...row.options,model:row.model,systemPrompt:'owned Z.ai C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-zai-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'zai');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
@@ -4294,7 +4681,7 @@ it('dispatches native Moonshot through installed public declarations and capture
       assert.equal(calls[0].body.reasoning_effort, 'low'); assert.equal(calls[0].body.messages[0].role, 'system'); assert.equal(calls[0].body.thinking, undefined);
       assert.equal(calls[1].body.reasoning_effort, undefined); assert.deepEqual(calls[1].body.thinking, { type:'disabled' }); assert.equal(calls[1].body.tool_stream, undefined);
       for (const call of calls) { assert.equal(call.url, '/owned%2Fmoonshot/v1/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-moonshot'); assert.equal(call.apiKey, undefined); assert.equal(call.body.max_completion_tokens, undefined); assert.equal(call.body.store, undefined); }
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new MoonshotProvider({type:'moonshotai',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fmoonshot/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Moonshot C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-moonshot-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'moonshotai');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
@@ -4313,7 +4700,7 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
   await writeFile(path.join(consumer, 'opencode-go-public.ts'), `
     import { OpenCodeGoProvider, OPENCODE_GO_MODELS, AI_HARNESS_CORE_API_VERSION, type OpenCodeGoProfile } from '@ai-harness/core';
     const profile: OpenCodeGoProfile = OPENCODE_GO_MODELS[0]; const priced: NonNullable<OpenCodeGoProfile['pricing']> = profile.pricing!;
-    const provider = new OpenCodeGoProvider({ type: 'operator', apiKey: 'disposable' }); const api: 'anthropic-messages' | 'openai-completions' | 'openai-responses' = profile.api;
+    const provider = new OpenCodeGoProvider({ type: 'operator', apiKey: 'disposable' }); const api: 'anthropic-messages' | 'openai-completions' | 'openai-responses' | 'google-generative-ai' = profile.api;
     provider.setConfiguredModel(profile.id); void provider.getPublishedModels(); void api; void AI_HARNESS_CORE_API_VERSION;
     // @ts-expect-error physical limits are readonly
     profile.maxOutputTokens = 1;
@@ -4340,14 +4727,15 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
     const server=createServer(async(req,res)=>{let text='';for await(const b of req)text+=b;const body=JSON.parse(text),a=req.url.endsWith('/messages'),r=req.url.endsWith('/responses'),answer=(body.max_tokens??body.max_output_tokens)===512?' {"label":"safe"} ':'Ready';calls.push({url:req.url,headers:req.headers,body});
       if(privateReply){const {row,projection}=privateReply,events=projection?.responseEvents??row.seedResponseEvents,reply=projection?.syntheticJsonResponse??row.syntheticJsonResponse;
         if(!r&&!body.stream){res.setHeader('content-type','application/json');res.end(JSON.stringify(reply));}else{res.setHeader('content-type','text/event-stream');res.end(events.map(v=>'data: '+JSON.stringify(v)+'\n\n').join('')+(a?'':'data: [DONE]\n\n'));}return;}
+      if(req.url.includes(':streamGenerateContent?alt=sse')){res.setHeader('content-type','text/event-stream');res.end('data: '+JSON.stringify({candidates:[{content:{role:'model',parts:[{text:answer}]},finishReason:'STOP'}],usageMetadata:{promptTokenCount:9,cachedContentTokenCount:4,candidatesTokenCount:2,totalTokenCount:11}})+'\n\n');return;}
       if(r||body.stream){res.setHeader('content-type','text/event-stream');const events=r?[{type:'response.output_text.delta',delta:answer},{type:'response.completed',response:{id:'answer',model:'remote-alias',usage:usage.R}}]:a?[{type:'message_start',message:{id:'answer',usage:{...usage.A,output_tokens:0}}},{type:'content_block_start',index:0,content_block:{type:'text',text:''}},{type:'content_block_delta',index:0,delta:{type:'text_delta',text:answer}},{type:'content_block_stop',index:0},{type:'message_delta',delta:{stop_reason:'end_turn'},usage:{output_tokens:2}},{type:'message_stop'}]:[{choices:[{delta:{content:answer},finish_reason:'stop'}],usage:usage.C}];res.end(events.map(v=>'data: '+JSON.stringify(v)+'\n\n').join('')+(!a&&!r?'data: [DONE]\n\n':''));}
       else res.end(JSON.stringify(a?{model:'remote-alias',content:[{type:'text',text:answer}],stop_reason:'end_turn',usage:usage.A}:{model:'remote-alias',choices:[{message:{content:answer},finish_reason:'stop'}],usage:usage.C}));
     });await new Promise(r=>server.listen(0,'127.0.0.1',r));
     try{
-      assert.equal(OPENCODE_GO_MODELS.length,31);assert.equal(OPENCODE_GO_MODELS.filter(p=>p.pricing).length,29);assert.equal(ProviderFactory.has('opencode-go'),false);
+      assert.equal(OPENCODE_GO_MODELS.length,37);assert.equal(OPENCODE_GO_MODELS.filter(p=>p.pricing).length,34);assert.equal(ProviderFactory.has('opencode-go'),false);
       for(const[model,api,rates]of[['claude-haiku-5-5','anthropic-messages',[.1,.5,.01,.125]],['glm-5.3','openai-completions',[1.4,4.4,.26,0]],['gpt-6-luna','openai-responses',[.1,.5,.01,.125]]]){
         const provider=new OpenCodeGoProvider({type:'anthropic',apiKey:key,model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fgo'}),options={model:'',thinking:'high',sessionId:'installed-go',cacheRetention:'long'},cost=(5*rates[0]+2*rates[1]+4*rates[2]+rates[3])/1e6;
-        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,31);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
+        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,33);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
         const first=await provider.chat([input],options);let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel(model==='glm-5.3'?'claude-haiku-5-5':'glm-5.3');},v=>{final=v;},undefined,options);
         for(const result of[first,final]){assert.equal(result.model,model);assert.equal(result.api,api);assert.equal(result.usage.costUsd,cost);assert.equal(result.content,'Ready');}
         for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fgo/v1/'+(api==='anthropic-messages'?'messages':api==='openai-completions'?'chat/completions':'responses'));assert.equal(call.headers['x-opencode-session'],'installed-go');assert.equal(call.headers['session-id'],undefined);assert.equal(call.headers.session_id,undefined);assert.equal(call.body.prompt_cache_retention,api==='anthropic-messages'?undefined:'24h');}
@@ -4390,7 +4778,7 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
         assert.deepEqual(calls.at(-1).body[isA?'messages':'input'],isA?[{role:'user',content:'before'},{role:'assistant',content:[{type:'text',text:'called'},{type:'tool_use',id:'image-call',name:'read',input:{}}]},{role:'user',content:[{type:'tool_result',tool_use_id:'image-call',content:'result',is_error:false}]},{role:'user',content:[{type:'text',text:'Tool images for image-call'},{type:'image',source:{type:'base64',media_type:'image/png',data:'aGVsbG8='}}]},{role:'user',content:'after'}]:[{role:'user',content:[{type:'input_text',text:'before'}]},{role:'assistant',content:'called'},{type:'function_call',call_id:'image-call',name:'read',arguments:'{}'},{type:'function_call_output',call_id:'image-call',output:'result'},{role:'user',content:[{type:'input_text',text:'Tool images for image-call'},{type:'input_image',image_url:'data:image/png;base64,aGVsbG8='}]},{role:'user',content:[{type:'input_text',text:'after'}]}]);assert.deepEqual(history,before);
       }
       assert.equal(calls.length,321);for(const call of[...calls.slice(11,295),...calls.slice(299)]){const isA=OPENCODE_GO_MODELS.find(profile=>profile.id===call.body.model).api==='anthropic-messages';assert.equal(call.url,'/owned%2Fgo/v1/'+(isA?'messages':'responses'));assert.equal(call.headers[isA?'x-api-key':'authorization'],isA?key:'Bearer '+key);assert.equal(call.headers[isA?'authorization':'x-api-key'],undefined);assert.equal(call.headers['anthropic-version'],isA?'2023-06-01':undefined);}
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const provider=new OpenCodeGoProvider({type:'opencode-go',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fgo'}),options={...row.options,model:row.model,systemPrompt:'owned OpenCode Go C reference system',tools:completions.tools};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;};
         const invoke=async history=>{if(facade==='chat')return provider.chat(history,options);let complete;await provider.streamChat(history,(text,event)=>{assert(!/opaque-go-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
@@ -4415,7 +4803,21 @@ it('dispatches native OpenCode Go through installed declarations and owned A/C/R
           :[{role:'user',content:'Continue'},{role:'assistant',content:'answer'},{role:'user',content:'Continue'}]});
         for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fgo/v1/responses');assert.equal(call.headers.authorization,'Bearer '+key);}
       }
-      assert.equal(calls.length,1097);console.log('native opencode go installed OK');
+      assert.equal(calls.length,1097);privateReply=undefined;
+      for(const [model,effort,rates] of [['beam-contributor','low',undefined],['hy4-flash','none',[.07,.281,.003]]]){
+        const result=await provider.chat([input],{model,thinking:'off'});
+        assert.equal(result.model,model);assert.equal(result.api,'openai-completions');
+        assert.equal(result.usage.costUsd,rates?(5*rates[0]+2*rates[1]+4*rates[2])/1e6:undefined);
+        const call=calls.at(-1);assert.equal(call.url,'/owned%2Fgo/v1/chat/completions');assert.equal(call.headers.authorization,'Bearer '+key);
+        assert.equal(call.body.reasoning_effort,effort);assert.equal(call.body.max_tokens,undefined);
+      }
+      assert.equal(calls.length,1099);
+      const model='gemini-4-argon',argon=await provider.chat([input],{model,thinking:'high'});
+      assert.deepEqual([argon.model,argon.api,argon.content,argon.usage.totalTokens],[model,'google-generative-ai','Ready',11]);assert(Math.abs(argon.usage.costUsd-0.0000608)<1e-12);
+      const google=calls.at(-1);assert.equal(google.url,'/owned%2Fgo/models/'+model+':streamGenerateContent?alt=sse');
+      assert.equal(google.headers['x-goog-api-key'],key);assert.equal(google.headers.authorization,undefined);assert.equal(google.headers['x-api-key'],undefined);
+      assert.deepEqual(google.body.generationConfig,{maxOutputTokens:65536,thinkingConfig:{includeThoughts:true,thinkingLevel:'HIGH'}});
+      assert.equal(calls.length,1100);console.log('native opencode go installed OK');
     }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
   `);
   expect(await run(process.execPath, ['opencode-go-public.mjs'], consumer, environment)).toEqual({ code: 0, stdout: 'native opencode go installed OK\n', stderr: '' });
@@ -4554,7 +4956,7 @@ it('dispatches native Xiaomi through installed declarations and owned C policies
       const label=await new SpecializedModels(provider).classify({model:model+':classifier',input:'Approve',labels:['safe','review']});assert.equal(label.label,'safe');assert.equal(calls[1].body.max_completion_tokens,512);
       const empty=await provider.chat([input],{model:''});let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel('mimo-v2.6-pro-ultraspeed');},v=>{final=v;},undefined,{model:''});for(const value of [empty,final]){assert.equal(value.model,model);assert.equal(value.api,'openai-completions');assert.equal(value.usage.costUsd,cost);assert.equal(value.usage.totalTokens,12);}assert.deepEqual(calls.slice(2).map(c=>c.body.model),[model,model]);
       assert.equal(calls.length,4);for(const c of calls){assert.equal(c.url,'/owned%2Fxiaomi/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer '+key);assert.equal(c.body.store,false);for(const field of ['max_tokens','reasoning','enable_thinking','chat_template_args','chat_template_kwargs','tool_stream'])assert.equal(c.body[field],undefined);for(const name of ['session_id','session-id','x-client-request-id','x-session-affinity','nvcf-poll-seconds'])assert.equal(c.headers[name],undefined);}for(const c of calls.slice(2)){assert.equal(c.body.thinking.type,'disabled');assert.equal(c.body.reasoning_effort,undefined);assert.equal(c.body.max_completion_tokens,undefined);}assert.throws(()=>provider.setConfiguredModel('future'),/Xiaomi chat model is not supported/);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new XiaomiProvider({type:'xiaomi',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fxiaomi/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Xiaomi C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-xiaomi-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'xiaomi');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);
@@ -4602,27 +5004,68 @@ it('dispatches native Hugging Face through installed declarations and owned C po
       else res.end(JSON.stringify({choices:[{message:{content:body.max_completion_tokens===512?'{"label":"safe"}':'Ready'},finish_reason:'stop'}],usage}));
     });await new Promise(r=>server.listen(0,'127.0.0.1',r));
     try{
-      const provider=new HuggingFaceProvider({type:'anthropic',apiKey:key,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fhuggingface/v1',model});assert.equal(HUGGINGFACE_MODELS.length,78);assert.equal(ProviderFactory.has('huggingface'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,78);assert.equal(HUGGINGFACE_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.declaredPricing)&&Object.isFrozen(p.thinkingLevelMap)),true);
-      assert.equal(getProviderPublishedModel('anthropic','gpt-4o',provider),undefined);assert.equal(getProviderPublishedModel('anthropic',model,provider).contextWindow,262144);assert.deepEqual(getSupportedThinkingLevels('anthropic',model,undefined,provider),['low','medium','xhigh']);assert.equal(getProviderPublishedModel('anthropic',unknown,provider).pricing,undefined);assert.equal(getProviderPublishedModel('anthropic','thinkingmachines/Inkling-Small',provider).maxOutputTokens,1048576);
-      const first=await provider.chat([input],{thinking:'high',maxTokens:64,sessionId:'🙂'.repeat(70),cacheRetention:'long',systemPrompt:'System',tools:[{name:'read',description:'Read',parameters:{type:'object'}}]});assert.equal(first.model,model);assert.equal(first.api,'openai-completions');assert.equal(first.usage.costUsd,(5*2.5+2*6.25)/1e6);assert.equal(calls[0].body.reasoning_effort,'xhigh');assert.equal(calls[0].body.max_completion_tokens,64);assert.equal(calls[0].body.prompt_cache_key,'🙂'.repeat(64));assert.equal(calls[0].body.prompt_cache_retention,'24h');assert.equal(calls[0].body.tools[0].function.strict,false);assert.equal(calls[0].body.messages[0].role,'system');
-      const unpriced=await provider.chat([input],{model:unknown,cacheRetention:'none'});assert.equal(unpriced.usage.totalTokens,12);assert.equal(unpriced.usage.costUsd,undefined);assert.equal(calls[1].body.max_completion_tokens,undefined);assert.equal(calls[1].body.prompt_cache_key,undefined);assert.equal(calls[1].body.prompt_cache_retention,undefined);
+      const provider=new HuggingFaceProvider({type:'anthropic',apiKey:key,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fhuggingface/v1',model});assert.equal(HUGGINGFACE_MODELS.length,116);assert.equal(ProviderFactory.has('huggingface'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,93);assert.equal(HUGGINGFACE_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.declaredPricing)&&Object.isFrozen(p.thinkingLevelMap)),true);
+      assert.equal(getProviderPublishedModel('anthropic','gpt-4o',provider),undefined);assert.equal(getProviderPublishedModel('anthropic',model,provider).contextWindow,1000000);assert.deepEqual(getSupportedThinkingLevels('anthropic',model,undefined,provider),['low','medium','xhigh']);assert.equal(getProviderPublishedModel('anthropic',unknown,provider).pricing.inputPerMillion,0.0605);assert.equal(getProviderPublishedModel('anthropic','thinkingmachines/Inkling-Small',provider).maxOutputTokens,1048576);
+      const first=await provider.chat([input],{thinking:'high',maxTokens:64,sessionId:'🙂'.repeat(70),cacheRetention:'long',systemPrompt:'System',tools:[{name:'read',description:'Read',parameters:{type:'object'}}]});assert.equal(first.model,model);assert.equal(first.api,'openai-completions');assert.equal(first.usage.costUsd,(5*2+2*6+4*0.25)/1e6);assert.equal(calls[0].body.reasoning_effort,'xhigh');assert.equal(calls[0].body.max_completion_tokens,64);assert.equal(calls[0].body.prompt_cache_key,'🙂'.repeat(64));assert.equal(calls[0].body.prompt_cache_retention,'24h');assert.equal(calls[0].body.tools[0].function.strict,false);assert.equal(calls[0].body.messages[0].role,'system');
+      const flash=await provider.chat([input],{model:unknown,cacheRetention:'none'});assert.equal(flash.usage.totalTokens,12);assert.equal(flash.usage.costUsd,(5*0.0605+2*0.4)/1e6);assert.equal(calls[1].body.max_completion_tokens,undefined);assert.equal(calls[1].body.prompt_cache_key,undefined);assert.equal(calls[1].body.prompt_cache_retention,undefined);
       const label=await new SpecializedModels(provider).classify({model:model+':classifier',input:'Approve',labels:['safe','review']});assert.equal(label.label,'safe');assert.equal(calls[2].body.max_completion_tokens,512);
-      for(const selected of [model,unknown]){provider.setConfiguredModel(selected);let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel('deepseek-ai/DeepSeek-R1');},v=>{final=v;},undefined,{thinking:'high'});assert.equal(final.model,selected);assert.equal(final.api,'openai-completions');assert.equal(final.usage.costUsd,selected===unknown?undefined:(5*2.5+2*6.25)/1e6);}
+      for(const selected of [model,unknown]){provider.setConfiguredModel(selected);let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel('deepseek-ai/DeepSeek-R1');},v=>{final=v;},undefined,{thinking:'high'});assert.equal(final.model,selected);assert.equal(final.api,'openai-completions');assert.equal(final.usage.costUsd,selected===unknown?(5*0.0605+2*0.4)/1e6:(5*2+2*6+4*0.25)/1e6);}
       await provider.chat([input],{model:'deepseek-ai/DeepSeek-V4.1-Flash',thinking:'off',maxTokens:64});assert.equal(calls[5].body.reasoning_effort,'none');
       provider.setConfiguredModel('deepseek-ai/DeepSeek-R1');const empty=await provider.chat([input],{model:''});let emptyFinal;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel(unknown);},v=>{emptyFinal=v;},undefined,{model:''});for(const result of[empty,emptyFinal]){assert.equal(result.model,'deepseek-ai/DeepSeek-R1');assert.equal(result.api,'openai-completions');assert.equal(result.usage.costUsd,(5*.7+2*2.5)/1e6);}assert.deepEqual(calls.slice(6).map(c=>c.body.model),['deepseek-ai/DeepSeek-R1','deepseek-ai/DeepSeek-R1']);
       assert.equal(calls.length,8);for(const c of calls){assert.equal(c.url,'/owned%2Fhuggingface/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer '+key);assert.equal(c.body.store,false);for(const field of ['max_tokens','reasoning','thinking','chat_template_args','chat_template_kwargs','tool_stream'])assert.equal(c.body[field],undefined);for(const name of ['session_id','session-id','x-client-request-id','x-session-affinity','nvcf-poll-seconds'])assert.equal(c.headers[name],undefined);}assert.throws(()=>provider.setConfiguredModel('future'),/Hugging Face chat model is not supported/);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new HuggingFaceProvider({type:'huggingface',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fhuggingface/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Hugging Face C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-huggingface-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
-        privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'huggingface');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(Object.values(rates).some(value=>value>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
+        privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'huggingface');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
+        const price=HUGGINGFACE_MODELS.find(profile=>profile.id===row.model).pricing;
+        const rates={input:price.inputPerMillion,output:price.outputPerMillion,cacheRead:price.cacheReadPerMillion,cacheWrite:price.cacheWritePerMillion};
+        if(Object.values(rates).some(value=>value>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Hugging Face C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
-      assert.equal(calls.length,3128);for(const c of calls.slice(8)){assert.equal(c.url,'/owned%2Fhuggingface/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer '+key);assert.equal(c.headers['nvcf-poll-seconds'],undefined);}console.log('native huggingface installed OK');
+      assert.equal(calls.length,3128);
+      privateReply=undefined;
+      for(const row of HUGGINGFACE_MODELS.slice(78)){
+        provider.setConfiguredModel(row.id);assert.deepEqual(provider.getSpecializedModels(),[]);
+        const answer=await provider.chat([input],{maxTokens:64,thinking:'high'});
+        assert.equal(answer.model,row.id);assert.equal(calls.at(-1).body.model,row.id);
+        assert.equal(calls.at(-1).body.max_completion_tokens,64);
+      }
+      assert.equal(calls.length,3166);for(const c of calls.slice(8)){assert.equal(c.url,'/owned%2Fhuggingface/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer '+key);assert.equal(c.headers['nvcf-poll-seconds'],undefined);}console.log('native huggingface installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(r=>server.close(r));}
   `);
   expect(await run(process.execPath, ['huggingface-public.mjs'], consumer, environment)).toEqual({ code: 0, stdout: 'native huggingface installed OK\n', stderr: '' });
 }, 60_000);
+
+it('places Kimi additions through the installed Core agent after a credential change', async () => {
+  await writeFile(path.join(consumer, 'kimi-placement.mjs'), `
+    import assert from 'node:assert/strict';
+    import { OpenCodeProvider, FireworksProvider, SessionManager, ExtensionRegistry, streamProviderTurn } from '@ai-harness/core';
+    const calls = [];
+    globalThis.fetch = async (target, init) => {
+      calls.push({ body: JSON.parse(init.body), auth: new Headers(init.headers).get('authorization') });
+      return new Response('data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\\n\\ndata: [DONE]\\n\\n', { headers: { 'content-type': 'text/event-stream' } });
+    };
+    for (const [Adapter, model] of [[OpenCodeProvider, 'kimi-k3.1-pro'], [FireworksProvider, 'accounts/fireworks/routers/kimi-k3-us']]) {
+      const manager = new SessionManager(), extensionRegistry = new ExtensionRegistry(), { id } = await manager.create();
+      const echo = { name: 'echo', description: 'Echo', parameters: { type: 'object' } };
+      for (const [index, tools] of [[], [echo], [echo]].entries()) {
+        const apiKey = index < 2 ? 'synthetic-initial' : 'synthetic-replacement';
+        const provider = new Adapter({ type: 'installed', apiKey, model, baseUrl: 'http://127.0.0.1:49121' });
+        await manager.addMessage(id, { role: 'user', content: 'next' });
+        const messages = manager.getEffectiveContext(id).filter(e => e.type === 'message').map(e => ({ ...e, timestamp: new Date(e.timestamp) }));
+        const result = await streamProviderTurn({ provider, providerName: 'installed', model, tools, messages, sessionManager: manager, sessionId: id, extensionRegistry, maxTokens: 64 });
+        await manager.addMessage(id, { role: 'assistant', content: result.content, api: result.api, provider: result.provider, model });
+        const { body, auth } = calls.at(-1);
+        assert.equal(auth, 'Bearer ' + apiKey); assert.equal(body.tools, undefined);
+        assert.equal(body.messages.filter(row => row.tools).length, index ? 1 : 0);
+        if (index) assert.equal(body.messages.at(index === 1 ? -1 : -3).tools[0].function.name, 'echo');
+      }
+    }
+    assert.equal(calls.length, 6);
+  `);
+  await succeed(process.execPath, ['kimi-placement.mjs'], consumer, environment);
+});
 
 it('dispatches mixed native Fireworks through installed declarations and owned A/C policies', async () => {
   await writeFile(path.join(consumer, 'fireworks-public.ts'), `
@@ -4659,7 +5102,7 @@ it('dispatches mixed native Fireworks through installed declarations and owned A
       else res.end(JSON.stringify(a?{content:[{type:'text',text:label?'{"label":"safe"}':'Ready'}],stop_reason:'end_turn',usage}:{choices:[{message:{content:label?'{"label":"safe"}':'Ready'},finish_reason:'stop'}],usage}));
     });await new Promise(r=>server.listen(0,'127.0.0.1',r));
     try{
-      const provider=new FireworksProvider({type:'anthropic',apiKey:key,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Ffireworks/inference/v1'});assert.equal(FIREWORKS_MODELS.length,22);assert.equal(ProviderFactory.has('fireworks'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,22);assert.equal(FIREWORKS_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.pricing)&&Object.isFrozen(p.thinkingLevelMap)),true);assert.equal(provider.getModelApi(glm),'openai-completions');assert.equal(provider.getModelApi('future'),undefined);
+      const provider=new FireworksProvider({type:'anthropic',apiKey:key,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Ffireworks/inference/v1'});assert.equal(FIREWORKS_MODELS.length,38);assert.equal(ProviderFactory.has('fireworks'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,38);assert.equal(FIREWORKS_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.pricing)&&Object.isFrozen(p.thinkingLevelMap)),true);assert.equal(provider.getModelApi(glm),'openai-completions');assert.equal(provider.getModelApi('future'),undefined);
       assert.equal(getProviderPublishedModel('anthropic','gpt-4o',provider),undefined);assert.equal(getProviderPublishedModel('anthropic',glm,provider).contextWindow,1048573);assert.deepEqual(getSupportedThinkingLevels('anthropic',flash,undefined,provider),['off','low','high','max']);assert.deepEqual(getSupportedThinkingLevels('anthropic',glm,undefined,provider),['low','high','max']);
       const first=await provider.chat([input],{thinking:'high',maxTokens:20000,sessionId:'installed-session',cacheRetention:'long',systemPrompt:'System',tools:[{name:'read',description:'Read',parameters:{type:'object'}}]});assert.equal(first.model,flash);assert.equal(first.api,'anthropic-messages');assert.equal(first.usage.costUsd,(5*.3+2*1.2+4*.006)/1e6);assert.deepEqual(calls[0].body.thinking,{type:'adaptive',display:'summarized'});assert.deepEqual(calls[0].body.output_config,{effort:'high'});assert.equal(calls[0].body.tools[0].cache_control,undefined);assert.equal(calls[0].body.tools[0].eager_input_streaming,undefined);
       const second=await provider.chat([input],{model:glm,thinking:'off',maxTokens:64,sessionId:'installed-session',cacheRetention:'long',systemPrompt:'System',tools:[{name:'read',description:'Read',parameters:{type:'object'}}]});assert.equal(second.model,glm);assert.equal(second.api,'openai-completions');assert.equal(second.usage.costUsd,(5*1.4+2*4.4+4*.26)/1e6);assert.equal(calls[1].body.max_completion_tokens,64);assert.equal(calls[1].body.reasoning_effort,'low');assert.equal(calls[1].body.tools[0].function.strict,false);
@@ -4668,7 +5111,8 @@ it('dispatches mixed native Fireworks through installed declarations and owned A
       assert.equal(calls.length,6);for(const c of calls){const a=c.body.model===flash;assert.equal(c.url,'/owned%2Ffireworks/inference/v1/'+(a?'messages':'chat/completions'));assert.equal(c.headers[a?'x-api-key':'authorization'],a?key:'Bearer '+key);assert.equal(c.headers[a?'authorization':'x-api-key'],undefined);for(const field of ['store','prompt_cache_key','prompt_cache_retention','chat_template_args','chat_template_kwargs'])assert.equal(c.body[field],undefined);}assert.equal(calls[0].headers['x-session-affinity'],'installed-session');assert.equal(calls[0].headers.session_id,undefined);for(const name of ['session_id','x-client-request-id','x-session-affinity'])assert.equal(calls[1].headers[name],'installed-session');assert.throws(()=>provider.setConfiguredModel('future'),/Fireworks chat model is not supported/);
       assert.equal(replay.freshSdkRequests,182);assert.equal(replay.replayProjections,168);assert.equal(replay.unexecutedOtherProfiles,8);
       for(const row of replay.rows)for(const facade of ['chat','stream']){
-        const owner=new FireworksProvider({type:'fireworks',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Ffireworks/inference/v1'}),options={maxTokens:4096,thinking:'low',cacheRetention:'none',systemPrompt:'owned Fireworks reference system',tools:replay.tools},expectedBody=body=>({...structuredClone(body),stream:facade==='stream'});
+        const owner=new FireworksProvider({type:'fireworks',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Ffireworks/inference/v1'}),options={maxTokens:4096,thinking:'low',cacheRetention:'none',systemPrompt:'owned Fireworks reference system',tools:replay.tools},expectedBody=body=>({...structuredClone(body),stream:facade==='stream',
+          ...(row.model==='accounts/fireworks/models/nemotron-3-ultra-nvfp4'?{thinking:{type:'adaptive',display:'summarized'},output_config:{effort:'medium'}}:{})});
         const invoke=async(messages,requestOptions=options)=>{if(facade==='chat')return owner.chat(messages,requestOptions);let result;await owner.streamChat(messages,(text,event)=>{assert(!text.includes('PRIVATE_FIREWORKS_HEADER'));assert(!JSON.stringify(event??{}).includes('PRIVATE_FIREWORKS_HEADER'));},value=>{result=value;},error=>{throw error;},requestOptions);assert.ok(result);return result;};
         const user={id:'probe',role:'user',content:'probe',timestamp:new Date(0)};replayEvents=replay.seedEvents.map(event=>event.type==='message_start'?{...event,message:{...event.message,content:[{type:'text',text:'PRIVATE_FIREWORKS_HEADER'}]}}:event);replayContent=replay.syntheticJsonContent;replayStop='tool_use';
         const first=await invoke([user]);assert.equal(first.provider,'fireworks');assert.equal(first.api,'anthropic-messages');assert.equal(first.model,row.model);assert.equal(first.content,'left!right?');assert.deepEqual(first.blocks,replay.expectedBlocks);assert.deepEqual(first.toolCalls,[{id:'call',name:'echo',input:{x:1}}]);assert.deepEqual(calls.at(-1).body,expectedBody(row.expectedInitialBody));
@@ -4697,15 +5141,18 @@ it('dispatches mixed native Fireworks through installed declarations and owned A
         else{await invoke();assert.deepEqual(calls.at(-1).body.messages,[{role:'user',content:'before'},{role:'assistant',content:[{type:'text',text:'called'},{type:'tool_use',id:'image-call',name:'read',input:{}}]},
           {role:'user',content:[{type:'tool_result',tool_use_id:'image-call',content:'result',is_error:false}]},{role:'user',content:[{type:'text',text:'Tool images for image-call'},{type:'image',source:{type:'base64',media_type:'image/png',data:'aGVsbG8='}}]},{role:'user',content:'after'}]);}assert.deepEqual(history,before);
       }
-      assert.equal(refused,12);assert.equal(calls.length,448);for(const call of calls.slice(6)){const a=call.url.endsWith('/messages');assert.equal(call.headers[a?'x-api-key':'authorization'],a?key:'Bearer '+key);assert.equal(call.headers[a?'authorization':'x-api-key'],undefined);}
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      assert.equal(refused,12);assert.equal(calls.length,468);for(const call of calls.slice(6)){const a=call.url.endsWith('/messages');assert.equal(call.headers[a?'x-api-key':'authorization'],a?key:'Bearer '+key);assert.equal(call.headers[a?'authorization':'x-api-key'],undefined);}
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new FireworksProvider({type:'fireworks',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Ffireworks/inference/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Fireworks C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-fw-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'fireworks');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Fireworks C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
-      assert.equal(calls.length,768);for(const call of calls.slice(448)){assert.equal(call.url,'/owned%2Ffireworks/inference/v1/chat/completions');assert.equal(call.headers.authorization,'Bearer '+key);for(const field of['x-api-key','anthropic-version','anthropic-beta','session_id','x-client-request-id','x-session-affinity'])assert.equal(call.headers[field],undefined);}
+      privateReply=undefined;
+      provider.setConfiguredModel('accounts/fireworks/routers/glm-5p3-flex');assert.deepEqual(provider.getSpecializedModels(),[]);
+      await provider.chat([input],{thinking:'off'});assert.equal(calls.at(-1).body.reasoning_effort,'low');assert.equal(calls.at(-1).body.max_completion_tokens,262144);
+      assert.equal(calls.length,789);for(const call of calls.slice(468)){assert.equal(call.url,'/owned%2Ffireworks/inference/v1/chat/completions');assert.equal(call.headers.authorization,'Bearer '+key);for(const field of['x-api-key','anthropic-version','anthropic-beta','session_id','x-client-request-id','x-session-affinity'])assert.equal(call.headers[field],undefined);}
       console.log('native fireworks installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(r=>server.close(r));}
   `);
@@ -4740,7 +5187,7 @@ it('dispatches native Together through installed public declarations and physica
     const calls=[],key='disposable-installed-together';const server=createServer(async(req,res)=>{let text='';for await(const b of req)text+=b;const body=JSON.parse(text);calls.push({url:req.url,headers:req.headers,body});if(privateReply){const {row,projection,raw}=privateReply,events=raw?row.rawSeed.responseEvents:projection?.responseEvents??row.seedResponseEvents,reply=raw?row.rawSeed.syntheticJsonResponse:projection?.syntheticJsonResponse??row.syntheticJsonResponse;if(body.stream){res.setHeader('content-type','text/event-stream');res.end(events.map(value=>'data: '+JSON.stringify(value)+'\\n\\n').join('')+'data: [DONE]\\n\\n');}else res.end(JSON.stringify(reply));return;}const usage={prompt_tokens:10,completion_tokens:2,prompt_tokens_details:{cached_tokens:4,cache_write_tokens:1}};if(body.stream){res.setHeader('content-type','text/event-stream');res.end([{choices:[{delta:{reasoning_content:'Thought',content:'Ready'},finish_reason:'stop'}]},{choices:[],usage}].map(v=>'data: '+JSON.stringify(v)+'\\n\\n').join('')+'data: [DONE]\\n\\n');}else res.end(JSON.stringify({choices:[{message:{content:body.max_tokens===512?'{"label":"safe"}':'Ready',reasoning_content:'Thought'},finish_reason:'stop'}],usage}));});await new Promise(r=>server.listen(0,'127.0.0.1',r));
     try {
       const provider=new TogetherProvider({type:'anthropic',apiKey:key,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Ftogether/v1',model:'deepseek-ai/DeepSeek-V4-Pro-0813'});
-      assert.equal(TOGETHER_MODELS.length,17);assert.equal(ProviderFactory.has('together'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,17);assert.equal(Object.isFrozen(TOGETHER_MODELS),true);assert.equal(TOGETHER_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.pricing)&&Object.isFrozen(p.thinkingLevelMap)),true);
+      assert.equal(TOGETHER_MODELS.length,28);assert.equal(ProviderFactory.has('together'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,24);assert.equal(Object.isFrozen(TOGETHER_MODELS),true);assert.equal(TOGETHER_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.pricing)&&Object.isFrozen(p.thinkingLevelMap)),true);
       assert.equal(getProviderPublishedModel('anthropic','gpt-4o',provider),undefined);assert.equal(getProviderPublishedModel('anthropic','MiniMaxAI/MiniMax-M2.7',provider).contextWindow,196608);assert.deepEqual(getSupportedThinkingLevels('anthropic','deepseek-ai/DeepSeek-V4-Pro-0813',undefined,provider),['off','high']);assert.deepEqual(getSupportedThinkingLevels('anthropic','MiniMaxAI/MiniMax-M2.7',undefined,provider),['high']);
       const first=await provider.chat([{id:'u',role:'user',content:'Hi',timestamp:new Date(0)}],{thinking:'off',maxTokens:64,sessionId:'installed-session',cacheRetention:'long',systemPrompt:'System',tools:[{name:'read',description:'Read',parameters:{type:'object'}}]});assert.equal(first.model,'deepseek-ai/DeepSeek-V4-Pro-0813');assert.equal(first.api,'openai-completions');assert.equal(first.usage.costUsd,(5*1.32+2*3.96+4*.13)/1e6);assert.deepEqual(calls[0].body.reasoning,{enabled:false});assert.equal(Object.hasOwn(calls[0].body,'reasoning_effort'),false);assert.equal(Object.hasOwn(calls[0].body.tools[0].function,'strict'),false);assert.equal(calls[0].body.messages[0].role,'system');
       const label=await new SpecializedModels(provider).classify({model:'deepseek-ai/DeepSeek-V4-Pro-0813:classifier',input:'Approve',labels:['safe','review']});assert.equal(label.label,'safe');assert.equal(calls[1].body.max_tokens,512);
@@ -4748,7 +5195,7 @@ it('dispatches native Together through installed public declarations and physica
       provider.setConfiguredModel('deepseek-ai/DeepSeek-V4-Flash-0731');const emptyInput=[{id:'u-empty',role:'user',content:'Continue',timestamp:new Date(0)}],emptyJson=await provider.chat(emptyInput,{model:''});assert.equal(emptyJson.model,'deepseek-ai/DeepSeek-V4-Flash-0731');assert.equal(emptyJson.provider,'anthropic');assert.equal(emptyJson.api,'openai-completions');assert.equal(emptyJson.usage.costUsd,(5*.14+2*.28+4*.03)/1e6);
       let emptyStream;await provider.streamChat(emptyInput,async()=>{await Promise.resolve();provider.setConfiguredModel('MiniMaxAI/MiniMax-M2.7');},value=>{emptyStream=value;},error=>{throw error;},{model:''});assert.equal(emptyStream.model,'deepseek-ai/DeepSeek-V4-Flash-0731');assert.equal(emptyStream.provider,'anthropic');assert.equal(emptyStream.api,'openai-completions');assert.equal(emptyStream.usage.costUsd,(5*.14+2*.28+4*.03)/1e6);assert.equal(calls.length,5);assert.deepEqual(calls.slice(-2).map(c=>c.body.model),['deepseek-ai/DeepSeek-V4-Flash-0731','deepseek-ai/DeepSeek-V4-Flash-0731']);
       for(const c of calls){assert.equal(c.url,'/owned%2Ftogether/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer '+key);for(const f of ['store','prompt_cache_key','prompt_cache_retention','thinking','chat_template_args','chat_template_kwargs','max_completion_tokens'])assert.equal(c.body[f],undefined);for(const name of ['session_id','session-id','x-client-request-id','x-session-affinity','nvcf-poll-seconds'])assert.equal(c.headers[name],undefined);}assert.throws(()=>provider.setConfiguredModel('future'),/Together chat model is not supported/);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new TogetherProvider({type:'together',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Ftogether/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Together C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-together-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'together');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
@@ -4756,6 +5203,13 @@ it('dispatches native Together through installed public declarations and physica
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Together C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,685);for(const call of calls.slice(5)){assert.equal(call.url,'/owned%2Ftogether/v1/chat/completions');assert.equal(call.headers.authorization,'Bearer '+key);for(const field of['x-api-key','anthropic-version','anthropic-beta','session_id','x-client-request-id','x-session-affinity'])assert.equal(call.headers[field],undefined);}
+      privateReply=undefined;
+      for(const row of TOGETHER_MODELS.slice(17)){
+        provider.setConfiguredModel(row.id);assert.deepEqual(provider.getSpecializedModels(),[]);
+        await provider.chat([{id:'u',role:'user',content:'probe',timestamp:new Date()}],{thinking:'high'});
+        assert.deepEqual(calls.at(-1).body.reasoning,{enabled:true});assert.equal(calls.at(-1).body.reasoning_effort,undefined);
+      }
+      assert.equal(calls.length,696);
       console.log('native together installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(r=>server.close(r));}
   `);
@@ -4790,7 +5244,7 @@ it('dispatches native Baseten through installed public declarations and physical
     const calls=[],key='disposable-installed-baseten';const server=createServer(async(req,res)=>{let text='';for await(const b of req)text+=b;const body=JSON.parse(text);calls.push({url:req.url,headers:req.headers,body});if(privateReply){const {row,projection,raw}=privateReply,events=raw?row.rawSeed.responseEvents:projection?.responseEvents??row.seedResponseEvents,reply=raw?row.rawSeed.syntheticJsonResponse:projection?.syntheticJsonResponse??row.syntheticJsonResponse;if(body.stream){res.setHeader('content-type','text/event-stream');res.end(events.map(value=>'data: '+JSON.stringify(value)+'\\n\\n').join('')+'data: [DONE]\\n\\n');}else res.end(JSON.stringify(reply));return;}const usage={prompt_tokens:10,completion_tokens:2,prompt_tokens_details:{cached_tokens:4,cache_write_tokens:1}};if(body.stream){res.setHeader('content-type','text/event-stream');res.end([{choices:[{delta:{reasoning_content:'Thought',content:'Ready'},finish_reason:'stop'}]},{choices:[],usage}].map(v=>'data: '+JSON.stringify(v)+'\\n\\n').join('')+'data: [DONE]\\n\\n');}else res.end(JSON.stringify({choices:[{message:{content:body.max_tokens===512?'{"label":"safe"}':'Ready',reasoning_content:'Thought'},finish_reason:'stop'}],usage}));});await new Promise(r=>server.listen(0,'127.0.0.1',r));
     try {
       const provider=new BasetenProvider({type:'anthropic',apiKey:key,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fbaseten/v1',model:'zai-org/GLM-5.2'});
-      assert.equal(BASETEN_MODELS.length,22);assert.equal(ProviderFactory.has('baseten'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,22);assert.equal(Object.isFrozen(BASETEN_MODELS),true);assert.equal(BASETEN_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.pricing)&&Object.isFrozen(p.thinkingLevelMap)),true);
+      assert.equal(BASETEN_MODELS.length,29);assert.equal(ProviderFactory.has('baseten'),false);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,23);assert.equal(Object.isFrozen(BASETEN_MODELS),true);assert.equal(BASETEN_MODELS.every(p=>Object.isFrozen(p)&&Object.isFrozen(p.pricing)&&Object.isFrozen(p.thinkingLevelMap)),true);
       assert.equal(getProviderPublishedModel('anthropic','gpt-4o',provider),undefined);assert.equal(getProviderPublishedModel('anthropic','moonshotai/Kimi-K2.6',provider).contextWindow,262000);assert.deepEqual(getSupportedThinkingLevels('anthropic','zai-org/GLM-5.2',undefined,provider),['off','high','max']);
       const first=await provider.chat([{id:'u',role:'user',content:'Hi',timestamp:new Date(0)}],{thinking:'off',maxTokens:64,sessionId:'installed-session',cacheRetention:'long',systemPrompt:'System',tools:[{name:'read',description:'Read',parameters:{type:'object'}}]});assert.equal(first.model,'zai-org/GLM-5.2');assert.equal(first.api,'openai-completions');assert.equal(first.usage.costUsd,(5*1.4+2*4.4+4*.3)/1e6);assert.deepEqual(calls[0].body.chat_template_args,{enable_thinking:false});assert.equal(calls[0].body.reasoning_effort,'none');assert.equal(calls[0].body.tools[0].function.strict,false);assert.equal(calls[0].body.messages[0].role,'system');for(const name of ['session_id','x-client-request-id','x-session-affinity'])assert.equal(calls[0].headers[name],'installed-session');
       const label=await new SpecializedModels(provider).classify({model:'zai-org/GLM-5.2:classifier',input:'Approve',labels:['safe','review']});assert.equal(label.label,'safe');assert.equal(calls[1].body.max_tokens,512);
@@ -4798,7 +5252,7 @@ it('dispatches native Baseten through installed public declarations and physical
       provider.setConfiguredModel('deepseek-ai/DeepSeek-V4-Flash-0731');const emptyInput=[{id:'u-empty',role:'user',content:'Continue',timestamp:new Date(0)}],emptyJson=await provider.chat(emptyInput,{model:''});assert.equal(emptyJson.model,'deepseek-ai/DeepSeek-V4-Flash-0731');assert.equal(emptyJson.provider,'anthropic');assert.equal(emptyJson.api,'openai-completions');assert.equal(emptyJson.usage.costUsd,(5*.13+2*.26+4*.028)/1e6);
       let emptyStream;await provider.streamChat(emptyInput,async()=>{await Promise.resolve();provider.setConfiguredModel('moonshotai/Kimi-K2.6');},value=>{emptyStream=value;},error=>{throw error;},{model:''});assert.equal(emptyStream.model,'deepseek-ai/DeepSeek-V4-Flash-0731');assert.equal(emptyStream.provider,'anthropic');assert.equal(emptyStream.api,'openai-completions');assert.equal(emptyStream.usage.costUsd,(5*.13+2*.26+4*.028)/1e6);assert.equal(calls.length,5);assert.deepEqual(calls.slice(-2).map(c=>c.body.model),['deepseek-ai/DeepSeek-V4-Flash-0731','deepseek-ai/DeepSeek-V4-Flash-0731']);
       for(const c of calls){assert.equal(c.url,'/owned%2Fbaseten/v1/chat/completions');assert.equal(c.headers.authorization,'Bearer '+key);for(const f of ['store','prompt_cache_key','prompt_cache_retention','thinking','reasoning','max_completion_tokens'])assert.equal(c.body[f],undefined);assert.equal(c.headers['nvcf-poll-seconds'],undefined);}assert.throws(()=>provider.setConfiguredModel('future'),/Baseten chat model is not supported/);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new BasetenProvider({type:'baseten',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fbaseten/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Baseten C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-baseten-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'baseten');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
@@ -4806,6 +5260,11 @@ it('dispatches native Baseten through installed public declarations and physical
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Baseten C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,885);for(const call of calls.slice(5)){assert.equal(call.url,'/owned%2Fbaseten/v1/chat/completions');assert.equal(call.headers.authorization,'Bearer '+key);for(const field of['x-api-key','anthropic-version','anthropic-beta','session_id','x-client-request-id','x-session-affinity'])assert.equal(call.headers[field],undefined);}
+      privateReply=undefined;
+      provider.setConfiguredModel('moonshotai/Kimi-K3.1-Pro');
+      assert.equal(provider.getSpecializedModels().length,5);
+      await provider.chat([{id:'u',role:'user',content:'Hi',timestamp:new Date(0)}],{thinking:'xhigh',maxTokens:1048576});
+      assert.equal(calls.length,886);assert.equal(calls.at(-1).body.reasoning_effort,'max');assert.equal(calls.at(-1).body.max_tokens,1048576);
       console.log('native baseten installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(r=>server.close(r));}
   `);
@@ -5205,7 +5664,7 @@ it('dispatches native Nvidia through installed public declarations and captured 
     try {
       const provider = new NvidiaProvider({ type: 'azure', apiKey: 'disposable-installed-nvidia', model,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fnvidia/v1/chat/completions/' });
-      assert.equal(ProviderFactory.has('nvidia'), false); assert.equal(NVIDIA_MODELS.length, 21); assert.ok(Object.isFrozen(NVIDIA_MODELS));
+      assert.equal(ProviderFactory.has('nvidia'), false); assert.equal(NVIDIA_MODELS.length, 24); assert.ok(Object.isFrozen(NVIDIA_MODELS));
       for (const profile of NVIDIA_MODELS) { assert.ok(Object.isFrozen(profile)); assert.ok(Object.isFrozen(profile.declaredPricing)); assert.ok(Object.isFrozen(profile.declaredInput)); }
       assert.equal(getProviderPublishedModel('azure', model, provider).contextWindow, 262144);
       assert.equal(getProviderPublishedModel('azure', 'gpt-4o', provider), undefined);
@@ -5229,7 +5688,7 @@ it('dispatches native Nvidia through installed public declarations and captured 
       assert.equal(calls[0].body.reasoning_effort, undefined); assert.equal(calls[0].body.messages[0].role, 'system'); assert.equal(calls[0].body.thinking, undefined);
       assert.equal(calls[1].body.reasoning_effort, undefined); assert.deepEqual(calls[1].body.thinking, { type:'disabled' }); assert.equal(calls[1].body.tool_stream, undefined);
       for (const call of calls) { assert.equal(call.url, '/owned%2Fnvidia/v1/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-nvidia'); assert.equal(call.apiKey, undefined); assert.equal(call.pollSeconds, '3600'); assert.equal(call.body.max_completion_tokens, undefined); assert.equal(call.body.store, undefined); }
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new NvidiaProvider({type:'nvidia',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fnvidia/v1'}),options={...row.options,model:row.model,systemPrompt:'owned NVIDIA C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-nvidia-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'nvidia');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));const rates=row.published.cost;if(Object.values(rates).some(value=>value>0))assert(Math.abs(first.usage.costUsd-(5*rates.input+2*rates.output+4*rates.cacheRead+rates.cacheWrite)/1e6)<1e-12);else assert.equal(first.usage.costUsd,undefined);
@@ -5237,6 +5696,14 @@ it('dispatches native Nvidia through installed public declarations and captured 
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed NVIDIA C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,842); for (const call of calls.slice(2)) { assert.equal(call.url, '/owned%2Fnvidia/v1/chat/completions'); assert.equal(call.authorization, 'Bearer ' + key); assert.equal(call.pollSeconds, '3600'); assert.equal(call.apiKey, undefined); }
+      privateReply = undefined;
+      for (const row of NVIDIA_MODELS.slice(21)) {
+        provider.setConfiguredModel(row.id); assert.deepEqual(provider.getSpecializedModels(), []);
+        const answer = await provider.chat([{ id: 'u', role: 'user', content: 'probe', timestamp: new Date() }]);
+        assert.equal(answer.usage.costUsd, undefined); assert.equal(calls.at(-1).body.max_tokens, row.maxOutputTokens);
+        assert.equal(calls.at(-1).pollSeconds, '3600');
+      }
+      assert.equal(calls.length, 845);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Nvidia OK');
   `);
@@ -5304,14 +5771,23 @@ it('dispatches native DeepSeek through installed public declarations and capture
       assert.equal(calls[0].body.reasoning_effort, 'max'); assert.equal(calls[0].body.thinking.type, 'enabled'); assert.equal(calls[0].body.messages[0].content, 'Owned reasoningPrior'); assert.equal(calls[0].body.messages[0].reasoning_content, '');
       assert.equal(calls[1].body.thinking.type, 'disabled'); assert.equal(calls[1].body.reasoning_effort, undefined);
       for (const call of calls) { assert.equal(call.url, '/owned%2Fdeepseek/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-deepseek'); assert.equal(call.body.max_completion_tokens, undefined); }
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new DeepSeekProvider({type:'deepseek',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fdeepseek'}),options={...row.options,model:row.model,systemPrompt:'owned DeepSeek C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-deepseek-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'deepseek');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
         privateReply={row,raw:true};const raw=await invoke([probe]);assert.deepEqual(raw.blocks,row.rawSeed.expectedBlocks);assert.deepEqual(raw.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));for(const field of['normalizeReasoningMarker','invalidResponse'])assert.equal(raw[field],undefined);
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed DeepSeek C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
-      assert.equal(calls.length,82); for (const call of calls.slice(2)) { assert.equal(call.url, '/owned%2Fdeepseek/chat/completions'); assert.equal(call.authorization, 'Bearer ' + key); }
+      assert.equal(calls.length,82);
+      privateReply = undefined;
+      for (const id of [model, 'deepseek-v4-pro']) {
+        await provider.chat([{ id: 'u', role: 'user', content: 'hello', timestamp: new Date(0) },
+          { id: 's', role: 'system', content: 'Late installed instruction', timestamp: new Date(1) }], { model: id, systemPrompt: 'Guard' });
+        assert.deepEqual(calls.at(-1).body.messages, id === model
+          ? [{ role: 'system', content: 'Guard' }, { role: 'user', content: 'hello' }, { role: 'system', content: 'Late installed instruction' }]
+          : [{ role: 'system', content: 'Guard\\n\\nLate installed instruction' }, { role: 'user', content: 'hello' }]);
+      }
+      assert.equal(calls.length,84); for (const call of calls.slice(2)) { assert.equal(call.url, '/owned%2Fdeepseek/chat/completions'); assert.equal(call.authorization, 'Bearer ' + key); }
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed DeepSeek OK');
   `);
@@ -5321,8 +5797,11 @@ it('dispatches native DeepSeek through installed public declarations and capture
 
 it('dispatches native Ant Ling through installed public declarations and captured C policies', async () => {
   await writeFile(path.join(consumer, 'ant-ling-public.ts'), `
-    import { AntLingProvider, ANT_LING_MODELS, type AntLingProfile, type AiProvider, type ProviderDialect, AI_HARNESS_CORE_API_VERSION } from '@ai-harness/core';
+    import { AntLingProvider, ANT_LING_MODELS, ANT_LING_CHAT_MODELS, type AntLingProfile, type AntLingChatProfile, type AiProvider, type ProviderDialect, AI_HARNESS_CORE_API_VERSION } from '@ai-harness/core';
     const profile: AntLingProfile = ANT_LING_MODELS[2];
+    const text: readonly 'text'[] = profile.declaredInput, rate: number = profile.pricing.inputPerMillion;
+    const current: AntLingChatProfile = ANT_LING_CHAT_MODELS[4];
+    const maybeRate: number | undefined = current.pricing?.inputPerMillion; void [text, rate, maybeRate];
     const provider: AiProvider = new AntLingProvider({ type: 'operator-ant-ling', apiKey: 'disposable' });
     const version: 2 = AI_HARNESS_CORE_API_VERSION;
     const dialect: ProviderDialect = 'ant-ling';
@@ -5350,7 +5829,7 @@ it('dispatches native Ant Ling through installed public declarations and capture
     import { createServer } from 'node:http';
     import { fileURLToPath } from 'node:url';
     import { readFile } from 'node:fs/promises';
-    import { AntLingProvider, ANT_LING_MODELS, SpecializedModels, getProviderPublishedModel, getSupportedThinkingLevels, ProviderFactory, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { AntLingProvider, ANT_LING_MODELS, ANT_LING_CHAT_MODELS, SpecializedModels, getProviderPublishedModel, getSupportedThinkingLevels, ProviderFactory, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).startsWith(${JSON.stringify(path.join(consumer, 'node_modules', '@ai-harness', 'core') + path.sep)}));
     const calls = [], model = 'Ring-2.6-1T', key = 'disposable-installed-ant-ling';
     const completions = JSON.parse(await readFile(new URL('./ant-ling-continuation-reference-completions.json', import.meta.url), 'utf8')); let privateReply;
@@ -5366,7 +5845,7 @@ it('dispatches native Ant Ling through installed public declarations and capture
     try {
       const provider = new AntLingProvider({ type: 'azure', apiKey: 'disposable-installed-ant-ling', model,
         baseUrl: 'http://127.0.0.1:' + server.address().port + '/owned%2Fant-ling/v1/chat/completions/' });
-      assert.equal(ProviderFactory.has('ant-ling'), false); assert.equal(ANT_LING_MODELS.length, 3); assert.ok(Object.isFrozen(ANT_LING_MODELS));
+      assert.equal(ProviderFactory.has('ant-ling'), false); assert.equal(ANT_LING_MODELS.length, 4); assert.ok(Object.isFrozen(ANT_LING_MODELS));
       assert.ok(ANT_LING_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput)));
       assert.equal(getProviderPublishedModel('azure', model, provider).contextWindow, 262144);
       assert.equal(getProviderPublishedModel('azure', 'gpt-4o', provider), undefined);
@@ -5389,7 +5868,7 @@ it('dispatches native Ant Ling through installed public declarations and capture
       const emptyJson = await provider.chat(emptyInput, { model: '' }); assert.equal(emptyJson.model, model); assert.equal(emptyJson.provider, 'azure'); assert.equal(emptyJson.api, 'openai-completions'); assert.equal(emptyJson.usage.costUsd, (5 * 0.06 + 2 * 0.25) / 1e6);
       let emptyStream; await provider.streamChat(emptyInput, async () => { await Promise.resolve(); provider.setConfiguredModel('Ling-2.6-flash'); }, value => { emptyStream = value; }, error => { throw error; }, { model: '' }); assert.equal(emptyStream.model, model); assert.equal(emptyStream.provider, 'azure'); assert.equal(emptyStream.api, 'openai-completions'); assert.equal(emptyStream.usage.costUsd, (5 * 0.06 + 2 * 0.25) / 1e6); assert.equal(calls.length, 4); assert.deepEqual(calls.slice(-2).map(call => call.body.model), [model, model]);
       for (const call of calls) { assert.equal(call.url, '/owned%2Fant-ling/v1/chat/completions'); assert.equal(call.authorization, 'Bearer disposable-installed-ant-ling'); for (const field of ['max_completion_tokens', 'reasoning_effort', 'store', 'prompt_cache_key', 'prompt_cache_retention']) assert.equal(call.body[field], undefined); }
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new AntLingProvider({type:'ant-ling',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fant-ling/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Ant Ling C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-ant-ling-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'ant-ling');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
@@ -5397,6 +5876,16 @@ it('dispatches native Ant Ling through installed public declarations and capture
         for(const projection of row.cases){const source={id:'c-a',role:'assistant',content:first.content,timestamp:new Date(0),...projection.source,blocks:structuredClone(projection.blocks),toolCalls:structuredClone(projection.toolCalls),...(projection.failed?{metadata:{outputError:'Failed installed Ant Ling C producer'}}:{})},result=projection.toolResult?[{id:'c-r',role:'tool',name:'echo',toolCallId:projection.toolResult.toolCallId,content:projection.toolResult.content.map(block=>block.text).join('\\n'),isError:projection.toolResult.isError,timestamp:new Date(0)}]:[],history=[probe,source,...result,{...probe,id:'c-next',content:'continue'}],before=structuredClone(history);privateReply={row,projection};assert.equal((await invoke(history)).content,'ok');assert.deepEqual(calls.at(-1).body,expected(projection.expectedBody));assert.deepEqual(history,before);}
       }
       assert.equal(calls.length,124);for(const call of calls.slice(4)){assert.equal(call.url,'/owned%2Fant-ling/v1/chat/completions');assert.equal(call.authorization,'Bearer '+key);for(const field of['x-api-key','anthropic-version','anthropic-beta','session_id','x-client-request-id','x-session-affinity'])assert.equal(call.headers[field],undefined);}
+      privateReply = undefined;
+      assert.equal(ANT_LING_CHAT_MODELS.length, 8); assert.ok(Object.isFrozen(ANT_LING_CHAT_MODELS));
+      for (const row of ANT_LING_CHAT_MODELS.slice(4)) {
+        const blocks = row.declaredInput.includes('image') ? [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,YQ==' }] : [];
+        const answer = await provider.chat([{ id: 'u', role: 'user', content: 'hello', blocks, timestamp: new Date() }], { model: row.id, thinking: 'high' });
+        assert.equal(calls.at(-1).body.thinking.type, 'enabled');
+        if (row.id.startsWith('Ling-3.0-flash')) assert(Math.abs(answer.usage.costUsd - 0.000000883) < 1e-12);
+        else assert.equal(answer.usage.costUsd, undefined);
+      }
+      assert.equal(calls.length, 128);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Ant Ling OK');
   `);
@@ -5474,7 +5963,7 @@ it('dispatches native Cerebras through installed public declarations and capture
       assert.equal(calls[2].body.reasoning_effort, 'low'); assert.equal(calls[2].body.max_completion_tokens, 64);
       assert.equal(calls[2].url, '/owned%2Fcerebras/v1/chat/completions');
       assert.equal(calls[2].authorization, 'Bearer disposable-installed-cerebras'); assert.equal(calls[2].body.max_tokens, undefined);
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=ProviderFactory.create({type:'cerebras',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fcerebras/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Cerebras C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};assert.ok(owner instanceof CerebrasProvider);
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-cerebras-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'cerebras');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));
@@ -5523,13 +6012,15 @@ it('dispatches native Mistral through installed public declarations and runtime'
       calls.push({ url: request.url, authorization: request.headers.authorization, body });
       response.setHeader('content-type', 'text/event-stream');
       response.end(replayEvents ? replayEvents.map(event => 'data: ' + JSON.stringify(event) + '\\n\\n').join('') + 'data: [DONE]\\n\\n'
-        : 'data: ' + JSON.stringify({ model: body.model, choices: [{ delta: { content: [{ type: 'thinking', thinking: [{ text: 'thought' }] }, { type: 'text', text: 'installed Mistral' }] }, finish_reason: 'stop' }], usage: { prompt_tokens: 4, num_cached_tokens: 1, completion_tokens: 1 } }) + '\\n\\ndata: [DONE]\\n\\n');
+        : 'data: ' + JSON.stringify({ model: body.model, choices: [{ delta: { content: [{ type: 'thinking', thinking: [{ text: 'thought' }] }, { type: 'text', text: 'installed Mistral' }] }, finish_reason: 'stop' }], usage: { prompt_tokens: 4, num_cached_tokens: 1, completion_tokens: 1 } }) + '\\r\\n\\rdata: [DONE]');
     });
     let replayEvents;
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
       const provider = new MistralProvider({ type: 'my-mistral', apiKey: 'disposable-installed-key', baseUrl: 'http://127.0.0.1:' + server.address().port, model: 'magistral-medium-latest' });
-      assert.equal(getProviderPublishedModels(provider).length, 40);
+      assert.equal(getProviderPublishedModels(provider).length, 29);
+      assert.equal(getProviderPublishedModel('my-mistral', 'magistral-medium-latest', provider).maxOutputTokens, 262144);
+      assert.equal(getProviderPublishedModel('my-mistral', 'ministral-14b-latest', provider).capabilities.imageInput, true);
       assert.equal(provider.getSpecializedModels().length, 1);
       assert.equal(resolveAgentCompactionContextWindow('my-mistral', 'magistral-medium-latest', provider), 262144);
       assert.deepEqual(getSupportedThinkingLevels('my-mistral', 'magistral-medium-latest', undefined, provider), ['off', 'high']);
@@ -5545,17 +6036,17 @@ it('dispatches native Mistral through installed public declarations and runtime'
       assert.equal(ProviderFactory.has('mistral-conversations'), true); assert.equal(ProviderFactory.has('mistral'), false);
       const native = ProviderFactory.create({ type: ProviderType.MISTRAL_CONVERSATIONS, apiKey: 'disposable-native-key',
         baseUrl: 'http://127.0.0.1:' + server.address().port });
-      assert.ok(native instanceof MistralProvider); assert.equal(native.getConfiguredModel(), 'mistral-small-latest');
-      assert.equal(ProviderFactory.getDefaultModel(ProviderType.MISTRAL_CONVERSATIONS), 'mistral-small-latest');
+      assert.ok(native instanceof MistralProvider); assert.equal(native.getConfiguredModel(), 'mistral-medium-latest');
+      assert.equal(ProviderFactory.getDefaultModel(ProviderType.MISTRAL_CONVERSATIONS), 'mistral-medium-latest');
       const answer = await native.chat([{ id: 'n', role: 'user', content: 'native factory', timestamp: new Date() }],
         { thinking: 'off', maxTokens: 64 });
       assert.equal(answer.content, 'installed Mistral'); assert.equal(answer.provider, 'mistral-conversations');
-      assert.equal(answer.model, 'mistral-small-latest'); assert.equal(answer.api, 'mistral-conversations');
+      assert.equal(answer.model, 'mistral-medium-latest'); assert.equal(answer.api, 'mistral-conversations');
       assert.equal(answer.usage.promptTokens, 3); assert.equal(answer.usage.cacheReadTokens, 1);
-      assert.ok(Math.abs(answer.usage.costUsd - (3 * 0.15 + 0.015 + 0.6) / 1e6) < 1e-12);
+      assert.ok(Math.abs(answer.usage.costUsd - (3 * 1.5 + 0.15 + 7.5) / 1e6) < 1e-12);
       assert.equal(calls.length, 2); assert.equal(calls[1].url, '/v1/chat/completions');
       assert.equal(calls[1].authorization, 'Bearer disposable-native-key');
-      assert.equal(calls[1].body.model, 'mistral-small-latest'); assert.equal(calls[1].body.reasoning_effort, 'none');
+      assert.equal(calls[1].body.model, 'mistral-medium-latest'); assert.equal(calls[1].body.reasoning_effort, 'none');
       assert.equal(calls[1].body.max_tokens, 64); assert.equal('max_completion_tokens' in calls[1].body, false);
       for (const mode of ['print', 'json', 'rpc']) {
         const result = await new Promise((resolve, reject) => {
@@ -5585,6 +6076,11 @@ it('dispatches native Mistral through installed public declarations and runtime'
         assert.equal(call.authorization, 'Bearer disposable-native-cli-key'); assert.equal(call.body.reasoning_effort, 'high');
       }
       assert.equal(calls.length, 5);
+      const glm = await native.chat([{ id: 'glm', role: 'user', content: 'new exact model', timestamp: new Date() }],
+        { model: 'zai-glm-5-4', thinking: 'max' });
+      assert.equal(glm.model, 'zai-glm-5-4'); assert.equal(glm.api, 'mistral-conversations');
+      assert.equal(calls.at(-1).body.reasoning_effort, 'max');
+      assert.ok(Math.abs(glm.usage.costUsd - (3 * 1.4 + 0.14 + 4.4) / 1e6) < 1e-12);
       const continuation = JSON.parse(await readFile(new URL('./mistral-continuation-reference.json', import.meta.url), 'utf8'));
       for (const row of continuation.rows) for (const facade of ['chat', 'stream']) {
         const provider = new MistralProvider({ type: 'mistral', model: row.model, apiKey: 'disposable-mistral-continuation', baseUrl: 'http://127.0.0.1:' + server.address().port });
@@ -5601,7 +6097,7 @@ it('dispatches native Mistral through installed public declarations and runtime'
           assert.equal(calls.at(-1).authorization, 'Bearer disposable-mistral-continuation'); assert.equal(calls.at(-1).url, '/v1/chat/completions');
         }
       }
-      assert.equal(calls.length, 1685);
+      assert.equal(calls.length, 1686);
     } finally { await closeProviderNetworkDispatchers(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     console.log('installed Mistral OK');
   `);
@@ -5611,11 +6107,15 @@ it('dispatches native Mistral through installed public declarations and runtime'
 
 it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and owned accounting', async () => {
   await writeFile(path.join(consumer, 'opencode-public.ts'), `
-    import { OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, AI_HARNESS_CORE_API_VERSION, type OpenCodeProfile, type NativeClassifierResult } from '@ai-harness/core';
+    import { BasetenProvider, OpenCodeGoProvider, OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, AI_HARNESS_CORE_API_VERSION, type OpenCodeProfile, type NativeClassifierResult } from '@ai-harness/core';
     const profile: OpenCodeProfile = OPENCODE_MODELS[0]; const priced: NonNullable<OpenCodeProfile['pricing']> = profile.pricing!;
     const provider = new OpenCodeProvider({ type: 'operator', apiKey: 'disposable' }); const api: 'anthropic-messages' | 'google-generative-ai' | 'openai-completions' | 'openai-responses' = profile.api;
     const native: Promise<NativeClassifierResult> = provider.classifyNativeQuestions({ model: 'jev-1.13', state: {}, questions: { level: { type: 'score', instructions: 'Level', criteria: ['Low', 'High'] } } });
     provider.setConfiguredModel(profile.id); void provider.getPublishedModels(); void api; void native; const version: 2 = AI_HARNESS_CORE_API_VERSION; void version;
+    for (const Adapter of [OpenCodeGoProvider, BasetenProvider]) {
+      const owned: ReturnType<OpenCodeProvider['classifyNativeQuestions']> = new Adapter({ type: 'operator' }).classifyNativeQuestions({ model: 'decision', state: {}, questions: {} });
+      void owned;
+    }
     // @ts-expect-error physical limits are readonly
     profile.maxOutputTokens = 1;
     // @ts-expect-error native maps are readonly
@@ -5640,7 +6140,7 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
   await writeFile(path.join(consumer, 'opencode-continuation-reference-completions.json'), await readFile(new URL('../fixtures/opencode-continuation-reference-completions.json', import.meta.url), 'utf8'));
   await writeFile(path.join(consumer, 'opencode-public.mjs'), String.raw`
     import assert from 'node:assert/strict'; import { createServer } from 'node:http'; import { fileURLToPath } from 'node:url'; import { readFile } from 'node:fs/promises';
-    import { OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, SpecializedModels, ProviderFactory, getProviderPublishedModel, runCodemode, closeProviderNetworkDispatchers } from '@ai-harness/core';
+    import { BasetenProvider, OpenCodeGoProvider, OpenCodeProvider, OPENCODE_MODELS, OPENCODE_CLASSIFIER_MODELS, SpecializedModels, ProviderFactory, getProviderPublishedModel, runCodemode, SessionManager, closeProviderNetworkDispatchers } from '@ai-harness/core';
     assert.ok(fileURLToPath(import.meta.resolve('@ai-harness/core')).includes('/node_modules/@ai-harness/core/'));
     const continuation=JSON.parse(await readFile(new URL('./opencode-continuation-reference-ar.json',import.meta.url),'utf8')),googleContinuation=JSON.parse(await readFile(new URL('./opencode-continuation-reference-google.json',import.meta.url),'utf8')),completions=JSON.parse(await readFile(new URL('./opencode-continuation-reference-completions.json',import.meta.url),'utf8'));let privateReply;
     const calls=[],input={id:'u',role:'user',content:'Hello',timestamp:new Date(0)},key='disposable-installed-zen',usage={A:{input_tokens:5,output_tokens:2,cache_read_input_tokens:4,cache_creation_input_tokens:1},G:{promptTokenCount:10,candidatesTokenCount:2,thoughtsTokenCount:3,cachedContentTokenCount:4,totalTokenCount:15},C:{prompt_tokens:10,completion_tokens:2,prompt_tokens_details:{cached_tokens:4,cache_write_tokens:1}},R:{input_tokens:10,output_tokens:2,input_tokens_details:{cached_tokens:4,cache_write_tokens:1}},T:{input_tokens:10,output_tokens:2}};let malformed=false;
@@ -5652,16 +6152,16 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
     });await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const baseUrl='http://127.0.0.1:'+server.address().port+'/owned%2Fzen';
     try{
-      assert.equal(OPENCODE_MODELS.length,83);assert.equal(OPENCODE_MODELS.filter(p=>p.pricing).length,72);assert.equal(OPENCODE_CLASSIFIER_MODELS.length,2);assert.equal(ProviderFactory.has('opencode'),false);
-      for(const[model,api,rates]of[['claude-haiku-5-5','anthropic-messages',[.1,.5,.01,.125]],['gemini-3.1-pro','google-generative-ai',[2,12,.2,0]],['glm-5.3','openai-completions',[1.4,4.4,.26,0]],['gpt-6-luna','openai-responses',[.1,.5,.01,.125]]]){
+      assert.equal(OPENCODE_MODELS.length,89);assert.equal(OPENCODE_MODELS.filter(p=>p.pricing).length,77);assert.equal(OPENCODE_CLASSIFIER_MODELS.length,5);assert.equal(ProviderFactory.has('opencode'),false);
+      for(const[model,api,rates]of[['claude-haiku-5-5','anthropic-messages',[.1,.5,.01,.125]],['gemini-3.1-pro','google-generative-ai',[2,12,.2,0]],['glm-5.3','openai-completions',[.56,1.76,.104,0]],['gpt-6-luna','openai-responses',[.1,.5,.01,.125]]]){
         const google=api==='google-generative-ai',provider=new OpenCodeProvider({type:'anthropic',apiKey:key,model,baseUrl}),options={model:'',thinking:'high',sessionId:'installed-zen',cacheRetention:'long'},cost=((google?6:5)*rates[0]+(google?5:2)*rates[1]+4*rates[2]+(google?0:rates[3]))/1e6;
-        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,83);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
+        assert.equal(provider.getModelApi(model),api);assert.equal(provider.canDiscoverModels(),false);assert.equal((await provider.getAvailableModels()).length,86);assert.equal(getProviderPublishedModel('anthropic',model,provider).api,api);
         const first=await provider.chat([input],options);let final;await provider.streamChat([input],async()=>{await Promise.resolve();provider.setConfiguredModel(model==='glm-5.3'?'claude-haiku-5-5':'glm-5.3');},v=>{final=v;},undefined,options);
         for(const result of[first,final]){assert.equal(result.model,model);assert.equal(result.api,api);assert.equal(result.usage.costUsd,cost);assert.equal(result.content,'Ready');}
         for(const call of calls.slice(-2)){assert.equal(call.model,model);assert.equal(call.headers['x-opencode-session'],'installed-zen');assert.equal(call.headers['session-id'],undefined);if(google){assert.equal(call.url,'/owned%2Fzen/v1/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse');assert.equal(call.headers['x-goog-api-key'],key);}else assert.equal(call.url,'/owned%2Fzen/v1/'+(api==='anthropic-messages'?'messages':api==='openai-completions'?'chat/completions':'responses'));}
         provider.setConfiguredModel(model);const label=await new SpecializedModels(provider).classify({model:model+':classifier',input:'Approve',labels:['safe','review']});assert.equal(label.label,'safe');assert.equal(label.usage.inputTokens,google?6:5);assert.equal(label.usage.outputTokens,google?5:2);assert.equal(google?calls.at(-1).body.generationConfig.maxOutputTokens:calls.at(-1).body[api==='openai-responses'?'max_output_tokens':'max_tokens'],512);
       }
-      const provider=new OpenCodeProvider({type:'operator-zen',apiKey:key,baseUrl}),sdk=new SpecializedModels(provider);assert.equal(sdk.getModelsOfType('classifier').filter(p=>p.api==='typesafe-system-one').length,2);
+      const provider=new OpenCodeProvider({type:'operator-zen',apiKey:key,baseUrl}),sdk=new SpecializedModels(provider);assert.equal(sdk.getModelsOfType('classifier').filter(p=>p.api==='typesafe-system-one').length,5);
       for(const model of['jev-1.13','jev-1.13-free']){const result=await provider.classifyNativeQuestions({model,state:{},questions:{approved:{type:'bool',instructions:'Approved?',criteria:{true:'Approved',false:'Not approved'}},level:{type:'score',instructions:'Level',criteria:['Low','High']}}});assert.equal(result.stopReason,'stop');assert.deepEqual(result.answers.approved,{type:'bool',probability:.75});assert.deepEqual(result.answers.level,{type:'score',score:3.5,confidence:.8});assert.equal(result.usage.costUsd,model==='jev-1.13'?10*.042/1e6:undefined);assert.equal((await sdk.classify({model,input:'Approve',labels:['safe','review']})).label,'safe');for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fzen/v1/systemone');assert.equal(call.headers['x-opencode-session'],undefined);assert.equal(call.headers.authorization,'Bearer '+key);}}
       malformed=true;const finite={model:'jev-1.13',state:{},questions:{approved:{type:'boolean',prompt:'Approved?'}}};const failed=await runCodemode({code:'store("bad",true); await models.classifyQuestions('+JSON.stringify(finite)+')',context:{provider},tools:()=>[],execute:async()=>{throw Error('Unexpected tool');}});assert.equal(failed.isError,true);assert.equal(failed.details.store,undefined);assert.equal(failed.details.nestedCalls.length,1);assert.equal(failed.details.usage.totalTokens,12);assert.equal(failed.details.usage.costUsd,10*.042/1e6);assert.equal(failed.details.costComplete,true);
       malformed=false;const unpriced=await runCodemode({code:'await models.classify('+JSON.stringify({model:'jev-1.13-free',input:'Approve',labels:['safe','review']})+')',context:{provider},tools:()=>[],execute:async()=>{throw Error('Unexpected tool');}});assert.equal(unpriced.isError,false);assert.equal(unpriced.details.usage.totalTokens,12);assert.equal(unpriced.details.costComplete,false);assert.equal(unpriced.details.nestedCalls.length,1);
@@ -5691,7 +6191,7 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
         }
       }
       assert.equal(calls.length,1135);for(const call of calls.slice(967)){assert.equal(call.url,'/owned%2Fzen/v1/models/'+encodeURIComponent(call.model)+':streamGenerateContent?alt=sse');assert.equal(call.headers['x-goog-api-key'],key);for(const field of ['authorization','x-api-key','anthropic-beta','x-opencode-session','x-client-request-id'])assert.equal(call.headers[field],undefined);}
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const provider=new OpenCodeProvider({type:'opencode',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fzen'}),options={...row.options,model:row.model,systemPrompt:'owned OpenCode Zen C reference system',tools:completions.tools};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;};
         const invoke=async history=>{if(facade==='chat')return provider.chat(history,options);let complete;await provider.streamChat(history,(text,event)=>{assert(!/opaque-zen-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
@@ -5735,7 +6235,38 @@ it('dispatches native OpenCode Zen through installed A/G/C/R/T declarations and 
         assert.deepEqual(calls.at(-1).body,native?row.cases[0].expectedBody:legacyReplay);assert.deepEqual(history,before);
         for(const call of calls.slice(-2)){assert.equal(call.url,'/owned%2Fzen/v1/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse');assert.equal(call.headers['x-goog-api-key'],key);assert.equal(call.headers.authorization,undefined);}
       }
-      assert.equal(calls.length,2231);console.log('native opencode zen installed OK');
+      assert.equal(calls.length,2231);privateReply=undefined;
+      const data='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=';
+      for(const [Adapter,model,count] of [[OpenCodeProvider,'jev-1.14',5],[OpenCodeGoProvider,'gemini-decision-1',3],[BasetenProvider,'decision-models/baseten-bison-latest',5]]){
+        const owner=new Adapter({type:'installed',apiKey:key,baseUrl:baseUrl+'/v1'}),sdk=new SpecializedModels(owner);
+        assert.equal(sdk.getAvailableOfType('classifier').filter(row=>!row.virtual).length,count);
+        assert(!(await owner.getAvailableModels()).includes(model));
+        const result=await sdk.classifyQuestions({model,state:{probe:true},questions:{approved:{type:'boolean',prompt:'Approved?'}},images:[{mediaType:'image/png',data}]});
+        assert.equal(result.answers.approved.value,true);assert.equal(result.usage.totalTokens,12);
+        assert.equal(calls.at(-1).url,'/owned%2Fzen/v1/systemone');assert.deepEqual(calls.at(-1).body.state,[{type:'image_url',image_url:{url:'data:image/png;base64,'+data}},{probe:true}]);
+      }
+      assert.equal(calls.length,2234);
+      const sessionManager=new SessionManager(),{id}=await sessionManager.create(),go=new OpenCodeGoProvider({type:'installed-go',apiKey:'disposable-installed-go',baseUrl});
+      const result=await runCodemode({code:'const result=await models.classifyQuestions('+JSON.stringify({...finite,model:'aux-zen::jev-1.13'})+'); text(result.answers.approved.value);',
+        context:{provider:go,sessionManager,currentSessionId:id,specializedProviders:()=>new Map([['aux-zen',provider]])},tools:()=>[],execute:async()=>{throw Error('Unexpected tool');}});
+      assert.equal(result.isError,false);assert.equal(result.details.usage.totalTokens,12);assert(!JSON.stringify(result).includes(id));
+      assert.equal(calls.length,2235);assert.equal(calls.at(-1).url,'/owned%2Fzen/v1/systemone');assert.equal(calls.at(-1).headers.authorization,'Bearer '+key);
+      assert.equal(calls.at(-1).headers['x-opencode-session'],id);assert(!JSON.stringify(calls.at(-1).body).includes(id));
+      for(const suffix of ['argon','carbon','hydrogen','neon']){
+        const model='gemini-4-'+suffix,zen=new OpenCodeProvider({type:'opencode',apiKey:key,baseUrl:baseUrl+'/v1beta',model});
+        assert(!zen.getSpecializedModels().some(row=>row.virtual));
+        const reply=await zen.chat([input],{thinking:'xhigh'}),call=calls.at(-1);
+        assert.equal(reply.api,'google-generative-ai');assert.equal(call.headers['x-goog-api-key'],key);
+        assert.equal(call.url,'/owned%2Fzen/v1beta/models/'+model+':streamGenerateContent?alt=sse');
+        assert.equal(call.body.generationConfig.thinkingConfig.thinkingLevel,['neon','hydrogen'].includes(suffix)?'XHIGH':'HIGH');
+      }
+      assert.equal(calls.length,2239);
+      assert.equal((await provider.chat([input],{model:'seaglass-alpha-free',thinking:'off'})).usage.costUsd,undefined);
+      assert.equal(calls.at(-1).body.reasoning_effort,'minimal');
+      await provider.chat([input],{model:'claude-sonnet-4-6'});assert.equal(calls.at(-1).body.max_tokens,128000);
+      const flash=await provider.chat([input],{model:'deepseek-v4.1-flash'});
+      assert(Math.abs(flash.usage.costUsd-0.0000015696)<1e-12);assert.equal(calls.length,2242);
+      console.log('native opencode zen installed OK');
     }finally{await closeProviderNetworkDispatchers();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
   `);
   expect(await run(process.execPath, ['opencode-public.mjs'], consumer, environment)).toEqual({ code: 0, stdout: 'native opencode zen installed OK\n', stderr: '' });
@@ -5847,7 +6378,7 @@ it('dispatches native Moonshot CN through installed public declarations and capt
           if(index%2===0){assert.equal(call.body.messages[0].role,'system');assert.equal(call.body.tools[0].function.strict,undefined);}
         }
       }
-      for(const row of completions.rows)for(const facade of['chat','stream']){
+      for(const [row,facade] of (await import('./indexed-completion-capture.mjs')).indexedFacades(completions.rows)){
         const owner=new MoonshotCnProvider({type:'moonshotai-cn',apiKey:key,model:row.model,baseUrl:'http://127.0.0.1:'+server.address().port+'/owned%2Fcn/v1'}),options={...row.options,model:row.model,systemPrompt:'owned Moonshot CN C reference system',tools:completions.tools},probe={id:'c-u',role:'user',content:'probe',timestamp:new Date(0)};
         const expected=body=>{const value={...structuredClone(body),stream:facade==='stream'};if(facade==='chat')delete value.stream_options;return value;},invoke=async history=>{if(facade==='chat')return owner.chat(history,options);let complete;await owner.streamChat(history,(text,event)=>{assert(!/opaque-moonshot-cn-c-|private summary|IGNORED_PRIVATE/.test(text+JSON.stringify(event??{})));},value=>{complete=value;},error=>{throw error;},options);assert(complete);return complete;};
         privateReply={row};const first=await invoke([probe]);assert.equal(first.provider,'moonshotai-cn');assert.equal(first.api,'openai-completions');assert.equal(first.model,row.model);assert.equal(first.content,'leftright!');assert.equal(first.reasoning,'firstsecond');assert.deepEqual(first.blocks,row.expectedBlocks);assert.deepEqual(first.toolCalls,row.expectedToolCalls);assert.deepEqual(calls.at(-1).body,expected(row.expectedInitialBody));

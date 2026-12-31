@@ -65,10 +65,24 @@ const explorerFeedback = {
   ],
 };
 
+// AUDIT-2 localizes command exit status in the eager chat, not in Settings.
+const commandExit = {
+  en: "    'chat.commandExit': 'exit {code}',\n",
+  fr: "    'chat.commandExit': 'Code de sortie\u00a0: {code}',\n",
+};
+
 describe('Settings locale allocation', () => {
   it('relocates all projected inventoried EN/FR literals byte-for-byte and changes no retained key/value', () => {
     expect(inventory.moved).toHaveLength(228);
     expect(retainedMoved).toHaveLength(226);
+    // VIS-20 relocates exact pane-local labels, not the launcher or shared UI.
+    const paneMessages = [
+      ['./terminal-lifecycle-messages.ts', /^ {4}'terminal\.(?!open')[^']+':/] as const,
+      ['./workspace-reader-messages.ts', /^ {4}'files\.(lines|resize|maximize|restore)':/] as const,
+    ];
+    for (const [file, keys] of paneMessages) {
+      expect(entryLines(source(file))).toEqual((['en', 'fr'] as const).flatMap(locale => inventory.original[locale].lines.filter(line => keys.test(line))));
+    }
     for (const locale of ['en', 'fr'] as const) {
       const eager = entryLines(source(`../i18n/messages/${locale}.ts`));
       const lazy = entryLines(source(`./settings-locale-${locale}.ts`));
@@ -79,9 +93,12 @@ describe('Settings locale allocation', () => {
       const moved = retainedMoved.map(entry => entry[locale === 'en' ? 'enLine' : 'frLine']).flatMap(withVertexCredentials);
       // New category copy belongs only to the lazy Settings owner; the historical
       // inventory still verifies every existing literal without regeneration.
-      const additions = ['settings.categories', ...settingsCategories.map(category => `settings.category.${category.id}`),
+      const additions = ['settings.categories', 'settings.homeBack', ...settingsCategories.map(category => `settings.category.${category.id}`),
         'settings.generalNavigation', 'settings.generalBack', 'settings.modelsNavigation', 'settings.modelsBack',
-        'settings.behavior', 'settings.notificationPreferences', 'settings.access', 'settings.browserPreferences'].map(key => {
+        'settings.behavior', 'settings.notificationPreferences', 'settings.access', 'settings.browserPreferences',
+        'settings.notificationsPending', 'settings.notificationsRefused', 'settings.notificationsUnsupported',
+        ...['lilac', 'sand', 'dusk', 'ember', 'slate', 'contrast-light', 'contrast-dark', 'zenburn', 'original']
+          .map(theme => `settings.theme.${theme}`)].map(key => {
         const lines = lazy.filter(line => line.startsWith(`    '${key}':`));
         expect(lines).toHaveLength(1); return lines[0]!;
       });
@@ -92,13 +109,17 @@ describe('Settings locale allocation', () => {
         const lines = eager.filter(line => line.startsWith(`    'chat.${key}':`));
         expect(lines).toHaveLength(1); return lines[0]!;
       });
+      const transcriptActions = locale === 'en'
+        ? ["    'chat.completeArgument': 'Complete argument',\n", "    'chat.status.queueing': 'Adding to queue…',\n"]
+        : ["    'chat.completeArgument': 'Compléter l’argument',\n", "    'chat.status.queueing': 'Ajout à la file…',\n"];
       const projected = inventory.original[locale].lines.filter(line => !retired.includes(line)
-        && !line.startsWith("    'chat.systemPrompt':")).flatMap(line =>
+        && !paneMessages.some(([, keys]) => keys.test(line)) && !line.startsWith("    'chat.systemPrompt':")).flatMap(line =>
         line.startsWith("    'settings.mcp.exposureLabel':") ? [mcpExposureHelp[locale], mcpRegistrationHelp[locale], line] : [line]).flatMap(withVertexCredentials)
         .flatMap(line => line.startsWith("    'files.search':") ? [line, ...explorerFeedback[locale]] : [line])
-        .flatMap(line => line.startsWith("    'auth.failed':") ? [line, basicLogin[locale]] : [line]);
-      expect([...eager, ...lazy].sort()).toEqual([...projected, ...additions, ...promptLines].sort());
-      expect(eager.filter(line => !promptLines.includes(line))).toEqual(projected.filter(line => !moved.includes(line)));
+        .flatMap(line => line.startsWith("    'auth.failed':") ? [line, basicLogin[locale]] : [line])
+        .flatMap(line => line.startsWith("    'chat.commandWaiting':") ? [line, commandExit[locale]] : [line]);
+      expect([...eager, ...lazy].sort()).toEqual([...projected, ...additions, ...promptLines, ...transcriptActions].sort());
+      expect(eager.filter(line => ![...promptLines, ...transcriptActions].includes(line))).toEqual(projected.filter(line => !moved.includes(line)));
     }
   });
 
@@ -113,10 +134,21 @@ describe('Settings locale allocation', () => {
         expect(allowed.has(name)).toBe(true);
         // AUDIT-1 changes glyphs/grouping/alignment, not locale ownership/copy.
         const projectedSource = entry.key === 'settings.starOnGitHub'
-          ? consumer.source.replace('⭐', '<Icon name="star" />')
+          ? consumer.source.replace('⭐', '<IconGlyph d={railGlyphs.star} />')
           : entry.key === 'settings.documentation' ? consumer.source.replace('📖', '<Icon name="file" />')
-          : entry.key === 'settings.push.unsupported' ? consumer.source.replace('<label title=', '<label className="preference-toggle" title=')
+          : entry.key === 'settings.push.unsupported' ? "            {!pushAvailable ? t('settings.push.unsupported')"
+          : entry.key === 'settings.push.configuring' ? "              : notificationPending === 'push' ? t('settings.push.configuring') : pushStatus?.text}"
+          : entry.key === 'settings.push.inactive' ? "      : t('settings.push.inactive') });"
+          : entry.key === 'settings.notifications' ? consumer.source.replace('}} />', 'onChange={event => void configureLocalNotifications(event.target.checked)} />')
+          : entry.key === 'settings.sendMode' ? consumer.source.replace('<label>', '<label className="general-choice-row">')
+          : entry.key === 'settings.shortcutConflict' ? consumer.source.replace('<small>', '<small id={`shortcut-conflict-${action}`}>')
           : entry.key === 'settings.sessions' ? consumer.source.replace('<h3>', '<h4>').replace('</h3>', '</h4>')
+          : entry.key === 'settings.aiProvider' ? "        <h3 hidden={Boolean(providerHeader)}>{t(providerDocument ? 'settings.category.models' : 'settings.aiProvider')}</h3>"
+          // The provider-first and catalogue views share the same translated model control.
+          : /^settings\.modelCatalog\.(toggle|capabilities|reasoning|images|tools|unavailable)$/u.test(entry.key)
+            ? consumer.source.replace(/^ {14}/u, '').replace('getTypeLabel(group.provider', 'getTypeLabel(provider')
+          : entry.key === 'settings.theme' ? consumer.source.replace('<label>', '<legend>') + '</legend>'
+          : ['settings.contentWidth', 'settings.fontSize'].includes(entry.key) ? '  ' + consumer.source
           : name === 'EcosystemSettings.tsx' && ['settings.customProviders.manage', 'settings.customModels.edit', 'settings.customModels.create'].includes(entry.key)
             ? consumer.source.replace('<summary>', '<summary ref={editorSummary}>')
           // Code-mode controls retain their literals in a local selected-detail fragment.

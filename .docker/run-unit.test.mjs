@@ -119,6 +119,7 @@ switch (command) {
         CREATE_EXIT: String(options.createExit ?? 0), TEST_EXIT: String(options.exit ?? 0), REPORT_MODE: options.report ?? 'present',
         OUTCOMES_MODE: options.outcomes ?? options.report ?? 'present', PROGRESS_MODE: options.progress ?? options.report ?? 'present', PENDING: options.pending ? '1' : '', COVERAGE_MODE: options.coverageReport ?? (options.partial ? 'blob' : options.merge ? 'merge' : 'present'),
         COVERAGE_CONTEXT: 'a'.repeat(40) + ':123:1', PERF_TIMING: options.timing === true ? '1' : options.timing || '',
+        CI_PHASE_TIMING: options.phaseTiming ? '1' : '',
         CI_WEIGHTED_UNITS: options.weighted ?? '', CI_UNIT_PARTITIONS: options.width ?? '',
         PREPARE: options.plantuml ? '1' : '', JAR_FILE: path.join(root, 'reference.jar'), BAD_JAR: options.badExport ? '1' : '',
         PLANTUML_OFFLINE: options.offline || options.parity || options.coverage || options.partial || options.merge ? '1' : '0' },
@@ -148,6 +149,10 @@ test('opt-in monotonic transport spans keep native authority while default profi
     assert.equal(result.transport, undefined);
     assert.ok(!result.calls.find(args => args[0] === 'create').some(arg => arg.startsWith('PERF_TIMING=')));
   }
+  const ordinary = await probe({ phaseTiming: true, exit: 37 });
+  assert.equal(ordinary.code, 37); assert.equal(ordinary.receipt.runnerExitCode, 37);
+  assert.equal(transportSpans(ordinary.transport).length, 6);
+  assert.ok(!ordinary.calls.find(args => args[0] === 'create').some(arg => /^(?:CI_PHASE_TIMING|PERF_TIMING)=/.test(arg)));
   for (const exit of [0, 37]) {
     const result = await probe({ timing: true, exit });
     assert.equal(result.code, exit); assert.equal(result.receipt.runnerExitCode, exit);

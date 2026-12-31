@@ -17,7 +17,7 @@ async function fixture(durable: boolean) {
   const provider = new MockProvider({ type: 'mock', model: 'mock-model' });
   const registry = new ExtensionRegistry();
   const controller = new RpcController({ sessionManager: manager, sessionId: session.id,
-    sessionDir: durable ? directory : undefined, extensionRegistry: registry,
+    sessionFile: id => durable ? store.getSessionFilePath(id) : undefined, extensionRegistry: registry,
     provider, providerName: 'mock', model: 'mock-model', thinking: 'off', tools: [],
     toolContext: { sessionManager: manager, currentSessionId: session.id, provider,
       providerName: 'mock', cwd: directory, projectTrusted: false, notify: () => undefined },

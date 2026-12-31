@@ -33,6 +33,55 @@ async function setup(durable: boolean | 'borrowed') {
 const text = (manager: SessionManager, id: string) => manager.getEffectiveContext(id)
   .map(entry => 'content' in entry ? entry.content : 'summary' in entry ? entry.summary : '');
 
+it.each([false, true])('recalls a root user leaf and reloads the %s summary/root destination', async summarize => {
+  const { manager, session, rootId, root, abandonedLeaf } = await setup(true);
+  expect(await manager.navigateTree(session.id, rootId)).toEqual({ status: 'navigated', entryId: rootId });
+  const branch = vi.fn(), commit = vi.fn();
+  manager.onBeforeBranch(branch);
+  const summarizer = vi.fn(async (request: BranchSummaryRequest) => {
+    expect(request.targetEntryId).toBe(rootId);
+    expect(request.entries.map(entry => entry.id)).toEqual([rootId]);
+    expect(request.messages[0]?.content).toContain('[user] Common root');
+    return { summary: 'Root request abandoned.' };
+  });
+  const recalled = await manager.navigateTree(session.id, rootId, { summarize, summarizer }, {
+    authorize: () => true, acceptSelectedDraft: draft => draft === 'Common root', commit,
+  });
+  expect(recalled).toMatchObject({ status: 'navigated', draftText: 'Common root' });
+  expect(branch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ operation: 'navigate', position: 'before', entryId: rootId }), expect.any(Function));
+  expect(commit).toHaveBeenCalledOnce(); expect(summarizer).toHaveBeenCalledTimes(summarize ? 1 : 0);
+  expect(recalled.summary?.parentEntryId).toBeUndefined();
+  const reloaded = new SessionManager({ store: new JsonlSessionStore(root) });
+  await reloaded.loadFromStore(session.id);
+  expect(reloaded.get(session.id)?.activeLeafId).toBe(recalled.summary?.id);
+  expect(text(reloaded, session.id)).toEqual(summarize ? ['[Branch Summary: Navigation]\nRoot request abandoned.'] : []);
+  expect((await reloaded.getRawEntries(session.id)).some(entry => entry.id === abandonedLeaf)).toBe(true);
+  await reloaded.addMessage(session.id, { role: 'user', content: 'New prompt' });
+  expect(reloaded.get(session.id)?.messages.at(-1)?.parentMessageId).toBe(recalled.summary?.id);
+});
+
+it('does not publish a recalled draft or summary after editor withdrawal or for undisclosed custom rows', async () => {
+  const { manager, session, root } = await setup(true);
+  const file = path.join(root, `${session.id}.jsonl`);
+  const hidden = await manager.appendCustomMessage(session.id, 'hidden', 'Undisclosed', { display: false });
+  const acceptSelectedDraft = vi.fn((_text: string) => true), commit = vi.fn();
+  const host = { authorize: () => true, acceptSelectedDraft, commit };
+  const before = await fs.readFile(file);
+  expect(await manager.navigateTree(session.id, hidden!.id, {}, host)).toEqual({ status: 'not-found' });
+  expect(acceptSelectedDraft).not.toHaveBeenCalled();
+  expect(await fs.readFile(file)).toEqual(before);
+  const selected = await manager.appendCustomMessage(session.id, 'visible', 'Draft content', { display: true });
+  const appended = await fs.readFile(file);
+  const summarizer = vi.fn(async () => { acceptSelectedDraft.mockReturnValue(false); return { summary: 'Discarded summary' }; });
+  expect(await manager.navigateTree(session.id, selected!.id, { summarize: true, summarizer }, host)).toEqual({ status: 'cancelled' });
+  expect(summarizer).toHaveBeenCalledOnce();
+  expect(acceptSelectedDraft.mock.calls.every(([value]) => value === 'Draft content')).toBe(true);
+  expect(commit).not.toHaveBeenCalled();
+  expect(await fs.readFile(file)).toEqual(appended);
+  expect(session.activeLeafId).toBe(selected!.id);
+  expect(await manager.getBranchSummaries(session.id)).toEqual([]);
+});
+
 for (const durable of [false, true, 'borrowed'] as const) describe(`${durable === 'borrowed' ? 'caller-store' : durable ? 'durable' : 'memory'} navigation`, () => {
   it('includes a parented manual summary immediately, once, and after reload', async () => {
     const { manager, session, store, root } = await setup(durable);

@@ -5,6 +5,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useI18n } from '../hooks/useI18n';
 import { browseLinkedDirectory, LinkedDirectoriesApiError, listLinkedDirectories, readLinkedDirectoryFile, setLinkedDirectoryConsent } from '../services/linked-directories';
 import { linkedDirectoryFailure, linkedDirectoryLiteral, linkedDirectoryMessages } from './linked-directory-messages';
+import './modal-backdrop.css';
 import './linked-directory-modal.css';
 import { Icon } from './Icon';
 

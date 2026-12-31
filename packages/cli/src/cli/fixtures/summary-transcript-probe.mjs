@@ -28,7 +28,11 @@ const transport=createServer(async(req,res)=>{try{
   else res.end(JSON.stringify({id:'summary',model:'fixture-model',choices:[{index:0,message:{role:'assistant',content:rejectManual?'':'PUBLIC_SUMMARY'},finish_reason:'stop'}],usage}));
 }catch(error){fixtureError=error;if(!res.headersSent)res.writeHead(500);res.end('Fixture rejected request');}});
 transport.on('connection',socket=>{sockets.add(socket);socket.on('close',()=>sockets.delete(socket));});
-const wait=async (predicate,timeoutMs=10_000)=>{const until=Date.now()+timeoutMs;while(Date.now()<until){const result=await predicate();if(result)return result;await new Promise(resolve=>setTimeout(resolve,25));}throw new Error('New summary fixture observation deadline exceeded.');};
+const wait=async (predicate,timeoutMs=10_000)=>{
+  const until=Date.now()+timeoutMs;
+  while(Date.now()<until){const result=await predicate();if(result)return result;await new Promise(resolve=>setTimeout(resolve,25));}
+  throw new Error('New summary fixture observation deadline exceeded.'+(terminal?' PTY exit: '+JSON.stringify(terminalExit??null):''));
+};
 try{
   await new Promise(resolve=>transport.listen(0,'127.0.0.1',resolve));
   const baseUrl=`http://127.0.0.1:${transport.address().port}/v1`;

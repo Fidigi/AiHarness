@@ -6,7 +6,7 @@
 
 Preserve a minimal, icon-led interface: neutral layered surfaces, a blue action accent, consistent thin icons and contextual navigation instead of repetitive textual chrome. Minimalism reduces visual noise, not functionality, accessible names, feedback or consent.
 
-The [approved design direction](../../../audit/web-design/AUDIT-1.md#approved-starting-decisions--2026-11-18) establishes this intent. The implementation and owning tests below define current behavior. Audit closure and historical screenshots are not automatic qualification of a later visual change.
+The implementation and owning tests below define the design contracts. Recheck visual changes against the current browser and accessibility tests.
 
 This is an implementation guide, not a standalone component library. Styles remain distributed across global and feature-owned CSS; there is no universal spacing/radius token scale or single reusable button component to assume.
 
@@ -28,6 +28,7 @@ This is an implementation guide, not a standalone component library. Styles rema
 
 - Use quiet canvas/panel/raised/input surfaces to distinguish regions; use borders and spacing before adding decorative cards or saturated fills.
 - Keep the main content readable and routine utilities compact. Group secondary operations in existing named disclosures/options surfaces rather than adding another permanent action row.
+- In a new, empty draft, place the AiHarness identity and current workspace/branch above the same composer. Suppress this introduction on short viewports or with the mobile keyboard open; keep checkout selection in the existing composer controls.
 - Keep explicit text for Save, Stop, deletion, authentication and consent where an icon alone is ambiguous. Not every action should become icon-only.
 - Preserve the explorer on the left below conversations and the reader beside the main content at desktop widths. Narrow layouts use the existing combined/overlay fallback, not a second file-state owner.
 - Settings uses a large centered desktop dialog and full-screen mobile presentation. Top-level categories retain icons **and labels**, followed by contextual navigation and detail; narrow layouts use the existing category picker and overview/Back flows.
@@ -47,7 +48,15 @@ This is an implementation guide, not a standalone component library. Styles rema
 
 Use semantic roles instead of adding a component-specific hardcoded palette. Light/Dark have explicit declarations; Mist/Rose/Pine override surfaces/borders while retaining shared dark text/status roles. System resolves to Light/Dark in `store/preferences.ts`. Terminal, generated diagrams and document canvases retain separate rendering palettes; do not recolor their content indiscriminately.
 
-The global font stack is system sans-serif; `--base-font-size` defaults to 16px and `--content-width` to 1000px. Preferences validate font size to 12–24 and content width to 820–2000. Those are preference bounds, not a minimum viewport width: feature layouts must still fit a narrow screen or reduced chat column.
+Appearance uses a labeled native radio group for the reference palettes (including System and both high-contrast variants) and the original AiHarness choices. `data-swatch` reuses each theme's semantic roles locally; keep the outer selection outline in the active page theme. The check icon and underlined keyboard focus distinguish state without relying on color. Keep the 44px minimum radio target and one tab stop across the group. Arrow selection applies the existing browser preference immediately, independently of configuration drafts.
+
+Qualify the explicit high-contrast palettes and browser forced colors separately. Aim for 7:1 on semantic text and at least 3:1 for required control edges or state markers. Keep measured command ANSI colors and the terminal's own Light/Dark canvas independent. Use actual composited backgrounds when measuring, not just token pairs. Diff lines keep their `+`/`-` prefixes. In forced colors, shadows can disappear: keep a system-color edge for an addressed Source line and an active extension tab, and keep the filled, hollow or square terminal state markers alongside their accessible descriptions.
+
+Fresh profiles use a 14px interface and an 820px content width. Keep the saved size/width semantics (historically 16/1000); explicit resets set 14/820. The width caps the native conversation view within the space left by the two panes, rather than imposing a minimum viewport width.
+
+Appearance's Fonts and layout controls choose independent local interface and monospace names and weights (100–600). Apply one installed family on Enter or blur; an unavailable name falls back to the original stack. Names are quoted and validated, not interpreted as CSS or URLs. A separate conversation size (12–24px) affects reading and drafting without changing the saved interface size. Resetting that size returns to interface inheritance and the Terminal's original 13px. An explicit conversation size sets the PTY font to one pixel less and refits the existing xterm; do not reconnect it. Preserve 16px minimum in the compact main composer, ordinary heading and syntax emphasis, and the Terminal's 700-weight bold.
+
+`store/typography.ts` initializes the optional typography record in the head and applies changes across tabs. The existing optional appearance stylesheet carries the additional CSS roles. The visible reader anchor, selected file and run stay owned by their current view as type changes; use the existing scroll and terminal fitting owners rather than remounting surfaces.
 
 Reuse adjacent feature spacing, radii and type hierarchy rather than inventing a new global scale in one feature. Keep long technical names bounded/wrappable and test actual padded containers, not just the page scroll width.
 
@@ -80,15 +89,16 @@ Shared low-specificity CSS gives icon controls 28px minimum dimensions, or 36px 
 
 ## Associated Tests
 
-Existing coverage already exercises these boundaries; this documentation change adds no tests or runtime behavior.
-
 | Test | Relevant evidence |
 |---|---|
 | `e2e/accessibility.spec.ts` | Major-surface axe checks, named/decorative SVG controls, measured targets; EN/FR keyboard hints, contrast, mode states, active/disabled feedback and chat-column fit |
-| `e2e/visual.spec.ts` | Owning responsive Light/Dark visual comparisons, including explorer/reader and Settings surfaces |
-| `e2e/settings-navigation.spec.ts`, `e2e/settings.spec.ts` | Contextual desktop/mobile navigation, keyboard/focus, field containment, checkbox-label geometry and scoped form behavior |
+| `e2e/visual.spec.ts` | Owning responsive Light/Dark comparisons plus explicit high-contrast transcript/ANSI and Appearance checks |
+| `e2e/{files,app,terminal-controls,conversation-live}.spec.ts` | Contrast of diff, editor and notice states; separate forced-color checks for targeted Source, active modes, Terminal status and the compact extension tab |
+| `e2e/workspaces.spec.ts` | Draft identity follows checkout changes and short viewports without losing the unsent draft or attachment |
+| `e2e/settings-navigation.spec.ts`, `e2e/settings.spec.ts` | Contextual desktop/mobile navigation, keyboard/focus, theme radio selection and persistence, forced colors, field containment, checkbox-label geometry and scoped form behavior |
 | `e2e/settings-drafts.spec.ts` | Keep/Discard presentation and focus, retained private drafts and no implicit writes |
 | `packages/web/src/store/preferences.test.ts` | Validated appearance preferences and persistence |
+| `e2e/appearance-system.spec.ts`, `e2e/terminal-lifecycle-live.spec.ts` | Typography before entry, cross-tab/reload and reset, fallback, reading anchor, and geometry/bold/ownership of the actual PTY |
 | `packages/web/src/hooks/useFocusTrap.test.ts`, `packages/web/src/services/escape-stack.test.ts` | Focus lifetime and layered keyboard ownership |
 | `tests/desktop-accessibility/settings.spec.ts` | Separate actual Linux Chromium/Orca/native-zoom evidence, not a headless or human/device certification |
 

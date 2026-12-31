@@ -6,12 +6,25 @@ afterEach(() => vi.restoreAllMocks());
 it('personalizes only foreground native OpenRouter selection with real effective C body and usage, not passive catalogues', async () => {
   const providers = createConfiguredProviders({ OPENROUTER_API_KEY: key, OPENROUTER_BASE_URL: base }), fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${key}`);
+    expect(new Headers(init?.headers).get('x-openrouter-title')).toBe(String(url).endsWith('/models/user') ? null : 'AiHarness');
     if (String(url).endsWith('/models/user')) { expect(String(url)).toBe(base + '/v1/models/user'); return Response.json({ data: [{ id: c, top_provider: { context_length: 5000, max_completion_tokens: 64 }, pricing: { prompt: '0.000003', completion: '0.000015' } }] }); }
     expect(JSON.parse(String(init?.body)).max_completion_tokens).toBe(64); return Response.json({ choices: [{ message: { role: 'assistant', content: 'cli-user-models' }, finish_reason: 'stop' }], usage: { prompt_tokens: 8, completion_tokens: 2 } });
   });
   await collectProviderModelCatalog(providers, { discover: false }); expect(fetcher).not.toHaveBeenCalled();
   const selected = await resolveStartupProvider(providers, { model: `openrouter/${c}` }, {}); expect(selected.provider).toBeInstanceOf(OpenRouterProvider); expect(selected.provider.getPublishedModels?.()).toMatchObject([{ id: c, contextWindow: 5000, maxOutputTokens: 64 }]);
   expect(await selected.provider.chat([])).toMatchObject({ content: 'cli-user-models', usage: { totalTokens: 10, costUsd: 0.000054 } }); expect(fetcher).toHaveBeenCalledTimes(2);
+});
+it('allows a new personalized first choice only when the caller supplied no exact model or wildcard', async () => {
+  const previous = 'google/gemma-4-26b-a4b-it:free', added = 'amazon/ergo-1.0';
+  const env = { OPENROUTER_API_KEY: key, OPENROUTER_BASE_URL: base, AI_HARNESS_DEFAULT_PROVIDER: 'openrouter' };
+  const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ data: [{ id: previous }, { id: added }] }));
+  for (const selection of [{}, { model: `openrouter/${previous}` }, { models: ['openrouter/google/*'] }]) {
+    const providers = createConfiguredProviders(env);
+    providers.delete('local'); // The scope collector also probes unrelated local providers.
+    const { provider } = await resolveStartupProvider(providers, selection, env);
+    expect(provider.getConfiguredModel()).toBe(selection.model || selection.models ? previous : added);
+  }
+  expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual(Array(3).fill(base + '/v1/models/user'));
 });
 it('starts glob scopes with the invocation key and proxy instead of borrowing the stored-key catalogue or limits', async () => {
   const providers = createConfiguredProviders({ OPENROUTER_API_KEY: key, OPENROUTER_BASE_URL: base }), native = providers.get('openrouter') as OpenRouterProvider;

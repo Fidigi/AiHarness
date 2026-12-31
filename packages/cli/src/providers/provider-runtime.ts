@@ -1,7 +1,7 @@
 import path from 'node:path';
 import {
   CredentialRedactor,
-  GITHUB_COPILOT_MODELS,
+  githubCopilotAccountSelection,
   OPENAI_CODEX_MODELS,
   bedrockCredentialConfig,
   EncryptedCredentialStore,
@@ -38,7 +38,10 @@ export interface CliSubscription {
   credentialSource: (signal?: AbortSignal) => Promise<ProviderOAuthCredential | undefined>;
 }
 
-export type CliGitHubCopilotSubscription = CliSubscription;
+export interface CliGitHubCopilotSubscription {
+  model: string | undefined;
+  credentialSource: CliSubscription['credentialSource'];
+}
 export interface CliAnthropicOAuth {
   credential: ProviderOAuthCredential;
   credentialSource: AnthropicOAuthCredentialSource;
@@ -198,7 +201,8 @@ export async function createCliProviderRuntime(
   }
   const credentialSource = cliGitHubCopilotCredentialSource(credentials, lifetime, !offline);
   const subscription = await credentialSource();
-  const model = subscription && GITHUB_COPILOT_MODELS.find(model => subscription.subscription?.provider === 'github-copilot' && subscription.subscription.availableModelIds.includes(model.id));
+  const copilot = subscription?.subscription?.provider === 'github-copilot'
+    ? githubCopilotAccountSelection(subscription.subscription.availableModelIds) : undefined;
   const codexSource = cliSubscriptionCredentialSource(credentials, 'openai-codex', lifetime, !offline);
   const codex = await codexSource();
   const kimiHost = env.KIMI_CODE_OAUTH_HOST || env.KIMI_OAUTH_HOST;
@@ -241,7 +245,7 @@ export async function createCliProviderRuntime(
         identityTokenFile: env.ANTHROPIC_IDENTITY_TOKEN_FILE, ...(env.ANTHROPIC_SERVICE_ACCOUNT_ID ? { serviceAccountId: env.ANTHROPIC_SERVICE_ACCOUNT_ID } : {}),
         ...(env.ANTHROPIC_WORKSPACE_ID ? { workspaceId: env.ANTHROPIC_WORKSPACE_ID } : {}), signal: lifetime, redactor } } : {}),
     ...(kimi ? { kimiOAuth: { credential: kimi, credentialSource: kimiSource } } : {}),
-    ...(model ? { githubCopilot: { model: model.id, credentialSource } } : {}),
+    ...(copilot ? { githubCopilot: { ...copilot, credentialSource } } : {}),
     ...(codex ? { openaiCodex: { model: OPENAI_CODEX_MODELS[0]!.id, credentialSource: codexSource } } : {}),
     credentials,
     values,

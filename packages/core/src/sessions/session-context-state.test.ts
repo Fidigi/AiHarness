@@ -5,6 +5,8 @@ import path from 'node:path';
 import { SessionManager, JsonlSessionStore } from './session-manager.js';
 import { getSessionAccounting } from './session-accounting.js';
 import { serializeSession } from './serialization.js';
+import { buildProviderToolHistory } from '../providers/provider-tool-history.js';
+import type { Message } from '../types/index.js';
 import type { SessionLoadout } from './session-context-state.js';
 import { prepareCompactionContext } from './compaction-preparation.js';
 
@@ -134,6 +136,38 @@ describe.each([false, true])('branch-relative context state (durable=%s)', durab
       expect(disk).toContain('"version":2');
     }
   });
+});
+
+it('isolates private OAuth loadout lineage by session witness after a cold read', async () => {
+  const f = await fixture(true), { id } = f.session;
+  const provider = 'openai-codex', model = 'gpt-6.2-sol', api = 'openai-codex-responses';
+  const original = { ...loadout(model), provider };
+  const first = 'a'.repeat(64), other = 'b'.repeat(64);
+  await expect(f.manager.recordSessionLoadout(id, { ...original, toolReplayWitness: 'unverified' })).rejects.toThrow('invalid');
+  await f.manager.recordSessionLoadout(id, { ...original, toolReplayWitness: first });
+  await f.manager.addMessage(id, { role: 'assistant', content: 'First grant', provider, model, api });
+  await f.manager.addMessage(id, { role: 'user', content: 'Next' });
+  const restarted = new SessionManager({ store: f.store }); await restarted.loadFromStore(id);
+  const project = async (subscription?: { witness: string | undefined }) => {
+    const path = await restarted.getActiveBranchEntries(id);
+    const messages = restarted.getEffectiveContext(id).flatMap(entry => entry.type === 'message'
+      ? [{ ...entry, timestamp: new Date(entry.timestamp) } as Message] : []);
+    return buildProviderToolHistory(provider, model, messages, path, [], api, subscription);
+  };
+  expect(JSON.stringify(serializeSession(restarted.get(id)!))).not.toContain(first);
+  expect(restarted.getSessionLoadout(id)?.toolReplayWitness).toBe(first);
+  expect(await project({ witness: first })).toEqual({ initial: original.tools, current: [], updates: [{ before: undefined, added: [], removed: ['read'] }] });
+  for (const scope of [undefined, { witness: undefined }, { witness: other }]) {
+    expect(await project(scope)).toEqual({ initial: [], current: [], updates: [] });
+  }
+  await restarted.recordSessionLoadout(id, { ...original, toolReplayWitness: other });
+  await restarted.addMessage(id, { role: 'assistant', content: 'Replacement grant', provider, model, api });
+  expect(await project({ witness: first })).toEqual({ initial: [], current: [], updates: [] });
+  expect((await project({ witness: other })).initial).toEqual(original.tools);
+  expect((await restarted.recordSessionLoadout(id, original))?.changes).toEqual({ toolReplayWitness: null });
+  expect(await restarted.recordSessionLoadout(id, original)).toBeNull();
+  await restarted.addMessage(id, { role: 'assistant', content: 'Unwitnessed grant', provider, model, api });
+  expect(await project({ witness: other })).toEqual({ initial: [], current: [], updates: [] });
 });
 
 it('does not publish context state after a failed durable save', async () => {

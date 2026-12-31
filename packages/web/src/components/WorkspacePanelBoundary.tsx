@@ -5,16 +5,28 @@ import { workspacePanelMessages } from './workspace-panel-messages';
 import './workspace-panel-boundary.css';
 import { Icon } from './Icon';
 
-type PanelProps = { isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null };
+export type WorkspaceTabHosts = { terminal: HTMLElement; side: HTMLElement; child: HTMLElement; extension: HTMLElement; pane: HTMLElement };
+export type FamilyTab = 'side' | 'child' | 'extension' | 'terminal' | undefined;
+export type TerminalPlacement = 'reader' | 'dock';
+
+type PanelProps = {
+  isOpen?: boolean; onRequestClose?: () => void; explorerHost?: HTMLElement | null;
+  onDismissOverlay?: () => void; onResumeOverlay?: () => void;
+  drawerMode?: 'sessions' | 'files';
+  tabsRef?: (hosts: WorkspaceTabHosts | undefined) => void;
+  familyTab?: FamilyTab; selectFamilyTab?: (tab: FamilyTab) => void;
+  showExplorer?: boolean; extensionPanels?: boolean; terminalInReader?: boolean;
+};
 let load: Promise<ComponentType<PanelProps>> | undefined;
-function loadPanel() {
+export function loadPanel() {
   // Preserve failures too: Vite's preload bookkeeping alone is not proof that
   // a previously failed stylesheet loaded. A failure requires a page reload.
   return load ??= Promise.all([import('./WorkspacePanel'), import('../workspace-panel.css')])
     .then(([module]) => module.default);
 }
 
-export default function WorkspacePanelBoundary({ onRequestClose, explorerHost, placementReady }: { onRequestClose: () => void; explorerHost?: HTMLElement | null; placementReady: boolean }) {
+export default function WorkspacePanelBoundary({ placementReady, ...props }: PanelProps & { onRequestClose: () => void; placementReady: boolean }) {
+  const { onRequestClose, explorerHost } = props;
   const { t, locale } = useI18n();
   const [Panel, setPanel] = useState<ComponentType<PanelProps>>();
   const [failed, setFailed] = useState(false);
@@ -73,7 +85,8 @@ export default function WorkspacePanelBoundary({ onRequestClose, explorerHost, p
     return () => { current = false; };
   }, [placementReady]);
 
-  if (Panel) return <Panel isOpen onRequestClose={onRequestClose} explorerHost={explorerHost} />;
+  if (Panel) return <Panel {...props} />;
+  if (props.isOpen === false && !explorerHost) return null;
   const copy = workspacePanelMessages(locale);
   // This is deliberately non-modal: no Suspense of the app, focus trap, DOM
   // state mutation or prompt/Stop/palette replacement during a network wait.
@@ -88,5 +101,5 @@ export default function WorkspacePanelBoundary({ onRequestClose, explorerHost, p
     </>}
     <button type="button" onClick={onRequestClose}>{t('common.cancel')}</button>
   </section>;
-  return explorerHost ? createPortal(placeholder, explorerHost) : placeholder;
+  return explorerHost && props.showExplorer !== false ? createPortal(placeholder, explorerHost) : placeholder;
 }

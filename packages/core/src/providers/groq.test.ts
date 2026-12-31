@@ -20,10 +20,22 @@ import { collectProviderModelCatalog } from './model-catalog.js';
 import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/groq-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const llama = 'llama-3.1-8b-instant', gpt = 'openai/gpt-oss-120b', q36 = 'qwen/qwen3.6-27b', q38 = 'qwen/qwen3.8-27b';
-const ids = [llama, 'llama-3.3-70b-versatile', gpt, 'openai/gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', q36, q38];
+const currentIds = [gpt, 'openai/gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', q38];
+const ids = [llama, 'llama-3.3-70b-versatile', ...currentIds.slice(0, 3), q36, q38];
+// Overlay only the separately checked Pi 1.8 fields on archived whole bodies.
+function expectedGroqBody(body: Record<string, unknown>, stream: boolean): Record<string, unknown> {
+  const value: Record<string, unknown> = { ...structuredClone(body), stream };
+  if (!stream) delete value.stream_options;
+  if (currentIds.includes(String(body.model))) {
+    for (const message of value.messages as { role: string }[]) if (message.role === 'developer') message.role = 'system';
+    for (const tool of (value.tools ?? []) as { function: { strict?: boolean } }[]) delete tool.function.strict;
+  }
+  return value;
+}
 const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 const input: Message = { id: 'input', role: 'user', content: 'Continue', timestamp: new Date(0) };
 const servers: Server[] = [];
@@ -50,13 +62,14 @@ describe('explicit native Groq C SDK', () => {
     for (const facade of ['chat', 'stream']) {
       const provider = new providers.GroqProvider({ type: 'groq', model, apiKey: 'disposable-groq-c', baseUrl }), user: Message = { id: 'c-u', role: 'user', content: 'probe', timestamp: new Date(0) };
       const options: providers.ChatOptions = { ...reference.options, model, systemPrompt: 'owned Groq C reference system', tools: completions.tools };
-      const expected = (body: Record<string, unknown>) => { const value: Record<string, unknown> = { ...structuredClone(body), stream: facade === 'stream' }; if (facade === 'chat') delete value.stream_options; return value; };
+      const expected = (body: Record<string, unknown>) => expectedGroqBody(body, facade === 'stream');
+      const instructionRole = reference.published.reasoning && !currentIds.includes(model) ? 'developer' : 'system';
       const invoke = async (messages: Message[], selected = options) => {
         if (facade === 'chat') return provider.chat(messages, selected); let complete: providers.ChatResponse | undefined;
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-groq-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'groq', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(reference.expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'groq', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -66,11 +79,11 @@ describe('explicit native Groq C SDK', () => {
         expect((await invoke(history)).content).toBe('ok'); expect(calls.at(-1)!.body).toEqual(expected(projection.expectedBody)); expect(history).toEqual(before);
       }
       const withSystem: Message[] = [{ id: 'c-sys', role: 'system', content: 'Leading system', timestamp: new Date(0) }, user], systemBefore = structuredClone(withSystem);
-      await invoke(withSystem, { ...options, systemPrompt: undefined }); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: reference.published.reasoning ? 'developer' : 'system', content: 'Leading system' }, { role: 'user', content: 'probe' }] });
-      await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: reference.published.reasoning ? 'developer' : 'system', content: 'owned Groq C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
+      await invoke(withSystem, { ...options, systemPrompt: undefined }); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: instructionRole, content: 'Leading system' }, { role: 'user', content: 'probe' }] });
+      await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: instructionRole, content: 'owned Groq C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-groq-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-groq-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Groq C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Groq C private replay' }), registry = new ExtensionRegistry(), same = (expected(indexedCapture(reference, facade).expectedBody).messages as Array<{ role: string; content?: string; reasoning_details?: unknown }>);
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok' }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -78,7 +91,7 @@ describe('explicit native Groq C SDK', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'groq', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'groq', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-groq-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-groq-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-groq-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -91,7 +104,7 @@ describe('explicit native Groq C SDK', () => {
         expect(compacted.map(item => ({ role: item.role, content: item.content }))).toEqual([{ role: 'system', content: '[Context Summary] PUBLIC_GROQ_C_PREFIX' }, { role: 'assistant', content: 'ok' }]); expect(compacted.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual([finalBlocks]);
         const compactedFile = path.join(root, clone.id + '.jsonl'), compactedBytes = await readFile(compactedFile, 'utf8'); expect((await stat(compactedFile)).mode & 0o777).toBe(0o600); const entries = (await compactedManager.getRawEntries(clone.id)).filter(entry => entry.type === 'message').filter(entry => entry.role === 'assistant'); expect(entries).toHaveLength(2); expect(entries.map(entry => entry.blocks)).toEqual(expect.arrayContaining(history.map(item => item.blocks)));
         const ancestry = (await compactedManager.getActiveBranchEntries(clone.id)).filter(entry => entry.type === 'message').filter(entry => entry.role === 'assistant'); expect(ancestry.map(entry => entry.blocks)).toEqual(history.map(item => item.blocks));
-        await invoke(compacted); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: reference.published.reasoning ? 'developer' : 'system', content: 'owned Groq C reference system\n\n[Context Summary] PUBLIC_GROQ_C_PREFIX' }, finalItem] }); expect(await readFile(compactedFile, 'utf8')).toBe(compactedBytes); expect(await readFile(file, 'utf8')).toBe(sourceBytes); expect(effects).toBe(1);
+        await invoke(compacted); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: instructionRole, content: 'owned Groq C reference system\n\n[Context Summary] PUBLIC_GROQ_C_PREFIX' }, finalItem] }); expect(await readFile(compactedFile, 'utf8')).toBe(compactedBytes); expect(await readFile(file, 'utf8')).toBe(sourceBytes); expect(effects).toBe(1);
       } finally { await registry.shutdown(); await rm(root, { recursive: true, force: true }); }
     }
     expect(calls).toHaveLength(54); for (const call of calls) { expect(call.url).toBe('/owned%2Fgroq/openai/v1/chat/completions'); expect(call.headers.authorization).toBe('Bearer disposable-groq-c'); expect(call.headers['x-api-key']).toBeUndefined(); expect(call.headers['session_id']).toBeUndefined(); expect(call.headers['x-session-affinity']).toBeUndefined(); }
@@ -99,16 +112,16 @@ describe('explicit native Groq C SDK', () => {
 
   it('pins private C body identity/prices and marker policy, awaits publication and refuses forged grants', async () => {
     let reference = completions.rows.find((row: { model: string }) => row.model === llama); const events = { C: reference.seedResponseEvents }, replies = { C: reference.syntheticJsonResponse }, { calls, baseUrl } = await fixture(events, replies);
-    const user: Message = { ...input, content: 'probe' }, expected = (body: Record<string, unknown>, stream: boolean) => { const value: Record<string, unknown> = { ...structuredClone(body), stream }; if (!stream) delete value.stream_options; return value; };
+    const user: Message = { ...input, content: 'probe' }, expected = expectedGroqBody;
     for (const model of [llama, q38]) for (const facade of ['chat', 'stream']) {
       reference = completions.rows.find((row: { model: string }) => row.model === model); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       const provider = new providers.GroqProvider({ type: 'groq', apiKey: 'disposable-groq-c', model, baseUrl }); provider.getProviderType = () => 'forged-groq-c-provider'; provider.getModelApi = () => 'forged-groq-c-api'; let captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned Groq C reference system', sessionId: 'groq-c-bound' }, options = { ...base, get model() { return model; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(model === llama ? q38 : llama); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'groq', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'groq', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.GROQ_MODELS.find(profile => profile.id === model)!.pricing!; expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === llama ? q38 : llama)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === llama ? q38 : llama)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -153,18 +166,22 @@ describe('explicit native Groq C SDK', () => {
     const { calls, baseUrl } = await fixture(); const provider = new GroqProvider({ type: 'azure', apiKey: 'disposable', baseUrl });
     expect(GROQ_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(GROQ_MODELS)).toBe(true);
     expect(GROQ_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(llama); expect(ProviderFactory.has('groq')).toBe(false);
+    expect(await provider.getAvailableModels()).toEqual(currentIds);
+    expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(gpt); expect(ProviderFactory.has('groq')).toBe(false);
+    for (const [model, inputPerMillion, outputPerMillion, cacheReadPerMillion] of [
+      [gpt, 0.33, 0.71, 0.17], ['openai/gpt-oss-20b', 0.17, 0.36, 0.09], ['openai/gpt-oss-safeguard-20b', 0.17, 0.36, 0.09],
+    ] as const) expect(getProviderPublishedModel('azure', model, provider)?.pricing).toEqual({ inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWritePerMillion: 0 });
     for (const id of ids) expect(provider.getModelApi(id)).toBe('openai-completions');
     const row = getProviderPublishedModel('azure', q38, provider)!;
-    expect(row).toMatchObject({ name: 'Qwen3.8 27B', contextWindow: 131042, maxOutputTokens: 16384, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.8, outputPerMillion: 4, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
+    expect(row).toMatchObject({ name: 'Qwen3.8 27B', contextWindow: 131072, maxOutputTokens: 16384, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.8, outputPerMillion: 4, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'changed';
-    expect(getProviderPublishedModel('azure', q38, provider)).toMatchObject({ contextWindow: 131042, thinkingLevelMap: { high: 'high' } }); expect(getProviderPublishedModel('azure', 'gpt-4o', provider)).toBeUndefined();
+    expect(getProviderPublishedModel('azure', q38, provider)).toMatchObject({ contextWindow: 131072, thinkingLevelMap: { high: 'high' } }); expect(getProviderPublishedModel('azure', 'gpt-4o', provider)).toBeUndefined();
     expect(getSupportedThinkingLevels('azure', llama, undefined, provider)).toEqual(['off']);
     expect(getSupportedThinkingLevels('azure', gpt, undefined, provider)).toEqual(['low', 'medium', 'high']);
     expect(getSupportedThinkingLevels('azure', q36, undefined, provider)).toEqual(['off', 'high']);
     expect(getSupportedThinkingLevels('azure', q38, undefined, provider)).toEqual(['off', 'low', 'medium', 'high']);
-    const catalog = await collectProviderModelCatalog(new Map([['azure', provider]]), { discover: false }); expect(catalog[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
-    expect(provider.getSpecializedModels()).toMatchObject([{ id: `${llama}:classifier`, virtual: true, imageInput: false, api: 'openai-completions', contextWindow: 131072 }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);
+    const catalog = await collectProviderModelCatalog(new Map([['azure', provider]]), { discover: false }); expect(catalog[0].models.map(model => model.id)).toEqual(currentIds); expect(calls).toEqual([]);
+    expect(provider.getSpecializedModels()).toMatchObject([{ id: `${gpt}:classifier`, virtual: true, imageInput: false, api: 'openai-completions', contextWindow: 131072, pricing: { inputPerMillion: 0.33, outputPerMillion: 0.71, cacheReadPerMillion: 0.17 } }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);
     await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
   });
 
@@ -196,8 +213,8 @@ describe('explicit native Groq C SDK', () => {
     for (const model of ids) for (const thinking of levels) await provider.chat([input], { model, thinking, systemPrompt: 'System' });
     const gptEfforts = ['low', 'low', 'low', 'medium', 'high', 'high', 'high'];
     expect(calls.map(call => call.body.reasoning_effort)).toEqual([...Array(14).fill(undefined), ...gptEfforts, ...gptEfforts, ...gptEfforts, 'none', 'default', 'default', 'default', 'default', 'default', 'default', 'none', 'low', 'low', 'medium', 'high', 'high', 'high']);
-    for (const [index,call] of calls.entries()) expect(call.body.messages).toMatchObject([{ role: index < 14 ? 'system' : 'developer' }, { role: 'user' }]);
-    for (const model of [q36,q38]) await provider.chat([image], { model }); expect(calls.at(-1)?.body.messages).toMatchObject([{ content: [{ type: 'text' }, { type: 'image_url' }] }]); expect(provider.getConfiguredModel()).toBe(llama);
+    for (const call of calls) expect(call.body.messages).toMatchObject([{ role: call.body.model === q36 ? 'developer' : 'system' }, { role: 'user' }]);
+    for (const model of [q36,q38]) await provider.chat([image], { model }); expect(calls.at(-1)?.body.messages).toMatchObject([{ content: [{ type: 'text' }, { type: 'image_url' }] }]); expect(provider.getConfiguredModel()).toBe(gpt);
   });
 
   it('requires explicit representable credentials and safe headers/endpoints without environment fallback', async () => {
@@ -209,10 +226,10 @@ describe('explicit native Groq C SDK', () => {
   });
 
   it('awaits native reasoning and captures physical prices/model while suppressing withdrawn callbacks', async () => {
-    const { calls, baseUrl } = await fixture(); const provider = new GroqProvider({ type: 'operator', apiKey: 'disposable', baseUrl, model: gpt }); const events: string[] = []; let result: unknown;
+    const { calls, baseUrl } = await fixture(); const provider = new GroqProvider({ type: 'operator', apiKey: 'disposable', baseUrl }); const events: string[] = []; let result: unknown;
     await provider.streamChat([input], async (_text, event) => { await Promise.resolve(); events.push(event!.type); provider.setConfiguredModel(q38); }, value => { result = value; });
     expect(events).toEqual(['reasoning_delta', 'text_delta']); expect(calls[0].body).toMatchObject({ model: gpt, stream_options: { include_usage: true }, reasoning_effort: 'low' });
-    expect(result).toMatchObject({ model: gpt, provider: 'operator', api: 'openai-completions', reasoning: 'Thought', usage: { costUsd: (6 * 0.15 + 2 * 0.6 + 4 * 0.075) / 1e6 } });
+    expect(result).toMatchObject({ model: gpt, provider: 'operator', api: 'openai-completions', reasoning: 'Thought', usage: { costUsd: (6 * 0.33 + 2 * 0.71 + 4 * 0.17) / 1e6 } });
     const abort = new AbortController(), complete = vi.fn(), error = vi.fn(), seen: string[] = [];
     await provider.streamChat([input], async (_text, event) => { seen.push(event!.type); await Promise.resolve(); abort.abort(); }, complete, error, { signal: abort.signal });
     expect(seen).toEqual(['reasoning_delta']); expect(complete).not.toHaveBeenCalled(); expect(error).toHaveBeenCalledOnce(); expect(error.mock.calls[0][0].message).toBe('Groq request aborted.');
@@ -228,7 +245,7 @@ describe('explicit native Groq C SDK', () => {
     const toolEvents: unknown[] = []; let toolResult: unknown;
     await new GroqProvider({ type: 'operator', apiKey: 'disposable', baseUrl: good.baseUrl }).streamChat([input], (_text,event) => { toolEvents.push(event); }, value => { toolResult = value; });
     expect(toolEvents).toEqual([{ type: 'tool_call', data: { id: 'read', name: 'read', input: { path: 'file' } } }]); expect(toolResult).toMatchObject({ api: 'openai-completions', toolCalls: [{ id: 'read', input: { path: 'file' } }] });
-    const { baseUrl } = await fixture(); const provider = new GroqProvider({ type: 'operator', apiKey: 'disposable', baseUrl });
+    const { baseUrl } = await fixture(); const provider = new GroqProvider({ type: 'operator', apiKey: 'disposable', baseUrl, model: llama });
     vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => { const body = JSON.parse(String(init?.body)); return new Response((body.model === llama ? 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Outer' }, finish_reason: 'stop' }] }) + '\n\n' : '') + 'data: [DONE]\n\n'); });
     const nestedComplete = vi.fn(), nestedError = vi.fn(), outerComplete = vi.fn(); await provider.streamChat([input], async () => { await provider.streamChat([input], () => {}, nestedComplete, nestedError, { model: q36 }); }, outerComplete);
     expect(outerComplete).toHaveBeenCalledOnce(); expect(nestedComplete).not.toHaveBeenCalled(); expect(nestedError.mock.calls[0][0].message).toBe('Invalid Groq chat response.');
@@ -240,6 +257,6 @@ describe('explicit native Groq C SDK', () => {
     for (const usage of [{ prompt_tokens: 10 }, { prompt_tokens: -1, completion_tokens: 2 }, { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 11 } }]) { vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ choices: [{ message: { content: 'Ready' }, finish_reason: 'stop' }], usage }))); expect((await provider.chat([input])).usage).toBeUndefined(); }
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ choices: [{ message: { content: 'Ready', reasoning: { private: 'not-text' } }, finish_reason: 'stop' }] }))); await expect(provider.chat([input])).rejects.toThrow('Invalid Groq chat response.');
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"label":"safe"}' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4 } } })));
-    expect(await new SpecializedModels(provider).classify({ model: `${llama}:classifier`, input: 'Approve', labels: ['safe','review'] })).toMatchObject({ label: 'safe', usage: { inputTokens: 6, outputTokens: 2, cacheReadTokens: 4, totalTokens: 12 } });
+    expect(await new SpecializedModels(provider).classify({ model: `${gpt}:classifier`, input: 'Approve', labels: ['safe','review'] })).toMatchObject({ label: 'safe', usage: { inputTokens: 6, outputTokens: 2, cacheReadTokens: 4, totalTokens: 12 } });
   });
 });

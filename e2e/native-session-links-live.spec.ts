@@ -15,7 +15,7 @@ type Activation = typeof activations[number];
 async function openNavigation(page: Page) {
   const toggle = page.getByRole('button', { name: /^(Toggle navigation|Afficher ou masquer la navigation)$/ });
   if (page.viewportSize()!.width < 960 && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
-  await expect(page.locator('.workspace-button')).toBeVisible();
+  await expect(page.locator('.sidebar-nav')).toBeVisible();
 }
 
 /** Genuine Server-owned sessions. No provider/runtime/API/link data is fabricated. */
@@ -95,7 +95,10 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
       else if (activation === 'middle') await link.click({ button: 'middle' });
       else {
         await link.hover();
-        await link.locator('..').getByRole('link', { name: /^(Open conversation in a new tab|Ouvrir la conversation dans un nouvel onglet)$/ }).click();
+        await link.locator('..').getByRole('button', { name: /^(Conversation actions|Actions de conversation)$/ }).click();
+        const tab = page.getByRole('menuitem', { name: /^(Open conversation in a new tab|Ouvrir la conversation dans un nouvel onglet)$/ });
+        await expect(tab).toHaveAttribute('href', href!);
+        await tab.click();
       }
       const popup = await popupPromise;
       try {
@@ -113,7 +116,9 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
         await page.keyboard.press('Escape'); expect(page.url()).toBe(original); await openNavigation(page);
       }
     } else if (activation === 'project') {
-      const project = page.getByRole('link', { name: /^(Open project in a new tab|Ouvrir le projet dans un nouvel onglet)$/ });
+      const group = page.locator('.library-project').filter({ has: page.locator('[aria-current="page"]') });
+      await group.getByRole('button', { name: /^(Project actions|Actions du projet): / }).press('Enter');
+      const project = page.getByRole('menuitem', { name: /^(Open project in a new tab|Ouvrir le projet dans un nouvel onglet)$/ });
       const popupPromise = page.context().waitForEvent('page'); await project.click(); const popup = await popupPromise;
       try {
         await expect.poll(() => new URL(popup.url()).searchParams.get('cwd')).toBe(cwd);
@@ -123,6 +128,7 @@ async function exercise(page: Page, prefix: string, locale: string, theme: strin
         expect(page.url()).toBe(original); await expect(input).toHaveValue('NATIVE_UNSENT_DRAFT');
       } finally { await popup.close(); }
     } else if (activation === 'search') {
+      await page.getByRole('button', { name: /^(Search conversations|Rechercher dans les conversations)$/ }).click();
       await page.getByRole('searchbox', { name: /^(Search conversations|Rechercher dans les conversations)$/ }).fill('NATIVE_TARGET_PUBLIC_BODY');
       const searchLink = page.locator('.search-results .session-search-link'); await expect(searchLink).toHaveCount(1);
       const searchDestination = new URL((await searchLink.getAttribute('href'))!, page.url());

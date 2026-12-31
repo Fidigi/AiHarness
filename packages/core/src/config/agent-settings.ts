@@ -2,6 +2,7 @@ import { constants as fsConstants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { compileFileGlob } from '../security/file-glob.js';
 import { CONFIGURABLE_CODEMODE_LIMITS, type ConfiguredCodemodeLimits } from './codemode-limits.js';
 import type { AiProvider, ThinkingBudgets, ThinkingLevel } from '../providers/index.js';
 import { getProviderPublishedModel } from '../providers/provider-model-metadata.js';
@@ -72,6 +73,8 @@ export interface AgentSettings {
   thinkingBudgets?: Partial<Record<keyof ThinkingBudgets, number>>;
   enabledModels?: string[];
   hideThinkingBlock?: boolean;
+  notices?: Partial<import('../providers/cache-notices.js').TranscriptNoticeSettings>;
+  /** Legacy input; each layer fills missing terminal notice choices before merging. */
   showCacheMissNotices?: boolean;
   cacheWarming?: AgentCacheWarmingMode;
   steeringMode?: AgentQueueMode;
@@ -225,6 +228,7 @@ const settingsSchema = object({
   thinkingBudgets: object({ minimal: integer(), low: integer(), medium: integer(), high: integer() }),
   enabledModels: list(text(500, true)),
   hideThinkingBlock: bool,
+  notices: object({ cacheMisses: bool, cacheWarming: bool, compactionCosts: bool, reasoningDrops: bool }),
   showCacheMissNotices: bool,
   cacheWarming: enumeration('off', 'streaming', 'idle'),
   steeringMode: enumeration('all', 'one-at-a-time'),
@@ -518,6 +522,10 @@ function validateSettings(
   const validated = validateValue(migrated, settingsSchema, '', scope, filePath, diagnostics);
   if (validated === INVALID) return {};
   const settings = validated as AgentSettings;
+  const legacy = settings.showCacheMissNotices;
+  if (legacy !== undefined) {
+    settings.notices = { cacheMisses: legacy, cacheWarming: legacy, compactionCosts: legacy, reasoningDrops: legacy, ...settings.notices };
+  }
   if (settings.httpProxy !== undefined) {
     try {
       const proxy = new URL(settings.httpProxy);
@@ -921,14 +929,9 @@ export function selectAgentResourcePaths(entries: readonly string[]): string[] {
     const value = marker ? entry.slice(1) : entry;
     if (!value) continue;
     if (marker === '-' || marker === '!') {
+      const matches = marker === '!' ? compileFileGlob(value) : (candidate: string) => candidate === value;
       for (let index = selected.length - 1; index >= 0; index--) {
-        const candidate = selected[index]!;
-        let matches = marker === '-' ? candidate === value : false;
-        if (marker === '!') {
-          try { matches = path.matchesGlob(candidate, value); }
-          catch { matches = false; }
-        }
-        if (matches) selected.splice(index, 1);
+        if (matches(selected[index]!)) selected.splice(index, 1);
       }
     } else if (!selected.includes(value)) {
       selected.push(value);

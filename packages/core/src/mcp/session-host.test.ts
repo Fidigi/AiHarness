@@ -1,4 +1,5 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { createServer, type ServerResponse } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +40,95 @@ afterEach(async () => {
 });
 
 describe('McpSessionHost', () => {
+  it.each(['number', 'decimal'])('authenticates stateless HTTP discovery and retires a same-name tool on its subscribed change (%s)', async format => {
+    const echo = (id: number) => format === 'decimal' ? String(id) : id;
+    const { agentDir, project, trust } = await workspace();
+    const wire: Array<{ method: string; version: unknown; name: unknown; routing: unknown; meta: unknown }> = [];
+    const version = '2026-07-28', prefix = 'io.modelcontextprotocol/';
+    let generation = 1, ack = true, subscription: { id: number; response: ServerResponse } | undefined;
+    let finishRefresh!: () => void;
+    const holdRefresh = new Promise<void>(resolve => { finishRefresh = resolve; });
+    const server = createServer(async (request, response) => {
+      if (request.headers.authorization !== 'Bearer disposable-stateless-http') { response.writeHead(401).end(); return; }
+      let body = '';
+      for await (const chunk of request) body += String(chunk);
+      if (request.method !== 'POST') { response.writeHead(405).end(); return; }
+      const message = JSON.parse(body);
+      const { id, method, params } = message;
+      wire.push({ method, version: request.headers['mcp-protocol-version'], routing: request.headers['mcp-method'], name: request.headers['mcp-name'], meta: params?._meta });
+      const reply = (result: unknown) => response.writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify({ jsonrpc: '2.0', id: echo(id), result }));
+      if (method === 'initialize') {
+        response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          jsonrpc: '2.0', id: echo(id), error: { code: -32601, message: 'Fixture refuses initialize' },
+        }));
+      } else if (method === 'server/discover') {
+        reply({ supportedVersions: [version], capabilities: { tools: { listChanged: true } } });
+      } else if (method === 'subscriptions/listen') {
+        subscription = { id, response };
+        response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        if (ack) response.write(`data: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/subscriptions/acknowledged', params: {
+          notifications: { toolsListChanged: true }, _meta: { [`${prefix}subscriptionId`]: echo(id) },
+        } })}\n\n`);
+        else response.flushHeaders();
+      } else if (method === 'tools/list') {
+        if (generation === 2) await holdRefresh;
+        reply({ resultType: 'complete', tools: [
+          { name: 'lookup', description: `Catalogue ${generation}`, inputSchema: { type: 'object' }, annotations: { readOnlyHint: true } },
+          { name: 'needs_header', inputSchema: { type: 'object', properties: { value: { type: 'string', 'x-mcp-header': 'Value' } } } },
+        ] });
+      } else if (method === 'tools/call') {
+        reply({ content: [{ type: 'text', text: `catalogue:${generation}` }] });
+      } else response.writeHead(202).end();
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const host = new McpSessionHost({ agentDir, trustManager: trust, startupWaitMs: 2_000, requestTimeoutMs: 2_000, closeWaitMs: 500 });
+    try {
+      const endpoint = `http://127.0.0.1:${(server.address() as { port: number }).port}/mcp`;
+      await writeConfig(agentDir, { peer: { url: endpoint, headers: { Authorization: 'Bearer disposable-stateless-http' } } });
+      const first = await host.prepareForPrompt({ sessionId: 'stateless', cwd: project });
+      const name = 'mcp__peer__lookup';
+      expect(first.tools.map(tool => tool.name)).toEqual([name]);
+      expect((await first.execute(name, {}, context)).content).toBe('catalogue:1');
+      expect(wire.map(entry => entry.method)).toEqual(['initialize', 'server/discover', 'subscriptions/listen', 'tools/list', 'tools/call']);
+      expect(wire.slice(1).every(entry => entry.routing === entry.method && entry.version === version
+        && (entry.meta as Record<string, unknown>)[`${prefix}protocolVersion`] === version)).toBe(true);
+      expect(wire.at(-1)?.name).toBe('lookup');
+      expect(subscription).toBeDefined();
+      generation = 2;
+      const notify = (id: number | string) => `data: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/tools/list_changed',
+        params: { _meta: { [`${prefix}subscriptionId`]: id } },
+      })}\n\n`;
+      subscription!.response.write(notify(-1) + notify(`0${subscription!.id}`) + notify(echo(subscription!.id)));
+      await vi.waitFor(() => expect(wire.filter(entry => entry.method === 'tools/list')).toHaveLength(2));
+      await expect(first.execute(name, {}, context)).rejects.toThrow('no longer available');
+      expect(wire.filter(entry => entry.method === 'tools/call')).toHaveLength(1);
+      finishRefresh();
+      await vi.waitFor(() => expect(host.getPreparedTools('stateless').tools[0]?.description).toContain('Catalogue 2'));
+      await expect(first.execute(name, {}, context)).rejects.toThrow('no longer available');
+      const fresh = host.getPreparedTools('stateless');
+      expect((await fresh.execute(name, {}, context)).content).toBe('catalogue:2');
+      expect(wire.filter(entry => entry.method === 'tools/list')).toHaveLength(2);
+      expect(wire.filter(entry => entry.method === 'tools/call')).toHaveLength(2);
+      if (format === 'decimal') subscription!.response.write(`data: ${JSON.stringify({ jsonrpc: '2.0',
+        method: 'notifications/cancelled', params: { requestId: echo(subscription!.id) } })}\n\n`);
+      else subscription!.response.end();
+      await vi.waitFor(() => expect(host.getPreparedTools('stateless').tools).toEqual([]));
+      await expect(fresh.execute(name, {}, context)).rejects.toThrow('not connected');
+
+      ack = false; subscription = undefined;
+      const abort = new AbortController();
+      const pending = host.prepareForPrompt({ sessionId: 'stopped', cwd: project, signal: abort.signal });
+      const refusal = expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+      await vi.waitFor(() => expect(wire.filter(entry => entry.method === 'subscriptions/listen')).toHaveLength(2));
+      abort.abort();
+      await refusal;
+      await host.releaseSession('stopped');
+      await vi.waitFor(() => expect(subscription?.response.destroyed).toBe(true));
+      expect(wire.filter(entry => entry.method === 'tools/list')).toHaveLength(2);
+    } finally { finishRefresh(); await host.shutdown(); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); }
+  });
+
   it('disables automatic hosting before config/connection work and does not reopen a shut down host', async () => {
     const { agentDir, project } = await workspace();
     await writeFile(path.join(agentDir, 'mcp.json'), 'not a valid inventory');

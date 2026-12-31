@@ -20,7 +20,7 @@ it('saves/reloads a native Mistral custom dialect, uses encrypted replacement cr
       response.end([
         { model, choices: [{ delta: { content: [{ type: 'thinking', thinking: [{ type: 'text', text: 'native reasoning' }] }, { type: 'text', text: 'native-mistral-http-ok' }] } }] },
         { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, prompt_tokens_details: { cached_tokens: 3 }, completion_tokens: 2 } },
-      ].map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n');
+      ].map(event => `data: ${JSON.stringify(event)}`).join('\r\n\r'));
     } catch (error) { fixtureError = error; response.writeHead(500); response.end('Invalid Mistral fixture'); }
   });
   await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve));
@@ -50,16 +50,19 @@ it('saves/reloads a native Mistral custom dialect, uses encrypted replacement cr
       expect(aliasSaved.status).toBe(index ? 200 : 201);
       const catalog = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
       const aliasModels = catalog.providers.find((provider: { provider: string }) => provider.provider === 'operator-mistral')?.models;
-      expect(aliasModels).toHaveLength(40);
+      expect(aliasModels).toHaveLength(29);
+      expect(aliasModels).not.toContainEqual(expect.objectContaining({ id: 'devstral-2512' }));
       expect(aliasModels).toContainEqual(expect.objectContaining({ id: model, name: 'Magistral Medium (latest)',
-        api: 'mistral-conversations', available: true, contextWindow: 262144, maxOutputTokens: 16384,
-        capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 2, outputPerMillion: 5, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0 } }));
+        api: 'mistral-conversations', available: true, contextWindow: 262144, maxOutputTokens: 262144,
+        capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 1.5, outputPerMillion: 7.5, cacheReadPerMillion: 0.15, cacheWritePerMillion: 0 } }));
+      expect(aliasModels).toContainEqual(expect.objectContaining({ id: 'zai-glm-5-4', contextWindow: 1048576, maxOutputTokens: 128000 }));
+      expect(aliasModels).toContainEqual(expect.objectContaining({ id: 'ministral-14b-latest', contextWindow: 262144, maxOutputTokens: 262144 }));
       expect(JSON.stringify(catalog)).not.toContain(keys[index]);
       const imported = await post('/api/provider-registry/custom/operator-mistral/import-models', {});
       expect(imported.status).toBe(200);
       expect(await imported.json()).toEqual([expect.objectContaining({ provider: 'operator-mistral', id: model,
-        name: 'Magistral Medium (latest)', contextWindow: 262144, maxOutputTokens: 16384,
-        capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 2, outputPerMillion: 5, cacheReadPerMillion: 0.2, cacheWritePerMillion: 0 } })]);
+        name: 'Magistral Medium (latest)', contextWindow: 262144, maxOutputTokens: 262144,
+        capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 1.5, outputPerMillion: 7.5, cacheReadPerMillion: 0.15, cacheWritePerMillion: 0 } })]);
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
       const response = await post('/api/agent/runs', { cwd, provider: 'mistral', model, thinking: 'high', input: 'hello' });
       expect(response.status).toBe(202);
@@ -70,7 +73,8 @@ it('saves/reloads a native Mistral custom dialect, uses encrypted replacement cr
       expect(text).toContain('"api":"mistral-conversations"');
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'mistral', model, api: 'mistral-conversations',
-        usage: expect.objectContaining({ inputTokens: 7, cacheReadTokens: 3, outputTokens: 2, totalTokens: 12 }) }));
+        usage: expect.objectContaining({ inputTokens: 7, cacheReadTokens: 3, outputTokens: 2, totalTokens: 12,
+          costUsd: expect.closeTo((7 * 1.5 + 3 * 0.15 + 2 * 7.5) / 1e6, 12) }) }));
       for (const key of keys) { expect(text).not.toContain(key); expect(journal).not.toContain(key); }
       await stop();
     }

@@ -1,12 +1,106 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Route } from './fixtures/test-budget.js';
-import { installMockApi } from './fixtures/mock-api.js';
+import { installMockApi, mockSession } from './fixtures/mock-api.js';
 import { switchSettingsWorkspace } from './fixtures/mcp-navigation.js';
 import { closeSettings, reloadSettingsDiscardingDrafts, selectCatalogueModel, selectGeneralSettings, selectModelSettings, selectProviderCredential, selectRegistryEntry, selectSettingsCategory } from './fixtures/settings-navigation';
-import { expectContrast, expectThemeRoles } from './fixtures/contrast';
+import { expectContrast } from './fixtures/contrast';
 import { mcpFreshProjectInventory, mcpFreshProjectPreviewFixture } from './fixtures/mcp.js';
 
 const key = 'ai-harness-settings-navigation-v1';
+for (const [locale, width] of [['en', 390], ['fr', 320]] as const) test.describe(`Settings home ${locale}/${width}`, () => {
+  test.use({ viewport: { width, height: width === 320 ? 640 : 844 }, isMobile: true, hasTouch: true });
+  test('moves through home, category and detail without losing either draft or the held run', async ({ page }, testInfo) => {
+    const fr = locale === 'fr';
+    const names = fr ? ['Général', 'Modèles', 'Compétences', 'Outils', 'Plugins', 'Agents enfants', 'MCP']
+      : ['General', 'Models', 'Skills', 'Tools', 'Plugins', 'Child agents', 'MCP'];
+    await page.addInitScript(locale => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, filesOpen: false }));
+    }, locale);
+    const api = await installMockApi(page, { sessions: [mockSession('settings-home', 'Settings home review')], holdAgentRun: true });
+    await page.goto('/chat/settings-home?cwd=%2Fworkspace');
+    const composer = page.locator('.input-container textarea');
+    await composer.fill('Hold this synthetic run.');
+    await page.getByRole('button', { name: fr ? 'Envoyer' : 'Send', exact: true }).click();
+    const stop = page.getByRole('button', { name: fr ? 'Arrêter le modèle' : 'Stop model', exact: true });
+    await expect(stop).toBeVisible();
+    await composer.fill('Keep this chat draft.');
+    const toggle = page.getByRole('button', { name: fr ? 'Afficher ou masquer la navigation' : 'Toggle navigation', exact: true });
+    const open = async () => {
+      await toggle.click();
+      await page.locator('.sidebar').getByRole('button', { name: fr ? 'Réglages' : 'Settings', exact: true }).click();
+    };
+    await open();
+    const dialog = page.getByRole('dialog', { name: fr ? 'Réglages' : 'Settings', exact: true });
+    const home = dialog.getByRole('navigation', { name: fr ? 'Catégories des réglages' : 'Settings categories', exact: true });
+    const general = home.getByRole('link', { name: names[0], exact: true });
+    const list = dialog.getByRole('navigation', { name: fr ? 'Paramètres généraux' : 'General settings', exact: true });
+    const access = list.getByRole('link', { name: fr ? 'Accès' : 'Access', exact: true });
+    const up = dialog.getByRole('button', { name: fr ? 'Retour aux réglages' : 'Back to Settings', exact: true });
+    const close = dialog.getByRole('button', { name: fr ? 'Fermer' : 'Close', exact: true });
+    await expect(home.getByRole('link')).toHaveText(names);
+    await expect(page.locator('#appearance')).toBeHidden();
+    expect((await general.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await general.click();
+    await expect(page).toHaveURL(/#general$/u);
+    await expect(list).toBeVisible();
+    await expect(home).toBeHidden();
+    await expect(page.locator('#appearance')).toBeInViewport();
+    await expect(page.locator('#behavior')).toBeVisible();
+    await access.click();
+    await expect(up).toBeFocused();
+    const token = page.locator('#authentication input[type="password"]');
+    await token.fill('SYNTHETIC_VOLATILE_SETTINGS_VALUE');
+    const portrait = page.viewportSize()!;
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(token).toHaveValue('SYNTHETIC_VOLATILE_SETTINGS_VALUE');
+    await expect(token).toBeFocused();
+    for (const action of [up, close]) {
+      await expect(action).toBeInViewport({ ratio: 1 });
+      await action.click({ trial: true });
+    }
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().height <= innerHeight)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('settings-detail-landscape.png'), animations: 'disabled', caret: 'hide' });
+    await page.setViewportSize(portrait);
+    await expect(token).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(/#general$/u);
+    await expect(list).toBeVisible();
+    await expect(access).toBeFocused();
+    await expect(token).not.toBeInViewport();
+    await expect(token).toHaveValue('SYNTHETIC_VOLATILE_SETTINGS_VALUE');
+    await page.goBack();
+    await expect(home).toBeVisible();
+    await expect(general).toBeFocused();
+    await page.goForward();
+    await expect(list).toBeVisible();
+    await page.goForward();
+    await expect(token).toHaveValue('SYNTHETIC_VOLATILE_SETTINGS_VALUE');
+    await up.click();
+    await expect(home).toBeVisible();
+    await expect(general).toBeFocused();
+    await close.click();
+    const confirm = page.getByRole('alertdialog');
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: fr ? 'Continuer la modification' : 'Keep editing', exact: true }).click();
+    await expect(home).toBeVisible();
+    await close.click();
+    await confirm.getByRole('button', { name: fr ? 'Abandonner les modifications' : 'Discard edits', exact: true }).click();
+    await expect(page).toHaveURL(/\/chat\/settings-home\?cwd=%2Fworkspace$/u);
+    await expect(page.getByRole('main')).toBeFocused();
+    await expect(composer).toHaveValue('Keep this chat draft.');
+    await expect(stop).toBeVisible();
+    await open();
+    await expect(home).toBeVisible();
+    await general.click();
+    await access.click();
+    await expect(access).toHaveAttribute('aria-current', 'location');
+    await expect(token).toHaveValue('');
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().height <= innerHeight)).toBe(true);
+    expect(api.requests.filter(request => request.method === 'POST' && request.path === '/api/agent/runs')).toHaveLength(1);
+    expect(api.requests.filter(request => request.method !== 'GET' && /(?:\/stop$|^\/api\/config)/u.test(request.path))).toEqual([]);
+  });
+});
 for (const scenario of [
   { width: 1280, locale: 'en', theme: 'light' },
   { width: 1280, locale: 'fr', theme: 'dark' },
@@ -19,7 +113,7 @@ for (const scenario of [
     localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
   }, scenario);
   const api = await installMockApi(page, { providers: [
-    { type: 'mock', configured: true }, { type: 'openai', configured: false }, { type: 'anthropic', configured: false },
+    { type: 'mock', configured: true }, { type: 'openai', configured: true }, { type: 'anthropic', configured: false },
   ] });
   await page.goto('/settings#providers');
   const section = page.locator('#providers');
@@ -33,6 +127,8 @@ for (const scenario of [
   const secret = detail.locator('input:visible');
   await expect(secret).toHaveCount(1);
   await expect(secret).toHaveAccessibleName(/Anthropic/u);
+  const fr = scenario.locale === 'fr';
+  await expect(detail.locator('.api-key-row:visible').getByText(fr ? 'Aucun identifiant signalé' : 'No credential reported', { exact: true })).toBeVisible();
   const current = section.getByRole('button', { name: 'Anthropic', exact: true, includeHidden: true });
   await expect(current).toHaveAttribute('aria-current', 'true');
   await expect(current).toHaveAttribute('aria-expanded', 'true');
@@ -66,6 +162,8 @@ for (const scenario of [
   await secret.fill(draft);
   if (scenario.width < 960) { await back.focus(); await back.press('Enter'); await expect(anthropic).toBeFocused(); }
   await navigation.getByRole('button', { name: 'OpenAI', exact: true }).click();
+  await expect(detail.locator('.api-key-row:visible').getByText(fr ? 'Identifiant configuré' : 'Credential configured', { exact: true })).toBeVisible();
+  await expect(secret).toHaveValue('••••••••');
   await secret.fill('OTHER_CREDENTIAL_NAV_SECRET');
   if (scenario.width < 960) await back.click();
   await anthropic.click();
@@ -202,7 +300,7 @@ for (const scenario of [
       const style = getComputedStyle(element);
       const extent = Math.max(0, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset));
       const bounds = element.getBoundingClientRect();
-      const clip = element.closest('.settings-detail')!.getBoundingClientRect();
+      const clip = element.closest('.settings-layout')!.getBoundingClientRect();
       return Math.min(bounds.left - clip.left, clip.right - bounds.right, bounds.top - clip.top, clip.bottom - bounds.bottom) - extent;
     });
     expect(backClearance).toBeGreaterThanOrEqual(-0.1);
@@ -240,7 +338,9 @@ for (const scenario of [
   await selectModelSettings(page, 'model');
   await selectModelSettings(page, 'custom-models');
   await page.goBack();
-  await expect(page.locator('#model')).toBeVisible();
+  if (scenario.width <= 959) {
+    await expect(navigation.getByRole('link', { name: /^(Custom models|Modèles personnalisés)$/u })).toBeFocused();
+  } else await expect(page.locator('#model')).toBeVisible();
   await page.goForward();
   await expect(page.locator('#custom-models')).toBeVisible();
   await reloadSettingsDiscardingDrafts(page);
@@ -342,7 +442,7 @@ test('Settings focus conserves another tab’s fresh other-section position with
     await page.keyboard.press('Escape');
     await expect(page.locator('#tools')).toBeVisible();
     await expect(page.locator('#subagents')).toBeHidden();
-    await selectSettingsCategory(page, 'models');
+    await selectModelSettings(page, 'model');
     await expect(catalog.locator('.model-catalog-row').first()).toBeInViewport();
     await model.focus();
     await expect.poll(position).toEqual(remembered);
@@ -516,11 +616,10 @@ for (const scenario of [
   if (scenario.width <= 959) {
     expect(bounds!.x).toBe(0); expect(bounds!.y).toBe(0);
     expect(bounds!.width).toBe(scenario.width); expect(bounds!.height).toBe(scenario.height);
-    const picker = dialog.getByRole('combobox', { name: 'Settings categories', exact: true });
-    await expect(picker).toHaveValue('models');
-    await expectThemeRoles(picker, '--surface-input');
-    await expectContrast(picker);
-    await expectContrast(picker, 'borderTopColor', 3);
+    const back = dialog.getByRole('button', { name: 'Back to Model settings', exact: true });
+    await expect(back).toBeVisible();
+    await expectContrast(back);
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   } else {
     expect(bounds!.x).toBeGreaterThanOrEqual(16); expect(bounds!.y).toBeGreaterThanOrEqual(16);
     const categories = dialog.getByRole('navigation', { name: 'Settings categories', exact: true });
@@ -556,6 +655,10 @@ for (const scenario of [
   await expect(page.locator('#custom-models')).toBeHidden();
   await row.getByRole('checkbox').focus();
   await page.keyboard.press('Tab');
+  if (scenario.width <= 959) {
+    await expect(dialog.getByRole('button', { name: 'Back to Model settings', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+  }
   await expect(page.locator('.settings-dialog-header button')).toBeFocused();
   await row.getByRole('checkbox').focus();
   expect((await new AxeBuilder({ page }).include('#model').analyze()).violations).toEqual([]);
@@ -571,10 +674,12 @@ for (const scenario of [
   await expect(page.locator('#appearance')).toBeVisible();
   await expect(page.locator('#model')).toBeHidden();
   await page.goBack();
+  if (scenario.width <= 959) { await page.goBack(); await page.goBack(); }
   await expect(page).toHaveURL(/#model$/u);
   await expect(page.locator('#model')).toBeVisible();
   await expect(draft).toHaveValue('SYNTHETIC_CATEGORY_DRAFT');
   await page.goForward();
+  if (scenario.width <= 959) { await page.goForward(); await page.goForward(); }
   await expect(page.locator('#appearance')).toBeVisible();
   await expect(page.locator('#model')).toBeHidden();
   await selectSettingsCategory(page, 'models');
@@ -588,6 +693,46 @@ for (const scenario of [
   await row.getByRole('checkbox').focus();
   await expect(page.locator('#model')).toHaveScreenshot(`restored-model-${scenario.name}.png`);
 });
+
+for (const [locale, theme] of [['en', 'dark'], ['fr', 'light']] as const) test(
+  `Settings keeps current navigation distinct from focus in forced colors (${locale})`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('ai-harness-locale', locale);
+      localStorage.setItem('ai-harness-preferences-v4', JSON.stringify({ version: 4, theme }));
+    }, { locale, theme });
+    const api = await installMockApi(page);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/settings#model');
+    const fr = locale === 'fr';
+    const nav = page.getByRole('navigation', { name: fr ? 'Catégories des réglages' : 'Settings categories', exact: true });
+    const models = nav.getByRole('link', { name: fr ? 'Modèles' : 'Models', exact: true });
+    const general = nav.getByRole('link', { name: fr ? 'Général' : 'General', exact: true });
+    const contextual = page.locator('.settings-context');
+    await page.locator('.settings-dialog-header button').focus();
+    await page.keyboard.press('Tab');
+    await expect(general).toBeFocused();
+    await expect(general).toHaveCSS('outline-style', 'solid');
+    await expect(models).toHaveAttribute('aria-current', 'page');
+    await page.screenshot({ path: testInfo.outputPath('settings-current.png'), animations: 'disabled', caret: 'hide' });
+    const panelBackground = await nav.evaluate(node => getComputedStyle(node).backgroundColor);
+    const marker = await models.evaluate(node => getComputedStyle(node).borderBottomColor);
+    expect(marker).not.toBe(panelBackground);
+    await expect(general).toHaveCSS('border-bottom-color', panelBackground);
+    const selected = contextual.locator('[aria-current="page"]');
+    await expect(selected).not.toHaveCSS('border-left-color', panelBackground);
+    await expect(contextual.locator('a:not([aria-current])').first()).toHaveCSS('border-left-color', panelBackground);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#appearance')).toBeVisible();
+    await expect(general).toHaveAttribute('aria-current', 'page');
+    await expect(general).toHaveCSS('border-bottom-color', marker);
+    await expect(models).toHaveCSS('border-bottom-color', panelBackground);
+    await page.goBack();
+    await expect(page).toHaveURL(/#model$/u);
+    await expect(models).toHaveCSS('border-bottom-color', marker);
+    await expect(page.locator('#model')).toBeVisible();
+    expect(api.requests.filter(request => request.method !== 'GET' && request.path === '/api/config')).toEqual([]);
+  });
 
 test('Focus return waits for the same fresh row after an asynchronous section reload', async ({ page }) => {
   await installMockApi(page); await page.goto('/');

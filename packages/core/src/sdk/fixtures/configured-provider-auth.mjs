@@ -11,7 +11,7 @@ await creds.setOAuth('anthropic', anthropic);
 const account = 'synthetic-sdk-account', copilotModel = GITHUB_COPILOT_MODELS[0].id;
 const jwt = 'e30.' + Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: account } })).toString('base64url') + '.fixture';
 for (const subscription of [
-  { provider: 'github-copilot', availableModelIds: [copilotModel] }, { provider: 'openai-codex', accountId: account },
+  { provider: 'github-copilot', availableModelIds: ['claude-opus-5', 'gpt-5.6-terra', copilotModel] }, { provider: 'openai-codex', accountId: account },
   { provider: 'kimi-coding', oauthHost: 'https://auth.kimi.com', grantId: anthropic.subscription.grantId },
   ...['meta', 'xai'].map(provider => ({ provider, grantId: anthropic.subscription.grantId })),
 ]) await creds.setOAuth(subscription.provider, { accessToken: subscription.provider === 'openai-codex' ? jwt : `fixture-${subscription.provider}`,
@@ -60,6 +60,11 @@ try {
     await offline.setModel(row);
     assert.equal(offline.snapshot().providerConfig.type, provider);
   }
+  await offline.setModel('github-copilot/claude-opus-5');
+  assert.equal(offline.snapshot().model, 'claude-opus-5');
+  await offline.setModel({ provider: 'github-copilot', id: 'gpt-5.6-terra' });
+  assert.equal(offline.snapshot().model, 'gpt-5.6-terra');
+  assert.deepEqual(offline.models().filter(row => row.provider === 'github-copilot').map(row => row.id), [copilotModel]);
   await assert.rejects(offline.setModel({ provider: 'github-copilot', id: 'unlisted' }), /unavailable/);
   await assert.rejects(offline.setModel({ provider: 'anthropic', id: model }), /unavailable/);
 } finally { await offline.dispose(); }

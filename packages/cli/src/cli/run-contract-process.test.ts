@@ -14,6 +14,7 @@ const check = async (args: string[]) => {
 for (const mode of ['print', 'json', 'rpc', 'sdk']) for (const scenario of ['tools', 'overflow', 'length', 'length-tools']) {
   it(`${mode} executes the real ${scenario} contract with durable readback`, () => check([mode, scenario]), 28_000);
 }
+it('json executes the OpenCode Go HTTP 400 size-refusal contract with durable readback', () => check(['json', 'go-size']), 28_000);
 for (const mode of ['rpc', 'sdk', 'regular', 'fullscreen']) for (const steering of ['all', 'one-at-a-time']) for (const followUp of ['all', 'one-at-a-time']) {
   it(`${mode} delivers steering=${steering}, follow-up=${followUp} through the actual host`, () => check([mode, 'queues', steering, followUp]), 28_000);
 }

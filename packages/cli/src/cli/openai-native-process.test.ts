@@ -10,7 +10,7 @@ const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 it.each(['print', 'json', 'rpc'] as const)('uses explicit native OpenAI through %s without migrating legacy C or borrowing subscription credentials', async mode => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'aih-openai-native-cli-'));
   const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
-  const key = 'synthetic-openai-native-cli-key', model = 'gpt-6-luna';
+  const key = 'synthetic-openai-native-cli-key', model = mode === 'print' ? 'gpt-4' : 'gpt-6-luna';
   const code = `const model = (await models.getAvailableOfType('classifier')).find(model => model.api === 'openai-decisions');
     const result = await models.classify({model:model.id,input:'reviewed',labels:['safe','review']}); store('label',result.label); return result;`;
   const calls: Array<{ url?: string; auth?: string; body: Record<string, any> }> = [];
@@ -31,7 +31,7 @@ it.each(['print', 'json', 'rpc'] as const)('uses explicit native OpenAI through 
       if (request.url === '/native%2Fowner/v1/decisions') {
         expect(body).toMatchObject({ model, input: JSON.stringify({ input: 'reviewed' }), questions: [{ name: 'label', type: 'choice', choices: [{ value: 'safe', description: 'safe' }, { value: 'review', description: 'review' }] }] });
         response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ answers: [{ name: 'label', type: 'choice', choice: 'safe', confidence: 0.8, probabilities: [{ value: 'safe', probability: 0.8 }, { value: 'review', probability: 0.2 }] }], usage: { input_tokens: 10, output_tokens: 2 } })); return;
+        response.end(JSON.stringify({ answers: [{ name: 'label', type: 'choice', choice: 'safe', confidence: 0.8, probabilities: [{ value: 'safe', probability: 0.8 }, { value: 'review', probability: 0.2 }] }], usage: { input_tokens: 10, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } })); return;
       }
       expect(request.url).toBe('/native%2Fowner/v1/responses'); expect(body).toMatchObject({ model, stream: true, store: false });
       expect(body).not.toHaveProperty('messages');
@@ -64,7 +64,12 @@ it.each(['print', 'json', 'rpc'] as const)('uses explicit native OpenAI through 
       child.stdout.setEncoding('utf8').on('data', text => { stdout += text; }); child.stderr.setEncoding('utf8').on('data', text => { stderr += text; });
       child.once('error', error => { clearTimeout(timer); reject(error); });
       child.once('close', (code, signal) => { clearTimeout(timer); resolve({ code, signal, stdout, stderr }); });
-      child.stdin.end(mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'review', message: 'review' }) + '\n' : '');
+      child.stdin.end(mode === 'rpc' ? [
+        { type: 'get_available_models', id: 'before' },
+        { type: 'set_model', id: 'retired', provider: 'openai-native', modelId: 'gpt-4' },
+        { type: 'set_model', id: 'restore', provider: 'openai-native', modelId: model },
+        { type: 'prompt', id: 'review', message: 'review' },
+      ].map(command => JSON.stringify(command)).join('\n') + '\n' : '');
     });
     expect(result, result.stderr).toMatchObject({ code: 0, signal: null }); expect(result.stdout).toContain('native-openai-cli-ok');
     expect(result.stdout + result.stderr).not.toContain(key); expect(fixtureError).toBeUndefined();
@@ -74,13 +79,20 @@ it.each(['print', 'json', 'rpc'] as const)('uses explicit native OpenAI through 
       const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
       expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message)
         .toMatchObject({ provider: 'openai-native', model, api: 'openai-responses' });
+      if (mode === 'rpc') {
+        expect(records.find(record => record.id === 'before')?.data.models.some((entry: { provider: string; id: string }) => entry.provider === 'openai-native' && entry.id === 'gpt-4')).toBe(false);
+        expect(records.find(record => record.id === 'retired')).toMatchObject({ success: true, data: { id: 'gpt-4', api: 'openai-responses' } });
+        expect(records.find(record => record.id === 'restore')).toMatchObject({ success: true, data: { id: model } });
+      }
     }
     const entries = (await readFile(path.join(sessions, 'native-openai.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
     expect(entries).toContainEqual(expect.objectContaining({ role: 'assistant', provider: 'openai-native', model, api: 'openai-responses', content: 'native-openai-cli-ok', usage: expect.objectContaining({ totalTokens: 8 }) }));
     if (mode === 'rpc') {
       const tool = entries.find(entry => entry.type === 'message' && entry.role === 'tool');
-      expect(tool?.metadata?.codemode).toMatchObject({ store: { label: 'safe' }, costComplete: true, usage: { totalTokens: 12, costUsd: 0.000001 },
-        nestedCalls: [{ kind: 'classifier', state: 'completed', usage: { totalTokens: 12, costUsd: 0.000001 } }] });
+      const accounted = { inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12, costUsd: 0.000001 };
+      expect(tool?.usage).toMatchObject(accounted);
+      expect(tool?.metadata?.codemode).toMatchObject({ store: { label: 'safe' }, costComplete: true, usage: accounted,
+        nestedCalls: [{ kind: 'classifier', state: 'completed', usage: accounted }] });
       expect(calls.map(call => call.url)).toEqual(['/native%2Fowner/v1/responses', '/native%2Fowner/v1/decisions', '/native%2Fowner/v1/responses']);
     }
     expect(JSON.stringify(entries)).not.toContain(key);

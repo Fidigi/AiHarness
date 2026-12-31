@@ -26,6 +26,12 @@ for(const action of['stop','dispose']){
   const file=disk.getSessionFilePath(api.id),before=await readFile(file),events=[];api.subscribe(event=>events.push(event.type));
   assert.deepEqual(await api.submit('HANDLE_ONLY'),{disposition:'handled'});assert.equal(await api.wait(),undefined);assert.equal(provider.calls,0);assert.deepEqual(api.messages(),[]);assert((await readFile(file)).equals(before));assert(!events.includes('run.started'));assert.equal(api.state().run,undefined);
   assert.equal((await api.submit('replace me')).disposition,'started');await api.wait();assert.equal(provider.calls,1);assert.equal(api.messages().find(message=>message.role==='user').content,'SDK_INPUT_REPLACED');
+  const starts=events.filter(type=>type==='run.started').length;
+  const [first,second]=await Promise.all([api.submit('first'),api.submit('second',{delivery:'followUp'})]);
+  assert.deepEqual([first.disposition,second.disposition],['started','queued']);assert.equal(first.run.id,second.run.id);
+  assert.equal((await api.wait()).phase,'completed');assert.equal(events.filter(type=>type==='run.started').length,starts+1);
+  assert.equal(provider.calls,3);assert.deepEqual((await disk.getSessionSnapshot(api.id)).session.messages.slice(-4).map(row=>row.content),
+    ['SDK_INPUT_REPLACED','native SDK prestart reply','SDK_INPUT_REPLACED','native SDK prestart reply']);
   console.log('NATIVE_SDK_INPUT_OBSERVATION '+JSON.stringify({handledWithoutRun:true,handledBytesUnchanged:true,actualReplacement:true}));
  }finally{await api?.dispose();await registry.unloadAll();await rm(cwd,{recursive:true,force:true});}
 }

@@ -18,12 +18,12 @@ const trust = new ProjectTrustManager(path.join(agent, 'trust.json')); await tru
 const fixture = process.env.AIH_MCP_INHERITANCE_SERVER || fileURLToPath(new URL('../../../../core/src/mcp/fixtures/test-server.mjs', import.meta.url));
 const configPath = path.join(cwd, '.ai-harness', 'mcp.json');
 const globalPath = path.join(agent, 'mcp.json');
-const globalBytes = JSON.stringify({ version: 1, mcpServers: { fixture: {
+const globalBytes = JSON.stringify({ $schema: 'mcp.schema.json', version: 1, mcpServers: { fixture: {
   command: process.execPath, args: [fixture], enabled: false, exposure: 'hidden',
   env: { MCP_TEST_CALL_LOG: log, INHERITED_SECRET: 'DISPOSABLE-GLOBAL-INHERITANCE-SECRET' },
   toolExposure: { '*': 'hidden' },
 } } });
-const save = toolExposure => writeFile(configPath, JSON.stringify({ version: 1, mcpServers: { fixture: {
+const save = toolExposure => writeFile(configPath, JSON.stringify({ $schema: 'project-mcp.schema.json', version: 1, mcpServers: { fixture: {
   enabled: true, exposure: 'direct', toolExposure,
 } } }));
 const calls = async () => {

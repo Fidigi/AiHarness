@@ -151,7 +151,8 @@ export async function collectArtifacts(container, runnerExitCode, root = process
     failureEvidence: { available: 0, unavailable: 0 }, exportFailed: false };
   const accounting = { version: 1, attempt: null, plannedSuites: null, uninvokedSuites: null, suites: [], complete: false };
   const timingStart = performance.now();
-  const timing = process.env.PERF_TIMING === '1' ? { clock: 'node.performance.now', events: [] } : null;
+  const timing = process.env.PERF_TIMING === '1' || process.env.CI_PHASE_TIMING === '1'
+    ? { clock: 'node.performance.now', events: [] } : null;
   const mark = (phase, event) => { if (timing) timing.events.push({ phase, event, elapsedMs: performance.now() - timingStart }); };
   let source, containerState;
   mark('collector-before-receipt', 'start');
@@ -235,12 +236,19 @@ export async function collectArtifacts(container, runnerExitCode, root = process
     for (const suite of ledger.results) {
       if (!/^(standard|interactions|locale|workspace|pane|linked|title|progress|demo|focused)$/.test(suite.name)) throw new Error('Incomplete browser preparation.');
       const suffix = `${ledger.partition ? `partition-${ledger.partition.index}/` : ''}${suite.name}`;
-      const report = JSON.parse(await readFile(path.join(root, 'test-results', suffix, 'report.json'), 'utf8'));
-      if (!Array.isArray(report.suites) || !report.stats || !(await lstat(path.join(root, 'playwright-report', suffix, 'index.html'))).size) throw new Error('Missing native reports.');
-      accounting.suites.push({ name: suite.name, ...browserAccounting(report) });
-      await failureEvidence(report.suites);
+      try {
+        const report = JSON.parse(await readFile(path.join(root, 'test-results', suffix, 'report.json'), 'utf8'));
+        if (!Array.isArray(report.suites) || !report.stats || !(await lstat(path.join(root, 'playwright-report', suffix, 'index.html'))).size) throw new Error('Missing native reports.');
+        const summary = browserAccounting(report);
+        await failureEvidence(report.suites);
+        accounting.suites.push({ name: suite.name, ...summary });
+      } catch {
+        // A lost owner must fail export without hiding later suites' native results.
+        receipt.exportFailed = true;
+      }
     }
-    accounting.complete = ledger.finished === true && ledger.attempt?.contextValid === true
+    receipt.requiredReports = accounting.suites.length === ledger.results.length;
+    accounting.complete = receipt.requiredReports && ledger.finished === true && ledger.attempt?.contextValid === true
       && Array.isArray(ledger.phases) && ledger.phases.filter(phase => phase.kind === 'build').length === 1
       && ledger.phases.every(phase => phase.state === 'finished' && Number.isInteger(phase.status)
         && Number.isFinite(phase.controllerWaitDurationMs) && phase.controllerWaitDurationMs >= 0)
@@ -253,7 +261,6 @@ export async function collectArtifacts(container, runnerExitCode, root = process
       && accounting.suites.every(suite => suite.complete);
     if (!accounting.complete || !runnerExitCode && accounting.suites.some(suite => suite.hasFailures)) receipt.exportFailed = true;
     if (receipt.failureEvidence.unavailable) receipt.exportFailed = true;
-    receipt.requiredReports = true;
     mark('accounting-and-required-evidence', 'end');
   } catch { receipt.exportFailed = true; }
   finally {

@@ -18,6 +18,16 @@ function word(value: string, cursor: number, direction: -1 | 1): number {
   return cursor + direction * length;
 }
 
+/** Compare submitted prompts like Pi, but recall the latest draft byte-for-byte. */
+export function rememberPrompt(history: string[], value: string): void {
+  const prompt = value.trim();
+  if (!prompt) return;
+  const previous = history.findIndex(entry => entry.trim() === prompt);
+  if (previous !== -1) history.splice(previous, 1);
+  history.push(value);
+  if (history.length > 100) history.shift();
+}
+
 /** Owned draft/caret and bounded edit history, shared by the two native input hosts. */
 export class EditorState {
   private draft: EditorDraft = { value: '', cursor: 0 };

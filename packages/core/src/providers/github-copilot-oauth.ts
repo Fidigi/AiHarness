@@ -18,6 +18,7 @@ export interface GitHubCopilotOAuthCredential {
   expiresAt: number;
   baseUrl: string;
   availableModelIds: string[];
+  availableClassifierModelIds: string[];
   enterpriseDomain?: string;
 }
 
@@ -110,19 +111,23 @@ function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 
-function availableModels(body: Record<string, unknown>, baseUrl: string): string[] {
+function availableModels(body: Record<string, unknown>, baseUrl: string): Pick<GitHubCopilotOAuthCredential, 'availableModelIds' | 'availableClassifierModelIds'> {
   if (!Array.isArray(body.data) || body.data.length > 2048) throw new Error('Invalid GitHub Copilot models response.');
-  const models = body.data.flatMap(value => {
+  const rows = body.data.flatMap(value => {
     const item = record(value), id = item?.id;
     if (!item || typeof id !== 'string' || !id || id.length > 256 || UNSAFE_TEXT.test(id)) return [];
-    if (record(record(item.capabilities)?.supports)?.tool_calls === false) return [];
-    return [{ id, picker: item.model_picker_enabled === true, state: record(item.policy)?.state }];
+    const capabilities = record(item.capabilities);
+    if (record(capabilities?.supports)?.tool_calls === false) return [];
+    return [{ id, decision: capabilities?.type === 'decisions', picker: item.model_picker_enabled === true, state: record(item.policy)?.state }];
   });
+  const decisions = rows.filter(model => model.decision && model.state !== 'disabled');
+  const models = rows.filter(model => !model.decision);
   const selected = models.filter(model => model.picker && model.state !== 'disabled');
   // The pinned Individual endpoint permits a policy fallback when every picker flag is false.
   const available = selected.length || baseUrl !== 'https://api.individual.githubcopilot.com'
     ? selected : models.filter(model => model.state === 'enabled');
-  return [...new Set(available.map(model => model.id))];
+  return { availableModelIds: [...new Set(available.map(model => model.id))],
+    availableClassifierModelIds: [...new Set(decisions.map(model => model.id))] };
 }
 
 /** Exchange/refresh only. Never enables model policies or persists a partial result. */
@@ -143,7 +148,7 @@ export async function exchangeGitHubCopilotToken(githubToken: string, options: {
     const catalogue = await requestJson(`${baseUrl}/models`, body.token, signal, fetcher, true);
     if (signal.aborted) throw new Error('GitHub Copilot authentication cancelled.');
     return { accessToken: body.token, refreshToken: githubToken, expiresAt, baseUrl,
-      availableModelIds: availableModels(catalogue, baseUrl),
+      ...availableModels(catalogue, baseUrl),
       ...(options.enterpriseDomain === undefined ? {} : { enterpriseDomain: domain(options.enterpriseDomain) }) };
   } catch {
     throw new Error(signal.aborted ? 'GitHub Copilot authentication cancelled.' : 'GitHub Copilot authentication failed.');

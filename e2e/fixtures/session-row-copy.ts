@@ -13,7 +13,8 @@ export async function openNavigation(page: Page) {
     // The native popover captures its invoker's viewport position on opening.
     await expect(page.locator('.sidebar')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   }
-  await expect(page.locator('.workspace-button')).toBeVisible();
+  // Workspace controls now belong to Files; these journeys stay in Conversations.
+  await expect(page.locator('.sidebar-nav')).toBeVisible();
 }
 async function nativeStore(probe: { id: string; cwd: string }) {
   // Observe the actual canonical Server data directory through the API-created
@@ -88,6 +89,7 @@ export async function fixture(page: Page, locale = 'en', theme = 'light', width 
 export async function openMenu(f: Awaited<ReturnType<typeof fixture>>, page: Page) {
   await f.row.getByRole('link', { name: /ROW_TARGET/ }).first().focus();
   const invoker = f.row.getByRole('button', { name: menuName }); await invoker.focus(); await page.keyboard.press('Enter');
+  if (page.viewportSize()!.width <= 640) await page.getByRole('menuitem', { name: /^(More native actions|Autres actions natives)$/ }).click();
   const item = page.getByRole('menuitem', { name: action }); await expect(item).toBeVisible();
   expect(await item.evaluate(element => ({ inSidebar: Boolean(element.closest('.sidebar')), inActions: Boolean(element.closest('.session-actions')) })))
     .toEqual({ inSidebar: true, inActions: false });

@@ -28,7 +28,7 @@ Use this topic structure where applicable:
 
 ## 2. Verify Before Editing
 
-1. Read `project-map.md` and the complete target document.
+1. Read the complete target document. Consult the relevant sections of [`project-map.md`](./project-map.md) for source locations and validation requirements.
 2. Inspect the owning implementation and colocated tests; never infer behavior from filenames or changelog notes.
 3. Update only the owning domain. Link to a related topic instead of copying its content.
 4. Update `index.md` and `project-map.md` when topics, package boundaries, entry points, persistence formats, or validation commands change.
@@ -39,7 +39,6 @@ Use this topic structure where applicable:
 | Location | Audience | Agent rule |
 |---|---|---|
 | `docs/ai/` | AI agents | Load the relevant topic and this rule set. |
-| `docs/audit/` | Agents and humans | Load when creating, validating, or implementing an audit. |
 | `docs/users/` | End users | Do not load unless the user explicitly asks to audit or update user documentation. |
 | `docs/contributors/` | Human contributors | Do not load unless the user explicitly asks to audit or update contributor documentation. |
 | `docs/screenshots/` | Humans | Inspect image metadata or source scenarios; use visual inspection only when required. |
@@ -58,27 +57,11 @@ Keep all files in `docs/ai/` entirely in English. Human-facing language director
 
 ## 5. Preserve Versioning Boundaries
 
-A tracked document may link only to content that will be tracked in the same repository state. Never link from versioned documentation to gitignored local audit evidence.
+Keep repository references self-contained. Cite source, configuration, tests, and documentation that are present and versioned in AiHarness, including paths written as plain code text. Do not send readers to another checkout, an ignored file, or removed evidence. Identify generated and runtime paths as such, rather than as source files.
 
-- Use `git ls-files <path>` to check current tracking.
+- Check both that a path exists in the working tree and that Git tracks it (or that it will be added with the change).
 - Use `git check-ignore -v <path>` to identify ignored content.
 - Run `make lint-docs`; predictive mode treats nonignored new files as intended additions.
-- Navigation files may list a local-only audit as plain code text, without an active Markdown link.
-
-## 6. Use the Relevant Workflow
-
-Read `acceptance/AGENTS.md`, then load only the workflow required for the task:
-
-| Task | Workflow |
-|---|---|
-| Create a topic | `workflows/create-topic-file.md` |
-| Modify a topic | `workflows/modify-existing-doc.md` |
-| Create an audit | `workflows/create-audit-report.md` |
-| Validate documentation | `workflows/validate-document.md` |
-| Update navigation | `workflows/update-navigation-files.md` |
-| Add acceptance rules | `workflows/add-new-rules.md` |
-
-For a new audit, copy `docs/audit/AUDIT-template.md` to `docs/audit/<subject>/AUDIT-N.md`, where `N` is the next number in that subject directory. Apply `acceptance/audit-file-rules.md`; never edit the template as part of creating a report.
 
 ## Validation Checklist
 
@@ -92,5 +75,3 @@ Before finishing any documentation change:
 - [ ] Run `make lint-docs` and `git diff --check`.
 - [ ] Run the Docker validation required by `project-map.md` when code or runtime behavior changed.
 - [ ] Review only the files you changed and report any validation that could not run.
-
-See `acceptance/documentation-rules.md` for rule IDs and document-specific acceptance criteria.

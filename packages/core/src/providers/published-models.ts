@@ -58,7 +58,7 @@ const PUBLISHED_MODELS: Readonly<Record<string, readonly PublishedModelMetadata[
     { id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', capabilities: REASONING_VISION_TOOLS, contextWindow: 1_000_000, maxOutputTokens: 128_000, promptCache: { short: 300, long: 3600 }, pricing: { inputPerMillion: 3, outputPerMillion: 15, cacheReadPerMillion: 0.3, cacheWritePerMillion: 3.75 }, thinkingLevelMap: { max: 'max' } },
   ],
   google: [
-    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', capabilities: REASONING_VISION_TOOLS, pricing: { inputPerMillion: 1.25, outputPerMillion: 10, cacheReadPerMillion: 0.125 } },
+    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', capabilities: REASONING_VISION_TOOLS, pricing: { inputPerMillion: 0.75, outputPerMillion: 3.75, cacheReadPerMillion: 0.075 } },
     { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', capabilities: VISION_TOOLS, pricing: { inputPerMillion: 0.1, outputPerMillion: 0.4, cacheReadPerMillion: 0.025 } },
   ],
   azure: [

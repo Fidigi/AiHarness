@@ -8,14 +8,14 @@ const labels = {
     error: 'The request was refused or the service is unavailable. Refresh before trying again.', accepted: 'Router accepted the request.',
     search: 'Search Hugging Face GGUF models', searchButton: 'Search', inspect: 'Choose repository', quant: 'Quantization', download: 'Download',
     cancel: 'Cancel download', gated: 'This repository requires access. The llama.cpp server needs a Hugging Face token with access.',
-    warning: 'This router may be shared with other clients.', empty: 'No models reported by the router.',
+    warning: 'This router may be shared with other clients.', empty: 'No models reported by the router.', pending: 'Waiting for the router…',
     states: { accepted: 'Requested', downloading: 'Downloading', complete: 'Complete', failed: 'Failed', 'cancel-requested': 'Cancel requested',
       cancelled: 'Cancelled', expired: 'Status expired', unloaded: 'Unloaded', loading: 'Loading', loaded: 'Loaded', sleeping: 'Sleeping' } },
   fr: { title: 'Routeur llama.cpp', refresh: 'Actualiser les modèles', load: 'Charger', unload: 'Décharger', confirm: 'Confirmer', back: 'Retour',
     error: 'La demande est refusée ou le service est indisponible. Actualisez avant de réessayer.', accepted: 'Le routeur a accepté la demande.',
     search: 'Rechercher des modèles GGUF sur Hugging Face', searchButton: 'Rechercher', inspect: 'Choisir le dépôt', quant: 'Quantification', download: 'Télécharger',
     cancel: 'Annuler le téléchargement', gated: 'Ce dépôt requiert un accès. Le serveur llama.cpp doit disposer d’un jeton Hugging Face autorisé.',
-    warning: 'Le routeur peut être partagé avec d’autres clients.', empty: 'Le routeur ne signale aucun modèle.',
+    warning: 'Le routeur peut être partagé avec d’autres clients.', empty: 'Le routeur ne signale aucun modèle.', pending: 'En attente du routeur…',
     states: { accepted: 'Demandé', downloading: 'Téléchargement', complete: 'Terminé', failed: 'Échec', 'cancel-requested': 'Annulation demandée',
       cancelled: 'Annulé', expired: 'État expiré', unloaded: 'Déchargé', loading: 'Chargement', loaded: 'Chargé', sleeping: 'En veille' } },
 };
@@ -95,14 +95,17 @@ export default function LlamaRouterSettings() {
     });
   }
   if (!connection?.configured) return null;
-  return <section className="settings-section" aria-label={text.title}>
-    <h3>{text.title}</h3>
-    <button type="button" disabled={busy} onClick={() => run(catalog)}>{text.refresh}</button>
-    {notice && <p role="status">{notice}</p>}
+  return <section className="settings-section llama-router-settings" aria-label={text.title}>
+    <div className="model-setting-heading">
+      <h3>{text.title}</h3>
+      <button type="button" aria-disabled={busy} onClick={() => run(catalog)}>{text.refresh}</button>
+    </div>
+    {(busy || notice) && <p role="status">{busy ? text.pending : notice}</p>}
     {models?.length === 0 && <p>{text.empty}</p>}
-    {!!models?.length && <ul>{models.map(model => {
+    {!!models?.length && <ul className="llama-router-models">{models.map(model => {
       const action = model.status === 'unloaded' ? 'load' : model.status === 'loaded' || model.status === 'sleeping' ? 'unload' : undefined;
-      return <li key={model.id}>{model.id} — {text.states[model.failed ? 'failed' : model.status]}{' '}
+      return <li key={model.id}>
+        <span><code>{model.id}</code> — {text.states[model.failed ? 'failed' : model.status]}</span>
         {action && <button type="button" disabled={busy} onClick={() => setIntent({ label: text[action], target: model.id,
           path: '/models/action', body: { action, model: model.id, confirm: true } })}>{text[action]}</button>}
       </li>;

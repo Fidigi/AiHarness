@@ -1,5 +1,5 @@
 import type { MessageEntry, SessionEntry } from './session-manager.js';
-import type { MessageContentBlock, Session, ToolCall } from '../types/index.js';
+import type { MessageContentBlock, Session, ShellCommandRecord, ToolCall } from '../types/index.js';
 import { applyContextEdits } from './session-context-state.js';
 
 export function sessionEntryParent(entry: SessionEntry): string | undefined {
@@ -152,6 +152,11 @@ export function legacyCompactionPrefixApplies(prefix: LegacyCompactionPrefix,
   return path.complete && path.entries.some(entry => entry.id === prefix.anchorEntryId);
 }
 
+export function shellContextText(entry: Pick<ShellCommandRecord, 'command' | 'output' | 'exitCode' | 'fullOutputError'>): string {
+  const notice = entry.fullOutputError ? `\n[Output truncated. Full output unavailable: ${entry.fullOutputError}]` : '';
+  return `[Shell command]\n$ ${entry.command}\n${entry.output ?? ''}${notice}\n[exit ${entry.exitCode ?? 'unknown'}]`;
+}
+
 /** Convert only model-visible data; custom state/details and summary accounting stay private. */
 export function contextEntryMessages(entry: SessionEntry): MessageEntry[] {
   if (entry.type === 'message') return [entry];
@@ -170,7 +175,7 @@ export function contextEntryMessages(entry: SessionEntry): MessageEntry[] {
   };
   return [{ ...base, id: `context-${entry.id}`, type: 'message', role: 'user',
     parentMessageId: entry.parentEntryId,
-    content: `[Shell command]\n$ ${entry.command}\n${entry.output ?? ''}\n[exit ${entry.exitCode ?? 'unknown'}]`,
+    content: shellContextText(entry),
     blocks: [block], metadata: { sourceCommandId: entry.id } }];
 }
 

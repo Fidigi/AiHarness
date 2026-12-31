@@ -139,7 +139,7 @@ export class BedrockProfile {
     this.environment = environment ? { ...environment, ecs: environment.ecs ? { ...environment.ecs } : undefined, imds: environment.imds ? { ...environment.imds } : undefined } : undefined;
   }
   invalidate(credentials: BedrockProfileCredentials, status: number): void { this.role?.invalidate(credentials, status); this.web?.source.invalidate(credentials, status); this.processSource?.invalidate(credentials, status); this.sso?.source.invalidate(credentials, status); this.login?.source.invalidate(credentials, status); }
-  async resolve(caller: AbortSignal): Promise<{ credentials: BedrockProfileCredentials; region?: string; signal: AbortSignal; assertCurrent(): Promise<void> }> {
+  async resolve(caller: AbortSignal, ssoRoute?: (region?: string) => AwsStsSend | undefined): Promise<{ credentials: BedrockProfileCredentials; region?: string; signal: AbortSignal; assertCurrent(): Promise<void> }> {
     const signal = this.lifetime ? AbortSignal.any([caller, this.lifetime]) : caller;
     try {
       signal.throwIfAborted(); const load = async (currentSignal = signal) => ({ credentials: await bytes(this.credentialsFile, currentSignal), config: await bytes(this.configFile, currentSignal) }), current = await load();
@@ -147,7 +147,7 @@ export class BedrockProfile {
       for (const key of ['aws_access_key_id', 'aws_secret_access_key', 'aws_session_token']) if (credentials[key]) this.redactor?.add(credentials[key]);
       if (Object.hasOwn(credentials, 'role_arn') && (Object.hasOwn(credentials, 'source_profile') || Object.hasOwn(credentials, 'credential_source'))) {
         this.role ??= new BedrockProfileRole({ profile: this.profile, credentialsFile: this.credentialsFile, configFile: this.configFile, ssoCacheDirectory: this.ssoCacheDirectory, loginCacheDirectory: this.loginCacheDirectory, allowNetwork: this.allowNetwork, allowProcess: this.allowProcess, signal: this.lifetime, redactor: this.redactor }, this.parentRegion, this.send, this.environment);
-        return await this.role.resolve(signal);
+        return await this.role.resolve(signal, identity => identity.sso && ssoRoute?.(identity.region));
       }
       const region = credentials.region; if (region !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)+-\d+$/u.test(region)) throw failure();
       const assertCurrent = async (currentSignal = signal) => { currentSignal.throwIfAborted(); const latest = await load(currentSignal); if (!same(current.credentials, latest.credentials) || !same(current.config, latest.config)) throw failure(); currentSignal.throwIfAborted(); };
@@ -166,7 +166,7 @@ export class BedrockProfile {
         for (const value of [Buffer.from(this.profile), current.credentials, current.config]) { hash.update(value === undefined ? 'missing:' : value.length + ':'); if (value !== undefined) hash.update(value); }
         const fingerprint = hash.digest('hex');
         if (this.sso?.fingerprint !== fingerprint) this.sso = { fingerprint, source: new BedrockSsoCredentials(selected, assertCurrent, this.send) };
-        const result = await this.sso.source.resolve(signal); await assertCurrent();
+        const result = await this.sso.source.resolve(signal, () => ssoRoute?.(region)); await assertCurrent();
         return { ...result, ...(region ? { region } : {}), assertCurrent: async () => { try { await assertCurrent(); await result.assertCurrent(); await assertCurrent(); } catch { throw failure(); } } };
       }
       const webIdentity = Object.hasOwn(credentials, 'web_identity_token_file') && Object.hasOwn(credentials, 'role_arn');
@@ -322,7 +322,7 @@ class BedrockProfileRole extends BedrockRefreshingCredentials<RoleIdentity> {
     }
     signal.throwIfAborted(); return { fingerprint: hash.digest('hex'), ...source, steps, ...(region ? { region } : {}), sts: awsStsEndpoint(region ?? this.parentRegion ?? 'us-east-1') };
   }
-  protected async acquire(identity: RoleIdentity, signal: AbortSignal): Promise<BedrockVendedCredentials> {
+  protected async acquire(identity: RoleIdentity, signal: AbortSignal, send = this.send): Promise<BedrockVendedCredentials> {
     if (this.config.allowNetwork === false) throw failure();
     let credentials = identity.credentials, sourceExpiresAt = identity.sourceExpiresAt, result: BedrockVendedCredentials | undefined, sourceCurrent: (() => Promise<void>) | undefined; disableProviderNetworkRetries(signal);
     if (identity.process) {
@@ -336,7 +336,7 @@ class BedrockProfileRole extends BedrockRefreshingCredentials<RoleIdentity> {
       const child = identity.web ? new BedrockWebIdentityCredentials(identity.web, undefined, async (url, init) => {
         if (!init.signal) throw failure(); await current(init.signal); return this.send(url, init);
       }) : identity.ecs ? new BedrockEcsCredentials(identity.ecs, current) : identity.sso ? this.sso!.source : identity.login ? this.login!.source : new BedrockImdsCredentials(identity.imds!, current);
-      const source = await child.resolve(signal); credentials = source.credentials; sourceCurrent = source.assertCurrent;
+      const source = await child.resolve(signal, identity.sso ? () => send : undefined); credentials = source.credentials; sourceCurrent = source.assertCurrent;
     }
     if (!credentials) throw failure();
     const region = identity.region ?? this.parentRegion ?? 'us-east-1';
@@ -345,7 +345,7 @@ class BedrockProfileRole extends BedrockRefreshingCredentials<RoleIdentity> {
       await sourceCurrent?.(); sourceCurrent = undefined;
       if (!result && sourceExpiresAt !== undefined && sourceExpiresAt <= Date.now()) throw failure();
       const body = new URLSearchParams({ Action: 'AssumeRole', Version: '2011-06-15', ...step }).toString(), headers = signAwsRequest(new URL(identity.sts), body, 'sts', credentials, region, { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/xml' });
-      const request: RequestInit = { method: 'POST', redirect: 'manual', signal, headers, body }, response = await fetchOAuthResponse(identity.sts, request, signal, () => this.send(identity.sts, request));
+      const request: RequestInit = { method: 'POST', redirect: 'manual', signal, headers, body }, response = await fetchOAuthResponse(identity.sts, request, signal, () => send(identity.sts, request));
       if (response.status !== 200) { void response.body?.cancel().catch(() => undefined); throw failure(); }
       const data = await readAwsStsCredentials(response, signal, 'AssumeRole'); result = bedrockVendedCredentials({ ...data, Token: data.SessionToken }, this.redactor);
       if (result.expiresAt > Date.now() + 43200000) throw failure(); credentials = result.credentials;

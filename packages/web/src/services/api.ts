@@ -71,11 +71,11 @@ export async function loginWeb(token: string): Promise<ApiResponse<WebAuthStatus
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token }),
     });
-    const data = await response.json().catch(() => ({})) as WebAuthStatus & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    if (!response.ok) return { success: false, code: String(response.status) };
+    const data = await response.json() as WebAuthStatus;
     return { success: true, data: { ...data, required: true } };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Login failed' };
+  } catch {
+    return { success: false };
   }
 }
 
@@ -134,14 +134,15 @@ export interface SessionMessagePageInfo {
 }
 
 /** Session JSON contract. Dates are ISO strings until the store hydrates them. */
-export interface CacheNoticeProjection {
-  cacheNotices?: import('@ai-harness/core').CacheTranscriptNotice[];
-  showCacheMissNotices?: boolean;
+export interface TranscriptNoticeProjection {
+  transcriptNotices?: import('@ai-harness/core').TranscriptNotice[];
+  noticeKinds?: import('@ai-harness/core').TranscriptNotice['kind'][];
 }
-export type ApiSession = SerializedSession & CacheNoticeProjection & { messagePage?: SessionMessagePageInfo; activeNavigationLabel?: string;
+export type ApiSession = SerializedSession & TranscriptNoticeProjection & { messagePage?: SessionMessagePageInfo; activeNavigationLabel?: string;
   sideChat?: { parentSessionId: string; boundaryEntryId: string } };
 
-export interface SessionMessagePage extends SessionMessagePageInfo, CacheNoticeProjection {
+export interface SessionMessagePage extends SessionMessagePageInfo, TranscriptNoticeProjection {
+  source?: Pick<ApiSession, 'id' | 'cwd' | 'title'> & { recoveryRoot?: true };
   messages: SerializedSession['messages'];
   /** Compatibility with the first server-side pagination response. */
   hasMore?: boolean;
@@ -165,11 +166,6 @@ export interface WorkspaceBrowseResponse {
   parent?: string;
   entries: Array<{ name: string; path: string; isDirectory: boolean; isSymbolicLink: boolean }>;
   truncated?: boolean;
-}
-
-export interface FileManagerAvailability {
-  available: boolean;
-  reason?: 'remote-request' | 'unsupported-platform';
 }
 
 /** Provider configuration from backend */
@@ -204,6 +200,7 @@ export async function startAgentRun(input: {
   sessionId?: string;
   expectedActiveLeafId?: string | null;
   expectedTreeRevision?: string;
+  sessionQuotes?: import('@ai-harness/core').SessionQuoteSelection[];
   cwd?: string;
   provider?: string;
   input: string;
@@ -273,26 +270,6 @@ export async function stopAgentRun(runId: string): Promise<ApiResponse<AgentRunS
   }
 }
 
-export async function enqueueAgentMessage(
-  runId: string,
-  kind: 'steer' | 'follow-up',
-  content: string,
-  blocks?: Message['blocks'],
-): Promise<ApiResponse<AgentRunSnapshot>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/agent/runs/${encodeURIComponent(runId)}/queue`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, content, blocks }),
-    });
-    const data = await response.json().catch(() => ({})) as AgentRunSnapshot & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Failed to queue message' };
-  }
-}
-
 export type CommandSnapshot = ShellCommandSnapshot;
 
 export type CommandEvent = Omit<ShellCommandEvent, 'data'> & {
@@ -304,6 +281,7 @@ export interface PaletteItem {
   description: string;
   usage?: string;
   source: 'builtin' | 'extension' | 'prompt' | 'skill';
+  completionId?: string;
 }
 
 export async function getAgentPalette(cwd?: string, projectId?: string, sessionId?: string): Promise<ApiResponse<PaletteItem[]>> {
@@ -534,40 +512,6 @@ export async function getAgentCapabilities(sessionId: string): Promise<ApiRespon
   }
 }
 
-export async function compactSession(input: {
-  sessionId: string;
-  provider: string;
-  model?: string;
-  instruction?: string;
-}, signal?: AbortSignal): Promise<ApiResponse<{
-  session: ApiSession;
-  summary: string;
-  tokensBefore: number;
-  tokensAfter: number;
-  tokensSaved: number;
-}>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/agent/sessions/${encodeURIComponent(input.sessionId)}/compact`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-      signal,
-    });
-    const data = await response.json().catch(() => ({})) as {
-      session: ApiSession;
-      summary: string;
-      tokensBefore: number;
-      tokensAfter: number;
-      tokensSaved: number;
-      error?: string;
-    };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Compaction failed' };
-  }
-}
-
 export async function startCommand(input: {
   sessionId: string;
   command: string;
@@ -615,21 +559,6 @@ export async function* streamCommandEvents(
     if (record.event === 'connection.ready' && 'snapshot' in parsed) {
       yield { snapshot: (parsed as { snapshot: CommandSnapshot }).snapshot };
     } else if ('sequence' in parsed) yield { event: parsed as CommandEvent };
-  }
-}
-
-export async function clearAgentQueue(
-  runId: string,
-  kind?: 'steer' | 'follow-up',
-): Promise<ApiResponse<AgentRunSnapshot>> {
-  try {
-    const query = kind ? `?kind=${encodeURIComponent(kind)}` : '';
-    const response = await apiFetch(`${API_BASE}/agent/runs/${encodeURIComponent(runId)}/queue${query}`, { method: 'DELETE' });
-    const data = await response.json().catch(() => ({})) as AgentRunSnapshot & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Failed to clear queue' };
   }
 }
 
@@ -724,10 +653,12 @@ export async function searchSessions(
   query: string,
   cwd?: string,
   signal?: AbortSignal,
-): Promise<ApiResponse<{ query: string; count: number; results: SessionSearchResult[] }>> {
+  scope?: 'project' | 'all',
+): Promise<ApiResponse<{ query: string; count: number; truncated?: boolean; results: SessionSearchResult[] }>> {
   try {
-    const params = new URLSearchParams({ q: query });
+    const params = new URLSearchParams({ q: query, syntax: 'terms' });
     if (cwd) params.set('cwd', cwd);
+    if (scope) params.set('scope', scope);
     const response = await apiFetch(`${API_BASE}/sessions/search?${params}`, { signal });
     const data = await response.json().catch(() => ({})) as {
       query: string;
@@ -761,12 +692,15 @@ export async function getSession(sessionId: string, messageLimit = 80, signal?: 
 /** Load a bounded page before a cursor or around an exact search result. */
 export async function getSessionMessages(
   sessionId: string,
-  options: { before?: string; around?: string; limit?: number; signal?: AbortSignal } = {},
+  options: { before?: string; around?: string; limit?: number; expectedCwd?: string; expectedParentId?: string; expectedSideParentId?: string; signal?: AbortSignal } = {},
 ): Promise<ApiResponse<SessionMessagePage>> {
   try {
     const params = new URLSearchParams({ limit: String(options.limit ?? 80) });
     if (options.before) params.set('before', options.before);
     if (options.around) params.set('around', options.around);
+    if (options.expectedCwd !== undefined) params.set('expectedCwd', options.expectedCwd);
+    if (options.expectedParentId !== undefined) params.set('expectedParentId', options.expectedParentId);
+    if (options.expectedSideParentId !== undefined) params.set('expectedSideParentId', options.expectedSideParentId);
     const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/messages?${params}`, {
       signal: options.signal,
     });
@@ -789,6 +723,7 @@ export interface SessionInfo {
   counts: Record<'user' | 'assistant' | 'tool' | 'toolCalls' | 'toolResults' | 'system' | 'commands' | 'total', number>;
   usage?: { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number; totalTokens?: number; costUsd?: number };
   contextWindowTokens?: number;
+  estimatedContextTokens?: number;
   contextUsedTokens?: number;
   contextUtilization?: number;
   cacheHitRate?: number;
@@ -796,9 +731,9 @@ export interface SessionInfo {
   provider?: string;
 }
 
-export async function getSessionInfo(sessionId: string): Promise<ApiResponse<SessionInfo>> {
+export async function getSessionInfo(sessionId: string, signal?: AbortSignal): Promise<ApiResponse<SessionInfo>> {
   try {
-    const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/info`);
+    const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}/info`, { signal });
     const data = await response.json().catch(() => ({})) as SessionInfo & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };
@@ -835,6 +770,7 @@ export async function updateSession(
     toolPreset?: string | null;
     autoCompaction?: boolean | null;
     activeLeafId?: string;
+    expectedCwd?: string;
   },
 ): Promise<ApiResponse<ApiSession>> {
   try {
@@ -879,37 +815,6 @@ export async function autoNameSession(
   }
 }
 
-export interface DeleteSessionResult {
-  deletedCount?: number;
-  requiresCascade?: boolean;
-  descendants?: Array<{ id: string; title?: string }>;
-}
-
-/** Delete a session, surfacing branch descendants before an explicit cascade. */
-export async function deleteSession(sessionId: string, cascade = false): Promise<ApiResponse<DeleteSessionResult>> {
-  try {
-    const query = cascade ? '?cascade=true' : '';
-    const response = await apiFetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}${query}`, { method: 'DELETE' });
-    const payload = await response.json().catch(() => ({})) as {
-      error?: string; code?: string; deletedCount?: number; descendants?: Array<{ id: string; title?: string }>;
-    };
-    if (response.status === 409 && payload.code === 'CASCADE_CONFIRMATION_REQUIRED') {
-      return {
-        success: false,
-        error: payload.error || 'Cascade confirmation required',
-        data: { requiresCascade: true, descendants: payload.descendants ?? [] },
-      };
-    }
-    if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-    return { success: true, data: { deletedCount: payload.deletedCount } };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to delete session',
-    };
-  }
-}
-
 /** Fork a session from a specific message index */
 export async function forkSession(
   sessionId: string,
@@ -934,6 +839,12 @@ export async function forkSession(
 }
 
 /** Clone a session */
+export function recoverCheckoutSession(sessionId: string, expectedCwd: string, destinationCwd: string, signal?: AbortSignal) {
+  return jsonApi<{ id: string; cwd: string; model?: string; thinking?: string }>(`/sessions/${encodeURIComponent(sessionId)}/recover`, {
+    method: 'POST', signal, body: JSON.stringify({ expectedCwd, destinationCwd, confirm: true }),
+  });
+}
+
 export async function cloneSession(
   sessionId: string,
   title?: string,
@@ -998,20 +909,21 @@ export async function validateWorkspace(cwd: string): Promise<ApiResponse<Worksp
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cwd }),
     });
-    const data = await response.json().catch(() => ({})) as WorkspaceDescriptor & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    const data = await response.json().catch(() => ({})) as WorkspaceDescriptor & { error?: string; code?: string };
+    if (!response.ok) return { success: false, error: data.error || `HTTP ${response.status}`,
+      code: response.status === 404 && data.code === 'not-found' ? 'not-found' : undefined };
     return { success: true, data };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Invalid workspace' };
   }
 }
 
-export async function browseWorkspace(path?: string, parent = false): Promise<ApiResponse<WorkspaceBrowseResponse>> {
+export async function browseWorkspace(path?: string, parent = false, signal?: AbortSignal): Promise<ApiResponse<WorkspaceBrowseResponse>> {
   try {
     const query = new URLSearchParams();
     if (path) query.set('path', path);
     if (parent) query.set('parent', '1');
-    const response = await apiFetch(`${API_BASE}/workspaces/browse?${query}`);
+    const response = await apiFetch(`${API_BASE}/workspaces/browse?${query}`, { signal });
     const data = await response.json().catch(() => ({})) as WorkspaceBrowseResponse & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };
@@ -1036,33 +948,6 @@ export async function createWorkspaceDirectory(parent: string, name: string): Pr
     return { success: true, data: { path: data.path } };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Failed to create directory' };
-  }
-}
-
-export async function getFileManagerAvailability(signal?: AbortSignal): Promise<ApiResponse<FileManagerAvailability>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/workspaces/file-manager`, { signal, cache: 'no-store' });
-    const data = await response.json().catch(() => ({})) as FileManagerAvailability & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'File manager availability failed' };
-  }
-}
-
-export async function openWorkspaceInFileManager(cwd: string): Promise<ApiResponse<void>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/workspaces/file-manager`, {
-      method: 'POST',
-      cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cwd }),
-    });
-    const data = await response.json().catch(() => ({})) as { error?: string; code?: string };
-    if (!response.ok) return { success: false, error: data.error || `HTTP ${response.status}`, code: data.code };
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Failed to open the file manager' };
   }
 }
 
@@ -1145,6 +1030,15 @@ export interface WorkspaceFileEntry {
   isSymbolicLink: boolean;
   hidden: boolean;
   gitStatus?: string;
+  revision?: string;
+}
+
+export interface WorkspaceFileListing {
+  cwd: string;
+  path: string;
+  entries: WorkspaceFileEntry[];
+  truncated?: boolean;
+  manage?: true;
 }
 
 export interface WorkspaceFileContent {
@@ -1158,52 +1052,17 @@ export interface WorkspaceFileContent {
   sourcePageable?: boolean;
   lineCount?: number;
   content?: string;
+  edit?: { base: string } | { reason: 'size' | 'encoding' | 'access' | 'redacted' };
 }
 
-export async function listFiles(cwd: string, path = '.', signal?: AbortSignal): Promise<ApiResponse<{ cwd: string; path: string; entries: WorkspaceFileEntry[] }>> {
+export async function listFiles(cwd: string, path = '.', signal?: AbortSignal): Promise<ApiResponse<WorkspaceFileListing>> {
   try {
     const response = await apiFetch(`${API_BASE}/files?cwd=${encodeURIComponent(cwd)}&path=${encodeURIComponent(path)}`, { signal });
-    const data = await response.json().catch(() => ({})) as { cwd: string; path: string; entries: WorkspaceFileEntry[]; error?: string };
+    const data = await response.json().catch(() => ({})) as WorkspaceFileListing & { error?: string };
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     return { success: true, data };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Failed to list files' };
-  }
-}
-
-export async function getFileContent(cwd: string, path: string, signal?: AbortSignal): Promise<ApiResponse<WorkspaceFileContent>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/files/content?cwd=${encodeURIComponent(cwd)}&path=${encodeURIComponent(path)}`, { signal });
-    const data = await response.json().catch(() => ({})) as WorkspaceFileContent & { error?: string; downloadable?: boolean };
-    if (!response.ok) {
-      return {
-        success: false,
-        error: data.error || `HTTP ${response.status}`,
-        ...(data.downloadable && data.path ? { data } : {}),
-      };
-    }
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Failed to read file' };
-  }
-}
-
-export interface WorkspaceFileIndex {
-  files: string[];
-  directories?: string[];
-  truncated: boolean;
-  total: number;
-  directoryTotal?: number;
-}
-
-export async function searchFiles(cwd: string, query: string, signal?: AbortSignal): Promise<ApiResponse<WorkspaceFileIndex>> {
-  try {
-    const response = await apiFetch(`${API_BASE}/files/index?cwd=${encodeURIComponent(cwd)}&q=${encodeURIComponent(query)}`, { signal });
-    const data = await response.json().catch(() => ({})) as WorkspaceFileIndex & { error?: string };
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Failed to search files' };
   }
 }
 
@@ -1306,13 +1165,15 @@ export async function uploadFiles(
       });
       request.addEventListener('load', () => {
         options.signal?.removeEventListener('abort', abort);
-        let response: { files: string[]; collision?: string; error?: string };
+        let response: { files: string[]; collision?: string; error?: string; code?: string };
         try {
           if (request.responseText.length > 1024 * 1024) throw new Error('limit');
           response = JSON.parse(request.responseText || '{}') as typeof response;
         } catch { response = { files: [], error: `HTTP ${request.status}` }; }
         if (request.status === 401 && typeof window !== 'undefined') window.dispatchEvent(new Event('aih-auth-required'));
-        if (request.status < 200 || request.status >= 300) reject(new Error(response.error || `HTTP ${request.status}`));
+        if (request.status < 200 || request.status >= 300) {
+          reject(Object.assign(new Error(response.error || `HTTP ${request.status}`), { code: response.code }));
+        }
         else resolve(response);
       });
       request.addEventListener('error', () => {
@@ -1336,7 +1197,9 @@ export async function uploadFiles(
     });
     return { success: true, data };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Upload failed' };
+    const code = error instanceof Error && 'code' in error ? error.code : undefined;
+    return { success: false, error: error instanceof Error ? error.message : 'Upload failed',
+      ...(typeof code === 'string' ? { code } : {}) };
   }
 }
 

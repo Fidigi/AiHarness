@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures/test-budget';
 import { installMockApi } from './fixtures/mock-api';
-import { selectGeneralSettings } from './fixtures/settings-navigation';
+import { closeSettings, openLanguageSettings, selectGeneralSettings } from './fixtures/settings-navigation';
 
 test.describe('Internationalisation', () => {
   test('détecte le français puis mémorise un choix explicite', async ({ page }) => {
@@ -23,19 +23,20 @@ test.describe('Internationalisation', () => {
     await expect(page.getByRole('heading', { name: 'Bienvenue dans AiHarness' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Nouvelle conversation' })).toBeVisible();
 
-    const localeSelector = page.getByLabel('Langue');
+    const localeSelector = await openLanguageSettings(page);
     await expect(localeSelector).toHaveValue('fr');
     await expect(localeSelector.locator('option')).toHaveText(['English', 'Français']);
     await localeSelector.selectOption('en');
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await closeSettings(page);
     await expect(page.getByRole('heading', { name: 'Welcome to AiHarness' })).toBeVisible();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('ai-harness-locale')))
       .toBe('en');
 
     await page.reload();
-    await expect(page.getByLabel('Language')).toHaveValue('en');
     await expect(page.getByRole('button', { name: 'New chat' })).toBeVisible();
+    await expect(await openLanguageSettings(page)).toHaveValue('en');
   });
 
   test('traduit les réglages et les valeurs interpolées', async ({ page }) => {

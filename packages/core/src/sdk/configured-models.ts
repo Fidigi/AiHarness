@@ -1,7 +1,7 @@
 import { lstat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { resolveModelScope } from '../providers/model-catalog.js';
-import { getProviderPublishedModels } from '../providers/provider-model-metadata.js';
+import { getProviderPublishedModels, getWithdrawnChatModel } from '../providers/provider-model-metadata.js';
 import type { AiProvider } from '../providers/index.js';
 import { readBoundedResourceText } from '../resources/resource-manager.js';
 import { atomicWriteStableFile } from '../security/stable-file.js';
@@ -18,10 +18,19 @@ export function configuredModels(providers: ReadonlyMap<string, AiProvider>, pre
     if (id) add({ provider, id, name: id });
     for (const row of getProviderPublishedModels(adapter) ?? []) add({ provider, id: row.id, name: row.name });
   }
-  if (preferred && providers.has(preferred.provider) && !items.has(`${preferred.provider}/${preferred.id}`)) add(preferred);
+  if (preferred && providers.has(preferred.provider) && !items.has(`${preferred.provider}/${preferred.id}`)
+    && ((!patterns?.length && preferred.provider !== 'github-copilot') || !getWithdrawnChatModel(providers.get(preferred.provider)!, preferred.id))) add(preferred);
   const all = [...items.values()];
   if (!patterns?.length) return all;
-  return resolveModelScope(patterns, all).models.map(({ model, thinkingLevel }) => ({ ...model, ...(thinkingLevel ? { thinkingLevel } : {}) }));
+  return resolveModelScope(patterns, all, reference => {
+    const raw = reference.replace(/:(off|minimal|low|medium|high|xhigh|max)$/iu, '');
+    const candidates = [...all];
+    for (const [provider, adapter] of providers) {
+      const row = getWithdrawnChatModel(adapter, raw.toLowerCase().startsWith(`${provider.toLowerCase()}/`) ? raw.slice(provider.length + 1) : raw);
+      if (row && !items.has(`${provider}/${row.id}`) && allowed(provider, row.id)) candidates.push({ provider, id: row.id, name: row.name });
+    }
+    return candidates;
+  }).models.map(({ model, thinkingLevel }) => ({ ...model, ...(thinkingLevel ? { thinkingLevel } : {}) }));
 }
 
 /** Explicit global default publication only. Read exact original bytes and refuse intervening edits. */

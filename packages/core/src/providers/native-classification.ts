@@ -22,6 +22,8 @@ export interface NativeClassifierResult {
   provider: string;
   model: string;
   answers: Record<string, NativeClassifierAnswer>;
+  /** Optional bounded System One generation identifier, not a continuation token. */
+  responseId?: string;
   usage?: TokenUsage;
   stopReason: 'stop' | 'error' | 'aborted';
   errorMessage?: string;

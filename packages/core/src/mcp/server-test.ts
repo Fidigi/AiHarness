@@ -1,4 +1,5 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { McpProtocolClient, mcpToolNeedsRequestHeaders } from './protocol-client.js';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -496,7 +497,7 @@ export async function connectMcpServerForTest(
   options: McpServerTestConnectOptions & { commandTimeoutMs?: number },
 ): Promise<TestRun> {
   const started = Date.now();
-  let client: Client | undefined;
+  let client: McpProtocolClient | undefined;
   let transport: Transport | undefined;
   let stdio: StdioClientTransport | undefined;
   let stderr: Buffer = Buffer.alloc(0);
@@ -511,6 +512,7 @@ export async function connectMcpServerForTest(
     );
     resolvedConfig = resolved.config;
     resolvedSecrets = resolved.resolvedSecrets;
+    client = new McpProtocolClient({ name: 'ai-harness-mcp-test', version: '1.0.0' }, resolvedConfig.protocolVersion);
     if ('command' in resolvedConfig) {
       const config = resolvedConfig as McpStdioRuntimeConfig;
       stdio = new StdioClientTransport({
@@ -529,7 +531,7 @@ export async function connectMcpServerForTest(
       transport = new StreamableHTTPClientTransport(new URL(config.url), {
         requestInit: { headers: config.headers, redirect: 'manual' },
         redirectPolicy: 'same-origin',
-        fetch: boundedMcpFetch,
+        fetch: client.fetcher(new URL(config.url), boundedMcpFetch),
         reconnectionOptions: {
           maxReconnectionDelay: 500,
           initialReconnectionDelay: 100,
@@ -539,7 +541,6 @@ export async function connectMcpServerForTest(
       });
     }
 
-    client = new Client({ name: 'ai-harness-mcp-test', version: '1.0.0' }, { capabilities: {} });
     const requestOptions = {
       signal,
       timeout: options.requestTimeoutMs,
@@ -550,7 +551,8 @@ export async function connectMcpServerForTest(
     const tools = capabilities?.tools
       ? await collectPages(async cursor => {
         const page = await client!.listTools(cursor ? { cursor } : {}, requestOptions);
-        return { items: page.tools, ...(page.nextCursor ? { nextCursor: page.nextCursor } : {}) };
+        const items = client!.stateless && 'url' in resolvedConfig ? page.tools.filter(tool => !mcpToolNeedsRequestHeaders(tool)) : page.tools;
+        return { items, ...(page.nextCursor ? { nextCursor: page.nextCursor } : {}) };
       })
       : { items: [], count: 0, truncated: false };
     const resources = capabilities?.resources

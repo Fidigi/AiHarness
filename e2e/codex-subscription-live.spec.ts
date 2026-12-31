@@ -20,7 +20,8 @@ async function fixture() {
   };
   const model = 'gpt-6.1-sol', row = replay.rows.find(row => row.model === model)!;
   const redact = <T>(value: T): T => JSON.parse(JSON.stringify(value).replaceAll('opaque-sensitive-tail', 'opaque-[REDACTED]-tail'));
-  const exact = redact(row.projections.find(vector => vector.case === 'exact')!.expected), toolInput = exact.slice(0, -1);
+  const exact = redact(row.projections.find(vector => vector.case === 'exact')!.expected)
+    .map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item), toolInput = exact.slice(0, -1);
   const finalInput = exact.slice(1, -2).filter(item => item.type !== 'function_call');
   const blocks = redact(row.firstObserved.content.map(block => block.type === 'thinking'
     ? { type: 'reasoning', text: block.thinking, thinkingSignature: block.thinkingSignature }
@@ -48,7 +49,9 @@ async function fixture() {
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer ' + token);
     expect(new Headers(init?.headers).get('chatgpt-account-id')).toBe('codex-browser-account');
     expect(new Headers(init?.headers).get('x-api-key')).toBeNull();
-    if (target === 'https://chatgpt.com/backend-api/codex/models?client_version=0.167.2') return Response.json({ models: [{ slug: model, visibility: 'list' }] });
+    if (target === 'https://chatgpt.com/backend-api/codex/models?client_version=0.167.2') return Response.json({ models: [
+      { slug: model, visibility: 'list' }, { slug: 'gpt-6.1-terra', visibility: 'list' }, { slug: 'gpt-6.2-sol', visibility: 'hide' },
+    ] });
     expect(target).toBe('https://chatgpt.com/backend-api/codex/responses');
     expect(calls.at(-1)?.body).toMatchObject({ model, stream: true, store: false });
     const selected = ++turns === 1 ? replay.events : turns === 2 ? finalEvents : replay.finalEvents;
@@ -166,7 +169,10 @@ for (const locale of ['en', 'fr'] as const) test(`native Codex Settings ${locale
     await selectModelSettings(page, 'providers');
     await page.getByLabel(copy.select, { exact: true }).selectOption('openai-codex');
     await selectModelSettings(page, 'model');
-    await page.getByLabel(copy.model, { exact: true }).selectOption(f.model);
+    const modelSelect = page.getByLabel(copy.model, { exact: true });
+    await expect(modelSelect.locator('option[value="gpt-6.1-terra"]')).toHaveText('GPT-6.1 Terra');
+    await expect(modelSelect.locator('option[value="gpt-6.2-sol"]')).toHaveCount(0);
+    await modelSelect.selectOption(f.model);
     await closeSettings(page);
     await page.getByRole('button', { name: copy.newChat, exact: true }).click();
     const send = async (input: string) => {
@@ -181,8 +187,10 @@ for (const locale of ['en', 'fr'] as const) test(`native Codex Settings ${locale
     const first = await send('probe');
     await expect(page.locator('.message.assistant .message-output').last()).toHaveText('leftright');
     const bodies = () => f.calls.filter(call => call.url.endsWith('/responses')).map(call => call.body!);
-    expect(bodies()).toHaveLength(2); expect(bodies()[0]!.tools).toContainEqual(expect.objectContaining({ type: 'function', name: 'echo' }));
-    expect(bodies()[1]!.input).toEqual(f.toolInput); expect(await readFile(f.marker, 'utf8')).toBe('effect\n');
+    expect(bodies()).toHaveLength(2); expect(bodies()[0]).not.toHaveProperty('tools');
+    const firstTools = (bodies()[0]!.input as unknown[])[0];
+    expect(firstTools).toMatchObject({ type: 'additional_tools', role: 'developer', tools: expect.arrayContaining([expect.objectContaining({ type: 'function', name: 'echo', strict: null })]) });
+    expect(bodies()[1]!.input).toEqual([firstTools, ...f.toolInput]); expect(await readFile(f.marker, 'utf8')).toBe('effect\n');
     const journalFile = path.join(f.dataDir, 'sessions', first.session.id + '.jsonl'), journal = await readFile(journalFile, 'utf8');
     expect(journal).not.toContain(f.token); expect(journal).toContain('opaque-[REDACTED]-tail'); expect((await stat(journalFile)).mode & 0o777).toBe(0o600);
     const assistantBlocks = () => readFile(journalFile, 'utf8').then(text => text.trim().split('\n').map(line => JSON.parse(line)).filter(entry => entry.type === 'message' && entry.role === 'assistant').map(message => message.blocks));
@@ -207,7 +215,7 @@ for (const locale of ['en', 'fr'] as const) test(`native Codex Settings ${locale
     await page.locator(`a.session-main[href*="${first.session.id}"]`).click();
     const resumed = await send('continue'); expect(resumed.session.id).toBe(first.session.id);
     await expect(page.locator('.message.assistant .message-output').last()).toHaveText('ok');
-    expect(bodies()).toHaveLength(3); expect(bodies()[2]!.input).toEqual([...f.toolInput, ...f.finalInput, f.exact.at(-1)]);
+    expect(bodies()).toHaveLength(3); expect(bodies()[2]!.input).toEqual([firstTools, ...f.toolInput, ...f.finalInput, f.exact.at(-1)]);
     expect((await assistantBlocks()).slice(0, 2)).toEqual([f.blocks, f.blocks.filter(block => block.type !== 'tool_call')]); expect(await assistantBlocks()).toHaveLength(3);
     expect(await readFile(f.marker, 'utf8')).toBe('effect\n');
     for (const secret of [f.token, f.grant]) {

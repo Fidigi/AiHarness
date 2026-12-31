@@ -44,7 +44,7 @@ describe('actual Sidebar native session/project controls', () => {
   });
   it('keeps the unsaved draft as a local button, not a cross-tab or context-menu link', () => {
     const html = sidebar();
-    const buttons = (html.match(/<button class="session-main">.*?<\/button>/g) ?? []).filter(button => button.includes('Unsent'));
+    const buttons = (html.match(/<button\b[^>]*\bclass="session-main"[^>]*>.*?<\/button>/g) ?? []).filter(button => button.includes('>Unsent<'));
     expect(buttons).toHaveLength(1);
     expect(html).not.toContain('/chat/draft%3Alocal');
   });

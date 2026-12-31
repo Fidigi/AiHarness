@@ -91,6 +91,13 @@ export function numericContextTokens(messages: readonly Message[], options?: Cha
   }
   return total;
 }
+/** Ratio reserve for profiles using the simple-stream context clamp, not a vendor tokenizer. */
+export function contextOutputLimit(contextWindow: number, messages: readonly Message[], options?: ChatOptions): number {
+  const input = numericContextTokens(messages, options), remaining = contextWindow - input;
+  const room = remaining - Math.max(4096, Math.ceil(input * 0.15));
+  return Math.min(options?.maxTokens ?? contextWindow, Math.max(1, room < 32768 ? Math.min(32768, remaining - 4096) : room));
+}
+
 /** Simple-stream allocation: base context clamp, thinking expansion, final context/answer clamp. */
 function applyNumericAnthropicThinking(body: Record<string, unknown>, options: ChatOptions | undefined, model: string, messages: readonly Message[]): void {
   const policy = anthropicNumericPolicy(model)!;

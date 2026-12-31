@@ -132,6 +132,7 @@ export class TerminalRuntime {
       maxListenersPerTerminal?: number;
       spawn?: SpawnPseudoTerminal;
       createRedactionStream?: () => TerminalOutputRedactionStream;
+      retainCheckoutUse?: (cwd: string) => () => void;
     } = {},
   ) {}
 
@@ -157,13 +158,13 @@ export class TerminalRuntime {
     const rows = Math.max(5, Math.min(200, Math.floor(input.rows ?? 30)));
     const shell = defaultShell();
     const spawn = this.options.spawn ?? ((file, args, options) => pty.spawn(file, args, options));
-    const terminal = spawn(shell.file, shell.args, {
-      name: 'xterm-256color',
-      cols,
-      rows,
-      cwd: input.cwd,
-      env: safeEnvironment(input.cwd),
-    });
+    const releaseCheckout = this.options.retainCheckoutUse?.(input.cwd);
+    let terminal: PseudoTerminal;
+    try {
+      terminal = spawn(shell.file, shell.args, { name: 'xterm-256color', cols, rows, cwd: input.cwd, env: safeEnvironment(input.cwd) });
+    } catch (error) { releaseCheckout?.(); throw error; }
+    // Deleting a terminal tab may dispose its UI listeners before the OS reports exit.
+    if (releaseCheckout) terminal.onExit(releaseCheckout);
     const id = crypto.randomUUID();
     const snapshot: TerminalSnapshot = {
       id,

@@ -47,10 +47,10 @@ it('unreported after worker loss',()=>writeFileSync(${marker('late-body')},'unex
     if (!loss) assert.equal(result.modules[0].cases[0].name, result.modules[0].cases[1].name);
     await access(path.join(root, 'imported'));
     await assert.rejects(access(path.join(root, 'hook-ran'))); await assert.rejects(access(path.join(root, 'body-ran')));
-    const nativeExit = await execute(process.execPath, [path.resolve('node_modules/vitest/vitest.mjs'), 'run', '--shard=1/4',
+    const { code: nativeExit, signal, killed } = await execute(process.execPath, [path.resolve('node_modules/vitest/vitest.mjs'), 'run', '--shard=1/4',
       '--maxWorkers=1', '--retry=0', '--reporter=json', `--reporter=${fileURLToPath(new URL('./unit-outcomes.mjs', import.meta.url))}`,
-      `--outputFile.json=${path.join(root, 'native.json')}`], options).then(() => 0, error => error.code);
-    assert.equal(nativeExit, 1); // Actual controlled assertion/worker-loss failures remain failures.
+      `--outputFile.json=${path.join(root, 'native.json')}`], options).then(() => ({ code: 0 }), error => error);
+    assert.equal(nativeExit, 1, JSON.stringify({ code: nativeExit, signal: signal ?? null, killed: killed === true }));
     const native = JSON.parse(await readFile(path.join(root, 'native.json'), 'utf8'));
     const terminal = JSON.parse(await readFile(path.join(root, 'test-results/unit/outcomes.json'), 'utf8'));
     const accounting = reconcileUnits(result, native, terminal);
@@ -145,7 +145,8 @@ ${loss ? "process.kill(process.pid,'SIGKILL');" : "throw new Error('synthetic-im
           termination = { signal: error.signal ?? null, killed: error.killed === true };
           return error.code;
         });
-      assert.equal(exit, 1, JSON.stringify({ code: exit, ...termination }));
+      const inventoryPresent = await access(output).then(() => true, () => false);
+      assert.equal(exit, 1, JSON.stringify({ scenario: loss ? 'worker-loss' : 'import-error', inventoryPresent, code: exit, ...termination }));
       const result = JSON.parse(await readFile(output, 'utf8'));
       assert.equal(result.complete, false); assert.throws(() => validateInventory(result));
       assert.ok(result.discoveryErrors?.length > 0, 'Native collection error detail must be retained.');

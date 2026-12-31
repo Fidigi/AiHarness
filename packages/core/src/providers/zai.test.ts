@@ -21,8 +21,9 @@ import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
 const first = 'glm-4.7', second = 'glm-5.2', latest = 'glm-5.3', vision = 'glm-5.3-flash', unknown = 'glm-5.3-highspeed';
-const ids = [first, 'glm-5-turbo', second, 'glm-5.2-highspeed', latest, vision, unknown];
+const ids = [first, 'glm-5-turbo', second, 'glm-5.2-highspeed', latest, vision, unknown, 'glm-5.4'];
 const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/zai-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const input: Message = { id: 'input', role: 'user', content: 'Continue', timestamp: new Date(0) };
@@ -56,7 +57,7 @@ describe('explicit native Z.ai C SDK', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-zai-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'zai', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(reference.expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const firstResult = await invoke([user]); expect(firstResult).toMatchObject({ provider: 'zai', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(firstResult.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(firstResult.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -70,7 +71,7 @@ describe('explicit native Z.ai C SDK', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned Z.ai C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-zai-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-zai-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Z.ai C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Z.ai C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok' }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -78,7 +79,7 @@ describe('explicit native Z.ai C SDK', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'zai', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'zai', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-zai-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-zai-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-zai-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -105,10 +106,10 @@ describe('explicit native Z.ai C SDK', () => {
       const provider = new providers.ZaiProvider({ type: 'zai', apiKey: 'disposable-zai-c', model, baseUrl }); provider.getProviderType = () => 'forged-zai-c-provider'; provider.getModelApi = () => 'forged-zai-c-api'; let captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned Z.ai C reference system', sessionId: 'zai-c-bound' }, options = { ...base, get model() { return model; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(model === first ? second : first); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'zai', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'zai', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.ZAI_MODELS.find(profile => profile.id === model)!.pricing!; expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? second : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === first ? second : first)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -129,7 +130,7 @@ describe('explicit native Z.ai C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Z.ai chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(2); expect(refusals).toBe(12);
+    expect(calls).toHaveLength(4); expect(refusals).toBe(12);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -148,7 +149,7 @@ describe('explicit native Z.ai C SDK', () => {
     expect(calls[0].body).not.toHaveProperty('thinking'); expect(calls[0].body).not.toHaveProperty('tool_stream');
   });
 
-  it('publishes seven immutable profiles with defensive metadata and unknown highspeed prices', async () => {
+  it('publishes eight immutable profiles with defensive metadata and unknown highspeed prices', async () => {
     const { calls, baseUrl } = await fixture(); const provider = new ZaiProvider({ type: 'azure', apiKey: 'disposable', baseUrl });
     expect(ZAI_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(ZAI_MODELS)).toBe(true);
     expect(ZAI_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.declaredPricing) && Object.isFrozen(profile.declaredInput))).toBe(true);
@@ -163,7 +164,8 @@ describe('explicit native Z.ai C SDK', () => {
     expect(getSupportedThinkingLevels('azure', second, undefined, provider)).toEqual(['off', 'high', 'max']);
     expect(getSupportedThinkingLevels('azure', latest, undefined, provider)).toEqual(['low', 'high', 'max']);
     const catalog = await collectProviderModelCatalog(new Map([['azure', provider]]), { discover: false }); expect(catalog[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
-    expect(provider.getSpecializedModels()).toMatchObject([{ id: `${first}:classifier`, virtual: true, imageInput: false, api: 'openai-completions', contextWindow: 204800 }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);
+    for (const id of [first, 'glm-5-turbo']) expect(getProviderPublishedModel('azure', id, provider)?.contextWindow).toBe(202752);
+    expect(provider.getSpecializedModels()).toMatchObject([{ id: `${first}:classifier`, virtual: true, imageInput: false, api: 'openai-completions', contextWindow: 202752 }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]);
     await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
   });
 
@@ -187,15 +189,15 @@ describe('explicit native Z.ai C SDK', () => {
     await new ZaiProvider({ type: 'operator', apiKey: 'disposable' }).chat([input]); expect(endpoint).toBe('https://api.z.ai/api/coding/paas/v4/chat/completions');
   });
 
-  it('clamps all seven maps and refuses unsupported models, images and limits before I/O', async () => {
+  it('clamps all eight maps and refuses unsupported models, images and limits before I/O', async () => {
     const { calls, baseUrl } = await fixture(); const provider = new ZaiProvider({ type: 'operator', apiKey: 'disposable', baseUrl });
     for (const model of ['future', 'zai', 'dall-e-3']) { expect(() => provider.setConfiguredModel(model)).toThrow('Z.ai chat model is not supported.'); await expect(provider.chat([input], { model })).rejects.toThrow('Z.ai chat model is not supported.'); }
     for (const maxTokens of [0, -1, 131073, 1.5, Number.NaN]) await expect(provider.chat([input], { maxTokens })).rejects.toThrow('Invalid Z.ai output limit.');
     const image: Message = { ...input, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6L3sAAAAASUVORK5CYII=' }] };
-    for (const model of ids.filter(id => id !== vision)) await expect(provider.chat([image], { model })).rejects.toThrow('Z.ai chat model does not support images.'); expect(calls).toEqual([]);
+    for (const model of ids.filter(id => id !== vision && id !== 'glm-5.4')) await expect(provider.chat([image], { model })).rejects.toThrow('Z.ai chat model does not support images.'); expect(calls).toEqual([]);
     for (const model of ids) for (const thinking of levels) await provider.chat([input], { model, thinking, systemPrompt: 'System' });
     const effort52 = [undefined, 'high', 'high', 'high', 'high', 'max', 'max'], effort53 = ['low', 'low', 'low', 'high', 'high', 'max', 'max'];
-    expect(calls.map(call => call.body.reasoning_effort)).toEqual([...Array(14).fill(undefined), ...effort52, ...effort52, ...effort53, ...effort53, ...effort53]);
+    expect(calls.map(call => call.body.reasoning_effort)).toEqual([...Array(14).fill(undefined), ...effort52, ...effort52, ...effort53, ...effort53, ...effort53, ...effort53]);
     for (const [index,call] of calls.entries()) { expect(call.body.messages).toMatchObject([{ role: 'system' }, { role: 'user' }]); expect(call.body.thinking).toEqual(index < 28 && index % 7 === 0 ? { type: 'disabled' } : { type: 'enabled', clear_thinking: false }); }
     await provider.chat([image], { model: vision }); expect(calls.at(-1)?.body.messages).toMatchObject([{ content: [{ type: 'text' }, { type: 'image_url' }] }]); expect(provider.getConfiguredModel()).toBe(first);
   });

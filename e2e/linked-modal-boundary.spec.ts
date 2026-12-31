@@ -31,13 +31,13 @@ async function product(page: Page, owner: 'sidebar' | 'panel') {
   });
   await page.goto('/chat/assets?cwd=%2Fworkspace');
   await expect(composer(page)).toBeVisible();
-  const invoker = owner === 'sidebar' ? page.locator('.workspace-linked-directories')
+  const invoker = owner === 'sidebar' ? page.getByRole('button', { name: 'Workspace actions', exact: true })
     : page.getByRole('button', { name: 'File options', exact: true });
   await expect(invoker).toBeVisible();
   return { invoker, requests, errors };
 }
 async function activate(page: Page, owner: 'sidebar' | 'panel') {
-  if (owner === 'panel') await page.getByRole('button', { name: 'File options', exact: true }).click();
+  await page.getByRole('button', { name: owner === 'sidebar' ? 'Workspace actions' : 'File options', exact: true }).click();
   await page.locator(owner === 'sidebar' ? '.workspace-linked-directories' : '.panel-linked-directories').click();
 }
 async function settle(page: Page) {
@@ -179,8 +179,8 @@ test('folder replacement during the real import requests only the latest explici
 test('latest Sidebar/pane activation during import owns one modal and one focus trap', async ({ page }) => {
   let held: Route | undefined;
   await page.route(js, route => { held = route; });
-  const { invoker, requests } = await product(page, 'sidebar');
-  await invoker.click(); await expect(boundary(page)).toHaveCount(1);
+  const { requests } = await product(page, 'sidebar');
+  await activate(page, 'sidebar'); await expect(boundary(page)).toHaveCount(1);
   await expect.poll(() => Boolean(held)).toBe(true);
   const latest = page.getByRole('button', { name: 'File options', exact: true });
   await activate(page, 'panel'); await expect(boundary(page)).toHaveCount(1);
@@ -361,8 +361,9 @@ test('late refused ordinary link read cannot replace newer composer intent', asy
   await composer.focus();
   await held!.fulfill({ status: 404, json: { error: 'refused-linked-read' } });
   // The fixed error proves the delayed refusal settled without publishing server text.
-  await expect(panel.locator('.panel-error')).toHaveText('The file could not be read. Select it again to retry.');
-  await expect(panel.locator('.panel-error')).not.toContainText('refused-linked-read');
+  const error = page.getByRole('complementary', { name: 'File reader', exact: true }).getByRole('alert');
+  await expect(error).toHaveText('The file could not be read. Select it again to retry.');
+  await expect(error).not.toContainText('refused-linked-read');
   await expect(composer).toBeFocused();
   await expect(composer).toHaveValue('保留 ordinary unsent draft');
   await expect(boundary(page)).toHaveCount(0);

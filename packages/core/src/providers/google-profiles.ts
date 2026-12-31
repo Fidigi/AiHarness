@@ -4,7 +4,7 @@ import { clampPublishedThinkingLevel, PUBLISHED_THINKING_LEVELS, type PublishedM
 import { copyThinkingBudgets, resolveThinkingBudget } from './thinking-budgets.js';
 import { makeStrictToolSchema, UnsupportedStrictToolSchema } from './strict-tool-schema.js';
 
-// Frozen package catalogues, source revision 06a466935536f8c9bcacb2d5efc0fc021be1bdff.
+// Base catalogues at 06a466935536f8c9bcacb2d5efc0fc021be1bdff plus Pi 1.8 Pro pricing and Gemini 4 profiles.
 // Owned declarations, native controls and observed tariffs; independent fixtures bind both complete byte hashes.
 export type GoogleNativeScope = 'google' | 'google-vertex';
 type Price = Readonly<{ input: number; output: number; cacheRead: number; cacheWrite: number }>;
@@ -16,7 +16,7 @@ const rows: readonly Row[] = [
   ["google","gemini-2.5-computer-use-preview-10-2025","Gemini 2.5 Computer Use Preview 10-2025",128000,64000,true,true,{"input":1.25,"output":10,"cacheRead":0,"cacheWrite":0},[{"inputTokensAbove":200000,"input":2.5,"output":15,"cacheRead":0,"cacheWrite":0}]],
   ["google","gemini-2.5-flash","Gemini 2.5 Flash",1048576,65536,true,true,{"input":0.3,"output":2.5,"cacheRead":0.03,"cacheWrite":0},[]],
   ["google","gemini-2.5-flash-lite","Gemini 2.5 Flash-Lite",1048576,65536,true,true,{"input":0.1,"output":0.4,"cacheRead":0.01,"cacheWrite":0},[]],
-  ["google","gemini-2.5-pro","Gemini 2.5 Pro",1048576,65536,true,true,{"input":1.25,"output":10,"cacheRead":0.125,"cacheWrite":0},[{"inputTokensAbove":200000,"input":2.5,"output":15,"cacheRead":0.25,"cacheWrite":0}]],
+  ["google","gemini-2.5-pro","Gemini 2.5 Pro",1048576,65536,true,true,{"input":0.75,"output":3.75,"cacheRead":0.075,"cacheWrite":0},[]],
   ["google","gemini-3-flash-preview","Gemini 3 Flash Preview",1048576,65536,true,true,{"input":0.5,"output":3,"cacheRead":0.05,"cacheWrite":0},[]],
   ["google","gemini-3.1-flash-lite","Gemini 3.1 Flash Lite",1048576,65536,true,true,{"input":0.25,"output":1.5,"cacheRead":0.025,"cacheWrite":0},[]],
   ["google","gemini-3.1-flash-lite-image","Nano Banana 2 Lite",65536,4096,true,true,{"input":0.25,"output":30,"cacheRead":0,"cacheWrite":0},[]],
@@ -46,6 +46,14 @@ const rows: readonly Row[] = [
   ["google-vertex","gemini-3.6-flash","Gemini 3.6 Flash",1048576,65536,true,true,{"input":0.75,"output":3.75,"cacheRead":0.075,"cacheWrite":0},[]],
   ["google-vertex","gemini-3.7-flash","Gemini 3.7 Flash",1048576,65536,true,true,{"input":0.75,"output":3.75,"cacheRead":0.075,"cacheWrite":0},[]],
   ["google-vertex","gemini-3.8-flash","Gemini 3.8 Flash",1048576,65536,true,true,{"input":0.75,"output":3.75,"cacheRead":0.075,"cacheWrite":0},[]],
+  ["google","gemini-4-argon","Gemini 4 Argon",1048576,32768,true,true,{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":0},[]],
+  ["google","gemini-4-carbon","Gemini 4 Carbon",1048576,32768,true,true,{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":0},[]],
+  ["google-vertex","gemini-4-argon","Gemini 4 Argon",1048576,65536,true,true,{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":0},[]],
+  ["google-vertex","gemini-4-carbon","Gemini 4 Carbon",1048576,65536,true,true,{"input":4,"output":20,"cacheRead":0.2,"cacheWrite":0},[]],
+  ["google","gemini-4-hydrogen","Gemini 4 Hydrogen",1048576,65536,true,true,{"input":1.5,"output":7.5,"cacheRead":0.075,"cacheWrite":0},[]],
+  ["google","gemini-4-neon","Gemini 4 Neon",1048576,65536,true,true,{"input":3,"output":15,"cacheRead":0.15,"cacheWrite":0},[]],
+  ["google-vertex","gemini-4-hydrogen","Gemini 4 Hydrogen",1048576,65536,true,true,{"input":1.5,"output":7.5,"cacheRead":0.075,"cacheWrite":0},[]],
+  ["google-vertex","gemini-4-neon","Gemini 4 Neon",1048576,65536,true,true,{"input":3,"output":15,"cacheRead":0.15,"cacheWrite":0},[]],
 ];
 const profiles = new Map(rows.map(([scope, id, name, contextWindow, maxOutputTokens, reasoning, imageInput, price, tiers]) =>
   [`${scope}\0${id}`, { scope, id, name, contextWindow, maxOutputTokens, reasoning, imageInput, price, tiers }]));
@@ -61,17 +69,20 @@ export function googlePublishedProfiles(scope: GoogleNativeScope): PublishedMode
     thinkingLevelMap: { ...googleThinkingMap(profile.id) },
   }));
 }
+const supportsXhigh = (id: string) => id === 'gemini-4-hydrogen' || id === 'gemini-4-neon';
+const gemini4 = (id: string) => id === 'gemini-4-argon' || id === 'gemini-4-carbon' || supportsXhigh(id);
 function usesDiscreteThinking(id: string): boolean {
-  return /gemini-3(?:\.\d+)?-(?:pro|flash)/.test(id) || id === 'gemini-flash-latest'
+  return gemini4(id) || /gemini-3(?:\.\d+)?-(?:pro|flash)/.test(id) || id === 'gemini-flash-latest'
     || id === 'gemini-flash-lite-latest' || /gemma-?4/.test(id);
 }
 /** Called only after exact scope/ID admission; names never grant an unknown model native policy. */
 function googleThinkingMap(id: string): Readonly<Record<PublishedThinkingLevel, string | null>> {
   const map: Record<PublishedThinkingLevel, string | null> = { off: 'off', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: null, max: null };
   if (usesDiscreteThinking(id)) map.off = null;
+  if (supportsXhigh(id)) map.xhigh = 'xhigh';
   if (id.includes('gemma')) { map.minimal = 'MINIMAL'; map.high = 'HIGH'; map.low = null; map.medium = null; }
   else if (id === 'gemini-3.1-flash-lite-image') { map.low = null; map.medium = null; }
-  else if (id.startsWith('gemini-3.1-pro-') || id === 'gemini-3.7-flash' || id === 'gemini-3.8-flash') map.minimal = null;
+  else if (id.startsWith('gemini-3.1-pro-') || id === 'gemini-3.7-flash' || id === 'gemini-3.8-flash' || gemini4(id)) map.minimal = null;
   return Object.freeze(map);
 }
 /** Native SDK ceilings/default maxima and pinned numeric/discrete controls; not a context-reserve calculation. */
@@ -92,7 +103,7 @@ export function applyGoogleNativeGenerationConfig(scope: GoogleNativeScope, mode
   if (selected === 'off') { config.thinkingConfig = { thinkingBudget: 0 }; return; }
   const numericLevel = selected === 'xhigh' || selected === 'max' ? 'high' : selected;
   const defaults = model === 'gemini-2.5-pro' ? { minimal: 128, low: 2048, medium: 8192, high: 32768 }
-    : model === 'gemini-2.5-flash-lite' ? { minimal: scope === 'google' ? 512 : 128, low: 2048, medium: 8192, high: 24576 }
+    : model === 'gemini-2.5-flash-lite' ? { minimal: 512, low: 2048, medium: 8192, high: 24576 }
       : model === 'gemini-2.5-flash' ? { minimal: 128, low: 2048, medium: 8192, high: 24576 }
         : { minimal: -1, low: -1, medium: -1, high: -1 };
   const overrides = copyThinkingBudgets(options?.thinkingBudgets), fallback = defaults[numericLevel];
@@ -101,16 +112,22 @@ export function applyGoogleNativeGenerationConfig(scope: GoogleNativeScope, mode
   config.thinkingConfig = { thinkingBudget: budget, includeThoughts: true };
 }
 
-/** Scope and exact private profile are supplied by the owning adapter, never public metadata or labels. */
+/** Only for unsigned tool wire shapes on original adapters, never native profile or signature admission. */
+export function googleModernTools(model: string): boolean {
+  return Number(/gemini(?:-live)?-(\d+)/i.exec(model)?.[1]) >= 3;
+}
 export function applyGoogleToolPolicy(scope: GoogleNativeScope | undefined, model: string, body: Record<string, unknown>, options?: GoogleChatOptions): void {
   const tools = options?.tools;
   if (!tools?.length) return;
   const profile = scope ? profiles.get(`${scope}\0${model}`) : undefined, choice = options?.toolChoice;
   const invalid = (): never => { throw new Error('Invalid Google tool policy.'); };
   const unsupported = (): never => { throw new Error('Google tool requires unsupported constrained sampling.'); };
-  if (choice !== undefined && (!profile || !['auto', 'none', 'any'].includes(choice))) invalid();
-  // Admission precedes the major-version rule; latest aliases and unknown/derived models gain no strict authority.
-  const supportsStrict = !!profile && Number(/^gemini-(\d+)(?:[.-]|$)/.exec(profile.id)?.[1] ?? 0) >= 3;
+  const override = options?.compat?.supportsStrictMode;
+  if (override !== undefined && typeof override !== 'boolean') invalid();
+  const modern = !!scope && googleModernTools(model);
+  const supportsStrict = !!scope && (override ?? modern);
+  const declarationsSupported = !!profile || modern || supportsStrict;
+  if (choice !== undefined && (!declarationsSupported || !['auto', 'none', 'any'].includes(choice))) invalid();
   let validated = false;
   const declarations = tools.map(tool => {
     let parameters = tool.parameters;
@@ -126,19 +143,19 @@ export function applyGoogleToolPolicy(scope: GoogleNativeScope | undefined, mode
         }
       }
     }
-    return { name: tool.name, description: tool.description, [profile ? 'parametersJsonSchema' : 'parameters']: parameters };
+    return { name: tool.name, description: tool.description, [declarationsSupported ? 'parametersJsonSchema' : 'parameters']: parameters };
   });
   body.tools = [{ functionDeclarations: declarations }];
   const mode = choice === 'none' ? 'NONE' : choice === 'any' ? 'ANY' : validated ? 'VALIDATED' : choice === 'auto' ? 'AUTO' : undefined;
-  if (profile && mode) body.toolConfig = { functionCallingConfig: { mode } };
+  if (declarationsSupported && mode) body.toolConfig = { functionCallingConfig: { mode } };
 }
 
 /** Correlate owned tool history without reordering the adapter's fresh rich parts. */
 export function applyGoogleToolHistory(scope: GoogleNativeScope, model: string, body: Record<string, unknown>, messages: Message[],
   toolImageParts: (message: Message) => Array<Record<string, unknown>>): void {
-  const profile = profiles.get(`${scope}\0${model}`); if (!profile) return;
-  const major = /^gemini(?:-live)?-(\d+)/i.exec(profile.id)?.[1], requiresIds = Number(major ?? 0) >= 3;
-  const nestedImages = major === undefined || requiresIds;
+  const profile = profiles.get(`${scope}\0${model}`), requiresIds = googleModernTools(model);
+  if (!profile && !requiresIds) return;
+  const nestedImages = requiresIds || !/^gemini(?:-live)?-\d/i.test(model);
   const provider = scope === 'google' ? 'google' : 'vertex', api = scope === 'google' ? 'google-generative-ai' : 'google-vertex';
   const contents = body.contents as Array<{ role: string; parts: Array<Record<string, unknown>> }>;
   const grouped: typeof contents = [], ids = new Map<string, string>();
@@ -158,11 +175,13 @@ export function applyGoogleToolHistory(scope: GoogleNativeScope, model: string, 
       }
     }
     if (message.role === 'tool') {
-      const images = profile.imageInput ? toolImageParts(message) : [];
+      const images = !profile || profile.imageInput ? toolImageParts(message) : [];
+      const resultId = requiresIds && message.toolCallId !== undefined
+        ? ids.get(message.toolCallId) ?? (profile ? message.toolCallId : undefined) : undefined;
       content.parts = [{ functionResponse: { name: message.name || 'tool',
         response: { [message.isError ? 'error' : 'output']: message.content || (images.length ? '(see attached image)' : '') },
         ...(images.length && nestedImages ? { parts: images } : {}),
-        ...(requiresIds && message.toolCallId !== undefined ? { id: ids.get(message.toolCallId) ?? message.toolCallId } : {}) } }];
+        ...(resultId !== undefined ? { id: resultId } : {}) } }];
       const previous = grouped.at(-1);
       if (previous?.parts.some(part => part.functionResponse)) previous.parts.push(...content.parts);
       else grouped.push(content);

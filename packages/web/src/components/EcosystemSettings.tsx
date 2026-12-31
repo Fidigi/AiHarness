@@ -370,7 +370,8 @@ export function ProviderLifecycleSettings({ presented, onCanonicalReload, onProv
             void login(status.type);
           }}>{status.connected ? t('settings.reconnect') : t('settings.connect')}</button>}
           {status.type === 'openai-codex' && <button type="button" disabled={oauthStarting} onClick={() => { void login(status.type, 'browser'); }}>{providerSettingsMessage(locale, 'browser')}</button>}
-          <button type="button" disabled={!status.connected} onClick={async () => {
+          <button type="button" disabled={!status.connected}
+            aria-describedby={status.connected ? undefined : `${prefix}-${index}-connection-reason`} onClick={async () => {
             const result = await testProviderConnection(status.type);
             if (result.success) {
               publishNotice(t('settings.connectionOk', { count: result.data?.models.length ?? 0 }), { level: 'success' });
@@ -389,6 +390,12 @@ export function ProviderLifecycleSettings({ presented, onCanonicalReload, onProv
             });
           }}>{t('settings.disconnect')}</button>}
         </div>
+        {!status.connected && <p className="settings-help provider-connection-reason" id={`${prefix}-${index}-connection-reason`}>
+          {providerContextMessage(locale, 'testUnavailable')}
+        </p>}
+        {status.method === 'environment' && !status.disconnectSupported && <p className="settings-help provider-connection-reason">
+          {providerContextMessage(locale, 'environment')}
+        </p>}
       </article>)}
     </div>
     {(oauthStarting || oauthFlow) && <aside className="oauth-device-flow" role="status"
@@ -830,12 +837,14 @@ function ScopedToolSettings({ scope, setScope, presented }: {
       <option value="global">{t('chat.scope.global')}</option>
       <option value="project" disabled={!workspace?.id}>{t('chat.scope.project')}</option>
     </select></label>
+    {busy && <p className="settings-help" role="status">{toolSettingsMessage(locale, 'saving')}</p>}
     {settings && <>
       <p className="settings-help">{t('settings.tools.scope', { scope: settings.scope, source: settings.source })}</p>
       <label>{t('settings.tools.defaultPreset')}<select value={settings.preset ?? 'default'} disabled={busy}
         onChange={event => void persist({ ...settings, preset: event.target.value as ToolSettings['preset'] })}>
         {['configured', 'chat-only', 'read-only', 'default', 'full'].map(preset => <option key={preset}>{preset}</option>)}
       </select></label>
+      {settings.tools.length === 0 && <p className="settings-help" role="status">{toolSettingsMessage(locale, 'empty')}</p>}
       {selectedName && !selected && <p role="status" className="settings-help">{toolSettingsMessage(locale, 'unavailable')}</p>}
       <div className="tool-context">
         <nav ref={navigationRef} tabIndex={-1} aria-label={t('settings.tools.title')}
@@ -846,7 +855,7 @@ function ScopedToolSettings({ scope, setScope, presented }: {
             aria-describedby={`${detailPrefix}-${index}-state`}
             onClick={() => { navigationFocus.current = mobile; selectTool(tool); }}>
             <strong>{tool.name}</strong>
-            <small id={`${detailPrefix}-${index}-state`}>{tool.extensionId} · {toolSettingsMessage(locale, tool.enabled ? 'enabled' : 'disabled')}</small>
+            <small id={`${detailPrefix}-${index}-state`}>{tool.extensionId} · {toolSettingsMessage(locale, !tool.available ? 'blocked' : tool.enabled ? 'enabled' : 'disabled')}</small>
           </button>)}
         </nav>
         <div ref={detailRef} className="tool-context-detail" hidden={mobile && (overview || !selected)}>

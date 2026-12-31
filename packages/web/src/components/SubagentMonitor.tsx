@@ -11,7 +11,7 @@ function terminal(status: SubagentRunSnapshot['status']): boolean {
 }
 
 /** Route-independent completion monitoring for background child agents. */
-export function SubagentMonitor() {
+export default function SubagentMonitor() {
   const { t } = useI18n();
 
   useEffect(() => {

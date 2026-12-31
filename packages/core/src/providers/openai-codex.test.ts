@@ -34,20 +34,43 @@ function fixture() {
 }
 afterEach(() => { vi.restoreAllMocks(); });
 
-it('owns immutable nine-model CX metadata without API-key factory or subscription pricing authority', async () => {
+it('preserves the archived CX profiles with the corrected Sol context and three account-gated declarations', async () => {
   const f = fixture();
   expect(ProviderFactory.has('openai-codex')).toBe(false);
   expect(f.provider.getProviderType()).toBe('openai-codex');
   expect(f.provider.getModelApi()).toBe('openai-codex-responses');
-  expect(OPENAI_CODEX_MODELS.map(model => [model.id, model.name, model.contextWindow, model.maxTokens, model.input, model.thinkingLevelMap]))
-    .toEqual(reference.models.map(model => [model.id, model.name, model.contextWindow, model.maxTokens, model.input, model.thinkingLevelMap]));
-  expect(OPENAI_CODEX_MODELS.map(model => model.supportsMidConvoSystemMessages === true))
+  const original = OPENAI_CODEX_MODELS.slice(0, reference.models.length);
+  expect(OPENAI_CODEX_MODELS).toHaveLength(12);
+  expect(original.map(model => [model.id, model.name, model.contextWindow, model.maxTokens, model.input, model.thinkingLevelMap]))
+    .toEqual(reference.models.map(model => [model.id, model.name, model.id === 'gpt-6.1-sol' ? 500_000 : model.contextWindow, model.maxTokens, model.input, model.thinkingLevelMap]));
+  expect(original.map(model => model.supportsMidConvoSystemMessages === true))
     .toEqual(reference.models.map(model => model.compat?.supportsMidConvoSystemMessages === true));
   expect(Object.isFrozen(OPENAI_CODEX_MODELS)).toBe(true);
   expect(Object.isFrozen(OPENAI_CODEX_MODELS[0].thinkingLevelMap)).toBe(true);
   expect(f.provider.getPublishedModels().every(model => model.api === 'openai-codex-responses' && model.pricing === undefined)).toBe(true);
   expect(f.provider.isModelDiscoveryAuthoritative()).toBe(true);
   expect(await f.provider.getAvailableModels()).toEqual(OPENAI_CODEX_MODELS.map(model => model.id));
+});
+
+it.each([
+  ['gpt-6.1-terra', 'GPT-6.1 Terra', 500_000, 'none'], ['gpt-6.2-astra', 'GPT-6.2 Astra', 272_000, null], ['gpt-6.2-sol', 'GPT-6.2 Sol', 500_000, null],
+] as const)('uses the pinned %s profile only when listed by the current account', async (model, name, contextWindow, off) => {
+  const f = fixture(), request = { model, systemPrompt: 'Pinned guard', thinking: 'high' as const };
+  const account = (visibility: 'list' | 'hide') => Response.json({ models: [{ slug: model, visibility, context_window: 7, instructions: 'untrusted remote rules' }] });
+  expect(f.provider.getPublishedModels().find(row => row.id === model)).toEqual({ id: model, name, api: 'openai-codex-responses', contextWindow, maxOutputTokens: 128_000,
+    capabilities: { reasoning: true, imageInput: true, toolCalls: true }, thinkingLevelMap: { off, minimal: 'low', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' } });
+  expect(Object.isFrozen(OPENAI_CODEX_MODELS.find(row => row.id === model)?.thinkingLevelMap)).toBe(true);
+  f.fetcher.mockResolvedValueOnce(account('hide'));
+  await expect(f.provider.chat([user], request)).rejects.toThrow('OpenAI Codex request failed.');
+  expect(f.fetcher.mock.calls.map(([url]) => String(url))).toEqual([OPENAI_CODEX_MODELS_URL]);
+  f.fetcher.mockResolvedValueOnce(account('list'));
+  await expect(f.provider.chat([user], request)).resolves.toMatchObject({ model, api: 'openai-codex-responses', providerThinkingLevel: 'high' });
+  const body = f.calls.at(-1)?.body;
+  expect(body).toMatchObject({ model, input: [{ role: 'developer', content: 'Pinned guard' }, { role: 'user' }], reasoning: { effort: 'high', summary: 'auto' } });
+  expect(body).not.toHaveProperty('instructions'); expect(JSON.stringify(body)).not.toContain('untrusted remote rules');
+  f.fetcher.mockResolvedValueOnce(account('hide'));
+  await expect(f.provider.chat([user], request)).rejects.toThrow('OpenAI Codex request failed.');
+  expect(f.calls.filter(call => call.url === OPENAI_CODEX_RESPONSES_URL)).toHaveLength(1);
 });
 
 it.each(reference.rows)('matches the independently normalized SDK body for $model/$case', async row => {
@@ -57,7 +80,7 @@ it.each(reference.rows)('matches the independently normalized SDK body for $mode
   const before = JSON.stringify({ user, options });
   const reply = await f.provider.chat([user], options);
   expect(f.calls.map(call => call.url)).toEqual([OPENAI_CODEX_MODELS_URL, row.request.url]);
-  expect(f.calls[1].body).toEqual(row.request.body);
+  expect(f.calls[1].body).toEqual({ ...row.request.body, ...(row.case === 'thinking' ? { max_output_tokens: 64 } : {}) });
   for (const call of f.calls) {
     expect(call.headers.get('authorization')).toBe('Bearer ' + accessToken);
     expect(call.headers.get('chatgpt-account-id')).toBe(accountId);
@@ -68,6 +91,63 @@ it.each(reference.rows)('matches the independently normalized SDK body for $mode
   expect(reply).toMatchObject({ content: 'ok', provider: 'openai-codex', api: 'openai-codex-responses', model: row.model });
   expect(reply.usage?.costUsd).toBeUndefined();
   expect(JSON.stringify({ user, options })).toBe(before);
+});
+
+it.each(['\r\n', '\r'])('decodes native Codex SSE frames using %j, including split UTF-8 and an EOF event', async separator => {
+  const f = fixture();
+  const content = 'Réponse 🧭';
+  const bytes = Buffer.from(reference.responseEvents.map(event => [': peer comment', `event: ${event.type}`,
+    ...JSON.stringify(event, null, 2).replaceAll('"ok"', JSON.stringify(content)).split('\n').map(line => `data: ${line}`),
+  ].join(separator)).join(separator + separator));
+  f.fetcher.mockResolvedValueOnce(catalogue()).mockResolvedValueOnce(new Response(new ReadableStream<Uint8Array>({
+    start(controller) { for (const byte of bytes) controller.enqueue(Uint8Array.of(byte)); controller.close(); },
+  }), { headers: { 'content-type': 'text/event-stream' } }));
+  const complete = vi.fn(), error = vi.fn(), chunks: string[] = [];
+  await f.provider.streamChat([user], text => { chunks.push(text); }, complete, error);
+  expect(error).not.toHaveBeenCalled();
+  expect(complete).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ content, usage: expect.objectContaining({ totalTokens: 12 }) }));
+  expect(chunks.join('')).toBe(content);
+});
+
+it.each(['malformed', 'oversized'] as const)('rejects a %s Codex SSE frame without publishing completion', async failure => {
+  const f = fixture(), error = vi.fn(), complete = vi.fn(), cancelled = vi.fn();
+  const chunks = [Buffer.from(reference.responseEvents.slice(0, 3).map(event => `data: ${JSON.stringify(event)}\r\n\r\n`).join('')),
+    ...(failure === 'malformed' ? [Buffer.from('data: {\r\ndata: PRIVATE_INVALID_PAYLOAD\r\n\r\n')]
+      : Array.from({ length: 9 }, () => Buffer.from(`:${'x'.repeat(128 * 1024)}\r\n`))),
+  ];
+  f.fetcher.mockResolvedValueOnce(catalogue()).mockResolvedValueOnce(new Response(new ReadableStream<Uint8Array>({
+    start(controller) { for (const chunk of chunks) controller.enqueue(chunk); }, cancel: cancelled,
+  }), { headers: { 'content-type': 'text/event-stream' } }));
+  const visible: string[] = [];
+  await f.provider.streamChat([user], text => { visible.push(text); }, complete, error);
+  expect(visible.join('')).toBe('ok'); expect(complete).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledExactlyOnceWith(new Error('OpenAI Codex request failed.'));
+  expect(cancelled).toHaveBeenCalledOnce();
+});
+
+it('keeps the existing linewise SSE dialect for a derived Codex facade', async () => {
+  const f = fixture();
+  class Derived extends OpenAICodexProvider {}
+  f.fetcher.mockResolvedValueOnce(catalogue()).mockResolvedValueOnce(new Response(
+    reference.responseEvents.map(event => `data: ${JSON.stringify(event)}`).join('\n')));
+  const derived = new Derived({ type: 'openai-codex', model: OPENAI_CODEX_MODELS[0].id }, f.source);
+  await expect(derived.chat([user])).resolves.toMatchObject({ content: 'ok' });
+});
+
+it('bounds explicit native Codex output without changing omission or granting derived transports a cap', async () => {
+  const f = fixture();
+  await f.provider.chat([user], { maxTokens: 1 });
+  expect(f.calls.at(-1)?.body?.max_output_tokens).toBe(16);
+  await f.provider.chat([user]);
+  expect(f.calls.at(-1)?.body).not.toHaveProperty('max_output_tokens');
+  const sent = f.calls.filter(call => call.body).length;
+  for (const maxTokens of [0, -1, 1.5, 128_001, Number.POSITIVE_INFINITY]) {
+    await expect(f.provider.chat([user], { maxTokens })).rejects.toThrow('OpenAI Codex request failed.');
+  }
+  expect(f.calls.filter(call => call.body)).toHaveLength(sent);
+  class Derived extends OpenAICodexProvider {}
+  await new Derived({ type: 'openai-codex', model: OPENAI_CODEX_MODELS[0].id }, f.source).chat([user], { maxTokens: 64 });
+  expect(f.calls.at(-1)?.body).not.toHaveProperty('max_output_tokens');
 });
 
 it('intersects discovery with account-listed pinned models, never static/custom fallback on failure', async () => {
@@ -248,7 +328,7 @@ it('retains native composite tool IDs and accepts paired text tool results', asy
     { id: 'result', role: 'tool', toolCallId: 'call_fixture|fc_fixture', content: 'result', timestamp: new Date(3) }]);
   expect(f.calls.at(-1)?.body?.input).toEqual([
     { role: 'user', content: [{ type: 'input_text', text: 'probe' }] },
-    { type: 'function_call', id: 'fc_fixture', call_id: 'call_fixture', name: 'echo', arguments: '{"x":1}' },
+    { type: 'function_call', id: 'fc_fixture', call_id: 'call_fixture', name: 'echo', arguments: '{"x":1}', status: 'completed' },
     { type: 'function_call_output', call_id: 'call_fixture', output: 'result' },
   ]);
 });
@@ -270,7 +350,7 @@ it('does not grant generic OpenAI private replay', async () => {
 });
 
 it('binds pinned Codex strict/grammar capabilities without trusting account catalogue metadata', () => {
-  expect(constrained.capabilities).toEqual(OPENAI_CODEX_MODELS.map(model => ({ model: model.id, strict: true, grammar: true })));
+  expect(constrained.capabilities).toEqual(OPENAI_CODEX_MODELS.slice(0, reference.models.length).map(model => ({ model: model.id, strict: true, grammar: true })));
   expect(reference.models.every(model => (model.compat as Record<string, unknown>)?.supportsOpenAIGrammarTools === true)).toBe(true);
 });
 
@@ -330,7 +410,9 @@ it.each(['gpt-5.3-codex-spark', 'gpt-6.1-sol'])('%s maps raw grammar input and p
       const history: Message[] = [user, assistant, { id: 'result', role: 'tool', name: 'echo', toolCallId: 'call_native|ctc_native', content: 'result', timestamp: new Date(3) }];
       const before = structuredClone(history);
       await call(history, vector.case === 'function' ? [{ ...grammarTool, constrainedSampling: false }] : [grammarTool]);
-      expect(f.calls.at(-1)?.body?.input, vector.case).toEqual(vector.expected); expect(history).toEqual(before);
+      expect(f.calls.at(-1)?.body?.input, vector.case).toEqual(vector.expected.map(item =>
+        item.type === 'function_call' || item.type === 'custom_tool_call' ? { ...item, status: 'completed' } : item));
+      expect(history).toEqual(before);
     }
   }
 });

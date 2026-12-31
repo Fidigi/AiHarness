@@ -1,5 +1,6 @@
-import type { CacheTranscriptNotice, SerializedSession, Session, SessionManager } from '@ai-harness/core';
-import { getCacheTranscriptNotices, readSideChat, serializeSession } from '@ai-harness/core';
+import type { SerializedSession, Session, SessionManager, TranscriptNotice } from '@ai-harness/core';
+import { getTranscriptNotices, readSideChat, serializeSession, TRANSCRIPT_NOTICE_SETTING, WorkspaceManager } from '@ai-harness/core';
+import type { ConfigurationStore } from '../config/config-store.js';
 
 export const DEFAULT_MESSAGE_PAGE_SIZE = 80;
 export const MAX_MESSAGE_PAGE_SIZE = 250;
@@ -102,20 +103,26 @@ export function visibleCustomText(entries:Awaited<ReturnType<SessionManager['get
   return items.reverse();
 }
 
-/** Presentation projection only: private router state and usage receipts never cross HTTP. */
-export async function sessionCacheNotices(manager: SessionManager, sessionId: string,
-  messageIds: readonly string[], enabled: boolean, readEntries=()=>manager.getActiveBranchEntries(sessionId)): Promise<{ cacheNotices: CacheTranscriptNotice[]; showCacheMissNotices: boolean }> {
+/** Passive presentation on the exact checkout; all-off and metadata-only reads need no ancestry. */
+export async function sessionTranscriptNotices(manager: SessionManager, session: Session,
+  messageIds: readonly string[], configuration: ConfigurationStore, readEntries = () => manager.getActiveBranchEntries(session.id)) {
+  const cwd = session.cwd, workspaceId = session.workspaceId, leaf = session.activeLeafId;
+  const settings = configuration.getNoticeSettings(workspaceId ?? (cwd ? WorkspaceManager.idForCanonicalPath(cwd) : undefined));
+  const kinds = Object.keys(TRANSCRIPT_NOTICE_SETTING) as TranscriptNotice['kind'][];
+  const noticeKinds = kinds.filter(kind => settings[TRANSCRIPT_NOTICE_SETTING[kind]]);
   const visible = new Set(messageIds);
-  let cacheNotices: CacheTranscriptNotice[] = [];
-  if (enabled && visible.size) {
+  let transcriptNotices: TranscriptNotice[] = [];
+  if (noticeKinds.length && visible.size) {
     try {
-      cacheNotices = getCacheTranscriptNotices(await readEntries())
-        .filter(notice => visible.has(notice.afterEntryId));
+      const entries = await readEntries();
+      if (manager.get(session.id) === session && session.cwd === cwd && session.workspaceId === workspaceId && session.activeLeafId === leaf) {
+        transcriptNotices = getTranscriptNotices(entries, settings).filter(notice => visible.has(notice.afterEntryId)).slice(-500);
+      }
     } catch {
       // Auxiliary presentation requires complete owned ancestry; never guess from a raw journal.
     }
   }
-  return { showCacheMissNotices: enabled, cacheNotices };
+  return { noticeKinds, transcriptNotices };
 }
 
 export function serializeSessionPage(

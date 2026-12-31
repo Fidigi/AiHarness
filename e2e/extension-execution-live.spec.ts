@@ -170,6 +170,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
     await expect(section.locator('.plugin-catalog-footer')).toBeVisible();
     expect(await effects()).toEqual([]);
     if(lifecycle!=='configured') {
+    await section.getByRole('button', { name: 'Add plugin', exact: true }).click();
     if(lifecycle==='scope-mask'||bulkGlobal) {
       await section.getByLabel('Package source').fill(packageRoot);
       await section.getByLabel('Install scope').selectOption('global');
@@ -270,7 +271,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const composer = page.getByRole('textbox', {name:'Message composer',exact:true});
       if (userCount === 0 && lifecycle === 'disable') {
         await composer.fill('/browser-package-prompt');
-        await expect(page.locator('.command-palette')).toContainText('browser-package-prompt');
+        await expect(page.locator('.composer-menu-results')).toContainText('browser-package-prompt');
         await composer.press('Tab');
         await expect(composer).toHaveValue('/browser-package-prompt ');
         await composer.press('Enter');
@@ -386,7 +387,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const owned=lifecycle==='wire-compact', compactPath=owned?'commands/owned-compact':'compact';
       const composer=page.getByRole('textbox',{name:'Message composer',exact:true});
       if(owned){
-        await composer.fill('/owned-compact');await expect(page.locator('.command-palette')).toContainText('owned-compact');
+        await composer.fill('/owned-compact');await expect(page.locator('.composer-menu-results')).toContainText('owned-compact');
         const vetoed=page.waitForResponse(response=>response.url().endsWith(`/sessions/${saved.id}/${compactPath}`)&&response.request().method()==='POST');
         await composer.fill('/owned-compact Do not generate');await page.getByRole('button',{name:'Send',exact:true}).click();
         expect((await (await vetoed).json()).output).toBe('preparation-failed');
@@ -419,7 +420,7 @@ for (const lifecycle of ['disable','update-remove','configured','scope-mask','bu
       const invoke=async(name:string)=>{
         const reply=page.waitForResponse(response=>response.url().endsWith('/commands/'+name)&&response.request().method()==='POST');
         await page.getByRole('textbox',{name:'Message composer',exact:true}).fill('/'+name);
-        await expect(page.locator('.command-palette')).toContainText(name);await page.getByRole('button',{name:'Send',exact:true}).click();
+        await expect(page.locator('.composer-menu-results')).toContainText(name);await page.getByRole('button',{name:'Send',exact:true}).click();
         const response=await reply;expect(response.status(),await response.text()).toBe(200);expect(JSON.parse((await response.json()).output)).toEqual({status:'accepted'});
         return /\/sessions\/([^/]+)\/commands\//.exec(response.url())![1];
       };

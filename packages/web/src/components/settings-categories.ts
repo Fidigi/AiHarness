@@ -30,7 +30,7 @@ export function modelSettingsPanel(section: SettingsSection): ModelSettingsPanel
 
 export const settingsCategories = [
   { id: 'general', section: 'appearance', icon: 'settings' },
-  { id: 'models', section: 'providers', icon: 'globe' },
+  { id: 'models', section: 'providers', icon: 'bot' },
   { id: 'skills', section: 'skills', icon: 'file' },
   { id: 'tools', section: 'tools', icon: 'tool' },
   { id: 'plugins', section: 'plugins', icon: 'folder' },

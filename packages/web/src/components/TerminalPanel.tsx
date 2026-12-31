@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Terminal as XtermTerminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
+import './terminal-panel.css';
+import type { TerminalPlacement, WorkspaceTabHosts } from './WorkspacePanelBoundary';
 import {
   closeTerminal,
   createTerminal,
@@ -24,6 +27,7 @@ interface StoredTerminalState {
   version: 1;
   open: boolean;
   activeId?: string;
+  placement?: TerminalPlacement;
   ids: string[];
 }
 
@@ -52,8 +56,10 @@ function writeState(workspaceId: string, state: StoredTerminalState): void {
   try { window.sessionStorage.setItem(storageKey(workspaceId), JSON.stringify(state)); } catch { /* Optional storage. */ }
 }
 
-function TerminalSurface({ snapshot, onSnapshot, onError }: {
+function TerminalSurface({ snapshot, hasNotice, onSnapshot, onError, focusOnMount }: {
   snapshot: TerminalSnapshot;
+  hasNotice: boolean;
+  focusOnMount: boolean;
   onSnapshot: (snapshot: TerminalSnapshot) => void;
   onError: (message: string) => void;
 }) {
@@ -68,7 +74,7 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
   const modifiersRef = useRef(modifiers);
   const theme = useTerminalTheme();
   const extraKeysVisible = useTerminalExtraKeysVisible();
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const messages = useRef(terminalLifecycleMessages(locale));
   messages.current = terminalLifecycleMessages(locale);
   const resetModifiers = () => { modifiersRef.current = NO_TERMINAL_MODIFIERS; setModifiers(NO_TERMINAL_MODIFIERS); };
@@ -87,42 +93,72 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const readFont = () => {
+      const css = getComputedStyle(document.documentElement);
+      return { fontFamily: `${css.getPropertyValue('--font-mono')}"Noto Sans Mono", "JetBrains Mono", Consolas, monospace`,
+        fontSize: (parseInt(css.getPropertyValue('--chat-size'), 10) || 14) - 1,
+        fontWeight: Number(css.getPropertyValue('--font-mono-weight')) || 400 };
+    };
     const terminal = new XtermTerminal({
       cursorBlink: true,
       convertEol: false,
       allowTransparency: true,
-      fontFamily: '"Noto Sans Mono", "JetBrains Mono", Consolas, monospace',
-      fontSize: 13,
+      ...readFont(),
       scrollback: 10_000,
       theme: { ...TERMINAL_THEMES[theme] },
       disableStdin: true,
     });
     terminalRef.current = terminal;
     terminal.open(container);
-    terminal.focus();
+    if (focusOnMount) terminal.focus();
     let disposed = false;
     let latestSnapshot = snapshot;
     let resizeTimer = 0;
+    let resizing = false, resizePending = false;
     const controller = new AbortController();
 
+    const screen = container.querySelector<HTMLElement>('.xterm-screen');
+    const scrollbar = container.querySelector<HTMLElement>('.xterm-scrollable-element > .scrollbar.vertical');
     const sendSize = () => {
-      const width = Math.max(20, Math.floor(container.clientWidth / 8.2));
-      const height = Math.max(5, Math.floor(container.clientHeight / 17));
-      const cols = Math.min(500, width);
-      const rows = Math.min(200, height);
-      if (terminal.cols !== cols || terminal.rows !== rows) terminal.resize(cols, rows);
       window.clearTimeout(resizeTimer);
+      if (disposed || !container.clientWidth || !container.clientHeight || !screen) return;
+      // Measure the rendered cell grid, not a nominal font size. Leave room for
+      // the actual terminal padding and scrollbar before giving columns to the PTY.
+      const grid = screen.getBoundingClientRect();
+      if (!grid.width || !grid.height) return;
+      const style = getComputedStyle(container);
+      const width = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - (scrollbar?.offsetWidth ?? 0);
+      const height = container.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const cols = Math.max(20, Math.min(500, Math.floor(width / (grid.width / terminal.cols))));
+      const rows = Math.max(5, Math.min(200, Math.floor(height / (grid.height / terminal.rows))));
+      if (terminal.cols !== cols || terminal.rows !== rows) terminal.resize(cols, rows);
+      if (!readyRef.current || !runningRef.current) return;
+      if (resizing) { resizePending = true; return; }
+      if (latestSnapshot.cols === cols && latestSnapshot.rows === rows) return;
       resizeTimer = window.setTimeout(() => {
-        if (disposed || !runningRef.current) return;
+        if (disposed || !readyRef.current || !runningRef.current || !container.clientWidth || !container.clientHeight) return;
+        resizing = true;
         void resizeTerminal(snapshot.id, cols, rows, controller.signal).then(result => {
+          resizing = false;
           if (!disposed && runningRef.current && result.success && result.data?.status === 'running') {
             latestSnapshot = result.data; onSnapshot(result.data);
           }
+          // Refit after acknowledgement, even if the latest layout matches the pre-request size.
+          if (resizePending) { resizePending = false; sendSize(); }
         });
       }, 120);
     };
     const observer = new ResizeObserver(sendSize);
     observer.observe(container);
+    let refitFrame = 0;
+    const unsubscribeTypography = window.aihTypography?.subscribe(() => {
+      const next = readFont(), current = terminal.options;
+      if (next.fontSize === current.fontSize && next.fontFamily === current.fontFamily && next.fontWeight === current.fontWeight) return;
+      terminal.options = next;
+      cancelAnimationFrame(refitFrame);
+      refitFrame = requestAnimationFrame(sendSize);
+    });
+    void document.fonts.ready.then(sendSize);
     sendSize();
 
     const mayWrite = () => !disposed && terminalRef.current === terminal && readyRef.current && runningRef.current;
@@ -216,6 +252,7 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
                 terminal.writeln(`\r\n\x1b[33m[${messages.current.truncated}]\x1b[0m`);
                 offsetRef.current = record.oldestOffset;
               }
+              sendSize();
             } else if (record.event.type === 'output') {
               if (record.event.endOffset <= offsetRef.current) continue;
               if (record.event.offset !== offsetRef.current) throw new TerminalStreamError();
@@ -260,6 +297,8 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
       observer.disconnect();
+      unsubscribeTypography?.();
+      cancelAnimationFrame(refitFrame);
       window.clearTimeout(resizeTimer);
       input.dispose();
       terminal.dispose();
@@ -278,24 +317,41 @@ function TerminalSurface({ snapshot, onSnapshot, onError }: {
     modifiersRef.current = { ...modifiersRef.current, [key]: !modifiersRef.current[key] };
     setModifiers(modifiersRef.current);
   };
+  const status = snapshot.status !== 'running' ? messages.current.status[snapshot.status]
+    : !inputEnabled ? messages.current.connecting : undefined;
   return <>
+    {status && !hasNotice && <p className="terminal-lifecycle" role="status">{status}{snapshot.exitCode !== undefined && ` · ${t('chat.commandExit', { code: snapshot.exitCode })}`}</p>}
     <div className="terminal-surface" data-terminal-theme={theme} ref={containerRef} role="application" aria-label={snapshot.name} />
     {extraKeysVisible && <TerminalExtraKeys disabled={!inputEnabled} modifiers={modifiers} locale={locale}
       onKey={pressKey} onModifier={toggleModifier} />}
   </>;
 }
 
-export default function TerminalPanel({ initialOpen = false }: { initialOpen?: boolean }) {
+export default function TerminalPanel({ placement, place, launcherHost, hideFocusTarget, workspaceTabs, selected }: {
+  placement?: TerminalPlacement; place: (placement?: TerminalPlacement) => void;
+  launcherHost: HTMLElement | null; hideFocusTarget?: RefObject<HTMLButtonElement | null>;
+  workspaceTabs?: WorkspaceTabHosts; selected: boolean;
+}) {
+  const panelId = useId();
+  const [surface] = useState(() => document.createElement('section'));
+  const dockAnchor = useRef<HTMLSpanElement>(null);
+  const reader = placement === 'reader';
+  const hosts = reader && workspaceTabs?.pane.isConnected ? workspaceTabs : undefined;
+  const open = !!placement;
+  const shown = placement === 'dock' || !!hosts && selected;
+  const [fullWidth, setFullWidth] = useState(false);
+  const moveButton = useRef<HTMLButtonElement>(null);
   const workspace = useSessionStore(state => state.workspace);
   const workspaceOperationTrusted = Boolean(workspace
     && (workspace.operationTrusted ?? workspace.trusted));
   const { t, locale } = useI18n();
   const terminalTheme = useTerminalTheme();
   const controlMessages = terminalControlMessages(locale);
+  const lifecycleMessages = terminalLifecycleMessages(locale);
+  const exitDetail = (terminal: TerminalSnapshot) => terminal.exitCode === undefined
+    ? '' : ` · ${t('chat.commandExit', { code: terminal.exitCode })}`;
   const initial = useMemo(() => workspace ? readState(workspace.id) : { version: 1 as const, open: false, ids: [] }, [workspace?.id]);
-  const initialOpenRef = useRef(initialOpen);
-  const createOnMountRef = useRef(initialOpen && !initial.open);
-  const [open, setOpen] = useState(initialOpen || initial.open);
+  const createOnMountRef = useRef(open && !initial.open);
   const [terminals, setTerminals] = useState<TerminalSnapshot[]>([]);
   const [activeId, setActiveId] = useState<string | undefined>(initial.activeId);
   const [error, setError] = useState('');
@@ -303,7 +359,64 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
   const [creating, setCreating] = useState(false);
   const scope = useRef<AbortController | undefined>(undefined);
   const hydrated = useRef(false);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
+  const hiddenFrom = useRef<TerminalPlacement>(undefined);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const tabStrip = useRef<HTMLElement>(null);
+  const returnToAdd = useRef<AbortController | undefined>(undefined);
   const active = terminals.find(terminal => terminal.id === activeId) ?? terminals[0];
+
+  useLayoutEffect(() => () => surface.remove(), [surface]);
+  useLayoutEffect(() => {
+    // Keep a single portal container: changing its parent does not remount xterm or its PTY stream.
+    const parent = hosts?.pane ?? dockAnchor.current?.parentElement;
+    surface.id = panelId;
+    surface.setAttribute('aria-label', t('terminal.title'));
+    const wasHidden = surface.hidden || !surface.isConnected;
+    surface.hidden = !shown || !workspaceOperationTrusted;
+    surface.className = surface.hidden ? '' : reader ? 'terminal-panel terminal-in-reader' : 'terminal-panel';
+    surface.toggleAttribute('data-full-width', !reader && fullWidth);
+    if (parent && surface.parentElement !== parent) {
+      if (hosts) parent.append(surface);
+      else dockAnchor.current?.after(surface);
+    }
+    if (shown && moveFocus.current) {
+      moveFocus.current = false;
+      moveButton.current?.focus({ preventScroll: true });
+    } else if (shown && reader && document.activeElement === document.body && (wasHidden || active)) {
+      hosts?.terminal.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    }
+    if (!open && hiddenFrom.current) {
+      const tab = hiddenFrom.current === 'reader'
+        ? workspaceTabs?.terminal.parentElement?.querySelector<HTMLButtonElement>('[data-active-file]') : undefined;
+      hiddenFrom.current = undefined;
+      if (document.activeElement === document.body) {
+        [tab, hideFocusTarget?.current, launcher.current].find(target => target?.getClientRects().length)?.focus({ preventScroll: true });
+      }
+    }
+  }, [surface, panelId, t, reader, hosts, shown, open, fullWidth, active?.id, workspaceOperationTrusted, workspaceTabs, hideFocusTarget]);
+  useLayoutEffect(() => {
+    const controller = returnToAdd.current;
+    returnToAdd.current = undefined;
+    if (controller && controller === scope.current && !controller.signal.aborted && open && !terminals.length
+      && document.activeElement === document.body) addButton.current?.focus();
+  }, [open, terminals]);
+  useLayoutEffect(() => {
+    const strip = tabStrip.current;
+    const row = strip?.querySelector('.active');
+    if (!strip || !row) return;
+    const reveal = () => {
+      const viewport = strip.getBoundingClientRect(), selected = row.getBoundingClientRect();
+      const delta = selected.left < viewport.left ? Math.floor(selected.left - viewport.left)
+        : Math.max(0, Math.ceil(selected.right - viewport.right));
+      if (delta) strip.scrollBy({ left: delta, behavior: 'instant' });
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [shown, active?.id, workspaceOperationTrusted, hosts]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -316,7 +429,6 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
       return;
     }
     const stored = readState(workspace.id);
-    setOpen(initialOpenRef.current || stored.open);
     setTerminals([]);
     setActiveId(stored.activeId);
     setError('');
@@ -324,7 +436,6 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
     void (async () => {
       const result = await listTerminals(workspace.cwd, controller.signal);
       if (!current) return;
-      initialOpenRef.current = false;
       if (!result.success || !result.data) {
         setLoading(false);
         setTerminals([]);
@@ -353,20 +464,9 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
   }, [workspace?.cwd, workspace?.id, workspaceOperationTrusted, t]);
 
   useEffect(() => {
-    const toggle = () => setOpen(value => !value);
-    const show = () => setOpen(true);
-    window.addEventListener('aih-toggle-terminal', toggle);
-    window.addEventListener('aih-open-terminal', show);
-    return () => {
-      window.removeEventListener('aih-toggle-terminal', toggle);
-      window.removeEventListener('aih-open-terminal', show);
-    };
-  }, []);
-
-  useEffect(() => {
     if (!workspace || !workspaceOperationTrusted || !hydrated.current) return;
-    writeState(workspace.id, { version: 1, open, activeId: active?.id, ids: terminals.map(item => item.id) });
-  }, [active?.id, open, terminals, workspace, workspaceOperationTrusted]);
+    writeState(workspace.id, { version: 1, open, placement, activeId: active?.id, ids: terminals.map(item => item.id) });
+  }, [active?.id, open, placement, terminals, workspace, workspaceOperationTrusted]);
 
   const add = async () => {
     const controller = scope.current;
@@ -382,10 +482,9 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
     hydrated.current = true;
     setTerminals(items => [...items.filter(item => item.id !== result.data!.id), result.data!]);
     setActiveId(result.data.id);
-    setOpen(true);
   };
 
-  const close = async (terminal: TerminalSnapshot) => {
+  const close = async (terminal: TerminalSnapshot, origin: HTMLButtonElement) => {
     if (terminal.status === 'running' && !window.confirm(t('terminal.closeConfirmation', { name: terminal.name }))) return;
     const controller = scope.current;
     if (!controller || controller.signal.aborted) return;
@@ -395,48 +494,80 @@ export default function TerminalPanel({ initialOpen = false }: { initialOpen?: b
       setError(result.error || t('terminal.closeFailed'));
       return;
     }
+    if (document.activeElement === origin) returnToAdd.current = controller;
     setTerminals(items => items.filter(item => item.id !== terminal.id));
     setActiveId(id => id === terminal.id ? terminals.find(item => item.id !== terminal.id)?.id : id);
   };
 
   if (!workspace || !workspaceOperationTrusted) return null;
-  if (!open) {
-    return <button className="terminal-launcher" disabled={loading || creating} onClick={() => {
-      if (terminals.length) setOpen(true);
-      else void add();
-    }} aria-label={t('terminal.open')}><Icon name="terminal" /></button>;
-  }
-
-  return (
-    <section className="terminal-panel" aria-label={t('terminal.title')}>
+  const selectTerminal = (id?: string) => {
+    if (id !== active?.id) setError('');
+    setActiveId(id);
+  };
+  const move = () => {
+    moveFocus.current = surface.contains(document.activeElement);
+    place(reader ? 'dock' : 'reader');
+  };
+  return <>
+    <span ref={dockAnchor} hidden />
+    {!shown && launcherHost && createPortal(<button ref={launcher} className="terminal-launcher" disabled={loading || creating} onClick={() => {
+      place('reader');
+      if (!terminals.length) void add();
+    }} aria-label={t('terminal.open')}><Icon name="terminal" /></button>, launcherHost)}
+    {hosts && createPortal((terminals.length ? terminals : [undefined]).map(terminal => {
+      const current = selected && terminal?.id === active?.id;
+      return <button key={terminal?.id ?? 'empty'} type="button" role="tab" tabIndex={current ? 0 : -1} aria-controls={panelId}
+        aria-selected={current} aria-description={terminal && lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
+        onClick={() => { place('reader'); selectTerminal(terminal?.id); }}>
+        <Icon name="terminal" /> {terminal?.name ?? t('terminal.title')}
+        {terminal && <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />}
+      </button>;
+    }), hosts.terminal)}
+    {open && createPortal(<>
       <header>
-        <nav aria-label={t('terminal.tabs')}>
-          {terminals.map(terminal => (
-            <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
-              <button onClick={() => setActiveId(terminal.id)}>
-                <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
-                {terminal.name}
-              </button>
-              <button onClick={() => void close(terminal)} aria-label={t('terminal.close', { name: terminal.name })}><Icon name="close" /></button>
-            </div>
-          ))}
-          <button className="terminal-add" disabled={loading || creating} onClick={() => void add()} aria-label={t('terminal.new')}><Icon name="plus" /></button>
-        </nav>
+        <div className="terminal-switcher">
+          {reader ? active && <button onClick={event => void close(active, event.currentTarget)}
+            aria-label={t('terminal.close', { name: active.name })}><Icon name="close" /></button>
+          : <nav ref={tabStrip} aria-label={t('terminal.tabs')}>
+            {terminals.map(terminal => (
+              <div className={terminal.id === active?.id ? 'active' : ''} key={terminal.id}>
+                <button aria-current={terminal.id === active?.id || undefined} aria-description={lifecycleMessages.status[terminal.status] + exitDetail(terminal)}
+                  onClick={() => selectTerminal(terminal.id)}>
+                  <span className={`terminal-status ${terminal.status}`} aria-hidden="true" />
+                  <span className="terminal-name">{terminal.name}</span>
+                </button>
+                <button onClick={event => void close(terminal, event.currentTarget)} aria-label={t('terminal.close', { name: terminal.name })}><Icon name="close" /></button>
+              </div>
+            ))}
+          </nav>}
+          <button ref={addButton} className="terminal-add" disabled={loading || creating} onClick={() => void add()} aria-label={t('terminal.new')}><Icon name="plus" /></button>
+        </div>
         <div>
-          {active && <small>{active.shell} · {active.cols}×{active.rows}{active.exitCode === undefined ? '' : ` · exit ${active.exitCode}`}</small>}
+          {active && <small>{active.shell} · {active.cols}×{active.rows}{exitDetail(active)}</small>}
           <select className="terminal-theme" aria-label={controlMessages.theme} value={terminalTheme}
             onChange={event => setTerminalTheme(event.target.value === 'light' ? 'light' : 'dark')}>
             <option value="dark">{controlMessages.dark}</option><option value="light">{controlMessages.light}</option>
           </select>
-          <button onClick={() => setOpen(false)} aria-label={t('terminal.hide')}><Icon name="chevron-down" /></button>
+          {!reader && (workspaceTabs || fullWidth) && <button type="button" className="terminal-width" aria-label={controlMessages.fullWidth}
+            aria-pressed={fullWidth} onClick={() => setFullWidth(!fullWidth)}>
+            <Icon name={fullWidth ? 'minimize' : 'maximize'} />
+          </button>}
+          <button ref={moveButton} type="button" onClick={move} aria-label={reader ? lifecycleMessages.moveToDock : lifecycleMessages.moveToReader}>
+            <Icon name={reader ? 'chevron-down' : 'panels'} />
+          </button>
+          <button onClick={event => {
+            hiddenFrom.current = document.activeElement === event.currentTarget ? placement : undefined;
+            place();
+          }} aria-label={t('terminal.hide')}><Icon name="close" /></button>
         </div>
       </header>
       {error && <p className="terminal-error" role="alert">{error}</p>}
-      {active ? <TerminalSurface key={active.id} snapshot={active}
+      {active ? <TerminalSurface key={active.id} snapshot={active} hasNotice={!!error} focusOnMount={!reader && shown}
         onSnapshot={next => setTerminals(items => items.map(item => item.id !== next.id ? item
           : item.status !== 'running' && next.status === 'running' ? item : { ...next, lastOffset: Math.max(item.lastOffset, next.lastOffset) }))}
         onError={setError} />
-        : <div className="terminal-empty"><p>{t('terminal.empty')}</p><button disabled={loading || creating} onClick={() => void add()}>{t('terminal.new')}</button></div>}
-    </section>
-  );
+        : loading || creating ? <div className="terminal-empty" role="status"><p>{loading ? t('common.loading') + '…' : lifecycleMessages.creating}</p></div>
+        : <div className="terminal-empty">{!error && <p>{t('terminal.empty')}</p>}<button onClick={() => void add()}>{t('terminal.new')}</button></div>}
+    </>, surface)}
+  </>;
 }

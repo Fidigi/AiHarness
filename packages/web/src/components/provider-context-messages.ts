@@ -7,6 +7,8 @@ const messages = {
     custom: 'Custom providers',
     back: 'Back to provider connections',
     unavailable: 'The selected provider is unavailable in this view.',
+    environment: 'Managed by the server environment. This connection cannot be disconnected here.',
+    testUnavailable: 'Connect this provider before testing the connection.',
   },
   fr: {
     navigation: 'Connexions fournisseurs',
@@ -14,6 +16,8 @@ const messages = {
     custom: 'Fournisseurs personnalisés',
     back: 'Retour aux connexions fournisseurs',
     unavailable: 'Le fournisseur sélectionné n’est pas disponible dans cette vue.',
+    environment: 'Gérée par l’environnement serveur. Cette connexion ne peut pas être déconnectée ici.',
+    testUnavailable: 'Connectez ce fournisseur avant de tester sa connexion.'
   },
 } as const;
 

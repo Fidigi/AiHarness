@@ -12,15 +12,15 @@ describe('explicit mixed OpenRouter SDK', () => {
   it('composes bounded native catalogues without confusing overlapping operations or reserving a host', async () => {
     expect(providers).toHaveProperty('OpenRouterProvider');
     const provider = new providers.OpenRouterProvider({ type: 'operator-router', apiKey: 'disposable-mixed-key', model: overlap });
-    expect(await provider.getAvailableModels()).toHaveLength(393);
+    expect(await provider.getAvailableModels()).toHaveLength(405);
     expect(provider.canDiscoverModels()).toBe(false);
     expect(provider.getModelApi(a)).toBe('anthropic-messages'); expect(provider.getModelApi(overlap)).toBe('openai-completions');
     expect(provider.getModelApi(t)).toBe('typesafe-system-one');
-    expect(provider.getModelApi('black-forest-labs/flux-3-image')).toBe('openrouter-images');
+    expect(provider.getModelApi('black-forest-labs/flux-3-image')).toBe('openrouter-image-endpoint');
     expect(provider.getModelApi('future/private')).toBeUndefined();
     const models = new SpecializedModels(provider);
-    expect(models.getModelsOfType('image')).toHaveLength(61);
-    expect(models.getModelsOfType('classifier')).toHaveLength(22);
+    expect(models.getModelsOfType('image')).toHaveLength(71);
+    expect(models.getModelsOfType('classifier')).toHaveLength(53);
     expect(models.getModelsOfType('image').find(profile => profile.id === overlap)?.api).toBe('openrouter-images');
     expect(models.getModelsOfType('classifier').find(profile => profile.id === `${overlap}:classifier`)).toMatchObject({ api: 'openai-completions', virtual: true });
     expect(JSON.stringify(provider.getSpecializedModels())).not.toContain('disposable-mixed-key');
@@ -66,6 +66,44 @@ describe('explicit mixed OpenRouter SDK', () => {
     expect(calls[2].body.questions.approved.type).toBe('noul'); expect(calls[3].body.modalities).toContain('image');
     await expect(provider.chat([], { model: t })).rejects.toThrow('OpenRouter chat model is not supported.');
     expect(calls).toHaveLength(4);
+  });
+
+  it.each([
+    { name: 'mixed', Adapter: providers.OpenRouterProvider, Derived: class extends providers.OpenRouterProvider {} },
+    { name: 'standalone', Adapter: providers.OpenRouterCompletionsProvider, Derived: class extends providers.OpenRouterCompletionsProvider {} },
+  ])('admits GLM Latest images for chat only on $name', async ({ Adapter, Derived }) => {
+    const model = '~z-ai/glm-latest', config = { type: 'operator-router', model, apiKey: 'synthetic-glm' };
+    const bodies: Record<string, any>[] = [];
+    const server = createServer(async (request, response) => {
+      let text = ''; for await (const chunk of request) text += chunk;
+      bodies.push(JSON.parse(text));
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ model, choices: [{ message: { content: '{"label":"yes"}' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 } } }));
+    });
+    servers.push(server); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1`;
+    const provider = new Adapter({ ...config, baseUrl }), bridge = new SpecializedModels(provider);
+    const images = [{ mediaType: 'image/png' as const, data: png }], virtual = `${model}:classifier`;
+    const messages = [{ id: 'u', role: 'user' as const, content: 'check', timestamp: new Date(0),
+      blocks: [{ type: 'image' as const, mediaType: 'image/png', url: `data:image/png;base64,${png}` }] }];
+    const reply = await provider.chat(messages);
+    expect(reply.usage?.costUsd).toBeCloseTo(0.00000842, 12);
+    expect(bodies[0].messages[0].content).toEqual([{ type: 'text', text: 'check' }, { type: 'image_url', image_url: { url: messages[0].blocks[0].url } }]);
+    const descriptor = bridge.getAvailableOfType('classifier').find(item => item.id === virtual);
+    expect(descriptor?.virtual).toBe(true); expect(descriptor?.imageInput).not.toBe(true);
+    const request = { model, input: 'check', labels: ['yes', 'no'], images };
+    const questions = { model, state: {}, questions: { ok: { type: 'boolean' as const, prompt: 'OK?' } }, images };
+    await expect(provider.classify(request)).rejects.toThrow('does not support image');
+    await expect(provider.classifyQuestions(questions)).rejects.toThrow('does not support image');
+    await expect(bridge.classify({ ...request, model: virtual })).rejects.toThrow('does not support image');
+    await expect(bridge.classifyQuestions({ ...questions, model: virtual })).rejects.toThrow('does not support image');
+    const rewritten = new SpecializedModels(provider, undefined, async (_, original) => ({ ...original, images }));
+    await expect(rewritten.classify({ model: virtual, input: 'check', labels: request.labels })).rejects.toThrow('operation failed');
+    await expect(new Derived({ ...config, baseUrl }).chat(messages)).rejects.toThrow('does not support images');
+    expect(bodies).toHaveLength(1);
+    expect((await bridge.classify({ model: virtual, input: 'check', labels: request.labels })).label).toBe('yes');
+    expect(bodies).toHaveLength(2);
   });
 
   it('captures the native stream operation when the configured chat API changes during an awaited callback', async () => {

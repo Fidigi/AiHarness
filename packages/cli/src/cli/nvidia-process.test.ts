@@ -10,11 +10,14 @@ const cli = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const core = fileURLToPath(new URL('../../../core/dist/index.js', import.meta.url));
 
 describe('emitted CLI Nvidia composition', () => {
-  it.each((['print', 'json', 'rpc'] as const).flatMap(mode => (['off', 'high'] as const).flatMap(thinking => [false, true].map(native => ({ mode, thinking, native })))) )('$mode/$thinking/native=$native conserves physical effort, windows and C provenance', async ({ mode, thinking, native }) => {
+  it.each([
+    ...(['print', 'json', 'rpc'] as const).flatMap(mode => (['off', 'high'] as const).flatMap(thinking => [false, true].map(native => ({ mode, thinking, native, model: 'deepseek-ai/deepseek-v4.1-flash' })))),
+    { mode: 'rpc', thinking: 'high', native: true, model: 'moonshotai/kimi-k3.1-pro' },
+  ])('$model/$mode/$thinking/native=$native conserves physical effort, windows and C provenance', async ({ mode, thinking, native, model }) => {
     const provider = native ? 'nvidia' : 'nvidia-native';
     const root = await mkdtemp(path.join(os.tmpdir(), 'aih-nvidia-cli-'));
     const cwd = path.join(root, 'work'), agent = path.join(root, 'agent'), sessions = path.join(root, 'sessions');
-    const key = 'disposable-cli-nvidia-key', model = 'deepseek-ai/deepseek-v4.1-flash', api = 'openai-completions', effective = thinking;
+    const key = 'disposable-cli-nvidia-key', kimi = model === 'moonshotai/kimi-k3.1-pro', api = 'openai-completions', effective = thinking;
     const calls: Array<{ url?: string; headers: import('node:http').IncomingHttpHeaders; body: Record<string, unknown> }> = [];
     let fixtureError: unknown;
     const wire = createServer(async (request, response) => {
@@ -53,22 +56,25 @@ describe('emitted CLI Nvidia composition', () => {
         const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
         expect(records.find(record => record.type === 'message_end' && record.message?.role === 'assistant')?.message.api).toBe(api);
         if (mode === 'rpc') {
-          const profile = { id: model, api, name: 'DeepSeek V4.1 Flash', reasoning: true, input: ['text', 'image'], contextWindow: 1000000, maxTokens: 384000 };
+          const profile = kimi ? { id: model, api, name: 'Kimi K3.1 Pro', reasoning: true, input: ['text', 'image'], contextWindow: 1048576, maxTokens: 65536 }
+            : { id: model, api, name: 'DeepSeek V4.1 Flash', reasoning: true, input: ['text', 'image'], contextWindow: 1000000, maxTokens: 384000 };
           expect(records.find(record => record.id === 'nvidia-state')?.data.model).toMatchObject(profile);
           expect(records.find(record => record.id === 'nvidia-state')?.data.thinkingLevel).toBe(effective);
-          expect(records.find(record => record.id === 'nvidia-levels')?.data.levels).toEqual(['off', 'high', 'max']);
+          expect(records.find(record => record.id === 'nvidia-levels')?.data.levels).toEqual(kimi ? ['off', 'minimal', 'low', 'medium', 'high'] : ['off', 'high', 'max']);
           const models = records.find(record => record.id === 'nvidia-models')?.data.models;
-          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(21);
+          expect(models.filter((entry: { provider: string }) => entry.provider === provider)).toHaveLength(20);
           expect(models).toContainEqual(expect.objectContaining({ provider, ...profile }));
           expect(models).toContainEqual(expect.objectContaining({ provider, id: 'moonshotai/kimi-k3', name: 'Kimi K3', contextWindow: 1048576, maxTokens: 131072 }));
         }
       }
       expect(fixtureError).toBeUndefined(); expect(calls).toHaveLength(1);
-      expect(calls[0]).toMatchObject({ url: '/owned%2Fnvidia/v1/chat/completions', body: { model, stream: true, max_tokens: 384000, thinking: { type: thinking === 'off' ? 'disabled' : 'enabled' }, stream_options: { include_usage: true } } });
+      expect(calls[0]).toMatchObject({ url: '/owned%2Fnvidia/v1/chat/completions', body: { model, stream: true, max_tokens: kimi ? 65536 : 384000, ...(kimi ? {} : { thinking: { type: thinking === 'off' ? 'disabled' : 'enabled' } }), stream_options: { include_usage: true } } });
       expect(calls[0].body).not.toHaveProperty('max_completion_tokens'); expect(calls[0].body).not.toHaveProperty('store'); expect(calls[0].body).not.toHaveProperty('reasoning_effort'); expect(calls[0].body).not.toHaveProperty('tool_stream');
       for (const tool of calls[0].body.tools as Array<{ function: object }>) expect(tool.function).not.toHaveProperty('strict');
+      if (kimi) expect(calls[0].body).not.toHaveProperty('thinking');
       expect(calls[0].body.messages).toEqual(expect.arrayContaining([expect.objectContaining({ role: 'system' })]));
       expect(calls[0]?.headers.authorization).toBe(`Bearer ${key}`); expect(calls[0]?.headers['nvcf-poll-seconds']).toBe('3600');
+      expect(calls[0]?.headers['x-billing-invoke-origin']).toBe(native ? 'AiHarness' : undefined);
       for (const name of ['x-api-key', 'api-key', 'anthropic-version']) expect(calls[0]?.headers[name]).toBeUndefined();
       const entries = (await Promise.all((await readdir(sessions)).filter(name => name.endsWith('.jsonl')).map(name => readFile(path.join(sessions, name), 'utf8'))))
         .flatMap(text => text.trim().split('\n').map(line => JSON.parse(line)));

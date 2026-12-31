@@ -15,6 +15,7 @@ export interface TogetherProfile {
   readonly thinkingLevelMap: Readonly<Record<PublishedThinkingLevel, string | null>>;
   readonly thinkingFormat: 'openai' | 'together';
   readonly supportsReasoningEffort: boolean;
+  readonly chatOnly?: true;
   readonly declaredInputLimits?: Readonly<{ images: Readonly<{ resize: Readonly<{ maxWidth: number; maxHeight: number; maxBytes: number; jpegQuality: number }> }> }>;
 }
 // Reviewed Together policy, including detected format and supported-level defaults; resize remains declarative.
@@ -36,6 +37,25 @@ export const TOGETHER_MODELS: readonly TogetherProfile[] = Object.freeze([
   {"id":"zai-org/GLM-5.2","name":"GLM-5.2","api":"openai-completions","contextWindow":1048575,"maxOutputTokens":164000,"reasoning":true,"declaredInput":["text"],"pricing":{"inputPerMillion":1.4,"outputPerMillion":4.4,"cacheReadPerMillion":0.26,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":null,"low":null,"medium":null,"high":"high","xhigh":null,"max":null},"thinkingFormat":"together","supportsReasoningEffort":false},
   {"id":"zai-org/GLM-5.3","name":"GLM-5.3","api":"openai-completions","contextWindow":1048576,"maxOutputTokens":262144,"reasoning":true,"declaredInput":["text"],"pricing":{"inputPerMillion":1.4,"outputPerMillion":4.4,"cacheReadPerMillion":0.26,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":null,"low":null,"medium":null,"high":"high","xhigh":null,"max":null},"thinkingFormat":"together","supportsReasoningEffort":false},
   {"id":"zai-org/GLM-5.3-Flash","name":"GLM-5.3-Flash","api":"openai-completions","contextWindow":1048575,"maxOutputTokens":400000,"reasoning":true,"declaredInput":["text","image"],"pricing":{"inputPerMillion":0.15,"outputPerMillion":0.5,"cacheReadPerMillion":0.03,"cacheWritePerMillion":0},"thinkingLevelMap":{"off":"off","minimal":null,"low":null,"medium":null,"high":"high","xhigh":null,"max":null},"thinkingFormat":"together","supportsReasoningEffort":false,"declaredInputLimits":{"images":{"resize":{"maxWidth":2000,"maxHeight":2000,"maxBytes":4718592,"jpegQuality":80}}}},
+  ...([
+    ['deepseek-ai/DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash 1017', 1048576, 384000, true, 0.3, 1.2, 0.006],
+    ['deepseek-ai/DeepSeek-V4.1-Flash-1017-fast', 'DeepSeek V4.1 Flash 1017 Fast', 1048576, 384000, true, 0.6, 2.4, 0.012],
+    ['elorian-labs/glimpse-1.0', 'Glimpse 1.0', 262144, 256000, true, 0.6, 3, 0.06],
+    ['meta-models/Muse-Glimmer-30B', 'Muse Glimmer 30B', 131072, 131072, true, 0.35, 1.5, 0.04],
+    ['MiniMaxAI/MiniMax-M3.1-Flash', 'MiniMax-M3.1-Flash', 1048576, 512000, true, 0.15, 0.6, 0.015],
+    ['Qwen/Qwen3.7-Plus', 'Qwen3.7 Plus', 1000000, 131072, false, 0.32, 1.28, 0],
+    ['Qwen/Qwen3.8-Flash', 'Qwen3.8 Flash', 1000000, 131072, true, 0.15, 0.47, 0],
+    ['Qwen/Qwen4-Max', 'Qwen4 Max', 1000000, 262144, true, 1.5, 4.5, 0.075],
+    ['ricursive-ai/Ripple-65B-Preview', 'Ripple 65B Preview', 131072, 131072, false, 0.2, 0.6, 0.02],
+    ['tencent/Hy4', 'Hy4', 1048576, 65536, true, 0.834, 2.501, 0.042],
+    ['thinkingmachines/Inkling-2-Small', 'Inkling 2 Small', 1048576, 262144, true, 0.3, 1, 0.03],
+  ] as const).map(([id, name, contextWindow, maxOutputTokens, vision, inputPerMillion, outputPerMillion, cacheReadPerMillion]) => ({
+    id, name, contextWindow, maxOutputTokens, chatOnly: true as const, reasoning: true, declaredInput: vision ? ['text', 'image'] : ['text'],
+    pricing: { inputPerMillion, outputPerMillion, cacheReadPerMillion, cacheWritePerMillion: 0 },
+    thinkingLevelMap: { off: 'off', minimal: null, low: null, medium: null, high: 'high', xhigh: null, max: null },
+    thinkingFormat: 'together', supportsReasoningEffort: false,
+    ...(vision ? { declaredInputLimits: { images: { resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 } } } } : {}),
+  })),
 ].map(row => Object.freeze({ ...row, api: 'openai-completions' as const, thinkingFormat: row.thinkingFormat as TogetherProfile['thinkingFormat'],
   declaredInput: Object.freeze(row.declaredInput as ('text' | 'image')[]), pricing: Object.freeze(row.pricing), thinkingLevelMap: Object.freeze(row.thinkingLevelMap),
   ...(row.declaredInputLimits ? { declaredInputLimits: Object.freeze({ images: Object.freeze({ resize: Object.freeze(row.declaredInputLimits.images.resize) }) }) } : {}),

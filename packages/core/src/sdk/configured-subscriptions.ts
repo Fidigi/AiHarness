@@ -1,6 +1,6 @@
 import { AnthropicOAuthProvider, GitHubCopilotProvider, KimiCodingOAuthProvider, MetaOAuthProvider, OpenAICodexProvider, XaiOAuthProvider } from '../providers/index.js';
 import type { ProviderCredentialService, ProviderOAuthCredential } from '../providers/credentials.js';
-import { GITHUB_COPILOT_MODELS } from '../providers/github-copilot.js';
+import { githubCopilotAccountSelection } from '../providers/github-copilot.js';
 import { getKimiCodingOAuthConfig } from '../providers/kimi-coding-oauth.js';
 import { OPENAI_CODEX_MODELS } from '../providers/openai-codex.js';
 import type { ProviderConfig } from '../types/index.js';
@@ -41,8 +41,8 @@ export function configuredSubscription(config: ProviderConfig, env: NodeJS.Proce
     switch (issuer) {
       case 'anthropic': return new AnthropicOAuthProvider(config, resolve);
       case 'github-copilot': {
-        const model = GITHUB_COPILOT_MODELS.find(row => modelIds()?.includes(row.id));
-        return model ? new GitHubCopilotProvider({ ...config, model: model.id }, resolve) : undefined;
+        const selection = githubCopilotAccountSelection(modelIds() ?? []);
+        return selection ? new GitHubCopilotProvider({ ...config, ...selection }, resolve) : undefined;
       }
       case 'kimi-coding': return new KimiCodingOAuthProvider({ ...config,
         oauthHost: kimiOAuthHost }, resolve);

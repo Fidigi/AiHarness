@@ -1,0 +1,34 @@
+/* Reference System and its two default palettes do not need the optional stylesheet. */
+html[data-theme="reference-light"], [data-swatch="reference-light"] {
+  --surface-canvas: #ffffff;
+  --surface-panel: #ffffff;
+  --surface-navigation: #f5f5f5;
+  --surface-raised: #f5f5f5;
+  --surface-input: #f7f8fa;
+  --surface-hover: #eeeeee;
+  --surface-selected: #e8e8e8;
+  --border-subtle: #e0e0e0;
+  --text-primary: #1a1a1a;
+  --text-secondary: #515c6b;
+  --accent: #245bce;
+  --on-accent: #ffffff;
+  --text-link: #245bce;
+  --focus-ring: #245bce;
+}
+
+html[data-theme="reference-dark"], [data-swatch="reference-dark"] {
+  --surface-canvas: #1a1a1a;
+  --surface-panel: #1a1a1a;
+  --surface-navigation: #242424;
+  --surface-raised: #242424;
+  --surface-input: #292929;
+  --surface-hover: #2e2e2e;
+  --surface-selected: #383838;
+  --border-subtle: #454545;
+  --text-primary: #e8e8e8;
+  --text-secondary: #b7b7b7;
+  --accent: #a4c2f4;
+  --on-accent: #182234;
+  --text-link: #a4c2f4;
+  --focus-ring: #a4c2f4;
+}

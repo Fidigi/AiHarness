@@ -53,15 +53,22 @@ it('reloads encrypted explicit Groq hosts and preserves native C policy across r
       const before = calls.length;
       const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
       const profiles = fresh.providers.find((provider: { provider: string }) => provider.provider === 'gq-native').models;
-      expect(profiles).toHaveLength(7);
-      expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], api: 'openai-completions', name: 'Qwen3.8 27B', contextWindow: 131042, maxOutputTokens: 16384,
+      expect(profiles).toHaveLength(index ? 5 : 4);
+      expect(profiles.some((row: { id: string }) => row.id === chats[0])).toBe(index === 1);
+      expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], api: 'openai-completions', name: 'Qwen3.8 27B', contextWindow: 131072, maxOutputTokens: 16384,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true } }));
       for (const id of ['future/private', 'mixtral-8x7b-32768']) expect((await post('/api/provider-registry/models', { provider: 'gq-native', id })).status).toBe(400);
       expect((await post('/api/provider-registry/auth/gq-native/test', {})).status).toBe(409);
       const imported = await post('/api/provider-registry/custom/gq-native/import-models', {}); expect(imported.status).toBe(200);
-      const importedModels = await imported.json(); expect(importedModels).toHaveLength(7);
-      expect(importedModels).toContainEqual(expect.objectContaining({ id: chats[0], name: 'Llama 3.1 8B', contextWindow: 131072, maxOutputTokens: 131072,
-        capabilities: { reasoning: false, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.05, outputPerMillion: 0.08, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }));
+      const importedModels = await imported.json();
+      expect(importedModels.map((entry: { id: string }) => entry.id)).toEqual(['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', chats[1]]);
+      expect(importedModels).toContainEqual(expect.objectContaining({ id: 'openai/gpt-oss-120b',
+        pricing: { inputPerMillion: 0.33, outputPerMillion: 0.71, cacheReadPerMillion: 0.17, cacheWritePerMillion: 0 } }));
+      if (!index) {
+        expect((await post('/api/provider-registry/models', { provider: 'gq-native', id: chats[0] })).status).toBe(201);
+        // Refresh credentials so the first explicitly saved model owns the guest classifier on this run.
+        expect((await fetch(`${base}/api/provider-registry/custom/gq-native`, { method: 'PUT', headers, body: JSON.stringify({ apiKey: key }) })).status).toBe(200);
+      }
       expect(importedModels).toContainEqual(expect.objectContaining({ id: chats[1], pricing: { inputPerMillion: 0.8, outputPerMillion: 4, cacheReadPerMillion: 0, cacheWritePerMillion: 0 } }));
       expect(calls).toHaveLength(before); expect(JSON.stringify(fresh)).not.toContain(key); expect(JSON.stringify(fresh)).not.toContain(headerSecret);
       const model = chats[index]!;
@@ -93,8 +100,11 @@ it('reloads encrypted explicit Groq hosts and preserves native C policy across r
       const reasoning = call.body.model === chats[1];
       expect(call.body.thinking).toBeUndefined(); expect(call.body.reasoning_effort).toBe(reasoning ? 'none' : undefined);
       expect(call.body.max_tokens).toBeUndefined(); expect(call.body.max_completion_tokens).toBeGreaterThan(0); expect(call.body.store).toBe(false);
-      for (const tool of call.body.tools ?? []) expect(tool.function.strict).toBe(false);
-      for (const message of call.body.messages) if (message.role === 'system' || message.role === 'developer') expect(message.role).toBe(reasoning ? 'developer' : 'system');
+      for (const tool of call.body.tools ?? []) {
+        if (reasoning) expect(tool.function).not.toHaveProperty('strict');
+        else expect(tool.function.strict).toBe(false);
+      }
+      for (const message of call.body.messages) if (message.role === 'system' || message.role === 'developer') expect(message.role).toBe('system');
       for (const name of ['x-api-key', 'api-key', 'anthropic-version', 'cf-aig-authorization']) expect(call.headers[name]).toBeUndefined();
     }
     for (const file of ['providers.json', 'provider-secrets.enc']) for (const secret of [...keys, headerSecret]) expect(await readFile(path.join(dataDir, file), 'utf8')).not.toContain(secret);

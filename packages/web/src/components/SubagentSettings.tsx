@@ -1,5 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useEscapeLayer } from '../hooks/useEscapeLayer';
+import { createPortal } from 'react-dom';
+import { Icon } from './Icon';
 import type { SubagentConfiguration, SubagentProfile } from '@ai-harness/core';
 import { useI18n } from '../hooks/useI18n';
 import {
@@ -59,13 +62,21 @@ function list(value: string): string[] {
   return [...new Set(value.split(',').map(item => item.trim()).filter(Boolean))];
 }
 
-export function SubagentSettings({ presented }: { presented: boolean }) {
-  const [targetScope, setTargetScope] = useSettingsScope('subagents', 'project');
-  return <ScopedSubagentSettings key={targetScope} targetScope={targetScope} setTargetScope={setTargetScope} presented={presented} />;
+function matchesFilter(profile: SubagentProfile | undefined, filter: string): boolean {
+  const query = filter.trim().toLocaleLowerCase();
+  return Boolean(profile && (!query || profile.name.toLocaleLowerCase().includes(query)
+    || profile.description.toLocaleLowerCase().includes(query) || profile.kind.includes(query)));
 }
 
-function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
-  targetScope: 'global' | 'project'; setTargetScope(scope: 'global' | 'project'): void; presented: boolean;
+export function SubagentSettings({ presented, detailHeader }: { presented: boolean; detailHeader: HTMLElement | null }) {
+  const [targetScope, setTargetScope] = useSettingsScope('subagents', 'project');
+  return <ScopedSubagentSettings key={targetScope} targetScope={targetScope} setTargetScope={setTargetScope}
+    presented={presented} detailHeader={detailHeader} />;
+}
+
+function ScopedSubagentSettings({ targetScope, setTargetScope, presented, detailHeader }: {
+  targetScope: 'global' | 'project'; setTargetScope(scope: 'global' | 'project'): void;
+  presented: boolean; detailHeader: HTMLElement | null;
 }) {
   const { t, locale } = useI18n();
   const workspace = useSessionStore(state => state.workspace);
@@ -116,9 +127,25 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
   const editorInvoker = useRef<HTMLElement>(null);
   const guardEditorDiscard = useSettingsDraftGuard(Boolean(editor && (Object.keys(editor) as Array<keyof EditorValue>)
     .some(key => editor[key] !== editorBaseline.current?.[key])), editorInvoker);
-  const closeEditor = () => guardEditorDiscard(() => setEditor(undefined));
+  const editAction = useRef<HTMLButtonElement>(null);
+  const inlineReturn = useRef(false);
+  const closeEditor = () => {
+    if (editor?.id && document.activeElement instanceof HTMLElement) editorInvoker.current = document.activeElement;
+    guardEditorDiscard(() => { inlineReturn.current = Boolean(editor?.id); setEditor(undefined); });
+  };
+  useLayoutEffect(() => {
+    if (editor || !inlineReturn.current) return;
+    inlineReturn.current = false;
+    if (!presented) return;
+    const target = editAction.current;
+    const frame = requestAnimationFrame(() => {
+      if (target?.isConnected && !target.closest('[inert]')) target.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editor, presented]);
   const editorRef = useRef<HTMLFormElement>(null);
-  useFocusTrap(presented && Boolean(editor), editorRef, closeEditor);
+  useFocusTrap(presented && Boolean(editor && !editor.id), editorRef, closeEditor);
+  useEscapeLayer(presented && Boolean(editor?.id), 'menu', closeEditor, editorRef);
   const scope = [
     workspace?.cwd,
     targetScope === 'project' ? workspace?.id : undefined,
@@ -136,17 +163,30 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
 
   useEffect(() => { void load(); }, [workspace?.id, targetScope]);
 
-  const visible = useMemo(() => {
-    const query = filter.trim().toLocaleLowerCase();
-    return (configuration?.profiles ?? []).filter(profile => !query
-      || profile.name.toLocaleLowerCase().includes(query)
-      || profile.description.toLocaleLowerCase().includes(query)
-      || profile.kind.includes(query));
-  }, [configuration?.profiles, filter]);
+  const visible = useMemo(() => (configuration?.profiles ?? []).filter(profile => matchesFilter(profile, filter)),
+    [configuration?.profiles, filter]);
   const editChoices = useRef(visible);
   useLayoutEffect(() => { editChoices.current = visible; }, [visible]);
   const matches = selectedId ? visible.filter(profile => profile.id === selectedId) : [];
   const selected = selectedId ? matches.length === 1 ? matches[0] : undefined : visible[0];
+
+  const openProfile = (id: string, invoker: HTMLElement) => {
+    if (editor?.id === id) return;
+    editorInvoker.current = invoker;
+    guardEditorDiscard(() => {
+      const targets = editChoices.current.filter(choice => choice.id === id);
+      if (targets.length !== 1) return;
+      const target = targets[0]!;
+      navigationFocus.current = mobile;
+      selectProfile(target);
+      const next = editorValue(target);
+      editorBaseline.current = next; setEditor(next);
+    });
+  };
+  const backToProfiles = (invoker: HTMLElement) => {
+    editorInvoker.current = invoker;
+    guardEditorDiscard(() => { setEditor(undefined); navigationFocus.current = true; setOverview(true); });
+  };
 
   const apply = async (operation: Promise<{ success: boolean; data?: SubagentConfiguration; error?: string }>) => {
     setLoading(true);
@@ -189,60 +229,18 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
     if (current && current.id === editor.id && (editor.id || (id && current.identifier === editor.identifier)) && saved?.length === 1
       && (Object.keys(editor) as Array<keyof EditorValue>).some(key => current[key] !== editor[key])) {
       const next = editorValue(saved[0]);
+      if (!editor.id) selectProfile(saved[0]!);
       editorBaseline.current = next;
       setEditor(editor.id ? { ...current } : { ...next, ...Object.fromEntries(Object.entries(current)
         .filter(([key, value]) => value !== editor[key as keyof EditorValue])) });
-    } else setEditor(undefined);
+    } else {
+      inlineReturn.current = Boolean(editor.id);
+      setEditor(undefined);
+    }
   };
 
-  return (
-    <section className="settings-section" id="subagents">
-      <h3>{t('subagents.title')}</h3>
-      <p className="settings-help">{t('subagents.help')}</p>
-      {configuration && (
-        <div className="subagent-engine-settings">
-          <label className="subagent-scope-control">
-            <span>{t('subagents.targetScope')}</span>
-            <select data-settings-focus="scope" value={targetScope} disabled={loading} onChange={event => {
-              const nextScope = event.target.value as 'global' | 'project';
-              guardEditorDiscard(() => { setEditor(undefined); setTargetScope(nextScope); });
-            }}>
-              <option value="project" disabled={!workspace?.id}>{t('subagents.scope.project')}</option>
-              <option value="global">{t('subagents.scope.global')}</option>
-            </select>
-          </label>
-          <label className="subagent-concurrency-control">
-            <span>{t('subagents.concurrency')}</span>
-            <input type="number" min="1" max="16" value={configuration.maxConcurrency} disabled={loading}
-              onChange={event => void apply(updateSubagentSettings({ maxConcurrency: Number(event.target.value) }, ...scope))} />
-          </label>
-          <label className="subagent-engine-toggle">
-            <input type="checkbox" checked={configuration.engineEnabled} disabled={loading}
-              onChange={event => void apply(updateSubagentSettings({ engineEnabled: event.target.checked }, ...scope))} />
-            {t('subagents.engine')}
-          </label>
-          <small>{t('subagents.scope', { scope: configuration.scope, source: configuration.source })}</small>
-        </div>
-      )}
-      <div className="subagent-toolbar">
-        <label>
-          <span>{t('subagents.filter')}</span>
-          <input type="search" value={filter} onChange={event => setFilter(event.target.value)} />
-        </label>
-        <button type="button" disabled={loading} onClick={event => {
-          const invoker = event.currentTarget;
-          guardEditorDiscard(() => {
-            editorInvoker.current = invoker;
-            const next = editorValue(); editorBaseline.current = next; setEditor(next);
-          });
-        }}>{t('subagents.create')}</button>
-        <button type="button" disabled={loading} onClick={() => void load()}>{t('common.refresh')}</button>
-      </div>
-      {loading && <p role="status">{t('common.loading')}…</p>}
-      {error && <p role="alert" className="status-warning">{error}</p>}
-
-      {editor && (
-        <form ref={editorRef} tabIndex={-1} className="subagent-profile-editor" role="dialog" aria-labelledby="subagent-editor-title"
+  const editorForm = editor && (
+        <form ref={editorRef} tabIndex={-1} className="subagent-profile-editor" role={editor.id ? undefined : 'dialog'} aria-labelledby="subagent-editor-title"
           onSubmit={event => void saveEditor(event)}>
           <h4 id="subagent-editor-title">{editor.id ? t('subagents.edit') : t('subagents.create')}</h4>
           <div className="subagent-editor-grid">
@@ -291,9 +289,68 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
             <button className="primary" type="submit" disabled={loading}>{t('common.save')}</button>
           </footer>
         </form>
+  );
+  const showingDetail = mobile && !overview && Boolean(selected) && !(editor && !editor.id);
+  const detailBack = <button ref={backRef} type="button" className="subagent-context-back" aria-label={subagentSettingsMessage(locale, 'back')}
+    onClick={event => backToProfiles(event.currentTarget)}><Icon name="chevron-left" /><span>{t('settings.category.subagents')}</span></button>;
+  return (
+    <section className="settings-section" id="subagents">
+      {presented && showingDetail && detailHeader && createPortal(<>{detailBack}<h2>{selected!.name}</h2></>, detailHeader)}
+      <h3>{t('subagents.title')}</h3>
+      <p className="settings-help">{t('subagents.help')}</p>
+      {configuration && (
+        <div className="subagent-engine-settings">
+          <label className="subagent-scope-control">
+            <span>{t('subagents.targetScope')}</span>
+            <select data-settings-focus="scope" value={targetScope} disabled={loading} onChange={event => {
+              const nextScope = event.target.value as 'global' | 'project';
+              guardEditorDiscard(() => { setEditor(undefined); setTargetScope(nextScope); });
+            }}>
+              <option value="project" disabled={!workspace?.id}>{t('subagents.scope.project')}</option>
+              <option value="global">{t('subagents.scope.global')}</option>
+            </select>
+          </label>
+          <label className="subagent-concurrency-control">
+            <span>{t('subagents.concurrency')}</span>
+            <input type="number" min="1" max="16" value={configuration.maxConcurrency} disabled={loading}
+              onChange={event => void apply(updateSubagentSettings({ maxConcurrency: Number(event.target.value) }, ...scope))} />
+          </label>
+          <label className="subagent-engine-toggle">
+            <input type="checkbox" checked={configuration.engineEnabled} disabled={loading}
+              onChange={event => void apply(updateSubagentSettings({ engineEnabled: event.target.checked }, ...scope))} />
+            {t('subagents.engine')}
+          </label>
+          <small>{t('subagents.scope', { scope: configuration.scope, source: configuration.source })}</small>
+        </div>
       )}
+      <div className="subagent-toolbar">
+        <label>
+          <span>{t('subagents.filter')}</span>
+          <input type="search" value={filter} onChange={event => {
+            const value = event.target.value;
+            if (editor?.id && !matchesFilter(selected, value)) {
+              editorInvoker.current = event.currentTarget;
+              guardEditorDiscard(() => { setEditor(undefined); setFilter(value); });
+            } else setFilter(value);
+          }} />
+        </label>
+        <button type="button" disabled={loading} onClick={event => {
+          const invoker = event.currentTarget;
+          guardEditorDiscard(() => {
+            editorInvoker.current = invoker;
+            const next = editorValue(); editorBaseline.current = next; setEditor(next);
+          });
+        }}>{t('subagents.create')}</button>
+        <button type="button" disabled={loading} onClick={() => void load()}>{t('common.refresh')}</button>
+      </div>
+      {loading && <p role="status">{t('common.loading')}…</p>}
+      {error && <p role="alert" className="status-warning">{error}</p>}
+      {editor && !editor.id && editorForm}
 
-      {selectedId && !selected && configuration && <p role="status" className="settings-help">
+      {!loading && configuration && visible.length === 0 && <p className="settings-help" role="status">
+        {subagentSettingsMessage(locale, filter.trim() ? 'noMatch' : 'empty')}
+      </p>}
+      {selectedId && !selected && visible.length > 0 && <p role="status" className="settings-help">
         {subagentSettingsMessage(locale, 'unavailable')}
       </p>}
       <div className="subagent-context">
@@ -301,14 +358,13 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
           {visible.map((profile, index) => <button key={profile.id} type="button" disabled={loading}
             aria-label={`${profile.name} (${profile.id})`} aria-current={profile === selected ? 'true' : undefined}
             aria-expanded={profile === selected && (!mobile || !overview)} aria-controls={`${detailPrefix}-${index}`}
-            onClick={() => { navigationFocus.current = mobile; selectProfile(profile); }}>
+            onClick={event => openProfile(profile.id, event.currentTarget)}>
             <strong>{profile.name}</strong>
-            <small>{profile.id} · {t(`subagents.kind.${profile.kind}`)}</small>
+            <small>{profile.id} · {t(`subagents.kind.${profile.kind}`)} · {subagentSettingsMessage(locale, profile.enabled ? 'enabled' : 'disabled')}</small>
           </button>)}
         </nav>
         <div ref={detailRef} className="subagent-context-detail" hidden={mobile && (overview || !selected)}>
-          <button ref={backRef} type="button" className="subagent-context-back" hidden={!mobile}
-            onClick={() => { navigationFocus.current = true; setOverview(true); }}>{subagentSettingsMessage(locale, 'back')}</button>
+          {showingDetail && !detailHeader && detailBack}
       <div className="subagent-profile-list" data-settings-group={targetScope}>
         {visible.map((profile, index) => (
           <article key={profile.id} className="subagent-profile-card" data-kind={profile.kind} data-settings-selection={profile.id}
@@ -317,6 +373,7 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
               <div><strong>{profile.name}</strong><small>{profile.id}</small></div>
               <span>{t(`subagents.kind.${profile.kind}`)}{profile.builtIn ? ` · ${t('subagents.builtIn')}` : ''}</span>
             </header>
+            {editor?.id === profile.id ? editorForm : <>
             <p>{profile.description}</p>
             <dl>
               <dt>{t('subagents.maxTurns')}</dt><dd>{profile.maxTurns}</dd>
@@ -324,30 +381,24 @@ function ScopedSubagentSettings({ targetScope, setTargetScope, presented }: {
               <dt>{t('subagents.tools')}</dt><dd>{profile.tools.length ? profile.tools.join(', ') : t('subagents.inheritAll')}</dd>
               <dt>{t('subagents.skills')}</dt><dd>{profile.skills.length ? profile.skills.join(', ') : t('subagents.inheritAll')}</dd>
             </dl>
+            </>}
             <footer>
-              <label><input type="checkbox" checked={profile.enabled} disabled={loading}
+              {editor?.id !== profile.id && <><label><input type="checkbox" checked={profile.enabled} disabled={loading}
                 aria-label={t('subagents.toggleProfile', { profile: profile.name })}
                 onChange={event => { selectProfile(profile); void apply(updateSubagentProfile(profile.id, { enabled: event.target.checked }, ...scope)); }} />
                 {t('subagents.profileEnabled')}</label>
-              <button type="button" disabled={loading} onClick={event => {
-                const id = profile.id, invoker = event.currentTarget;
-                guardEditorDiscard(() => {
-                  const targets = editChoices.current.filter(choice => choice.id === id);
-                  if (targets.length !== 1) return;
-                  const target = targets[0]!;
-                  editorInvoker.current = invoker;
-                  selectProfile(target); const next = editorValue(target); editorBaseline.current = next; setEditor(next);
-                });
-              }}>{t('common.edit')}</button>
+              <button ref={profile === selected ? editAction : undefined} type="button" disabled={loading} onClick={event => openProfile(profile.id, event.currentTarget)}>{t('common.edit')}</button></>}
               <button type="button" disabled={loading}
-                onClick={() => { selectProfile(profile); void apply(duplicateSubagentProfile(profile.id, ...scope)); }}>{t('subagents.duplicate')}</button>
+                onClick={() => guardEditorDiscard(() => {
+                  setEditor(undefined); selectProfile(profile); void apply(duplicateSubagentProfile(profile.id, ...scope));
+                })}>{t('subagents.duplicate')}</button>
               {!profile.builtIn && <button type="button" disabled={loading}
-                onClick={() => {
+                onClick={() => guardEditorDiscard(() => {
                   if (window.confirm(t('subagents.deleteConfirm', { profile: profile.name }))) {
-                    selectProfile(profile);
+                    setEditor(undefined); selectProfile(profile);
                     void apply(deleteSubagentProfile(profile.id, ...scope));
                   }
-                }}>{t('common.delete')}</button>}
+                })}>{t('common.delete')}</button>}
             </footer>
           </article>
         ))}

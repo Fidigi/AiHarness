@@ -1,6 +1,5 @@
 import { useI18n } from '../hooks/useI18n.js';
 import type { Locale } from '../i18n/types.js';
-import { Icon } from './Icon';
 
 /** Application-wide language control backed by the registered locale packages. */
 function LanguageSelector() {
@@ -8,11 +7,9 @@ function LanguageSelector() {
   const label = t('common.language');
 
   return (
-    <label className="language-selector" title={label}>
-      <Icon name="globe" />
-      <span className="visually-hidden">{label}</span>
+    <label className="general-choice-row">
+      {label}
       <select
-        aria-label={label}
         value={locale}
         onChange={event => setLocale(event.target.value as Locale)}
       >

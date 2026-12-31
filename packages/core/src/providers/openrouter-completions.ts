@@ -3,8 +3,11 @@ import type { ChatOptions, ChatResponse } from './index.js';
 import { OPENROUTER_COMPLETION_MODELS, type OpenRouterCompletionProfile } from './openrouter-completions-metadata.js';
 import { PUBLISHED_THINKING_LEVELS, clampPublishedThinkingLevel } from './model-metadata.js';
 import { openRouterUsage } from './openrouter-usage.js';
+import type { OpenRouterFinish } from './openrouter-finish.js';
 import { openRouterUserPricing, type OpenRouterUserModel } from './openrouter-user-models.js';
 
+// This existing alias gained vision for native chat, not for virtual classifiers or derived adapters.
+export const OPENROUTER_CHAT_ONLY_VISION = '~z-ai/glm-latest';
 const profiles = new Map(OPENROUTER_COMPLETION_MODELS.map(profile => [profile.id, profile]));
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 export function openRouterCompletionProfile(model: string): OpenRouterCompletionProfile {
@@ -22,7 +25,8 @@ export function prepareOpenRouterCompletion(body: Record<string, unknown>, optio
     : profile.thinkingLevelMap?.[level] !== null && (!['xhigh', 'max'].includes(level) || profile.thinkingLevelMap?.[level] !== undefined));
   const selected = clampPublishedThinkingLevel(requested, levels);
   delete body.reasoning_effort;
-  if (profile.reasoning) body.reasoning = { effort: profile.thinkingLevelMap?.[selected] ?? (selected === 'off' ? 'none' : selected) };
+  if (profile.chatOnly && options?.thinking === undefined && profile.thinkingLevelMap?.off === null) delete body.reasoning;
+  else if (profile.reasoning) body.reasoning = { effort: profile.thinkingLevelMap?.[selected] ?? (selected === 'off' ? 'none' : selected) };
   if (body.stream) body.stream_options = { include_usage: true };
   if (Array.isArray(body.messages)) {
     const history = messages.filter(message => message.role === 'assistant'); let assistant = 0;
@@ -34,7 +38,7 @@ export function prepareOpenRouterCompletion(body: Record<string, unknown>, optio
         const original = history[assistant++];
         if (!nativeReplay && profile.compat?.requiresReasoningContentOnAssistantMessages) message.reasoning_content = original?.blocks?.flatMap(block => block.type === 'reasoning' ? [block.text] : []).join('') ?? '';
       }
-      if (!profile.declaredInput.includes('image') && Array.isArray(message.content)
+      if ((!profile.declaredInput.includes('image') || !nativeReplay && profile.id === OPENROUTER_CHAT_ONLY_VISION) && Array.isArray(message.content)
         && message.content.some(part => record(part) && part.type === 'image_url')) throw new Error('OpenRouter chat model does not support images.');
     }
     const cache = options?.cacheRetention !== 'none' && (profile.compat?.cacheControlFormat === 'anthropic' || profile.id.startsWith('anthropic/'));
@@ -109,27 +113,48 @@ export function openRouterCompletionUsage(value: unknown, model: string, persona
   };
 }
 
-const validFinish = (value: unknown): boolean => ['stop', 'end', 'length', 'tool_calls', 'function_call'].includes(String(value));
-export function validateOpenRouterCompletion(value: unknown, nativeReplay = false): void {
+function complete(finish: OpenRouterFinish, reason: unknown, visible: boolean): void {
+  if (typeof reason === 'string') {
+    const valid = ['stop', 'end', 'length', 'tool_calls', 'function_call'].includes(reason);
+    if (valid || ['error', 'network_error', 'content_filter'].includes(reason)) finish.complete(reason, visible, !valid);
+    if (valid) return;
+  }
+  throw new Error('Invalid OpenRouter chat response.');
+}
+const hasVisibleOutput = (message: Record<string, unknown>): boolean =>
+  (typeof message.content === 'string' && message.content.trim().length > 0) || (Array.isArray(message.tool_calls) && message.tool_calls.length > 0);
+export function validateOpenRouterCompletion(value: unknown, finish?: OpenRouterFinish): void {
   if (!record(value) || value.error || !Array.isArray(value.choices) || !record(value.choices[0]) || !record(value.choices[0].message)) {
     throw new Error('Invalid OpenRouter chat response.');
   }
-  const message = value.choices[0].message;
+  const choice = value.choices[0], message = value.choices[0].message;
   if (message.refusal || (message.content !== undefined && message.content !== null && typeof message.content !== 'string')
-    || (nativeReplay && !validFinish(value.choices[0].finish_reason))
     || (value.model !== undefined && (typeof value.model !== 'string' || Buffer.byteLength(value.model) > 500
       || /[\u0000-\u001f\u007f-\u009f]/u.test(value.model)))) throw new Error('Invalid OpenRouter chat response.');
-  if (nativeReplay) openRouterCompletionReasoning(message, true);
+  if (finish) {
+    openRouterCompletionReasoning(message, true);
+    finish.observe(choice);
+    complete(finish, choice.finish_reason, hasVisibleOutput(message));
+  }
 }
-export function openRouterCompletionStreamValidator(nativeReplay = false): (value?: unknown) => void {
-  if (!nativeReplay) return () => {};
-  let finished = false;
+export function openRouterCompletionStreamValidator(finish?: OpenRouterFinish): (value?: unknown) => void {
+  if (!finish) return () => {};
+  let finished = false, visible = false;
   return value => {
     if (value === undefined) { if (!finished) throw new Error('Invalid OpenRouter chat response.'); return; }
     if (!record(value) || !Array.isArray(value.choices)) throw new Error('Invalid OpenRouter chat response.');
     const choice = value.choices[0]; if (choice === undefined) return;
     if (!record(choice) || finished || (choice.delta !== undefined && !record(choice.delta))) throw new Error('Invalid OpenRouter chat response.');
-    openRouterCompletionReasoning(choice.delta, true); if (record(choice.delta) && choice.delta.refusal) throw new Error('Invalid OpenRouter chat response.');
-    if (choice.finish_reason !== undefined && choice.finish_reason !== null) { if (!validFinish(choice.finish_reason)) throw new Error('Invalid OpenRouter chat response.'); finished = true; }
+    const delta = choice.delta;
+    openRouterCompletionReasoning(delta, true);
+    if (record(delta)) {
+      if (delta.refusal) throw new Error('Invalid OpenRouter chat response.');
+      visible ||= hasVisibleOutput(delta);
+    }
+    finish.observe(choice);
+    if (choice.finish_reason !== undefined && choice.finish_reason !== null) {
+      complete(finish, choice.finish_reason, visible);
+      finished = true;
+    }
   };
 }

@@ -84,6 +84,34 @@ for (const representation of ['calls', 'blocks'] as const) for (const kind of ['
   });
 }
 
+it('remaps compaction and context-edit anchors on recovery without reviving the discarded context', async () => {
+  const f = await fixture(true), manager = f.manager;
+  const kept = (await manager.addMessageWithId(f.source.id, { role: 'user', content: 'Keep question' }))!;
+  const answer = (await manager.addMessageWithId(f.source.id, { role: 'assistant', content: 'Historical answer' }))!;
+  await manager.applyCompaction(f.source.id, 'Historical summary', kept);
+  await manager.appendContextEdit(f.source.id, { targetEntryId: answer, replacement: 'Revised model context' });
+  const copy = await manager.recoverCheckoutSession(f.source.id, '/workspace', { cwd: '/elsewhere', workspaceId: 'target' }, () => ({}),
+    { signal: new AbortController().signal, current: () => true, authorize: async () => true });
+  expect(copy?.id).toBeTruthy(); const cold = new SessionManager({ store: f.store }); await cold.loadFromStore(copy!.id);
+  for (const owner of [manager, cold]) {
+    const context = owner.getEffectiveContext(copy!.id).map(m => m.content);
+    expect(context).toContain('Keep question'); expect(context).toContain('Revised model context');
+    expect(context.join(' ')).toContain('Historical summary'); expect(context).not.toContain('Root');
+    expect(owner.get(copy!.id)?.messages.at(-1)?.content).toBe('Historical answer');
+  }
+});
+
+it('rejects an unfinished tool group on an inactive recovery branch rather than repairing or discarding it', async () => {
+  const f = await fixture(true), manager = f.manager;
+  await manager.addMessage(f.source.id, { role: 'assistant', content: '', toolCalls: [{ id: 'pending', name: 'read', input: {} }] });
+  await manager.navigateTree(f.source.id, f.targets[0]!);
+  await manager.addMessage(f.source.id, { role: 'user', content: 'Independent finished branch' });
+  const before = await f.bytes();
+  expect(await manager.recoverCheckoutSession(f.source.id, '/workspace', { cwd: '/elsewhere', workspaceId: 'target' }, () => ({}),
+    { signal: new AbortController().signal, current: () => true, authorize: async () => true })).toBeNull();
+  expect(manager.list()).toHaveLength(1); expect(await f.bytes()).toEqual(before);
+});
+
 it('conserves policy veto and abort before publication, without replacing native branch admission', async () => {
   const f = await fixture(false), ids = f.manager.list().map(item => item.id);
   const remove = f.manager.onBeforeBranch(event => { expect(event.operation).toBe('clone'); expect(event.entryId).toBe(f.targets[0]); return false; });

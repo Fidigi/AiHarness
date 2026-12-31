@@ -291,7 +291,9 @@ export function capturePackageCaller(request:Request) { return captureAdminCalle
 
 export function captureConfigurationCaller(request: Request) { return captureAdminCaller(request, 'configuration'); }
 
-function captureAdminCaller(request: Request, capability:'credentials'|'packages'|'configuration'): {current():boolean;matches(other:Request):boolean}|undefined {
+export function captureFileWriter(request: Request) { return captureAdminCaller(request, 'files:write'); }
+
+function captureAdminCaller(request: Request, capability:'credentials'|'packages'|'configuration'|'files:write'): {current():boolean;matches(other:Request):boolean}|undefined {
   if(!contexts.get(request)?.capabilities.has(capability))return;
   const identity=(candidate:Request):string|undefined=>{
     const userToken=process.env.AI_HARNESS_AUTH_TOKEN || undefined;

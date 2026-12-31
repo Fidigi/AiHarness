@@ -20,8 +20,11 @@ import { SpecializedModels } from './specialized-models.js';
 import type { Message } from '../types/index.js';
 
 const flash = 'deepseek-ai/DeepSeek-V4-Flash-0731', kimi = 'moonshotai/Kimi-K2.6', combined = 'zai-org/GLM-5.2';
-const ids = [flash, 'deepseek-ai/DeepSeek-V4-Pro', 'deepseek-ai/DeepSeek-V4-Pro-0813', 'deepseek-ai/DeepSeek-V4.1-Flash', 'deepseek-ai/DeepSeek-V4.1-Flash-Fast', 'moonshotai/Kimi-K2.5', kimi, 'moonshotai/Kimi-K2.7-Code', 'moonshotai/Kimi-K3', 'nvidia/Nemotron-120B-A12B', 'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B', 'openai/gpt-oss-120b', 'thinkingmachines/inkling', 'thinkingmachines/inkling-small', 'zai-org/GLM-4.7', 'zai-org/GLM-5', 'zai-org/GLM-5.1', combined, 'zai-org/GLM-5.2-Fast', 'zai-org/GLM-5.3', 'zai-org/GLM-5.3-Fast', 'zai-org/GLM-5.3-Flash'];
+const additions = ['deepseek-ai/DeepSeek-V4.1-Flash-1017', 'deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast', 'meta-models/muse-spark-open',
+  'moonshotai/Kimi-K3.1-Pro', 'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B', 'reflection/Beam-1.0', 'zai-org/GLM-5.4'];
+const ids = [flash, 'deepseek-ai/DeepSeek-V4-Pro', 'deepseek-ai/DeepSeek-V4-Pro-0813', 'deepseek-ai/DeepSeek-V4.1-Flash', 'deepseek-ai/DeepSeek-V4.1-Flash-Fast', 'moonshotai/Kimi-K2.5', kimi, 'moonshotai/Kimi-K2.7-Code', 'moonshotai/Kimi-K3', 'nvidia/Nemotron-120B-A12B', 'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B', 'openai/gpt-oss-120b', 'thinkingmachines/inkling', 'thinkingmachines/inkling-small', 'zai-org/GLM-4.7', 'zai-org/GLM-5', 'zai-org/GLM-5.1', combined, 'zai-org/GLM-5.2-Fast', 'zai-org/GLM-5.3', 'zai-org/GLM-5.3-Fast', 'zai-org/GLM-5.3-Flash', ...additions];
 const levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/baseten-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const message: Message = { id: 'input', role: 'user', content: 'Hello', timestamp: new Date(0) };
@@ -53,7 +56,7 @@ describe('explicit native Baseten C SDK', () => {
         await provider.streamChat(messages, (text, event) => { expect(text + JSON.stringify(event ?? {})).not.toMatch(/opaque-baseten-c-|private summary|IGNORED_PRIVATE/); }, value => { complete = value; }, error => { throw error; }, selected); expect(complete).toBeDefined(); return complete!;
       };
       events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
-      const first = await invoke([user]); expect(first).toMatchObject({ provider: 'baseten', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(first.blocks).toEqual(reference.expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      const first = await invoke([user]); expect(first).toMatchObject({ provider: 'baseten', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' }); expect(first.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       events.C = reference.rawSeed.responseEvents; replies.C = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -67,7 +70,7 @@ describe('explicit native Baseten C SDK', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned Baseten C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-baseten-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-baseten-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Baseten C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Baseten C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok' }, native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; events.C = reference.cases[0].responseEvents; replies.C = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } })); events.C = reference.seedResponseEvents; replies.C = reference.syntheticJsonResponse;
       try {
@@ -75,7 +78,7 @@ describe('explicit native Baseten C SDK', () => {
         await runToolLoop({ sessionManager: manager, sessionId: session.id, extensionRegistry: registry, provider: 'baseten', tools: completions.tools, toolContext: { sessionManager: manager, notify: () => {} }, redactText,
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'baseten', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
-        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-baseten-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant'); expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-baseten-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!; expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-baseten-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
         await invoke(loaded.messages); expect(native()).toEqual([...redactJson(same.slice(0, -1)), finalItem]); expect(await readFile(file, 'utf8')).toBe(bytes);
@@ -102,10 +105,10 @@ describe('explicit native Baseten C SDK', () => {
       const provider = new providers.BasetenProvider({ type: 'baseten', apiKey: 'disposable-baseten-c', model, baseUrl }); provider.getProviderType = () => 'forged-baseten-c-provider'; provider.getModelApi = () => 'forged-baseten-c-api'; let reads = 0, captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned Baseten C reference system', sessionId: 'baseten-c-bound' }, options = { ...base, get model() { return ++reads === 1 && facade === 'chat' ? (model === flash ? combined : flash) : model; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(model === flash ? combined : flash); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'baseten', api: 'openai-completions', model, blocks: reference.expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'baseten', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); for (const field of ['normalizeReasoningMarker', 'invalidResponse']) expect(captured).not.toHaveProperty(field);
       const rates = providers.BASETEN_MODELS.find(profile => profile.id === model)!.pricing; expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === flash ? combined : flash)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false)); const other = completions.rows.find((row: { model: string }) => row.model === (model === flash ? combined : flash)); events.C = other.seedResponseEvents; replies.C = other.syntheticJsonResponse;
       await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) for (const field of ['session_id', 'x-client-request-id', 'x-session-affinity']) expect(call.headers[field]).toBeUndefined();
@@ -126,7 +129,7 @@ describe('explicit native Baseten C SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('Baseten chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }] }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(22); expect(refusals).toBe(22);
+    expect(calls).toHaveLength(34); expect(refusals).toBe(24);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -144,17 +147,40 @@ describe('explicit native Baseten C SDK', () => {
     expect(calls[0].body).toMatchObject({ max_tokens: 64, reasoning_effort: 'high' }); expect(calls[0].body).not.toHaveProperty('chat_template_args');
   });
 
-  it('publishes22 immutable priced profiles and defensive actual-adapter metadata without factory or discovery', async () => {
+  it.each(additions)('admits %s only as a chat with exact sparse effort and cap', async model => {
+    const { calls, baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'baseten', apiKey: 'disposable', baseUrl, model });
+    const profile = providers.BASETEN_MODELS.find(row => row.id === model)!;
+    expect(provider.getSpecializedModels()).toHaveLength(5);
+    expect(provider.getSpecializedModels().every(item => item.id.startsWith('decision-models/baseten-'))).toBe(true);
+    await expect(new SpecializedModels(provider).classify({ model: `${model}:classifier`, input: 'probe', labels: ['a', 'b'] })).rejects.toThrow('Specialized model is not available.');
+    await expect(provider.chat([message], { maxTokens: profile.maxOutputTokens + 1 })).rejects.toThrow('Invalid Baseten output limit.');
+    expect(calls).toEqual([]);
+    await provider.chat([message]);
+    await provider.chat([message], { thinking: 'off', maxTokens: profile.maxOutputTokens });
+    await provider.chat([message], { thinking: 'xhigh', maxTokens: 64 });
+    expect(calls.map(call => call.body.max_tokens)).toEqual([undefined, profile.maxOutputTokens, 64]);
+    const index = additions.indexOf(model);
+    expect(calls.map(call => call.body.reasoning_effort)).toEqual([
+      ['none', 'none', undefined, 'none', undefined, undefined, undefined][index],
+      ['none', 'none', 'low', 'none', undefined, 'minimal', 'low'][index],
+      ['xhigh', 'xhigh', 'xhigh', 'max', undefined, 'xhigh', 'max'][index],
+    ]);
+    expect(calls.map(call => call.body.chat_template_args?.enable_thinking)).toEqual(model.startsWith('nvidia/') ? [false, false, true] : [undefined, undefined, undefined]);
+  });
+
+  it('publishes 29 immutable priced profiles and defensive actual-adapter metadata without factory or discovery', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl });
     expect(providers.BASETEN_MODELS.map(profile => profile.id)).toEqual(ids); expect(Object.isFrozen(providers.BASETEN_MODELS)).toBe(true);
     expect(providers.BASETEN_MODELS.every(profile => Object.isFrozen(profile) && Object.isFrozen(profile.pricing) && Object.isFrozen(profile.declaredInput) && Object.isFrozen(profile.thinkingLevelMap))).toBe(true);
-    expect(await provider.getAvailableModels()).toEqual(ids); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe(flash); expect(providers.ProviderFactory.has('baseten')).toBe(false);
+    const available = ids.filter(id => ![flash, 'deepseek-ai/DeepSeek-V4.1-Flash', 'deepseek-ai/DeepSeek-V4.1-Flash-Fast',
+      'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B', 'openai/gpt-oss-120b', 'zai-org/GLM-5.2-Fast'].includes(id));
+    expect(await provider.getAvailableModels()).toEqual(available); expect(provider.canDiscoverModels()).toBe(false); expect(provider.getConfiguredModel()).toBe('zai-org/GLM-5.3'); expect(providers.ProviderFactory.has('baseten')).toBe(false);
     const row = getProviderPublishedModel('anthropic', kimi, provider)!;
     expect(row).toMatchObject({ name: 'Kimi K2.6', api: 'openai-completions', contextWindow: 262000, maxOutputTokens: 262000, capabilities: { reasoning: true, imageInput: true, toolCalls: true }, pricing: { inputPerMillion: 0.95, outputPerMillion: 4, cacheReadPerMillion: 0.16, cacheWritePerMillion: 0 } });
     row.contextWindow = 1; row.pricing!.inputPerMillion = 99; row.thinkingLevelMap!.high = 'foreign';
     expect(getProviderPublishedModel('anthropic', kimi, provider)).toMatchObject({ contextWindow: 262000, thinkingLevelMap: { off: 'off', high: 'high' } });
     expect(getProviderPublishedModel('anthropic', 'claude-sonnet-4-6', provider)).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', kimi, undefined, provider)).toEqual(['off', 'high']); expect(getSupportedThinkingLevels('anthropic', flash, undefined, provider)).toEqual(levels);
-    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(ids); expect(calls).toEqual([]);
+    expect((await collectProviderModelCatalog(new Map([['anthropic', provider]]), { discover: false }))[0].models.map(model => model.id)).toEqual(available); expect(calls).toEqual([]);
   });
 
   it('owns system roles, default non-strict tools, exact caps and template versus combined effort independently of aliases', async () => {
@@ -165,11 +191,12 @@ describe('explicit native Baseten C SDK', () => {
     }
     for (const call of calls) { expect(call.url).toBe('/owned%2Fbaseten/v1/chat/completions'); expect(call.headers.authorization).toBe('Bearer disposable-baseten'); expect(call.headers['api-key']).toBeUndefined(); expect(call.body).toMatchObject({ max_tokens: 64, chat_template_args: { enable_thinking: false }, reasoning_effort: 'none', messages: [{ role: 'system' }, { role: 'user' }], tools: [{ function: { strict: false } }] }); for (const key of ['max_completion_tokens', 'store', 'prompt_cache_key', 'prompt_cache_retention', 'thinking', 'reasoning', 'tool_stream', 'chat_template_kwargs']) expect(call.body).not.toHaveProperty(key); }
     await new providers.BasetenProvider({ type: 'operator', apiKey: 'disposable', baseUrl, model: kimi }).chat([message], { thinking: 'high' }); expect(calls.at(-1)!.body).toMatchObject({ chat_template_args: { enable_thinking: true } }); expect(calls.at(-1)!.body).not.toHaveProperty('reasoning_effort'); expect(calls.at(-1)!.body).not.toHaveProperty('max_tokens');
-    await new providers.BasetenProvider({ type: 'operator', apiKey: 'disposable', baseUrl }).chat([message]); expect(calls.at(-1)!.body.reasoning_effort).toBe('none'); expect(calls.at(-1)!.body).not.toHaveProperty('chat_template_args');
+    await new providers.BasetenProvider({ type: 'operator', apiKey: 'disposable', baseUrl, model: flash }).chat([message]); expect(calls.at(-1)!.body.reasoning_effort).toBe('none'); expect(calls.at(-1)!.body).not.toHaveProperty('chat_template_args');
   });
 
   it('clamps sparse maps and refuses unsupported models, text-only images and invalid caps before I/O', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'operator', apiKey: 'disposable', baseUrl });
+    provider.setConfiguredModel(flash);
     for (const model of ['future', 'dall-e-3', 'gpt-4o']) { expect(() => provider.setConfiguredModel(model)).toThrow('Baseten chat model is not supported.'); await expect(provider.chat([message], { model })).rejects.toThrow('Baseten chat model is not supported.'); }
     const image: Message = { ...message, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,aGVsbG8=' }] };
     await expect(provider.chat([image])).rejects.toThrow('Baseten chat model does not support images.');
@@ -211,7 +238,7 @@ describe('explicit native Baseten C SDK', () => {
 
   it('captures physical prices and model before awaited callbacks and suppresses buffered delivery after withdrawal', async () => {
     const { baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'operator', apiKey: 'disposable', baseUrl }); const seen: string[] = []; let completed: unknown;
-    await provider.streamChat([message], async (_text, event) => { await Promise.resolve(); seen.push(event!.type); provider.setConfiguredModel(kimi); }, value => { completed = value; }); expect(seen).toEqual(['reasoning_delta', 'text_delta']); expect(completed).toMatchObject({ model: flash, api: 'openai-completions', usage: { costUsd: (5 * 0.13 + 2 * 0.26 + 4 * 0.028) / 1e6 } });
+    await provider.streamChat([message], async (_text, event) => { await Promise.resolve(); seen.push(event!.type); provider.setConfiguredModel(kimi); }, value => { completed = value; }); expect(seen).toEqual(['reasoning_delta', 'text_delta']); expect(completed).toMatchObject({ model: 'zai-org/GLM-5.3', api: 'openai-completions', usage: { costUsd: (5 * 1.4 + 2 * 4.4 + 4 * 0.14) / 1e6 } });
     const abort = new AbortController(), done = vi.fn(), failed = vi.fn(), withdrawn: string[] = []; await provider.streamChat([message], async (_text, event) => { withdrawn.push(event!.type); await Promise.resolve(); abort.abort(); }, done, failed, { signal: abort.signal }); expect(withdrawn).toEqual(['reasoning_delta']); expect(done).not.toHaveBeenCalled(); expect(failed).toHaveBeenCalledOnce(); expect(failed.mock.calls[0][0].message).toBe('Baseten request aborted.');
   });
 
@@ -223,7 +250,7 @@ describe('explicit native Baseten C SDK', () => {
   });
 
   it('keeps only the configured512-token virtual classifier and genuine accounting without image generation', async () => {
-    const { baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'operator', apiKey: 'disposable', baseUrl }); expect(provider.getSpecializedModels()).toMatchObject([{ id: `${flash}:classifier`, virtual: true, api: 'openai-completions', imageInput: false }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]); await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
+    const { baseUrl } = await fixture(), provider = new providers.BasetenProvider({ type: 'operator', apiKey: 'disposable', baseUrl, model: flash }); expect(provider.getSpecializedModels().filter(profile => profile.virtual)).toMatchObject([{ id: `${flash}:classifier`, virtual: true, api: 'openai-completions', imageInput: false }]); expect(new SpecializedModels(provider).getModelsOfType('image')).toEqual([]); await expect(provider.generateImages({ model: 'dall-e-3', prompt: 'Draw' })).rejects.toThrow('Image model or options are not supported.');
     let body: Record<string, any> = {}; vi.stubGlobal('fetch', async (_url: string | URL | Request, init?: RequestInit) => { body = JSON.parse(String(init?.body)); return new Response(JSON.stringify({ choices: [{ message: { content: '{"label":"safe"}' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, cached_tokens: 4 } })); }); expect(await new SpecializedModels(provider).classify({ model: `${flash}:classifier`, input: 'Approve', labels: ['safe', 'review'] })).toMatchObject({ label: 'safe', usage: { inputTokens: 6, outputTokens: 2, cacheReadTokens: 4, totalTokens: 12, costUsd: (6 * 0.13 + 2 * 0.26 + 4 * 0.028) / 1e6 } }); expect(body.max_tokens).toBe(512);
     provider.setConfiguredModel(kimi); expect(provider.getSpecializedModels()[0].imageInput).toBe(true);
     for (const usage of [{ prompt_tokens: 10 }, { prompt_tokens: -1, completion_tokens: 2 }, { prompt_tokens: 10, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 9, cache_write_tokens: 2 } }]) { vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ choices: [{ message: { content: 'Ready' }, finish_reason: 'stop' }], usage }))); expect((await provider.chat([message])).usage).toBeUndefined(); }

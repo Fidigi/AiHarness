@@ -294,8 +294,9 @@ test('live nested snapshot and child controls survive dynamic presets, reload an
   const card = page.getByRole('region', { name: 'Code mode · QuickJS' });
   await expect(card.getByRole('list', { name: 'Nested calls' })).toContainText('read');
   await expect(page.getByRole('status').filter({ hasText: 'Running tool: codemode' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open child agents (1)' }).click();
-  const panel = page.getByRole('complementary', { name: 'Child agents', exact: true });
+  const family = page.getByRole('button', { name: 'Conversation family · Child agents: 1' });
+  await family.click();
+  const panel = page.getByRole('complementary', { name: 'Conversation family', exact: true });
   await expect(panel).toContainText('Retained reviewer');
   for (const preset of ['read-only', 'chat-only', 'default']) {
     await page.getByRole('combobox', { name: 'Tool preset', exact: true }).selectOption(preset);
@@ -310,7 +311,7 @@ test('live nested snapshot and child controls survive dynamic presets, reload an
   await expect(card.getByRole('list')).toContainText('read');
   await page.reload();
   await expect(card.getByRole('list')).toContainText('read');
-  await page.getByRole('button', { name: 'Open child agents (1)' }).click();
+  await family.click();
   await expect(panel).toContainText('Retained reviewer');
   await panel.getByRole('button', { name: 'Stop child agent', exact: true }).click();
   await expect(panel).toContainText('stopped');

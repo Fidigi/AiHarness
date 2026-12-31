@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, mkdtemp, open, readFile, readdir, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, open, readFile, readdir, rm, stat, symlink, truncate, writeFile } from 'node:fs/promises';
 import { request as nodeRequest } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { start, stop } from '../index.js';
+import { createRuntimeServices, type RuntimeServices } from '../runtime/services.js';
 import * as multipart from './file-upload.js';
 import * as requestLifetime from './session-copy-request.js';
 
@@ -27,7 +28,7 @@ function* body(parts: Array<[string, number]>, epilogue = 0) {
   yield* payload(epilogue);
 }
 
-let root: string, cwd: string, base: string;
+let root: string, cwd: string, base: string, services: RuntimeServices;
 const admin = 'file01-disposable-admin', user = 'file01-disposable-user';
 const uploadUrl = (collision = 'reject') => `${base}/api/files/upload?${new URLSearchParams({ cwd, path: '.', collision })}`;
 const contentType = `multipart/form-data; boundary=${boundary}`;
@@ -57,13 +58,134 @@ beforeAll(async () => {
   vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', admin); vi.stubEnv('AI_HARNESS_AUTH_TOKEN', user);
   root = await mkdtemp(path.join(os.tmpdir(), 'aih-file-transfer-'));
   cwd = path.join(root, 'work'); await mkdir(cwd);
-  const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd, allowedRoots: [cwd], enableMockProvider: true });
+  const server = await start({ port: 0, host: '127.0.0.1', dataDir: path.join(root, 'data'), defaultCwd: cwd, allowedRoots: [cwd], enableMockProvider: true,
+    runtimeServicesFactory: async (proxy, options) => services = await createRuntimeServices(proxy, options) });
   base = `http://127.0.0.1:${server.port}`;
   const trusted = await fetch(`${base}/api/workspaces/trust`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin}` },
     body: JSON.stringify({ cwd, confirm: true }) });
   expect(trusted.status).toBe(200);
 });
 afterAll(async () => { await stop(); requestObserver.mockRestore(); vi.unstubAllEnvs(); await rm(root, { recursive: true, force: true }); });
+
+describe('native text editing', () => {
+  const url = (file: string, directory = cwd) => `${base}/api/files/content?${new URLSearchParams({ cwd: directory, path: file })}`;
+  const file = (signal: AbortSignal, name: string, token = admin) => fetch(url(name), { signal, headers: { Authorization: `Bearer ${token}` } });
+  const save = (signal: AbortSignal, name: string, base: string, text: string, token = admin, directory = cwd) => fetch(url(name, directory), {
+    signal, method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ base, text }),
+  });
+  const revision = async (signal: AbortSignal, name: string) => {
+    const response = await file(signal, name); expect(response.status).toBe(200);
+    const data = await response.json(); expect(data.edit?.base).toMatch(/^[a-f0-9]{64}$/u);
+    return data.edit.base as string;
+  };
+
+  it('only replaces exact existing bytes and preserves the UTF-8 BOM, CRLF and file mode', async ({ signal }) => {
+    const name = 'edit-roundtrip.txt', target = path.join(cwd, name), original = '\uFEFFalpha\r\nomega';
+    await writeFile(target, original, { mode: 0o640 });
+    const before = await stat(target), base = await revision(signal, name);
+    expect(await (await file(signal, name, user)).json()).not.toHaveProperty('edit');
+    expect((await save(signal, name, base, 'forbidden', user)).status).toBe(403);
+    expect((await save(signal, name, base, 'alpha\nomega')).status).toBe(204);
+    expect((await stat(target)).ino).toBe(before.ino);
+    const saved = await save(signal, name, base, 'équipe\nfin\n');
+    expect(saved.status).toBe(204);
+    expect(await readFile(target)).toEqual(Buffer.from('\uFEFFéquipe\r\nfin\r\n'));
+    expect((await stat(target)).mode & 0o777).toBe(0o640);
+    const current = await revision(signal, name);
+    expect(current).not.toBe(base);
+    await writeFile(target, '\uFEFFchange!\r\nfin\r\n'); // Same UTF-8 byte length, different contents.
+    const refused = await save(signal, name, current, 'stale');
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ code: 'FILE_EDIT_CONFLICT' });
+    expect(await readFile(target, 'utf8')).toBe('\uFEFFchange!\r\nfin\r\n');
+  });
+
+  it('refuses aliases, unsuitable text, out-of-scope writes and secret-bearing previews without reducing reading limits', async ({ signal }) => {
+    await mkdir(path.join(cwd, '.git'), { recursive: true });
+    await mkdir(path.join(cwd, 'untrusted'));
+    await mkdir(path.join(cwd, 'edit-folder'));
+    await writeFile(path.join(cwd, 'edit-folder', 'plain.txt'), 'existing');
+    await writeFile(path.join(cwd, 'untrusted', 'plain.txt'), 'untrusted');
+    await writeFile(path.join(cwd, '.git', 'edit-sensitive'), 'not editable');
+    const name = 'edit-folder/plain.txt', target = path.join(cwd, name), base = await revision(signal, name);
+    await symlink(target, path.join(cwd, 'edit-link'));
+    await symlink(path.dirname(target), path.join(cwd, 'edit-dir-link'));
+    await link(target, path.join(cwd, 'edit-hard-link'));
+    const hard = await save(signal, name, base, 'not allowed');
+    expect(hard.status).toBe(409);
+    await rm(path.join(cwd, 'edit-hard-link'));
+    for (const [fileName, bytes, reason] of [
+      ['edit-big.txt', Buffer.alloc(256 * 1024 + 1, 0x61), 'size'],
+      ['edit-mixed.txt', Buffer.from('one\r\ntwo\n'), 'encoding'],
+      ['edit-invalid.txt', Buffer.from([0xc3, 0x28]), 'encoding'],
+      ['edit-utf16.txt', Buffer.from([0xff, 0xfe, 0x61, 0]), 'encoding'],
+      ['edit-secret.txt', Buffer.from(admin), 'redacted'],
+    ] as const) {
+      await writeFile(path.join(cwd, fileName), bytes);
+      const response = await file(signal, fileName); expect(response.status).toBe(200);
+      const snapshot = await response.json();
+      expect(snapshot).toMatchObject({ size: bytes.length, edit: { reason } });
+      expect(JSON.stringify(snapshot)).not.toContain(admin);
+      const rejected = await save(signal, fileName, base, 'not allowed');
+      expect([409, 413]).toContain(rejected.status);
+      expect(await readFile(path.join(cwd, fileName))).toEqual(bytes);
+    }
+    for (const alias of ['edit-link', 'edit-dir-link/plain.txt', '.git/edit-sensitive', 'edit-folder/../edit-folder/plain.txt']) {
+      expect((await (await file(signal, alias)).json()).edit).toEqual({ reason: 'access' });
+      expect((await save(signal, alias, base, 'not allowed')).status).toBe(403);
+    }
+    expect((await save(signal, '../outside.txt', base, 'not allowed')).status).toBe(403);
+    expect((await save(signal, 'edit-sensitive', base, 'not allowed', admin, path.join(cwd, '.git'))).status).toBe(403);
+    expect((await save(signal, 'new-edit-file', base, 'not allowed')).status).toBe(404);
+    const untrusted = path.join(cwd, 'untrusted');
+    expect((await fetch(new URL('/api/workspaces/trust', url(name)), { signal, method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ cwd: untrusted, confirm: true }) })).status).toBe(200);
+    expect((await save(signal, 'plain.txt', base, 'not allowed', admin, untrusted)).status).toBe(409);
+    expect((await save(signal, 'untrusted/plain.txt', base, 'not allowed')).status).toBe(403);
+    expect((await (await file(signal, 'untrusted/plain.txt')).json()).edit).toEqual({ reason: 'access' });
+    const fresh = await revision(signal, name);
+    const blocked = await save(signal, name, fresh, admin);
+    expect(blocked.status).toBe(409);
+    expect(await blocked.json()).toMatchObject({ code: 'CREDENTIAL_REDACTION_REQUIRED' });
+    expect((await save(signal, name, fresh, 'x'.repeat(2 * MIB + 1))).status).toBe(413);
+    expect(await readFile(target, 'utf8')).toBe('existing');
+    expect(await readdir(cwd)).not.toContain('new-edit-file');
+  });
+
+  it('queues an HTTP edit behind the original agent tool for the same path, without blocking a neighbor', async ({ signal }) => {
+    const name = 'edit-race.txt', neighbor = 'edit-neighbor.txt';
+    await Promise.all([name, neighbor].map(fileName => writeFile(path.join(cwd, fileName), 'before')));
+    const [base, peerBase] = await Promise.all([revision(signal, name), revision(signal, neighbor)]);
+    const holding = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>(), admitted = Promise.withResolvers<void>();
+    const original = services.workspaceManager.retainCheckoutUse.bind(services.workspaceManager);
+    const request = vi.spyOn(services.workspaceManager, 'retainCheckoutUse').mockImplementation(directory => {
+      const release = original(directory); admitted.resolve(); return release;
+    });
+    let trustChecks = 0;
+    const tool = services.extensionRegistry.getTools().find(tool => tool.name === 'edit')!;
+    const agent = tool.execute({ path: name, edits: [{ oldText: 'before', newText: 'agent' }] }, {
+      cwd, sessionManager: services.sessionManager, notify() {}, isProjectTrusted: async directory => {
+        if (++trustChecks === 2) { holding.resolve(); await finish.promise; }
+        return services.trustManager.isTrusted(directory);
+      },
+    }, signal);
+    let pending: Promise<Response> | undefined;
+    try {
+      await Promise.race([holding.promise, Promise.resolve(agent).then(() => { throw new Error('Agent tool settled before its publication guard'); })]);
+      pending = save(signal, name, base, 'browser');
+      await admitted.promise;
+      expect((await save(signal, neighbor, peerBase, 'independent')).status).toBe(204);
+      expect(await readFile(path.join(cwd, name), 'utf8')).toBe('before');
+      finish.resolve();
+      await agent;
+      const stale = await pending;
+      expect(stale.status).toBe(409);
+      expect(await stale.json()).toMatchObject({ code: 'FILE_EDIT_CONFLICT' });
+      expect(await readFile(path.join(cwd, name), 'utf8')).toBe('agent');
+      expect(await readFile(path.join(cwd, neighbor), 'utf8')).toBe('independent');
+    } finally { finish.resolve(); await Promise.allSettled([agent, pending]); request.mockRestore(); }
+  });
+});
 
 describe('native multipart and attachment ceilings', () => {
   it.for([LIMIT - 1, LIMIT, LIMIT + 1])('applies the file limit to actual bytes (%i)', async (size, { signal }) => {

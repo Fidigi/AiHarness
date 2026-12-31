@@ -180,6 +180,73 @@ function signedEvents(content: Array<Record<string, unknown>>, finish = 'end_tur
   ]), { type: 'message_delta', delta: { stop_reason: finish }, usage: observed }, { type: 'message_stop' }];
 }
 
+it('reassembles fragmented native Anthropic SSE including split CRLF, multiline data and a final lone CR', async () => {
+  const f = fixture('claude-sonnet-4-6');
+  const events = signedEvents([{ type: 'text', text: 'réponse' }, ...signedContent.slice(1)], 'tool_use');
+  const wire = events.map((event, index) => {
+    const eol = ['\r\n', '\r', '\n'][index % 3];
+    const data = JSON.stringify(event).replace(',', `,${eol}data:`);
+    return `: ignored${eol}event: ${event.type}${eol}data:${data}${eol}${eol}`;
+  }).join('');
+  const bytes = Buffer.from(wire), chunks: string[] = [];
+  let offset = 0;
+  f.fetch.mockResolvedValueOnce(new Response(new ReadableStream<Uint8Array>({ pull(controller) {
+    if (offset === bytes.length) controller.close(); else controller.enqueue(bytes.subarray(offset, ++offset));
+  } }), { headers: { 'content-type': 'text/event-stream' } }));
+  const complete = vi.fn();
+  await f.provider.streamChat(input, async text => { await Promise.resolve(); if (text) chunks.push(text); }, complete,
+    error => { throw error; }, { maxTokens: 64 });
+  expect(chunks).toEqual(['réponse', 'right?']);
+  expect(complete).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ content: 'réponseright?', reasoning: 'firstsecond',
+    toolCalls: [{ id: 'call', name: 'echo', input: { x: 1 } }], usage: expect.objectContaining({ promptTokens: 5, completionTokens: 2 }) }));
+});
+
+it('bounds incomplete Anthropic SSE frames across chunks and withdraws pending tools', async () => {
+  const f = fixture('claude-sonnet-4-6'), cancelled = vi.fn();
+  const prefix = signedEvents([signedContent.at(-1)!], 'tool_use').slice(0, -2).map(event => `data: ${JSON.stringify(event)}\n\n`).join('');
+  const chunks = [Buffer.from(prefix), ...Array.from({ length: 5 }, () => Buffer.from(`:${'x'.repeat(256 * 1024)}\n`)), Buffer.from('data: invalid\n\n')];
+  f.fetch.mockResolvedValueOnce(new Response(new ReadableStream({ start(controller) { for (const chunk of chunks) controller.enqueue(chunk); }, cancel: cancelled })));
+  const chunk = vi.fn(), complete = vi.fn(), error = vi.fn();
+  await f.provider.streamChat(input, chunk, complete, error, { maxTokens: 64 });
+  expect(error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: 'The provider streaming event exceeded the output limit.' }));
+  expect(complete).not.toHaveBeenCalled(); expect(chunk.mock.calls.some(([, event]) => event.type === 'tool_call')).toBe(false);
+  expect(cancelled).toHaveBeenCalledOnce();
+});
+
+it.each([false, true])('retries an Anthropic api_error only before visible output (visible=%s)', async visible => {
+  const model = 'claude-sonnet-4-6', f = fixture(model), registry = new ExtensionRegistry();
+  const prefix = visible ? responseEvents().slice(0, 3).map(event => `data: ${JSON.stringify(event)}\n\n`).join('') : '';
+  f.fetch.mockResolvedValueOnce(new Response(prefix + 'event: error\r\ndata: {"type":"error","error":{"type":"api_error","message":"private diagnostic"}}\r\n\r\n'));
+  const chunks: string[] = [], retry = vi.fn();
+  const pending = streamProviderTurn({ provider: f.provider, providerName: 'operator-alias', model, messages: input, tools: [],
+    extensionRegistry: registry, maxTokens: 64, maxRetries: 1, retryDelayMs: 0, onRetryStart: retry,
+    onTextDelta: async text => { chunks.push(text); } });
+  if (visible) await expect(pending).rejects.toThrow('Invalid Anthropic response.');
+  else expect((await pending).content).toBe('ok');
+  expect(f.fetch).toHaveBeenCalledTimes(visible ? 1 : 2); expect(retry).toHaveBeenCalledTimes(visible ? 0 : 1);
+  expect(chunks.join('')).toBe(visible ? 'left!' : 'ok'); expect(JSON.stringify(retry.mock.calls)).not.toContain('private diagnostic');
+});
+
+it('preserves the declared Draft 7 dialect for non-strict Anthropic tuples without forwarding unknown dialects', async () => {
+  const f = fixture('claude-sonnet-4-6');
+  const draft7 = 'http://json-schema.org/draft-07/schema#';
+  for (const stream of [false, true]) for (const dialect of [draft7, 'https://synthetic.invalid/custom-schema']) {
+    const parameters = { $schema: dialect, type: 'object', properties: { pair: {
+      type: 'array', items: [{ type: 'string' }, { type: 'string' }], minItems: 2, maxItems: 2,
+    } }, required: ['pair'] };
+    for (const constrainedSampling of [undefined, { type: 'json_schema' as const, strict: 'prefer' as const }]) {
+      const options: AnthropicChatOptions = { tools: [{ name: 'echo', description: 'Tuple probe', parameters, constrainedSampling }] };
+      const before = structuredClone(options);
+      await f.call(stream, 'none', options);
+      const wire = JSON.parse(String(f.fetch.mock.calls.at(-1)?.[1]?.body));
+      const { $schema, ...legacy } = parameters;
+      expect(wire.tools).toEqual([{ name: 'echo', description: 'Tuple probe', eager_input_streaming: true,
+        input_schema: $schema === draft7 ? parameters : legacy }]);
+      expect(options).toEqual(before);
+    }
+  }
+});
+
 describe('owned Anthropic response authority', () => {
   for (const profile of profiles) it(`${profile.id}: normalizes all text/thinking and accepts only successful terminal reasons`, async () => {
     const f = fixture(profile.id);
@@ -1025,7 +1092,8 @@ describe('pinned original Anthropic metadata and observed accounting', () => {
   it('returns defensive owned rows without enabling additional paid warming or borrowing unknown-model limits', async () => {
     const f = fixture('claude-fable-5');
     const first = getProviderPublishedModels(f.provider)!;
-    const native = first.filter(row => profiles.some(profile => profile.id === row.id)); expect(native).toHaveLength(17);
+    const native = first.filter(row => profiles.some(profile => profile.id === row.id)); expect(native).toHaveLength(15);
+    expect(native.some(row => row.id.startsWith('claude-sonnet-4-5'))).toBe(false);
     expect(native.filter(row => row.promptCache).map(row => row.id)).toEqual(['claude-sonnet-4-6']);
     first.find(row => row.id === 'claude-fable-5')!.pricing!.inputPerMillion = 999;
     expect(getProviderPublishedModel('operator-alias', 'claude-fable-5', f.provider)?.pricing?.inputPerMillion).toBe(10);

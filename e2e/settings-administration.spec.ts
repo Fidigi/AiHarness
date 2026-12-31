@@ -55,6 +55,7 @@ test('packages withdraw stale controls after failed canonical readback and recov
   await expect(plugins.getByRole('alert')).toContainText('save result is uncertain');
   await expect(plugins.locator('.plugin-card')).toHaveCount(0);
   await expect(plugins).not.toContainText('private-package-error');
+  await plugins.getByRole('button', { name: 'Add plugin', exact: true }).click();
   await plugins.getByLabel('Package source').fill('npm:must-not-install');
   await expect(plugins.getByRole('button', { name: 'Install', exact: true })).toBeDisabled();
   await expect(plugins.getByRole('button', { name: 'Reload resources', exact: true })).toBeDisabled();
@@ -72,12 +73,13 @@ test('packages withdraw stale controls after failed canonical readback and recov
   }
   await page.unroute('**/api/plugins?**', failure);
   await refresh.click();
-  await expect(checkbox).toBeChecked();
   await expect(plugins.getByRole('alert')).toHaveCount(0);
   for (const action of actions) {
     await expect(action).toBeEnabled();
     await expect(action).toHaveCSS('opacity', await refresh.evaluate(element => getComputedStyle(element).opacity));
   }
+  await plugins.getByRole('button', { name: 'Back to plugins', exact: true }).click();
+  await expect(checkbox).toBeChecked();
   await test.info().attach('packages-readback-recovered', {
     body: await page.screenshot({ path: test.info().outputPath('packages-readback-recovered.png'),
       animations: 'disabled', caret: 'hide' }), contentType: 'image/png',

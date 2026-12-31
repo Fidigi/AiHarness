@@ -23,6 +23,7 @@ const continuation = JSON.parse(readFileSync(new URL('../../../../tests/fixtures
 const continuationModels: string[] = continuation.rows.map((row: { model: string }) => row.model);
 const googleContinuation = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/opencode-continuation-reference-google.json', import.meta.url), 'utf8'));
 const googleContinuationModels: string[] = googleContinuation.rows.map((row: { model: string }) => row.model);
+import { indexedCapture } from '../../../../tests/fixtures/indexed-completion-capture.mjs';
 const completions = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/opencode-continuation-reference-completions.json', import.meta.url), 'utf8'));
 const completionModels: string[] = completions.rows.map((row: { model: string }) => row.model);
 const a = 'claude-haiku-5-5', g = 'gemini-3.1-pro', c = 'glm-5.3', r = 'gpt-6-luna';
@@ -103,7 +104,7 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
       };
       replyEvents = reference.seedResponseEvents; reply = reference.syntheticJsonResponse;
       const first = await invoke([user]); expect(first).toMatchObject({ provider: 'opencode', api: 'openai-completions', model, content: 'leftright!', reasoning: 'firstsecond' });
-      expect(first.blocks).toEqual(reference.expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
+      expect(first.blocks).toEqual(indexedCapture(reference, facade).expectedBlocks); expect(first.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       replyEvents = reference.rawSeed.responseEvents; reply = reference.rawSeed.syntheticJsonResponse;
       const raw = await invoke([user]); expect(raw.blocks).toEqual(reference.rawSeed.expectedBlocks); expect(raw.toolCalls).toEqual(reference.expectedToolCalls); expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody));
       for (const projection of reference.cases) {
@@ -117,7 +118,7 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
       await invoke(withSystem); expect(calls.at(-1)!.body).toEqual({ ...expected(reference.expectedInitialBody), messages: [{ role: 'system', content: 'owned OpenCode Zen C reference system\n\nLeading system' }, { role: 'user', content: 'probe' }] }); expect(withSystem).toEqual(systemBefore);
       const root = await mkdtemp(path.join(os.tmpdir(), 'aih-zen-c-replay-')), credential = 'sensitive', redactor = new CredentialRedactor([credential, 'disposable-zen-c']);
       const redactText = (value: string) => redactor.redact(value), redactJson = <T>(value: T): T => redactor.redactJson(value);
-      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Zen C private replay' }), registry = new ExtensionRegistry(), same = reference.cases[0].expectedBody.messages;
+      const manager = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), session = await manager.create({ title: 'Zen C private replay' }), registry = new ExtensionRegistry(), same = indexedCapture(reference, facade).expectedBody.messages;
       const finalBlocks = [{ type: 'text', text: 'ok' }], finalItem = { role: 'assistant', content: 'ok', ...(providers.OPENCODE_MODELS.find(profile => profile.id === model)!.requiresReasoningContent ? { reasoning_content: '' } : {}) };
       const native = () => calls.at(-1)!.body.messages; let effects = 0;
       await registry.load('echo', api => api.registerTool({ name: 'echo', description: 'Echo', execute: () => { effects++; replyEvents = reference.cases[0].responseEvents; reply = reference.cases[0].syntheticJsonResponse; return { content: 'result' }; } }));
@@ -128,7 +129,7 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
           streamTurn: messages => facade === 'chat' ? provider.chat(messages, options) : streamProviderTurn({ provider, providerName: 'opencode', model, messages, tools: completions.tools, systemPrompt: options.systemPrompt, extensionRegistry: registry, maxRetries: 0, maxTokens: 64, thinking: options.thinking, cacheRetention: 'none', redactText, redactJson, createTextRedactor: () => redactor.createStream() }) });
         expect(effects).toBe(1); expect(native()).toEqual(redactJson(same.slice(0, -1)));
         const file = path.join(root, session.id + '.jsonl'), bytes = await readFile(file, 'utf8'), history = session.messages.filter(item => item.role === 'assistant');
-        expect(history.map(item => item.blocks)).toEqual([redactJson(reference.expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-zen-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
+        expect(history.map(item => item.blocks)).toEqual([redactJson(indexedCapture(reference, facade).expectedBlocks), finalBlocks]); expect(bytes).not.toContain(credential); expect(bytes).not.toContain('disposable-zen-c'); expect(bytes).toContain('[REDACTED]'); expect((await stat(file)).mode & 0o777).toBe(0o600);
         const restarted = new SessionManager({ store: new JsonlSessionStore(root), redactText, redactJson }), loaded = (await restarted.loadFromStore(session.id))!;
         expect(loaded.messages.filter(item => item.role === 'assistant').map(item => item.blocks)).toEqual(history.map(item => item.blocks));
         const ordinary = serializeSessionForExport(loaded), complete = serializeSessionForExport(loaded, { includeOpaqueContinuations: true }); expect(ordinary.warning).toContain('Native continuation'); expect(JSON.stringify(ordinary.session)).not.toContain('opaque-zen-c-'); expect(JSON.stringify(complete.session)).toContain('[REDACTED]'); expect(JSON.stringify(complete.session)).not.toContain(credential);
@@ -165,10 +166,10 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
       provider.getProviderType = () => 'forged-zen-c-provider'; provider.getModelApi = () => 'forged-zen-c-api'; let reads = 0, captured: providers.ChatResponse | undefined;
       const base: providers.ChatOptions = { ...reference.options, tools: completions.tools, systemPrompt: 'owned OpenCode Zen C reference system', sessionId: 'zen-c-bound' }, options = { ...base, get model() { return ++reads === 1 ? model : a; } };
       if (facade === 'chat') captured = await provider.chat([user], options); else await provider.streamChat([user], async text => { if (text) { await Promise.resolve(); provider.setConfiguredModel(a); } }, value => { captured = value; }, error => { throw error; }, options);
-      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'opencode', api: 'openai-completions', model, blocks: reference.expectedBlocks }); expect(captured).not.toHaveProperty('normalizeReasoningMarker');
+      expect(calls.at(-1)!.body).toEqual(expected(reference.expectedInitialBody, facade === 'stream')); expect(captured).toMatchObject({ provider: 'opencode', api: 'openai-completions', model, blocks: indexedCapture(reference, facade).expectedBlocks }); expect(captured).not.toHaveProperty('normalizeReasoningMarker');
       const rates = providers.OPENCODE_MODELS.find(profile => profile.id === model)!.pricing!; expect(captured!.usage?.costUsd).toBeCloseTo((5 * rates.inputPerMillion + 2 * rates.outputPerMillion + 4 * rates.cacheReadPerMillion + rates.cacheWritePerMillion) / 1e6, 12);
       const history: Message[] = [user, { id: 'c-getter-a', role: 'assistant', content: captured!.content, timestamp: new Date(0), provider: captured!.provider, api: captured!.api, model: captured!.model, blocks: captured!.blocks, toolCalls: captured!.toolCalls }, { id: 'c-getter-r', role: 'tool', name: 'echo', toolCallId: captured!.toolCalls![0].id, content: 'result', timestamp: new Date(0) }, { ...user, id: 'c-next', content: 'continue' }], before = structuredClone(history);
-      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(reference.cases[0].expectedBody, false));
+      await provider.chat(history, { ...base, model }); expect(calls.at(-1)!.body).toEqual(expected(indexedCapture(reference, facade).expectedBody, false));
       const other = completions.rows.find((row: { model: string }) => row.model === (model === c ? 'deepseek-v4-flash' : c)); await provider.chat(history, { ...base, model: other.model }); expect(calls.at(-1)!.body).toEqual(expected(other.cases.find((projection: { case: string }) => projection.case === 'model').expectedBody, false)); expect(history).toEqual(before);
     }
     expect(calls).toHaveLength(12); for (const call of calls) { expect(call.headers['x-opencode-session']).toBe('zen-c-bound'); expect(call.headers['x-client-request-id']).toBeUndefined(); }
@@ -191,7 +192,7 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
       if (!profile.declaredInput.includes('image')) { await expect(invoke()).rejects.toThrow('OpenCode chat model does not support images.'); refusals++; }
       else { await invoke(); expect(calls.at(-1)!.body.messages).toEqual([{ role: 'user', content: 'before' }, { role: 'assistant', content: 'called', tool_calls: [{ id: 'image-call', type: 'function', function: { name: 'read', arguments: '{}' } }], ...(profile.requiresReasoningContent ? { reasoning_content: '' } : {}) }, { role: 'tool', content: 'result', tool_call_id: 'image-call' }, { role: 'user', content: [{ type: 'text', text: 'Tool images for image-call' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,aGVsbG8=' } }] }, { role: 'user', content: 'after' }]); } expect(history).toEqual(before);
     }
-    expect(calls).toHaveLength(30); expect(refusals).toBe(26);
+    expect(calls).toHaveLength(32); expect(refusals).toBe(28);
   });
 
   it('withdraws private C pending tools on EOF, provider error and awaited abort without opaque callbacks', async () => {
@@ -518,11 +519,103 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
     const { calls, baseUrl } = await fixture(); await new providers.OpenAiProvider({ type: 'opencode', apiKey: 'disposable', model: c, baseUrl: baseUrl + '/v1' }).chat([input], { sessionId: 'generic' }); expect(calls[0].headers['x-opencode-session']).toBeUndefined(); expect(getProviderPublishedModel('opencode', g, new providers.OpenCodeGoProvider({ type: 'opencode' }))).toBeUndefined();
   });
 
-  it('publishes83 frozen chat profiles and two native classifier declarations without borrowing alias metadata or zero-only prices', async () => {
+  it('uses the released Kimi route only when the Zen base was not explicitly configured', async () => {
+    const model = 'kimi-k3.1-pro', requests: Array<{ url: string; body: Record<string, unknown> }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)); requests.push({ url: String(url), body });
+      return Response.json({ model: body.model, choices: [{ message: { content: 'Ready' }, finish_reason: 'stop' }] });
+    }));
+    const provider = new providers.OpenCodeProvider({ type: 'owned-zen', apiKey: 'disposable' });
+    expect(provider.getConfiguredModel()).toBe(model);
+    expect(getProviderPublishedModel('owned-zen', model, provider)).toMatchObject({ contextWindow: 1_048_576, maxOutputTokens: 1_048_576,
+      pricing: { inputPerMillion: 2, outputPerMillion: 10, cacheReadPerMillion: 0.2, cacheWritePerMillion: 2 } });
+    await provider.chat([input], { thinking: 'high', maxTokens: 64 });
+    await provider.chat([input], { model: 'kimi-k2.7-code' });
+    await new providers.OpenCodeProvider({ type: 'owned-zen', apiKey: 'disposable', baseUrl: 'https://proxy.invalid/encoded%2Fowner' }).chat([input]);
+    expect(requests.map(call => call.url)).toEqual(['https://opencode.ai/inference/openai/v1/chat/completions',
+      'https://opencode.ai/zen/v1/chat/completions', 'https://proxy.invalid/encoded%2Fowner/v1/chat/completions']);
+    expect(requests[0].body).toMatchObject({ model, reasoning_effort: 'high', max_tokens: 64 });
+    expect(requests[1].body.model).toBe('kimi-k2.7-code'); expect(requests[2].body.model).toBe(model);
+    expect(provider.getConfiguredModel()).toBe(model);
+  });
+
+  it.each(['argon', 'carbon', 'hydrogen', 'neon'])('keeps the Zen Gemini 4 %s prefix and key separate from legacy and classifier routes', async variant => {
+    const model = `gemini-4-${variant}`, { baseUrl, calls } = await fixture(), xhigh = ['hydrogen', 'neon'].includes(variant);
+    const config = { type: 'opencode', apiKey: 'zen-key', baseUrl: baseUrl + '/v1beta///', customHeaders: { 'X-Goog-Api-Key': 'override' } };
+    const zen = new providers.OpenCodeProvider({ ...config, model });
+    const price = variant === 'neon' ? [3, 15, 0.15] : xhigh ? [1.5, 7.5, 0.075] : [4, 20, 0.2];
+    expect(zen.getPublishedModels().find(row => row.id === model)).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 65536,
+      capabilities: { imageInput: true }, pricing: { inputPerMillion: price[0], outputPerMillion: price[1], cacheReadPerMillion: price[2], cacheWritePerMillion: 0 } });
+    expect(zen.getSpecializedModels().some(row => row.virtual)).toBe(false);
+    await expect(zen.classify({ model, input: 'probe', labels: ['a', 'b'] })).rejects.toThrow('not supported');
+    await expect(zen.classifyQuestions({ model, state: 'Pick', questions: { q: { prompt: 'Pick', type: 'choice', choices: ['a', 'b'] } } })).rejects.toThrow('not supported');
+    await expect(zen.chat([input], { maxTokens: 65537 })).rejects.toThrow('Invalid OpenCode output limit');
+    class Derived extends providers.OpenCodeProvider {}
+    expect(() => new Derived({ ...config, model })).toThrow('not supported');
+    const derived = new Derived(config);
+    expect(derived.getModelApi(model)).toBeUndefined(); expect(await derived.getAvailableModels()).not.toContain(model);
+    await expect(derived.chat([input], { model })).rejects.toThrow('not supported');
+    expect(calls).toHaveLength(0);
+    await zen.chat([input]); await zen.chat([input], { thinking: 'max', maxTokens: 64 });
+    for (const call of calls) {
+      expect(call.url).toBe(`/owned%2Fzen/v1beta/models/${model}:streamGenerateContent?alt=sse`);
+      expect(call.headers['x-goog-api-key']).toBe('override'); expect(call.headers.authorization).toBeUndefined();
+    }
+    expect(calls[0].body.generationConfig).toEqual({ maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: 'LOW' } });
+    expect(calls[1].body.generationConfig).toEqual({ maxOutputTokens: 64, thinkingConfig: { thinkingLevel: xhigh ? 'XHIGH' : 'HIGH', includeThoughts: true } });
+    await zen.chat([input], { model: g });
+    expect(calls[2].url).toBe(`/owned%2Fzen/v1beta/v1/models/${g}:streamGenerateContent?alt=sse`);
+  });
+  it('does not publish a blocked Zen Gemini 4 prompt as a normal reply', async () => {
+    const { baseUrl } = await fixture((_api, _body, response) => sse(response, [{ promptFeedback: { blockReason: 'SAFETY' } }]));
+    const zen = new providers.OpenCodeProvider({ type: 'opencode', apiKey: 'zen-key', model: 'gemini-4-neon', baseUrl });
+    await expect(zen.chat([input])).rejects.toThrow('Google prompt blocked: SAFETY.');
+  });
+  it('refuses direct Google hosts and redirects on the Zen Gemini 4 route', async () => {
+    const wire = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 307, headers: { location: 'https://other.invalid/' } }));
+    const config = { type: 'opencode', apiKey: 'zen-key', model: 'gemini-4-argon' };
+    try {
+      for (const host of ['googleapis.com', 'generativelanguage.googleapis.com.']) {
+        await expect(new providers.OpenCodeProvider({ ...config, baseUrl: `https://${host}/v1beta` }).chat([input])).rejects.toThrow('Invalid OpenCode endpoint');
+      }
+      expect(wire).not.toHaveBeenCalled();
+      await expect(new providers.OpenCodeProvider(config).chat([input])).rejects.toThrow('OpenCode chat request failed');
+      expect(wire).toHaveBeenCalledTimes(1);
+      expect(wire).toHaveBeenCalledWith('https://opencode.ai/inference/google/v1beta/models/gemini-4-argon:streamGenerateContent?alt=sse', expect.objectContaining({ redirect: 'manual' }));
+    } finally { wire.mockRestore(); }
+  });
+  it('sends the refreshed Zen Sonnet ceiling and preserves smaller explicit limits', async () => {
+    const { baseUrl, calls } = await fixture(), model = 'claude-sonnet-4-6';
+    const zen = new providers.OpenCodeProvider({ type: 'opencode', apiKey: 'zen-key', model, baseUrl });
+    expect(captureNativeOutputBudget(zen)!({}).maxTokens).toBe(128000);
+    for (const maxTokens of [undefined, 64000, 128000]) await zen.chat([input], { maxTokens });
+    await expect(zen.chat([input], { maxTokens: 128001 })).rejects.toThrow('Invalid OpenCode output limit');
+    expect(calls.map(call => call.body.max_tokens)).toEqual([128000, 64000, 128000]);
+  });
+  it.each([['deepseek-v4.1-flash', 0.0000015696], ['glm-5.3', 0.000006736]] as const)('uses the refreshed Zen %s rate for newly observed usage', async (model, cost) => {
+    const { baseUrl } = await fixture(), zen = new providers.OpenCodeProvider({ type: 'opencode', apiKey: 'zen-key', model, baseUrl });
+    expect((await zen.chat([input])).usage?.costUsd).toBeCloseTo(cost, 12);
+  });
+  it('keeps Zen Seaglass text-only with unknown price and distinguishes omitted effort from off', async () => {
+    const { baseUrl, calls } = await fixture(), model = 'seaglass-alpha-free';
+    const zen = new providers.OpenCodeProvider({ type: 'opencode', apiKey: 'zen-key', model, baseUrl });
+    expect(zen.getSpecializedModels().some(row => row.virtual)).toBe(false);
+    await expect(zen.chat([{ ...input, blocks: [{ type: 'image', mediaType: 'image/png', url: 'data:image/png;base64,YQ==' }] }])).rejects.toThrow('does not support images');
+    await expect(zen.chat([input], { maxTokens: 131073 })).rejects.toThrow('Invalid OpenCode output limit');
+    expect(calls).toHaveLength(0);
+    for (const thinking of [undefined, 'off', 'high', 'max'] as const) {
+      const answer = await zen.chat([input], { thinking });
+      expect(answer.usage?.totalTokens).toBe(12); expect(answer.usage?.costUsd).toBeUndefined();
+      expect(calls.at(-1)?.url).toBe('/owned%2Fzen/v1/chat/completions');
+      expect(calls.at(-1)?.body.reasoning_effort).toBe(thinking === 'off' ? 'minimal' : thinking);
+      expect(calls.at(-1)?.body).not.toHaveProperty('max_tokens');
+    }
+  });
+  it('publishes 89 frozen chat profiles and five native classifier declarations without borrowing alias metadata or zero-only prices', async () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.OpenCodeProvider({ type: 'anthropic', apiKey: 'disposable', baseUrl }), profiles = providers.OPENCODE_MODELS;
-    expect(profiles).toHaveLength(83); expect(new Set(profiles.map(p => p.id)).size).toBe(83); expect(profiles.filter(p => p.pricing)).toHaveLength(72); expect(profiles.filter(p => p.api === 'anthropic-messages')).toHaveLength(18); expect(profiles.filter(p => p.api === 'google-generative-ai')).toHaveLength(7); expect(profiles.filter(p => p.api === 'openai-completions')).toHaveLength(28); expect(profiles.filter(p => p.api === 'openai-responses')).toHaveLength(30);
+    expect(profiles).toHaveLength(89); expect(new Set(profiles.map(p => p.id)).size).toBe(89); expect(profiles.filter(p => p.pricing)).toHaveLength(77); expect(profiles.filter(p => p.api === 'anthropic-messages')).toHaveLength(18); expect(profiles.filter(p => p.api === 'google-generative-ai')).toHaveLength(11); expect(profiles.filter(p => p.api === 'openai-completions')).toHaveLength(30); expect(profiles.filter(p => p.api === 'openai-responses')).toHaveLength(30);
     expect(Object.isFrozen(profiles)).toBe(true); for (const p of profiles) expect(Object.isFrozen(p) && Object.isFrozen(p.declaredInput) && Object.isFrozen(p.declaredPricing) && Object.isFrozen(p.thinkingLevelMap)).toBe(true);
-    expect(providers.OPENCODE_CLASSIFIER_MODELS).toHaveLength(2); expect(Object.isFrozen(providers.OPENCODE_CLASSIFIER_MODELS)).toBe(true); expect(await provider.getAvailableModels()).toEqual(profiles.map(p => p.id)); expect(provider.canDiscoverModels()).toBe(false); expect(providers.ProviderFactory.has('opencode')).toBe(false);
+    expect(providers.OPENCODE_CLASSIFIER_MODELS).toHaveLength(5); expect(Object.isFrozen(providers.OPENCODE_CLASSIFIER_MODELS)).toBe(true); expect(await provider.getAvailableModels()).toEqual(profiles.map(p => p.id).filter(id => !['kimi-k2.5', 'kimi-k2.6', 'kimi-k2.7-code'].includes(id))); expect(provider.canDiscoverModels()).toBe(false); expect(providers.ProviderFactory.has('opencode')).toBe(false);
     const row = getProviderPublishedModel('anthropic', g, provider)!; expect(row).toMatchObject({ contextWindow: 1048576, maxOutputTokens: 65536, pricing: { inputPerMillion: 2, outputPerMillion: 12, cacheReadPerMillion: 0.2 } }); row.contextWindow = 1; row.pricing!.inputPerMillion = 999; row.thinkingLevelMap!.high = 'foreign'; expect(getProviderPublishedModel('anthropic', g, provider)?.pricing?.inputPerMillion).toBe(2); expect(getProviderPublishedModel('anthropic', g, provider)?.thinkingLevelMap?.high).toBe('high'); expect(getProviderPublishedModel('anthropic', 'space-bunny-free', provider)?.pricing).toBeUndefined(); expect(getSupportedThinkingLevels('anthropic', g, undefined, provider)).toEqual(['low', 'medium', 'high']); expect(provider.getModelApi('jev-1.13')).toBe('typesafe-system-one'); expect(provider.getModelApi('future')).toBeUndefined(); expect(calls).toEqual([]);
   });
 
@@ -530,8 +623,8 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
     const { calls, baseUrl } = await fixture(), provider = new providers.OpenCodeProvider({ type: 'operator-zen', apiKey: 'disposable', baseUrl });
     for (const p of providers.OPENCODE_MODELS) { const options = { model: p.id, thinking: 'high' as const, sessionId: 'zen-session', systemPrompt: 'System', tools: [{ name: 'read', description: 'Read', parameters: { type: 'object', properties: {}, required: [] } }] }, done = vi.fn(), answer = await provider.chat([input], options); await provider.streamChat([input], () => {}, done, error => { throw error; }, options); const google = p.api === 'google-generative-ai', prompt = google ? 6 : 5, completion = google ? 5 : 2, write = google ? 0 : 1, cost = p.pricing ? (prompt * p.pricing.inputPerMillion + completion * p.pricing.outputPerMillion + 4 * p.pricing.cacheReadPerMillion + write * p.pricing.cacheWritePerMillion) / 1e6 : undefined;
       for (const result of [answer, done.mock.calls[0][0]]) { expect(result).toMatchObject({ provider: 'operator-zen', model: p.id, api: p.api, content: 'Ready', usage: { promptTokens: prompt, completionTokens: completion, cacheReadTokens: 4, totalTokens: google ? 15 : 12 } }); expect(result.usage.costUsd).toBe(cost); }
-      for (const call of calls.slice(-2)) { expect(call.model).toBe(p.id); expect(call.headers['x-opencode-session']).toBe('zen-session'); expect(call.headers['session-id']).toBeUndefined(); if (google) { expect(call.url).toBe('/owned%2Fzen/v1/models/' + encodeURIComponent(p.id) + ':streamGenerateContent?alt=sse'); expect(call.headers['x-goog-api-key']).toBe('disposable'); expect(call.headers.authorization).toBeUndefined(); expect(call.body.generationConfig.thinkingConfig).toEqual({ includeThoughts: true, thinkingLevel: 'HIGH' }); expect(call.body.tools[0].functionDeclarations[0].parametersJsonSchema).toEqual(options.tools[0].parameters); expect(call.body).not.toHaveProperty('toolConfig'); } else if (p.api === 'anthropic-messages') { expect(call.headers['x-api-key']).toBe('disposable'); expect(call.body.max_tokens).toBe(p.maxOutputTokens); expect(call.body.tools[0].eager_input_streaming).toBe(true); expect(call.body.tools[0]).not.toHaveProperty('strict'); } else { expect(call.headers.authorization).toBe('Bearer disposable'); expect(call.body).not.toHaveProperty('max_completion_tokens'); if (p.api === 'openai-completions') { expect(call.body).not.toHaveProperty('store'); expect(call.body.tools[0].function.strict).toBe(false); } else { expect(call.body.store).toBe(false); expect(call.body.tools[0]).not.toHaveProperty('strict'); expect(call.body.input[0].role).toBe('developer'); expect(call.body).not.toHaveProperty('instructions'); } } }
-    } expect(calls).toHaveLength(166);
+      for (const call of calls.slice(-2)) { expect(call.model).toBe(p.id); expect(call.headers['x-opencode-session']).toBe('zen-session'); expect(call.headers['session-id']).toBeUndefined(); if (google) { expect(call.url).toBe((p.id.startsWith('gemini-4-') ? '/owned%2Fzen/models/' : '/owned%2Fzen/v1/models/') + encodeURIComponent(p.id) + ':streamGenerateContent?alt=sse'); expect(call.headers['x-goog-api-key']).toBe('disposable'); expect(call.headers.authorization).toBeUndefined(); expect(call.body.generationConfig.thinkingConfig).toEqual({ includeThoughts: true, thinkingLevel: 'HIGH' }); expect(call.body.tools[0].functionDeclarations[0].parametersJsonSchema).toEqual(options.tools[0].parameters); expect(call.body).not.toHaveProperty('toolConfig'); } else if (p.api === 'anthropic-messages') { expect(call.headers['x-api-key']).toBe('disposable'); expect(call.body.max_tokens).toBe(p.maxOutputTokens); expect(call.body.tools[0].eager_input_streaming).toBe(true); expect(call.body.tools[0]).not.toHaveProperty('strict'); } else { expect(call.headers.authorization).toBe('Bearer disposable'); expect(call.body).not.toHaveProperty('max_completion_tokens'); if (p.api === 'openai-completions') { expect(call.body).not.toHaveProperty('store'); expect(call.body.tools[0].function.strict).toBe(false); } else { expect(call.body.store).toBe(false); expect(call.body.tools[0]).not.toHaveProperty('strict'); expect(call.body.input[0].role).toBe('developer'); expect(call.body).not.toHaveProperty('instructions'); } } }
+    } expect(calls).toHaveLength(178);
   });
 
   it('owns per-model A temperature/numeric budgets,C cache/effort exceptions,R effort omission and mandatory Google levels', async () => {
@@ -561,9 +654,38 @@ describe('explicit native OpenCode Zen A/G/C/R/T SDK', () => {
   });
 
   it('exposes owned native T descriptors and scalar/bool results separately from finite distributions and unknown free pricing', async () => {
-    const { calls, baseUrl } = await fixture(), provider = new providers.OpenCodeProvider({ type: 'operator', apiKey: 'disposable', baseUrl }), sdk = new SpecializedModels(provider), native = sdk.getModelsOfType('classifier').filter(p => p.api === 'typesafe-system-one'); expect(native.map(p => p.id)).toEqual(['jev-1.13', 'jev-1.13-free']); expect(native[0]).toMatchObject({ contextWindow: 32000, pricing: { inputPerMillion: 0.042, outputPerMillion: 0 } }); expect(native[1].pricing).toBeUndefined();
+    const { calls, baseUrl } = await fixture(), provider = new providers.OpenCodeProvider({ type: 'operator', apiKey: 'disposable', baseUrl }), sdk = new SpecializedModels(provider), native = sdk.getModelsOfType('classifier').filter(p => p.api === 'typesafe-system-one'); expect(native.map(p => p.id)).toEqual(['gemini-decision-1', 'gpt-6-luna-decision', 'jev-1.13', 'jev-1.13-free', 'jev-1.14']); expect(native[2]).toMatchObject({ contextWindow: 64000, pricing: { inputPerMillion: 0.042, outputPerMillion: 0 } }); expect(native[3].pricing).toBeUndefined();
     for (const model of ['jev-1.13', 'jev-1.13-free']) { const result = await provider.classifyNativeQuestions({ model, state: { input: 'Continue' }, questions: { approved: { type: 'bool', instructions: 'Approved?', criteria: { true: 'Approved', false: 'Not approved' } }, level: { type: 'score', instructions: 'Level', criteria: ['Low', 'High'] } } }); expect(result).toMatchObject({ api: 'typesafe-system-one', provider: 'operator', model, stopReason: 'stop', answers: { approved: { type: 'bool', probability: 0.75 }, level: { type: 'score', score: 3.5, confidence: 0.8 } }, usage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 } }); expect(result.usage?.costUsd).toBe(model === 'jev-1.13' ? 10 * 0.042 / 1e6 : undefined); expect(calls.at(-1)!.headers['x-opencode-session']).toBeUndefined(); expect(calls.at(-1)!.url).toBe('/owned%2Fzen/v1/systemone'); expect((await sdk.classify({ model, input: 'Continue', labels: ['safe', 'review'] })).label).toBe('safe'); }
     const count = calls.length; await expect(sdk.classify({ model: 'foreign-classifier', input: 'Continue', labels: ['safe', 'review'] })).rejects.toThrow(); expect(calls).toHaveLength(count); expect(sdk.getModelsOfType('image')).toEqual([]);
+  });
+
+  it.each([
+    { name: 'Zen', Adapter: providers.OpenCodeProvider, model: 'gpt-6-luna-decision', count: 5 },
+    { name: 'Go', Adapter: providers.OpenCodeGoProvider, model: 'gpt-6-luna-decision', count: 3 },
+    { name: 'Baseten', Adapter: providers.BasetenProvider, model: 'decision-models/baseten-bison-latest', count: 5 },
+  ] as const)('uses the pinned $name image-state classifier without selecting it for chat', async ({ Adapter, model, count }) => {
+    const { calls, baseUrl } = await fixture((api, _body, response) => {
+      expect(api).toBe('T');
+      response.end(JSON.stringify({ answers: { yes: { type: 'noul', noul: 0.8 } }, usage: {
+        input_tokens: 272001, output_tokens: 2, input_tokens_details: { cached_tokens: 4, cache_write_tokens: 1 },
+      } }));
+    });
+    const provider = new Adapter({ type: 'operator', apiKey: 'disposable-classifier', baseUrl: baseUrl + '/v1' });
+    const sdk = new SpecializedModels(provider), descriptors = sdk.getAvailableOfType('classifier').filter(row => !row.virtual);
+    expect(descriptors).toHaveLength(count);
+    expect(descriptors.find(row => row.id === model)).toMatchObject({ contextWindow: model.includes('luna') ? 922000 : 135168, imageInput: true });
+    expect(await provider.getAvailableModels()).not.toContain(model);
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=';
+    const result = await sdk.classifyQuestions({ model, state: 'keep scalar', questions: { yes: { type: 'boolean', prompt: 'Approved?' } },
+      images: [{ mediaType: 'image/png', data: png }] });
+    expect(result.answers.yes.value).toBe(true);
+    expect(result.usage).toMatchObject({ inputTokens: 271996, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 272003 });
+    expect(result.usage?.costUsd).toBeCloseTo(model.includes('luna') ? 0.05439953 : 0.0271996, 12);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ url: '/owned%2Fzen/v1/systemone', headers: { authorization: 'Bearer disposable-classifier' },
+      body: { model, state: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }, 'keep scalar'],
+        questions: { yes: { type: 'noul', instructions: 'Approved?', criteria: { true: 'true', false: 'false' } } } } });
+    for (const header of ['typesafe-danger-zone-images', 'x-opencode-session', 'x-session-affinity']) expect(calls[0].headers[header]).toBeUndefined();
   });
 
   it('preserves genuine native T usage on malformed finite answers without fabricating a scalar distribution', async () => {

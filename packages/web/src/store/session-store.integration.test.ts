@@ -77,23 +77,28 @@ describe('useSessionStore streaming updates', () => {
     expect(session.messagePage).toMatchObject({ hasMoreBefore: true, hasMoreAfter: false, nextBefore: 'message-18' });
   });
 
-  it('merges cache notice pages without duplicates and clears hidden or replaced anchors', () => {
+  it('merges transcript notices without duplicates and clears only disabled kinds or replaced anchors', () => {
     const message = (id: string) => ({ id, role: 'assistant' as const, content: id, timestamp: '2025-01-01T00:00:00.000Z' });
     const notice = (id: string) => ({ id: `cache-miss:${id}`, kind: 'cache_miss' as const, afterEntryId: id, missedTokens: 50_000 });
+    const warming = { id: 'warm-first', kind: 'cache_warm' as const, afterEntryId: 'first', costUsd: 0.02 };
     const page = { start: 1, end: 2, total: 2, hasMoreBefore: true, hasMoreAfter: false, revision: 1 };
     const tail = { id: 'notices', messages: [message('last')], createdAt: message('').timestamp, updatedAt: message('').timestamp,
-      messagePage: page, cacheNotices: [notice('last')], showCacheMissNotices: true };
-    useSessionStore.getState().syncSession(tail);
-    const older = { ...page, start: 0, end: 1, messages: [message('first')], cacheNotices: [notice('first')], showCacheMissNotices: true };
-    useSessionStore.getState().mergeMessagePage(tail.id, older);
-    useSessionStore.getState().mergeMessagePage(tail.id, older);
-    useSessionStore.getState().syncSession(tail);
-    expect(useSessionStore.getState().sessions[0].cacheNotices?.map(item => item.id).sort()).toEqual(['cache-miss:first', 'cache-miss:last']);
-    useSessionStore.getState().syncSession({ ...tail, cacheNotices: [], showCacheMissNotices: false });
-    expect(useSessionStore.getState().sessions[0].cacheNotices).toEqual([]);
-    useSessionStore.getState().syncSession({ ...tail, messages: [message('replacement')], cacheNotices: [notice('replacement')],
+      messagePage: page, transcriptNotices: [notice('last')], noticeKinds: ['cache_miss' as const, 'cache_warm' as const] };
+    const store = useSessionStore.getState();
+    const notices = () => useSessionStore.getState().sessions[0].transcriptNotices;
+    store.syncSession(tail);
+    const older = { ...page, start: 0, end: 1, messages: [message('first')], transcriptNotices: [warming], noticeKinds: tail.noticeKinds };
+    store.mergeMessagePage(tail.id, older);
+    store.mergeMessagePage(tail.id, older);
+    store.syncSession(tail);
+    expect(notices()).toEqual([warming, notice('last')]);
+    store.syncSession({ ...tail, noticeKinds: ['cache_miss'] });
+    expect(notices()).toEqual([notice('last')]);
+    store.syncSession({ ...tail, messages: [], transcriptNotices: [], noticeKinds: [] });
+    expect(notices()).toEqual([]);
+    store.syncSession({ ...tail, messages: [message('replacement')], transcriptNotices: [notice('replacement')],
       messagePage: { ...page, start: 0, end: 1, total: 1, revision: 2 } });
-    expect(useSessionStore.getState().sessions[0].cacheNotices).toEqual([notice('replacement')]);
+    expect(notices()).toEqual([notice('replacement')]);
   });
 
   it('never combines partial pages from different branches even in the same clock tick', () => {

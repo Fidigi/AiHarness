@@ -70,6 +70,15 @@ describe('focus trap deferred ownership', () => {
     detach(m.dialog); cleanup?.(); paint();
     expect(dom.activeElement).toBe(m.invoker);
   });
+  it('returns to the new invoker when a mounted drawer is closed and reopened', () => {
+    const m = modal(); const first = setup(m.dialogRef); paint();
+    m.dialog.inert = true; first?.(); paint();
+    expect(dom.activeElement).toBe(m.invoker);
+    const next = new ElementStub(); next.focus(); m.dialog.inert = false;
+    const second = setup(m.dialogRef); paint();
+    m.dialog.inert = true; second?.(); paint();
+    expect(dom.activeElement).toBe(next);
+  });
   it('does not overwrite a newer explicit focus before passive cleanup', () => {
     const m = modal(); const cleanup = setup(m.dialogRef); paint(); detach(m.dialog);
     const newer = new ElementStub(); newer.focus(); cleanup?.(); paint();

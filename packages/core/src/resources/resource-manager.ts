@@ -2,6 +2,7 @@ import { constants as fsConstants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { compileFileGlob } from '../security/file-glob.js';
 import { openStableDirectoryHandle, readStableDirectoryEntries } from '../security/stable-directory.js';
 import { isResourcePathWithin, relativeResourceSelector, type ScopedFileSelector } from './file-selectors.js';
 
@@ -255,11 +256,6 @@ function normalizedGlobPath(value: string): string {
   return value.split(path.sep).join('/');
 }
 
-function matchesGlob(filePath: string, pattern: string): boolean {
-  try { return path.posix.matchesGlob(normalizedGlobPath(filePath), normalizedGlobPath(pattern)); }
-  catch { return false; }
-}
-
 function globSearchRoot(pattern: string): string {
   const magic = pattern.search(GLOB_MAGIC);
   if (magic < 0) return pattern;
@@ -273,20 +269,10 @@ function selectorPattern(baseDir: string, value: string): { root: string; patter
   return { root, pattern: path.relative(root, path.resolve(baseDir, value)) };
 }
 
-function matchesSelector(file: string, baseDir: string, value: string): boolean {
+function selectorMatcher(baseDir: string, value: string): (file: string) => boolean {
   const { root, pattern } = selectorPattern(baseDir, value);
-  return isResourcePathWithin(file, root) && matchesGlob(path.relative(root, file), pattern);
-}
-
-async function selectorFiles(
-  baseDir: string,
-  value: string,
-  matcher: (name: string) => boolean,
-  exact: boolean,
-): Promise<string[]> {
-  if (exact || !GLOB_MAGIC.test(relativeResourceSelector(baseDir, value))) return findFiles(path.resolve(baseDir, value), matcher, 8, value.endsWith(path.sep));
-  const candidates = await findFiles(selectorPattern(baseDir, value).root, matcher, 8);
-  return candidates.filter(candidate => matchesSelector(candidate, baseDir, value));
+  const matches = compileFileGlob(normalizedGlobPath(pattern), 'posix');
+  return file => isResourcePathWithin(file, root) && matches(normalizedGlobPath(path.relative(root, file)));
 }
 
 function inside(root: string, candidate: string): boolean {
@@ -312,11 +298,9 @@ async function applyResourceSelectors(
     // Exclusions only reduce already admitted candidates; they neither scan an
     // ancestor nor grant its read authority. Trust gates apply to discovery.
     if (marker === '-' || marker === '!') {
+      const excluded = marker === '!' ? selectorMatcher(baseDir, value) : (file: string) => inside(selector, file);
       for (const [key, selectedFile] of selected) {
-        const excluded = marker === '!'
-          ? matchesSelector(selectedFile.filePath, baseDir, value)
-          : inside(selector, selectedFile.filePath);
-        if (excluded) selected.delete(key);
+        if (excluded(selectedFile.filePath)) selected.delete(key);
       }
       continue;
     }
@@ -328,8 +312,11 @@ async function applyResourceSelectors(
       && (inside(effectiveBlockedRoot, searchRoot) || inside(searchRoot, effectiveBlockedRoot))) {
       continue;
     }
+    const matches = marker !== '+' && GLOB_MAGIC.test(relativeResourceSelector(baseDir, value))
+      ? selectorMatcher(baseDir, value) : undefined;
     try {
-      for (const filePath of await selectorFiles(baseDir, value, matcher, marker === '+')) {
+      for (const filePath of await findFiles(matches ? searchRoot : selector, matcher, 8, !matches && value.endsWith(path.sep))) {
+        if (matches && !matches(filePath)) continue;
         if (selected.size >= MAX_RESOURCE_FILES) break;
         const absolute = path.resolve(filePath);
         if (effectiveBlockedRoot && inside(effectiveBlockedRoot, absolute)) continue;
@@ -519,11 +506,6 @@ export class ResourceManager {
   }
 
   async loadAll(): Promise<{ skills: number; prompts: number; errors: Error[] }> {
-    this.skills.clear();
-    this.skillCandidates.length = 0;
-    this.prompts.clear();
-    this.shadowed.length = 0;
-    this.loadedResourceBytes = 0;
     const errors: Error[] = [];
     const userAuto: SelectorOrigin = { scope: 'user', source: 'auto', trusted: true };
     const userPackage: SelectorOrigin = { scope: 'user', source: 'package', trusted: true };
@@ -571,18 +553,6 @@ export class ResourceManager {
       skillFiles, this.extraSkillPaths, skillMatcher, errors,
       explicit, blockedExplicitProject, this.cwd, trustedGlobalRoot,
     );
-    for (const selected of skillFiles.values()) {
-      try {
-        const skill = await this.parseSkill(selected);
-        this.skillCandidates.push(skill);
-        const previous = this.skills.get(skill.name);
-        if (previous) this.shadowed.push(this.inventoryItem('skill', previous, false));
-        this.skills.set(skill.name, skill);
-      } catch (error) {
-        errors.push(error instanceof Error ? error : new Error(String(error)));
-        if (error instanceof ResourceAggregateLimitError) break;
-      }
-    }
     }
 
     const promptMatcher = (name: string): boolean => name.toLowerCase().endsWith('.md');
@@ -619,6 +589,27 @@ export class ResourceManager {
       promptFiles, this.extraPromptPaths, promptMatcher, errors,
       explicit, blockedExplicitProject, this.cwd, trustedGlobalRoot,
     );
+    }
+
+    // Resolve both sets before retiring the previous inventory: an invalid
+    // exclusion must not leave the caller with a partial replacement.
+    this.skills.clear();
+    this.skillCandidates.length = 0;
+    this.prompts.clear();
+    this.shadowed.length = 0;
+    this.loadedResourceBytes = 0;
+    for (const selected of skillFiles.values()) {
+      try {
+        const skill = await this.parseSkill(selected);
+        this.skillCandidates.push(skill);
+        const previous = this.skills.get(skill.name);
+        if (previous) this.shadowed.push(this.inventoryItem('skill', previous, false));
+        this.skills.set(skill.name, skill);
+      } catch (error) {
+        errors.push(error instanceof Error ? error : new Error(String(error)));
+        if (error instanceof ResourceAggregateLimitError) break;
+      }
+    }
     for (const selected of promptFiles.values()) {
       try {
         const prompt = await this.parsePrompt(selected);
@@ -629,7 +620,6 @@ export class ResourceManager {
         errors.push(error instanceof Error ? error : new Error(String(error)));
         if (error instanceof ResourceAggregateLimitError) break;
       }
-    }
     }
 
     return { skills: this.skills.size, prompts: this.prompts.size, errors };

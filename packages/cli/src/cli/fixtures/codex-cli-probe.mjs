@@ -16,7 +16,8 @@ assert(!privateReplay || ['print', 'json', 'rpc'].includes(mode));
 assert(['regular', 'fullscreen', 'print', 'json', 'rpc', 'deadline', 'sigint', 'sigterm', 'logout', 'replace', 'rpc-refresh', 'port', 'wait', 'return'].includes(mode));
 const root = await mkdtemp(os.tmpdir() + '/aih-codex-cli-');
 const cwd = root + '/work', agent = root + '/agent', sessions = root + '/sessions';
-const master = 'disposable-codex-cli-master', refresh = 'private-codex-cli-refresh', account = 'cli-codex-account', model = 'gpt-6.1-sol';
+const checkProfile = requestedMode === 'rpc';
+const master = 'disposable-codex-cli-master', refresh = 'private-codex-cli-refresh', account = 'cli-codex-account', model = checkProfile ? 'gpt-6.2-sol' : 'gpt-6.1-sol';
 const token = 'e30.' + Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: account } })).toString('base64url') + '.c2ln';
 const rotatedToken = token.slice(0, token.lastIndexOf('.') + 1) + 'cm90YXRlZA', rotatedRefresh = 'private-codex-cli-rotated-refresh';
 const events = JSON.parse(await readFile(process.env.AIH_CODEX_RESPONSE_FILE ?? new URL('../../../../../tests/fixtures/openai-codex-reference.json', import.meta.url), 'utf8')).responseEvents;
@@ -98,10 +99,20 @@ try {
         response.setHeader('content-type', 'application/json'); response.end(JSON.stringify({ models: [{ slug: model, visibility: 'list' }] })); return;
       }
       assert.equal(url.href, 'https://chatgpt.com/backend-api/codex/responses'); assert.equal(request.method, 'POST');
-      assert.equal(JSON.parse(body).model, model); assert.equal(JSON.parse(body).store, false);
-      const selected = !privateReplay ? events : ++privateTurns === 1 ? replay.events : privateTurns === 2 ? privateFinal : replay.finalEvents;
+      const requestBody = JSON.parse(body); assert.equal(requestBody.model, model); assert.equal(requestBody.store, false);
+      if (checkProfile) {
+        assert.equal(requestBody.instructions, undefined);
+        assert.deepEqual(requestBody.input[0], { role: 'developer', content: `Synthetic Codex guard\n\n<cwd>\n${cwd}\n</cwd>` });
+      }
+      const selected = !privateReplay ? events : ++privateTurns === 1 ? replay.events : privateTurns === 2 ? privateFinal
+        : requestedMode === 'private-rpc' && privateTurns === 3 ? [{ type: 'response.completed', response: { id: 'resp_removed', status: 'completed',
+          output: [{ type: 'function_call', id: 'fc_removed', call_id: 'call_removed', name: 'echo', arguments: '{"x":1}', status: 'completed' }],
+          usage: { input_tokens: 10, output_tokens: 2, total_tokens: 12 } } }]
+        : replay.finalEvents;
       const frames = JSON.parse(JSON.stringify(selected).replaceAll('opaque-sensitive-tail', 'opaque-' + inferenceToken + '-tail'));
-      response.writeHead(200, { 'content-type': 'text/event-stream' }); response.end(frames.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      response.end(requestedMode === 'private-rpc' ? frames.map(event => JSON.stringify(event, null, 2).split('\n').map(line => `data: ${line}`).join('\r\n')).join('\r\n\r\n')
+        : frames.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''));
     } catch (error) { fixtureError = error; response.writeHead(500).end(); }
   });
   await new Promise(resolve => wire.listen(0, '127.0.0.1', resolve));
@@ -147,7 +158,7 @@ try {
     const result = await pending.done; if (browser) await released(); return result;
   };
   const turn = ['--approve', '--no-extensions', '--no-context-files', '--no-tools', '--provider', 'openai-codex', '--model', model,
-    '--thinking', 'off', '--session-dir', sessions, '--session-id', 'codex-terminal', ...(mode === 'print' ? ['--print', 'probe'] : ['--mode', mode === 'rpc-refresh' ? 'rpc' : mode, ...(mode === 'rpc' || mode === 'rpc-refresh' ? [] : ['probe'])])];
+    ...(checkProfile ? ['--system-prompt', 'Synthetic Codex guard'] : []), '--thinking', 'off', '--session-dir', sessions, '--session-id', 'codex-terminal', ...(mode === 'print' ? ['--print', 'probe'] : ['--mode', mode === 'rpc-refresh' ? 'rpc' : mode, ...(mode === 'rpc' || mode === 'rpc-refresh' ? [] : ['probe'])])];
   if (privateReplay) {
     const authorized = await runLogin(); assert.equal(authorized.code, 0, JSON.stringify(authorized)); assert.equal(authorized.signal, null);
     const extension = cwd + '/echo.mjs', effects = root + '/echo-effects', journalFile = sessions + '/codex-terminal.jsonl';
@@ -156,14 +167,17 @@ try {
         if (input.x !== 1) throw new Error('Invalid fixture input.');
         await appendFile(${JSON.stringify(effects)}, 'effect\\n'); return { content: 'result' };
       } });`);
-    const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension, '--tools', 'echo',
-      '--provider', 'openai-codex', '--model', model, '--thinking', 'off', '--session-dir', sessions,
+    const managedEffort = mode === 'rpc';
+    const args = (resume, prompt) => ['--approve', '--no-extensions', '--no-context-files', '-e', extension,
+      ...(managedEffort && resume ? ['--no-tools'] : ['--tools', 'echo']),
+      '--provider', 'openai-codex', '--model', model, '--thinking', managedEffort ? (resume ? 'xhigh' : 'high') : 'off', '--session-dir', sessions,
       ...(resume ? ['--session', journalFile] : ['--session-id', 'codex-terminal']),
       ...(mode === 'print' ? ['--print', prompt] : ['--mode', mode, ...(mode === 'rpc' ? [] : [prompt])])];
     const input = prompt => mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'codex', message: prompt }) + '\n' : '';
     const row = replay.rows.find(row => row.model === model);
     const redact = value => JSON.parse(JSON.stringify(value).replaceAll('opaque-sensitive-tail', 'opaque-[REDACTED]-tail'));
-    const exact = redact(row.projections.find(vector => vector.case === 'exact').expected), toolInput = exact.slice(0, -1);
+    const exact = redact(row.projections.find(vector => vector.case === 'exact').expected)
+      .map(item => item.type === 'function_call' ? { ...item, status: 'completed' } : item), toolInput = exact.slice(0, -1);
     const finalInput = exact.slice(1, -2).filter(item => item.type !== 'function_call');
     const blocks = redact(row.firstObserved.content.map(block => block.type === 'thinking'
       ? { type: 'reasoning', text: block.thinking, thinkingSignature: block.thinkingSignature }
@@ -172,9 +186,13 @@ try {
     if (mode === 'print') assert.equal(result.stdout, 'leftright\n');
     else assert.equal(result.stdout.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message_end' && record.message?.role === 'assistant' && record.message.api === 'openai-codex-responses').length, 2);
     const bodies = () => calls.filter(call => call.url.endsWith('/responses')).map(call => JSON.parse(call.body));
-    assert.equal(bodies().length, 2); assert(bodies()[0].tools.some(tool => tool.type === 'function' && tool.name === 'echo'));
-    assert.deepEqual(bodies()[1].input, toolInput); assert.equal(await readFile(effects, 'utf8'), 'effect\n');
+    const declaration = { type: 'additional_tools', role: 'developer', tools: replay.tools.map(tool => ({ ...tool, type: 'function', strict: null })) };
+    assert.equal(bodies().length, 2); assert.equal(bodies()[0].tools, undefined);
+    assert.deepEqual(bodies()[0].input[0], declaration); assert.deepEqual(bodies()[1].input, [declaration, ...toolInput]);
+    assert.equal(await readFile(effects, 'utf8'), 'effect\n');
     const journal = await readFile(journalFile, 'utf8'), records = journal.trim().split('\n').map(line => JSON.parse(line));
+    const witness = records.find(record => record.type === 'loadout' && record.changes.toolReplayWitness)?.changes.toolReplayWitness;
+    assert.match(witness, /^[a-f0-9]{64}$/u); assert(!JSON.stringify(bodies()).includes(witness));
     assert.deepEqual(records.filter(record => record.type === 'message' && record.role === 'assistant').map(record => record.blocks), [blocks, blocks.filter(block => block.type !== 'tool_call')]);
     assert(records.some(record => record.type === 'message' && record.role === 'tool' && record.toolCallId === 'call_native|fc_native' && record.content === 'result'));
     assert.equal((await stat(journalFile)).mode & 0o777, 0o600); assert(journal.includes('opaque-[REDACTED]-tail'));
@@ -184,40 +202,58 @@ try {
       const exported = await run(['export', '--session', journalFile, '--session-dir', sessions, '--format', 'json', '--output', file, '--approve', ...(complete ? ['--include-opaque-continuations'] : [])]);
       assert.equal(exported.code, 0, JSON.stringify(exported)); assert.equal(exported.signal, null);
       const bytes = await readFile(file, 'utf8'); assert.equal(bytes.includes('opaque-'), complete); assert.equal(bytes.includes('textSignature'), complete);
-      assert(bytes.includes('visible thought')); assert.equal((await stat(file)).mode & 0o777, 0o600); exports.push(bytes, JSON.stringify(exported));
+      assert(bytes.includes('visible thought')); assert(!bytes.includes(witness));
+      assert.equal((await stat(file)).mode & 0o777, 0o600); exports.push(bytes, JSON.stringify(exported));
       assert.equal(await readFile(journalFile, 'utf8'), journal);
     }
     const credentials = reader(); await credentials.load();
     const current = await credentials.resolve('openai-codex', { env: {}, subscriptionProvider: 'openai-codex', now: 0 });
     assert.equal(current?.credential.type, 'oauth'); assert.equal(current.credential.accessToken, token); assert.equal(current.credential.refreshToken, refresh);
-    assert.equal(refreshes, 0); await credentials.setOAuth('openai-codex', { ...current.credential, expiresAt: Date.now() - 1000 });
+    assert.equal(refreshes, 0);
+    // Expire only this disposable encrypted record; setOAuth would replace the local grant.
+    const store = new EncryptedCredentialStore(agent + '/credentials.enc', master); await store.load();
+    const slot = 'provider:openai-codex', raw = JSON.parse(store.get(slot));
+    await store.set(slot, JSON.stringify({ ...raw, expiresAt: Date.now() - 1000 }));
     const beforeResume = calls.length;
     const resumed = await run(args(true, 'continue'), input('continue')); assert.equal(resumed.code, 0, JSON.stringify(resumed)); assert.equal(resumed.signal, null);
     assert.equal(refreshes, 1);
     const resumedCalls = calls.slice(beforeResume).map(call => call.url);
     assert(resumedCalls.length >= 3); assert.equal(resumedCalls[0], 'https://auth.openai.com/oauth/token');
     assert.equal(resumedCalls.at(-1), 'https://chatgpt.com/backend-api/codex/responses');
-    assert(resumedCalls.slice(1, -1).every(url => url === 'https://chatgpt.com/backend-api/codex/models?client_version=0.167.2'));
+    assert(resumedCalls.slice(1).every(url => url === 'https://chatgpt.com/backend-api/codex/models?client_version=0.167.2' || url === 'https://chatgpt.com/backend-api/codex/responses'));
+    assert.equal(resumedCalls.filter(url => url.endsWith('/responses')).length, managedEffort ? 2 : 1);
     const refreshed = reader(); await refreshed.load();
     const durable = await refreshed.resolve('openai-codex', { env: {}, subscriptionProvider: 'openai-codex', now: 0 });
     assert.equal(durable?.credential.type, 'oauth'); assert.equal(durable.credential.accessToken, rotatedToken); assert.equal(durable.credential.refreshToken, rotatedRefresh);
     assert.deepEqual(durable.credential.subscription, { provider: 'openai-codex', accountId: account }); assert(durable.credential.expiresAt > Date.now());
-    assert.equal(bodies().length, 3); assert.deepEqual(bodies()[2].input, [...toolInput, ...finalInput, exact.at(-1)]);
+    assert.equal(bodies().length, managedEffort ? 4 : 3);
+    const removal = { role: 'developer', content: 'The following tools are no longer available. Do not call them:\n- echo' };
+    assert.deepEqual(bodies()[2].input, [declaration, ...toolInput, ...finalInput, exact.at(-1),
+      ...(managedEffort ? [removal, { type: 'configuration_update', reasoning: { effort: 'xhigh' } }] : []),
+    ]);
+    if (managedEffort) {
+      assert.deepEqual(bodies().map(body => body.reasoning), Array(4).fill({ effort: 'high', summary: 'auto' }));
+      assert.deepEqual(bodies()[3].input[0], declaration); assert(bodies()[3].input.some(item => item.content === removal.content));
+      assert(bodies()[3].input.some(item => item.type === 'function_call_output' && item.call_id === 'call_removed'
+        && item.output.includes('Tool is not enabled for this run: echo')));
+    }
     assert.equal(await readFile(effects, 'utf8'), 'effect\n');
     const restarted = await readFile(journalFile, 'utf8'), assistants = restarted.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message' && record.role === 'assistant');
-    assert.equal(assistants.length, 3); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, blocks.filter(block => block.type !== 'tool_call')]);
-    assert.equal(assistants[2].provider, 'openai-codex'); assert.equal(assistants[2].api, 'openai-codex-responses'); assert.equal(assistants[2].model, model);
-    assert.deepEqual(assistants[2].blocks, [{ type: 'text', text: 'ok', textSignature: '{"v":1,"id":"msg_final"}' }]);
+    if (managedEffort) assert.deepEqual(assistants.map(message => message.metadata?.providerThinkingLevel), ['high', 'high', 'xhigh', 'xhigh']);
+    assert.equal(assistants.length, managedEffort ? 4 : 3); assert.deepEqual(assistants.slice(0, 2).map(record => record.blocks), [blocks, blocks.filter(block => block.type !== 'tool_call')]);
+    const last = assistants.at(-1);
+    assert.equal(last.provider, 'openai-codex'); assert.equal(last.api, 'openai-codex-responses'); assert.equal(last.model, model);
+    assert.deepEqual(last.blocks, [{ type: 'text', text: 'ok', textSignature: '{"v":1,"id":"msg_final"}' }]);
     if (mode === 'print') assert.equal(resumed.stdout, 'ok\n');
     else {
       const completed = resumed.stdout.trim().split('\n').map(line => JSON.parse(line)).filter(record => record.type === 'message_end' && record.message?.role === 'assistant');
-      assert.equal(completed.length, 1); assert.equal(completed[0].message.api, 'openai-codex-responses');
-      assert.deepEqual(completed[0].message.content, [{ type: 'text', text: 'ok' }]);
+      assert.equal(completed.length, managedEffort ? 2 : 1); assert.equal(completed.at(-1).message.api, 'openai-codex-responses');
+      assert.deepEqual(completed.at(-1).message.content, [{ type: 'text', text: 'ok' }]);
     }
     const encrypted = await readFile(agent + '/credentials.enc', 'utf8'); assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);
-    const logout = await run(['auth', 'logout', 'openai-codex']); assert.equal(logout.code, 0); await absent();
+    const logout = await run(['auth', 'logout', 'openai-codex']); assert.equal(logout.code, 0, JSON.stringify(logout)); assert.equal(logout.signal, null); await absent();
     const count = calls.length, withdrawn = await run(args(true, 'withdrawn'), input('withdrawn')); assert.notEqual(withdrawn.code, 0); assert.equal(withdrawn.signal, null); assert.equal(calls.length, count);
-    assert.equal(await readFile(effects, 'utf8'), 'effect\n'); assert.equal(privateTurns, 3);
+    assert.equal(await readFile(effects, 'utf8'), 'effect\n'); assert.equal(privateTurns, managedEffort ? 4 : 3);
     const publicOutput = JSON.stringify([authorized, result, resumed, logout, withdrawn]); assert(!publicOutput.includes('opaque-')); assert(!publicOutput.includes('textSignature'));
     for (const secret of secrets) assert(!(publicOutput + journal + restarted + encrypted + exports.join('\n')).includes(secret));
   } else if (mode === 'return') {
@@ -265,14 +301,25 @@ try {
     const authorized = await runLogin(); assert.equal(authorized.code, 0, JSON.stringify(authorized)); assert.equal(authorized.signal, null);
     if (browser) assert(authorization(authorized.stderr));
     else { assert(authorized.stderr.includes('https://auth.openai.com/codex/device')); assert(authorized.stderr.includes('CODEX-CODE')); }
-    if (mode === 'print') {
+    if (mode === 'print' || checkProfile) {
       const offline = await run(['--list-models', 'openai-codex', '--offline']); assert.equal(offline.code, 0); assert(!offline.stdout.includes(model));
       const listed = await run(['--list-models', 'openai-codex']); assert.equal(listed.code, 0, JSON.stringify(listed)); assert(listed.stdout.includes(model)); assert(!listed.stdout.includes('gpt-5.3-codex-spark'));
     }
-    const input = mode === 'rpc' ? JSON.stringify({ type: 'prompt', id: 'codex', message: 'probe' }) + '\n' : '';
+    const input = mode === 'rpc' ? [{ type: 'get_state', id: 'cx-state' }, { type: 'get_available_models', id: 'cx-models' },
+      { type: 'prompt', id: 'codex', message: 'probe' }].map(command => JSON.stringify(command)).join('\n') + '\n' : '';
     const result = await run(turn, input); assert.equal(result.code, 0, JSON.stringify(result)); assert.equal(result.signal, null);
     if (mode === 'print') assert.equal(result.stdout, 'ok\n');
-    else assert(result.stdout.trim().split('\n').map(line => JSON.parse(line)).some(record => record.type === 'message_end' && record.message?.provider === 'openai-codex' && record.message.api === 'openai-codex-responses'));
+    else {
+      const records = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+      assert(records.some(record => record.type === 'message_end' && record.message?.provider === 'openai-codex' && record.message.api === 'openai-codex-responses'));
+      if (checkProfile) {
+        const selected = records.find(record => record.id === 'cx-state').data.model;
+        assert.equal(selected.id, model); assert.equal(selected.contextWindow, 500000); assert.equal(selected.maxTokens, 128000);
+        const descriptors = records.find(record => record.id === 'cx-models').data.models.filter(row => row.provider === 'openai-codex');
+        assert.equal(descriptors.find(row => row.id === model).contextWindow, 500000);
+        assert.equal(descriptors.find(row => row.id === 'gpt-6.1-sol').contextWindow, 500000);
+      }
+    }
     const journal = await readFile(sessions + '/codex-terminal.jsonl', 'utf8');
     assert(journal.trim().split('\n').map(line => JSON.parse(line)).some(record => record.type === 'message' && record.role === 'assistant' && record.provider === 'openai-codex' && record.model === model && record.api === 'openai-codex-responses'));
     assert.equal((await stat(agent + '/credentials.enc')).mode & 0o777, 0o600);

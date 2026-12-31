@@ -25,7 +25,6 @@ async function fixture(page: Page, locale = 'en', theme = 'dark') {
   await page.goto(`/settings?cwd=${encodeURIComponent(cwd)}#skills`);
   const skills = page.locator('#skills');
   await expect(skills.locator('fieldset[data-scope="project"]')).toContainText('review-guide');
-  await selectInstalledSkill(page, 'review-guide');
   await expect(page.locator('#skill-content-detail')).toHaveCount(0);
   expect(metadataReads).toEqual([]);
   return { cwd, file, source, skills, trigger: skills.getByRole('button', { name: /^(Read instructions for|Lire les instructions de) review-guide$/ }), pane: page.locator('#skill-content-detail') };
@@ -48,8 +47,8 @@ for (const locale of ['en', 'fr']) for (const scenario of [
         if (request.url().includes('/api/skills/content?')) reads.push(request.url());
         if (request.method() !== 'GET' && /\/api\/(?:skills|agent|chat|mcp|commands|terminals|plugins)/u.test(request.url())) mutations.push(request.url());
       });
+      await selectInstalledSkill(page, 'review-guide');
       const checkbox = f.skills.getByRole('checkbox', { name: /review-guide/ }); await expect(checkbox).not.toBeChecked();
-      await f.trigger.focus(); await page.keyboard.press('Enter');
       await expect(f.pane.getByRole('heading', { name: 'Main instructions', exact: true })).toBeVisible();
       await expect(f.pane).toContainText('FULL_INSTRUCTION_TAIL');
       await expect(f.trigger).toHaveAttribute('aria-expanded', 'true');
@@ -98,12 +97,11 @@ for (const retirement of ['close', 'source', 'workspace'] as const) {
       finally { delivered(); }
     });
     try {
-      await f.trigger.click(); await expect(f.pane).toContainText('FULL_INSTRUCTION_TAIL');
+      await selectInstalledSkill(page, 'review-guide'); await expect(f.pane).toContainText('FULL_INSTRUCTION_TAIL');
       await f.pane.getByRole('button', { name: 'Guide', exact: true }).click(); await reached;
       if (retirement === 'source') {
         await selectInstalledSkill(page, 'alternate');
-        await expect(f.pane).toHaveCount(0);
-        await f.skills.getByRole('button', { name: 'Read instructions for alternate', exact: true }).click(); await expect(f.pane).toContainText('ALTERNATE_SOURCE_ONLY');
+        await expect(f.pane).toContainText('ALTERNATE_SOURCE_ONLY');
       } else if (retirement === 'close') {
         await f.pane.getByRole('button', { name: 'Close', exact: true }).click(); await expect(f.pane).toHaveCount(0);
       } else {
@@ -137,12 +135,13 @@ test('real skill labels still own their checkbox while the peer instructions act
     if (request.method() === 'PATCH' && new URL(request.url()).pathname === '/api/skills/enabled/batch') writes.push(request.postDataJSON());
   });
   try {
+    await selectInstalledSkill(page, 'review-guide');
     const label = f.skills.locator('label').filter({ hasText: 'Metadata only' });
     const checkbox = label.getByRole('checkbox', { name: /review-guide/ });
     await expect(checkbox).not.toBeChecked();
     expect(await checkbox.evaluate(element => (element as HTMLInputElement).labels?.length)).toBe(1);
     await expect(label.locator('button')).toHaveCount(0);
-    await f.trigger.click(); await expect(f.pane).toContainText('FULL_INSTRUCTION_TAIL');
+    await expect(f.pane).toContainText('FULL_INSTRUCTION_TAIL');
     await expect(checkbox).not.toBeChecked(); expect(writes).toEqual([]); expect(await readFile(f.file, 'utf8')).toBe(f.source);
     await f.pane.getByRole('button', { name: 'Close', exact: true }).click(); await expect(f.trigger).toBeFocused();
     await label.getByText('Metadata only', { exact: true }).click();

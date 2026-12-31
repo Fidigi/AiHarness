@@ -10,6 +10,7 @@ import {
   type InputMessageBlock,
   interceptExtensionShell,
   createExtensionHostControl,
+  createExtensionHostUsage,
   createExtensionHostSelection,
   createExtensionHostActivity,
   createExtensionHostContext,
@@ -52,6 +53,7 @@ import {
   normalizeProviderUsage,
   PluginService,
   resolveInstructionPrompt,
+  resolveAgentDirectory,
   resolvePreTrustAgentDirectory,
   resolveAgentCompactionContextWindow,
   resolveAgentCompactionSettings,
@@ -81,7 +83,7 @@ import type {
   ToolCall,
 } from '@ai-harness/core';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import { lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import readline from 'readline';
@@ -89,13 +91,14 @@ import chalk from 'chalk';
 import { CommandHandler, applyCommandSessionAction, availableCommandModels, selectCommandModel } from './commands/handler.js';
 import { TerminalUI } from './tui/terminal-ui.js';
 import { terminalPresentation, TerminalProgress } from './tui/terminal-presentation.js';
+import { directProgramTerminal, takeTerminalResumeToken, TerminalDialogStatus, TerminalProgramResume, terminalResumeFlags } from './tui/terminal-program.js';
 import { FullscreenUI } from './tui/fullscreen-ui.js';
 import { FullscreenInput } from './tui/fullscreen-input.js';
 import { TerminalInteractions } from './tui/terminal-interactions.js';
 import { SessionSelector } from './tui/session-selector.js';
-import { EditorState } from './tui/editor-state.js';
+import { EditorState, rememberPrompt } from './tui/editor-state.js';
 import { boundedCompletionCandidates, unsupportedCliSettings } from './tui/terminal-settings.js';
-import { cliCacheNotices, formatCliCacheNotices } from './tui/cache-notices.js';
+import { cliTranscriptNotices, formatCliTranscriptNotices } from './tui/cache-notices.js';
 import { KeypressFilteredInput } from './utils/keypress-gate.js';
 import { configuredThemeSelection, configuredThemeSources } from './cli/theme-sources.js';
 import {
@@ -113,8 +116,10 @@ import { streamProviderTurn } from './agent/provider-turn.js';
 import { parseResourceCommandLine, ResourceManager } from './resources/resource-manager.js';
 import { createTerminalStatus } from './tui/status.js';
 import { PromptBoundaryRefresh } from './tui/status-prompt-refresh.js';
-import { terminalText } from './tui/terminal-text.js';
+import { clipTerminalText, terminalText } from './tui/terminal-text.js';
+import { fileSuggestions, fileToken, ordinaryFile } from './tui/file-completion.js';
 import { copyToClipboard, editInExternalEditor } from './utils/system-integration.js';
+import { isWsl, mountedBranch, readWslClipboard, saveClipboardImage } from './utils/wsl-terminal.js';
 import { runRpcMode } from './rpc/rpc-server.js';
 import { resolveVirtualModelFallback } from '@ai-harness/core';
 import {
@@ -133,6 +138,7 @@ import {
   completeCliOptions,
   formatCliHelp,
   parseCliArguments,
+  parseStandaloneArguments,
   readPipedStdin,
   resolveCliApplicationMode,
   type CliThinkingLevel,
@@ -144,11 +150,12 @@ import {
   applyAgentModelSettings,
   createConfiguredProviders,
   getConfiguredSpecializedProviders,
+  includeExplicitModels,
   resolveStartupProvider,
 } from './providers/configured-providers.js';
 import { createCliProviderRuntime } from './providers/provider-runtime.js';
 import { reserveProcessStdoutForJson, toJsonProtocolUsage } from './cli/json-output.js';
-import { cleanupCliEarlyExit } from './cli/lifecycle.js';
+import { cleanupCliEarlyExit, recordTerminalLoss, takeTerminalLoss, watchTerminalLoss } from './cli/lifecycle.js';
 import { InteractiveShellController } from './cli/shell-controller.js';
 import { formatConfiguredModelList } from './cli/model-list.js';
 import { resolvePackageNpmOptions, runPackageCommand } from './cli/package-command.js';
@@ -157,6 +164,7 @@ import { runMcpCommand } from './cli/mcp-command.js';
 import {
   resolveStartupSession,
   resolveStartupSessionDirectory,
+  resolveStartupSessionFile,
   StartupSessionSelectionCancelledError,
 } from './sessions/startup-session.js';
 
@@ -172,6 +180,7 @@ interface InputDriver {
   getCursor?(): number;
   getRevision?(): number;
   suspendDraft?(): () => void;
+  showFiles?(rows: string[]): void;
   performAction?(action: TerminalActionId, event?: readline.Key): boolean | Promise<boolean>;
 }
 
@@ -226,6 +235,10 @@ function formatAgentSettingsSummary(resolved: ResolvedAgentSettings): string {
     ['theme (saved)', resolved.settings.theme ?? 'auto', 'theme'],
     ['tuiMode (saved; restart)', resolved.settings.tuiMode ?? 'fullscreen', 'tuiMode'],
     ['hideThinkingBlock', resolved.settings.hideThinkingBlock ?? false, 'hideThinkingBlock'],
+    ['notices.cacheMisses', resolved.settings.notices?.cacheMisses ?? false, 'notices.cacheMisses'],
+    ['notices.cacheWarming', resolved.settings.notices?.cacheWarming ?? false, 'notices.cacheWarming'],
+    ['notices.compactionCosts', resolved.settings.notices?.compactionCosts ?? false, 'notices.compactionCosts'],
+    ['notices.reasoningDrops', resolved.settings.notices?.reasoningDrops ?? false, 'notices.reasoningDrops'],
     ['editorPaddingX', resolved.settings.editorPaddingX ?? 0, 'editorPaddingX'],
     ['outputPad', resolved.settings.outputPad ?? 1, 'outputPad'],
     ['autocompleteMaxVisible', resolved.settings.autocompleteMaxVisible ?? 5, 'autocompleteMaxVisible'],
@@ -264,26 +277,35 @@ async function chooseStartupSession(sessions: Session[]): Promise<Session | unde
 }
 
 async function main(): Promise<void> {
+  const terminalResumeToken = takeTerminalResumeToken(process.env);
+  outputCredentialRedactor.add(terminalResumeToken);
   const rawArguments = process.argv.slice(2);
-  if (rawArguments[0] === 'mcp') {
-    process.exitCode = await runMcpCommand(rawArguments.slice(1));
+  let standalone: ReturnType<typeof parseStandaloneArguments>;
+  try {
+    standalone = parseStandaloneArguments(rawArguments);
+    if (standalone?.agentDir !== undefined) {
+      if (standalone.agentDir !== standalone.agentDir.trim()) throw new CliArgumentError('Invalid --agent-dir.');
+      const selected = resolveAgentDirectory(standalone.agentDir);
+      // A refused explicit profile must never redirect a mutation to the fallback profile.
+      if (resolvePreTrustAgentDirectory(process.cwd(), selected) !== selected) throw new CliArgumentError('Unsafe --agent-dir.');
+      process.env.AI_HARNESS_AGENT_DIR = selected;
+    }
+  } catch (error) {
+    process.stderr.write(`Error: ${error instanceof CliArgumentError ? error.message : 'Invalid --agent-dir.'}\n`);
+    process.exitCode = 2;
     return;
   }
-  const packageCommand = rawArguments[0] === 'package' || rawArguments[0] === 'packages';
-  const directPackageCommand = ['install', 'remove', 'uninstall', 'update', 'list', 'config'].includes(rawArguments[0] ?? '');
-  if (packageCommand || directPackageCommand) {
-    const packageArguments = packageCommand ? rawArguments.slice(1) : rawArguments;
-    process.exitCode = await runPackageCommand(packageArguments);
-    return;
-  }
-  if (rawArguments[0] === 'auth') {
-    const { runProviderAuthCommand } = await import('./cli/provider-auth-command.js');
-    process.exitCode = await runProviderAuthCommand(rawArguments.slice(1));
-    return;
-  }
-  if (rawArguments[0] === 'export') {
-    const { runExportCommand } = await import('./cli/export-command.js');
-    process.exitCode = await runExportCommand(rawArguments.slice(1));
+  if (standalone) {
+    const { command, args } = standalone;
+    if (command === 'mcp') process.exitCode = await runMcpCommand(args);
+    else if (command === 'package') process.exitCode = await runPackageCommand(args);
+    else if (command === 'auth') {
+      const { runProviderAuthCommand } = await import('./cli/provider-auth-command.js');
+      process.exitCode = await runProviderAuthCommand(args);
+    } else {
+      const { runExportCommand } = await import('./cli/export-command.js');
+      process.exitCode = await runExportCommand(args);
+    }
     return;
   }
   let cliArguments: ReturnType<typeof parseCliArguments>;
@@ -295,6 +317,7 @@ async function main(): Promise<void> {
     process.exitCode = 2;
     return;
   }
+  if (cliArguments.agentDir !== undefined) process.env.AI_HARNESS_AGENT_DIR = cliArguments.agentDir;
   // Capture environment policy before trusted extension registration, but resolve
   // flag arity only from the authoritative second parse (never the bootstrap).
   const environmentOffline = resolveOfflineMode();
@@ -481,6 +504,10 @@ async function main(): Promise<void> {
     path.join(resolvePreTrustAgentDirectory(workspaceCwd), 'trust.json'),
   );
   await trustManager.load();
+  const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
+  const programOutput = terminalTitleEnabled && process.platform !== 'win32' && directProgramTerminal(process.env);
+  const dialogStatus = programOutput && process.env.AI_HARNESS_PROGRAM_STATUS === '1'
+    ? new TerminalDialogStatus(sequence => process.stdout.write(sequence)) : undefined;
   let projectTrusted = false;
   let projectResourcesTrusted = false;
   let sessionProjectTrust: boolean | undefined;
@@ -492,7 +519,11 @@ async function main(): Promise<void> {
       override: cliArguments.projectTrust ?? sessionProjectTrust,
       defaultProjectTrust: bootstrapSettings.settings.defaultProjectTrust,
       includeContextFiles: !cliArguments.noContextFiles,
-      ...(allowPrompt && applicationMode === 'interactive' ? { prompt: promptForProjectTrust } : {}),
+      ...(allowPrompt && applicationMode === 'interactive' ? { prompt: async request => {
+        dialogStatus?.update('permission');
+        try { return await promptForProjectTrust(request); }
+        finally { dialogStatus?.clear(); }
+      } } : {}),
     });
     if (allowPrompt && trust.source === 'prompt' && trust.decision === null) {
       sessionProjectTrust = trust.trusted;
@@ -525,11 +556,12 @@ async function main(): Promise<void> {
   };
   const isProjectTrusted = (): boolean => currentProjectTrust(projectTrusted);
   const mayLoadProjectResources = (): boolean => currentProjectTrust(projectResourcesTrusted);
-  const checkProjectTrust = async (cwd = workspaceCwd): Promise<boolean> => (await resolveProjectTrust({
+  const projectTrustAt = (cwd: string) => resolveProjectTrust({
     cwd, trustManager, override: cliArguments.projectTrust ?? sessionProjectTrust,
     defaultProjectTrust: settingsResolution.settings.defaultProjectTrust,
     includeContextFiles: !cliArguments.noContextFiles,
-  })).trusted;
+  });
+  const checkProjectTrust = async (cwd = workspaceCwd): Promise<boolean> => (await projectTrustAt(cwd)).trusted;
   const sessionDirectory = resolveStartupSessionDirectory(
     cliArguments,
     workspaceCwd,
@@ -537,7 +569,9 @@ async function main(): Promise<void> {
     undefined,
     settingsResolution.settings.sessionDir,
   );
-  const store = new JsonlSessionStore(sessionDirectory, !cliArguments.noSession);
+  const explicitSessionDirectory = cliArguments.sessionDir || process.env.AI_HARNESS_SESSIONS_DIR ? sessionDirectory : undefined;
+  const sourceSessionFile = cliArguments.fork ? undefined : resolveStartupSessionFile(cliArguments.session, workspaceCwd);
+  const store = new JsonlSessionStore(sessionDirectory, !cliArguments.noSession, sourceSessionFile);
   const sessionManager = new SessionManager({
     redactText: value => outputCredentialRedactor.redact(value),
     redactJson: value => outputCredentialRedactor.redactJson(value),
@@ -653,14 +687,22 @@ async function main(): Promise<void> {
     settingsResolution.settings.tuiMode,
   );
   const startupDisplay = resolveStartupDisplay(settingsResolution.settings.quietStartup, cliArguments.verbose);
-  const terminalTitleEnabled=applicationMode==='interactive' && process.stdin.isTTY===true && process.stdout.isTTY===true;
+  // GNU screen can inherit the outer terminal's truecolor hint without forwarding RGB.
+  const term = process.env.TERM?.toLowerCase();
+  if (terminalTitleEnabled && term?.startsWith('screen') && !term.endsWith('-direct') && !process.env.TMUX
+    && process.env.FORCE_COLOR === undefined && chalk.level === 3) chalk.level = 2;
   const terminalProgress = new TerminalProgress(sequence => process.stdout.write(sequence));
+  const programResume = programOutput && terminalResumeToken && process.env.AI_HARNESS_PROGRAM_RESUME !== '0'
+    ? new TerminalProgramResume(terminalResumeToken, sequence => process.stdout.write(sequence)) : undefined;
+  const resumeFlags = programResume && !process.execArgv.length ? terminalResumeFlags(cliArguments, offline, process.env) : undefined;
   const terminalImage = () => {
     const settings = settingsResolution.settings.terminal;
     const protocol = terminalTitleEnabled && terminalPresentation(process.env, settings).images;
     return protocol ? { protocol, cells: settings?.imageWidthCells ?? 60 } : undefined;
   };
+  const wsl = terminalTitleEnabled && isWsl();
   const terminalOptions = {
+    wsl,
     title: `AiHarness CLI v${cliVersion()}`,
     startupDetails: startupDisplay.details,
     theme,
@@ -685,6 +727,8 @@ async function main(): Promise<void> {
   let isStreaming = false;
   let isMultiLineMode = false;
   let shuttingDown = false;
+  let terminalLost = false;
+  let shutdownWork: Promise<void> | undefined;
   let conversationRunning = false;
   const refreshTerminalProgress = (): void => terminalProgress.set(terminalTitleEnabled && !shuttingDown && !externalEditorOpen
     && conversationRunning && settingsResolution.settings.terminal?.showTerminalProgress === true);
@@ -713,7 +757,7 @@ async function main(): Promise<void> {
   let nextTurnScope: {session: Session; cwd: string} | undefined;
   let systemThemeProbe: SystemThemeProbe | undefined;
   let filteredTerminalInput: KeypressFilteredInput | undefined;
-  const keyBindings = new KeyBindingManager(redactOutput);
+  const keyBindings = new KeyBindingManager(redactOutput, wsl);
   let hotkeyView: HotkeyView | undefined;
   let terminalInteractions: TerminalInteractions | undefined;
   let componentResizeListener: (() => void) | undefined;
@@ -1378,6 +1422,20 @@ async function main(): Promise<void> {
     return;
   }
   let currentSessionId = startupSession.id;
+  const updateProgramResume = (): void => {
+    if (!programResume || shuttingDown) return;
+    const source = sessionManager.get(currentSessionId);
+    const file = resumeFlags && source?.messages.length && source.cwd === workspaceCwd && settingsResolution.agentDirTrusted
+      && sessionProjectTrust !== true ? store.getSessionFilePath(source.id) : undefined;
+    if (!file || !resumeFlags) { programResume.clear(); return; }
+    let regular = false;
+    try { regular = lstatSync(file).isFile(); } catch { /* Missing journal: do not advertise a replacement. */ }
+    const argv = ['ai-harness', '--agent-dir', settingsResolution.agentDir, '--session', file, ...resumeFlags];
+    if (explicitSessionDirectory) argv.push('--session-dir', explicitSessionDirectory);
+    if (sessionProjectTrust === false && cliArguments.projectTrust === undefined) argv.push('--no-approve');
+    if (!regular || [workspaceCwd, ...argv].some(argument => redactOutput(argument) !== argument)) programResume.clear();
+    else programResume.update(argv, workspaceCwd);
+  };
   let selectedByExtension: {destination:Session; reason:'new'|'switch'|'fork'|'clone'} | undefined;
   const takeOwnedSelection = () => { const selected=selectedByExtension;selectedByExtension=undefined;return selected; };
   const selectedName = (provider:AiProvider,saved?:string):string => {
@@ -1386,6 +1444,7 @@ async function main(): Promise<void> {
     return saved && ctx.providers.get(saved)===provider ? saved : provider.getProviderType();
   };
   let statusRevision = 0;
+  let gitBranch: string | undefined;
   let effectiveStatusModel: { provider: string; model?: string } | undefined;
   const refreshTerminalStatus = async (): Promise<void> => {
     if (printMode || shuttingDown) return;
@@ -1394,7 +1453,7 @@ async function main(): Promise<void> {
     const provider = ctx.provider;
     const snapshot = await createTerminalStatus({
       sessionManager, sessionId, cwd: workspaceCwd,
-      sessionFile: cliArguments.noSession ? undefined : path.join(path.resolve(sessionDirectory || path.join(process.env.HOME || '.', '.ai-harness', 'sessions')), `${sessionId}.jsonl`),
+      sessionFile: store.getSessionFilePath(sessionId),
       provider: effectiveStatusModel?.provider ?? provider?.getProviderType(),
       providerInstance: effectiveStatusModel ? ctx.providers.get(effectiveStatusModel.provider) : provider,
       model: effectiveStatusModel?.model ?? provider?.getConfiguredModel(),
@@ -1408,10 +1467,11 @@ async function main(): Promise<void> {
           + instructionDiagnosticCount + settingsResolution.diagnostics.length,
       },
     });
+    if (gitBranch && isProjectTrusted()) snapshot.gitBranch = redactOutput(gitBranch);
     if (revision === statusRevision && sessionId === currentSessionId && !shuttingDown) terminal.setStatus(snapshot);
   };
   const onTerminalSessionUpdate = async ({ sessionId }: { sessionId: string }): Promise<void> => {
-    if (sessionId === currentSessionId) await refreshTerminalStatus();
+    if (sessionId === currentSessionId) { updateProgramResume(); await refreshTerminalStatus(); }
   };
   if (!printMode) {
     sessionManager.on('session:update', onTerminalSessionUpdate);
@@ -1626,13 +1686,13 @@ async function main(): Promise<void> {
 
   // Seed the TUI viewport with the active persisted conversation and shell history.
   const startupEntries=printMode?[]:await sessionManager.getActiveBranchEntries(currentSessionId).catch(()=>[]);
-  const startupCacheNotices = settingsResolution.settings.showCacheMissNotices===false?[]:formatCliCacheNotices(startupEntries);
+  const startupNotices = formatCliTranscriptNotices(startupEntries, settingsResolution.settings.notices);
   // History projection is passive. Restore visible custom text and already admitted presentation only.
   const visibleCustom=startupEntries.flatMap(row=>row.type==='custom_message'&&row.display===true?[row]:[]).slice(-500);
   const restoreCustom=activeSession.cwd===workspaceCwd && visibleCustom.length>0
     && await workspaceManager.resolve(workspaceCwd,{kind:'directory'}).catch(()=>undefined)===workspaceCwd && await checkProjectTrust(workspaceCwd).catch(()=>false)
     && sessionManager.get(currentSessionId)===activeSession && activeSession.cwd===workspaceCwd && activeSession.activeLeafId===startupEntries.at(-1)?.id;
-  const shownCacheNotices = new Set(startupCacheNotices.map(notice => `${currentSessionId}:${notice.id}`));
+  const shownNotices = new Set(startupNotices.map(notice => `${currentSessionId}:${notice.id}`));
   const startupHistory = [
     ...(restoreCustom?visibleCustom.map(row=>({type:'system' as const,content:terminalText(redactOutput(row.content)),timestamp:new Date(row.timestamp)})):[]),
     ...(sessionManager.get(currentSessionId)?.messages ?? []).flatMap(message => [{
@@ -1640,7 +1700,7 @@ async function main(): Promise<void> {
       content: redactOutput(message.content),
       timestamp: message.timestamp,
       ...(startupThinking && hasHiddenThinking(message) ? {hiddenThinking:startupThinking.readHistory} : {}),
-    }, ...startupCacheNotices.filter(notice => notice.afterEntryId === message.id).map(notice => ({
+    }, ...startupNotices.filter(notice => notice.afterEntryId === message.id).map(notice => ({
       type: 'system' as const, content: notice.content, timestamp: message.timestamp,
     }))]),
     ...(sessionManager.get(currentSessionId)?.commands ?? []).map(command => ({
@@ -1702,16 +1762,17 @@ async function main(): Promise<void> {
     const sessionId = currentSessionId;
     void promptBoundary.refresh(sessionId, async () => {
       await refreshTerminalStatus();
-      const notices = await cliCacheNotices(sessionManager, sessionId, settingsResolution.settings.showCacheMissNotices !== false);
-      if (sessionId !== currentSessionId || shuttingDown || conversationRunning || isStreaming) return;
+      const choices = settingsResolution.settings.notices;
+      const notices = await cliTranscriptNotices(sessionManager, sessionId, choices);
+      if (choices !== settingsResolution.settings.notices || sessionId !== currentSessionId || shuttingDown || conversationRunning || isStreaming) return;
       for (const notice of notices) {
         const key = `${sessionId}:${notice.id}`;
-        if (shownCacheNotices.has(key)) continue;
-        shownCacheNotices.add(key);
+        if (shownNotices.has(key)) continue;
+        shownNotices.add(key);
         terminal.addTranscriptEntry({ type: 'system', content: notice.content });
         if (!fullscreenTerminal) terminal.writeOutput(notice.content);
       }
-      while (shownCacheNotices.size > 1000) shownCacheNotices.delete(shownCacheNotices.values().next().value!);
+      while (shownNotices.size > 1000) shownNotices.delete(shownNotices.values().next().value!);
     },
       id => id === currentSessionId && !printMode && !shuttingDown && !conversationRunning && !isStreaming,
       () => {
@@ -1738,13 +1799,15 @@ async function main(): Promise<void> {
     return restored;
   };
 
-  const shutdown = (message: string, exitCode?: number): void => {
+  const shutdown = (message: string, exitCode?: number, keepProgramResume = false): void => {
     if (shuttingDown) return;
     const id=currentSessionId, source=sessionManager.get(id), cwd=workspaceCwd, workspaceId=source?.workspaceId;
     const epoch=hostControlLifetime.signal;
     const current=()=>!!source&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id&&sessionManager.get(id)===source
       &&workspaceCwd===cwd&&source.cwd===cwd&&source.workspaceId===workspaceId;
     shuttingDown = true;
+    if (!keepProgramResume) programResume?.clear();
+    dialogStatus?.clear();
     if (componentResizeListener) process.stdout.off('resize', componentResizeListener);
     terminalInteractions?.close();
     shortcutController?.abort();
@@ -1762,15 +1825,16 @@ async function main(): Promise<void> {
     activeAbortController?.abort();
     shellController.abort();
     streamWriter?.cancel();
-    if (fullscreenTerminal) {
-      const file = store.getSessionFilePath(id), directory = file && path.dirname(file);
-      const resume = !cliArguments.noSession && file && directory && !/[\x00-\x1f\x7f-\x9f]/u.test(directory) && existsSync(file)
-        ? `ai-harness --session-dir '${directory.replace(/'/gu, "'\\''")}' --session-id ${id}` : undefined;
+    if (!terminalLost && fullscreenTerminal) {
+      const file = store.getSessionFilePath(id);
+      const quote = (argument: string) => `'${argument.replace(/'/gu, "'\\''")}'`;
+      const resume = file && [file, explicitSessionDirectory ?? ''].every(value => !/[\x00-\x1f\x7f-\x9f]/u.test(value)) && existsSync(file)
+        ? `ai-harness --session ${quote(file)}${explicitSessionDirectory ? ` --session-dir ${quote(explicitSessionDirectory)}` : ''}` : undefined;
       fullscreenTerminal.exitMessage(message, settingsResolution.settings.fullscreenExitOutput, resume);
-    } else terminal.exitMessage(message);
+    } else if (!terminalLost) terminal.exitMessage(message);
     // A TTY exit owns the same durable barrier as headless execution. In
     // particular, /quit must not force-exit across an admitted journal append.
-    void Promise.allSettled([...inputWork]).then(async () => {
+    shutdownWork = Promise.allSettled([...inputWork]).then(async () => {
       try {
         if (current()) await extensionRegistry.emitScoped('session:deactivate',{cwd,current,
           authorize:async()=>await workspaceManager.resolve(cwd,{kind:'directory'})===cwd&&await checkProjectTrust(cwd),
@@ -1839,6 +1903,7 @@ async function main(): Promise<void> {
 
   async function observeSessionActivation(source:Session, selection:{reason:'startup'} |
     {reason:'new'|'switch'|'fork'|'clone';previousSessionId:string}, previous?:Session):Promise<void> {
+    updateProgramResume();
     const {id,workspaceId,activeLeafId}=source, cwd=workspaceCwd, epoch=hostControlLifetime.signal;
     const current=()=>!shuttingDown&&!epoch.aborted&&currentSessionId===id&&ctx.currentSessionId===id
       &&sessionManager.get(id)===source&&workspaceCwd===cwd&&source.cwd===cwd
@@ -2047,7 +2112,7 @@ async function main(): Promise<void> {
     });
     const catalogue=()=>{
       const cached=ctx.cachedModels,valid=cached&&cached.sources.size===ctx.providers.size&&[...cached.sources].every(([name,provider])=>ctx.providers.get(name)===provider);
-      const models=valid?(ctx.modelPatterns?.length?resolveModelScope(ctx.modelPatterns,cached.models).models:cached.models.map(model=>({model,thinkingLevel:undefined}))).map(({model,thinkingLevel})=>({provider:model.provider,id:model.id,name:model.name,...(thinkingLevel?{thinkingLevel}:{})})):null;
+      const models=valid?(ctx.modelPatterns?.length?resolveModelScope(ctx.modelPatterns,cached.models,reference=>includeExplicitModels(cached.models,ctx.providers,[reference])).models:cached.models.map(model=>({model,thinkingLevel:undefined}))).map(({model,thinkingLevel})=>({provider:model.provider,id:model.id,name:model.name,...(thinkingLevel?{thinkingLevel}:{})})):null;
       const commands=commandHandler.getCommandCatalogue(),names=new Set(commands.map(row=>row.name));
       return readExtensionCatalogue(extensionRegistry,models,ctx.modelPatterns??[],[...commands,...resourceManager.listPrompts().filter(row=>!names.has(row.name)).map(row=>({name:row.name,description:row.description??'',source:'prompt' as const})),...(settingsResolution.settings.enableSkillCommands===false?[]:resourceManager.listSkills().map(row=>({name:'skill:'+row.name,description:row.description??'',source:'skill' as const})))]);
     };
@@ -2063,7 +2128,7 @@ async function main(): Promise<void> {
             steeringMode:interactiveQueue.getMode('steer'), followUpMode:interactiveQueue.getMode('follow-up'),
             cacheWarming:settings.cacheWarming, codemodeMode:settings.codemode?.mode,
             branchSummarySkipPrompt:settings.branchSummary?.skipPrompt === true,
-            showCacheMissNotices:settings.showCacheMissNotices !== false, blockImages:settings.images?.blockImages})};
+            showCacheMissNotices:settings.notices?.cacheMisses === true, blockImages:settings.images?.blockImages})};
       },
     });
     const driver=inputDriver;
@@ -2139,7 +2204,12 @@ async function main(): Promise<void> {
         } catch { return {status:cancelled()?'cancelled':'failed'}; }
       },
     } : undefined;
-    return Object.freeze({scope,selection,activity,context,...(editor?{editor}:{}),...(themeControl?{theme:themeControl}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
+    const idle = () => current() && !conversationRunning && !conversationRun;
+    const recordExternalUsage = command ? createExtensionHostUsage({scope,sessionManager,signal,
+      authorize: async (_scope,caller) => idle() && !caller.aborted && await workspaceManager.resolve(cwd,{kind:'directory'}) === cwd
+        && await checkProjectTrust(cwd) && idle(),
+    }) : undefined;
+    return Object.freeze({scope,selection,activity,context,...(recordExternalUsage?{recordExternalUsage}:{}),...(editor?{editor}:{}),...(themeControl?{theme:themeControl}:{}),...(navigation?{session:navigation}:{}),...(builtinExtensions.mcp?{refreshMcp:(options?:{signal?:AbortSignal})=>invoke(undefined,options,true)}:{}),send:(message:ExtensionHostMessage,options?:{signal?:AbortSignal})=>message===undefined
       ?Promise.resolve({status:'refused' as const}):invoke(message,options),stop:(options?:{signal?:AbortSignal})=>invoke(undefined,options)});
   }
 
@@ -2922,13 +2992,15 @@ async function main(): Promise<void> {
       check();
       if (!entries.length) { reportOutput('No entries in session.'); return; }
       const selector = new SessionSelector(kind, entries, leaf, settingsResolution.settings.treeFilterMode ?? 'default', redactOutput);
-      let entryId: string | undefined, summarize = false, instructions: string | undefined;
+      let entryId: string | undefined, summarize = false, recall = false, instructions: string | undefined;
       while (current()) {
         entryId = await dialogs.selectSession(selector, signal);
         if (!entryId) return;
         check();
         if (kind === 'fork') break;
-        if (entryId === leaf) { reportOutput('Already at this point.'); return; }
+        const selected = entries.find(row => row.entry.id === entryId)?.entry;
+        recall = selected?.type === 'message' && selected.role === 'user' || selected?.type === 'custom_message' && selected.display === true;
+        if (entryId === leaf && !recall) { reportOutput('Already at this point.'); return; }
         if (settingsResolution.settings.branchSummary?.skipPrompt === true) break;
         const reply = await dialogs.request({ kind: 'select', title: 'Summarize branch?', signal, options: [
           { label: 'No summary', value: 'no' }, { label: 'Summarize', value: 'yes' },
@@ -2946,12 +3018,21 @@ async function main(): Promise<void> {
       check();
       if (!entryId) return;
       const draftRevision = driver.getRevision?.();
-      const canRestoreDraft = (text: string) => current() && draftRevision === driver.getRevision?.()
-        && Buffer.byteLength(text) <= 65_536 && terminalText(redactOutput(text)) === text;
+      const ownsEditor = () => driver === inputDriver && draftRevision === driver.getRevision?.();
+      const safeDraft = (text: string) => Buffer.byteLength(text) <= 65_536 && terminalText(redactOutput(text)) === text;
+      const canRestoreDraft = (text: string) => current() && ownsEditor() && safeDraft(text);
+      const acceptSelectedDraft = (text: string) => draftRevision !== undefined && canRestoreDraft(text) && driver.getValue() === '';
+      let restored = false;
       const result = await applyCommandSessionAction(commandContext, kind === 'tree' ? { kind: 'navigate', entryId, summarize, instructions }
         : { kind: 'fork', entryId }, {
-        signal, check, commit: check, canRestoreDraft,
-        restoreDraft: text => { if (draftRevision === driver.getRevision?.()) driver.replaceValue(text, text.length); },
+        signal, check, commit: check, canRestoreDraft, acceptSelectedDraft: recall ? acceptSelectedDraft : undefined,
+        restoreDraft: text => {
+          if (ownsEditor() && (!recall || !signal.aborted && currentSessionId === id && ctx.currentSessionId === id
+            && driver.getValue() === '' && safeDraft(text))) {
+            driver.replaceValue(text, text.length);
+            restored = true;
+          }
+        },
         target: async target => {
           check();
           if (target.cwd !== cwd || target.workspaceId !== workspaceId || sessionManager.get(target.id) !== target
@@ -2969,7 +3050,9 @@ async function main(): Promise<void> {
         retireHostControls(true);
         await observeSessionActivation(destination, { reason: 'fork', previousSessionId: id }, source);
       } else retireHostControls(true);
-      reportOutput(kind === 'tree' ? `Navigated to ${entryId}.` : 'Forked to new session.');
+      reportOutput(kind === 'fork' ? 'Forked to new session.' : recall
+        ? restored ? 'Message recalled as draft.' : 'Navigated, but the draft editor changed.'
+        : `Navigated to ${entryId}.`);
     } catch (error) {
       if (!signal.aborted && !shuttingDown) reportError(error instanceof AgentAbortError ? 'Session navigation withdrawn.' : error instanceof Error ? error.message : String(error));
     } finally {
@@ -3197,6 +3280,7 @@ async function main(): Promise<void> {
       when: () => !shuttingDown && Boolean(inputDriver.performAction)
         && (action.id !== 'app.exit' || inputDriver.getValue().length === 0),
       handler: async context => {
+        if (fileAction(action.id)) return;
         if (action.id === 'app.hotkeys') { toggleHotkeys(); return; }
         if (action.id === 'app.help') { terminal.displayUserMessage('/help'); terminal.showHelp(); inputDriver.prompt(true); return; }
         if (action.id === 'editor.complete' && completeDraft()) return;
@@ -3207,6 +3291,7 @@ async function main(): Promise<void> {
   let restoreDialogDraft: (() => void) | undefined;
   terminalInteractions = process.stdin.isTTY && process.stdout.isTTY ? new TerminalInteractions(() => {
     if (shuttingDown) return;
+    dialogStatus?.update(terminalInteractions!.blockedKind);
     promptBoundary.invalidate();
     if (terminalInteractions!.active && !restoreDialogDraft) {
       stopEditorKeys();
@@ -3220,13 +3305,49 @@ async function main(): Promise<void> {
     inputDriver.setPrompt(lines ? terminalInteractions!.selectingSession ? 'Session> ' : 'Extension> ' : sessionPrompt());
     inputDriver.prompt(true);
   }, redactOutput) : undefined;
+  const hangup = () => shutdown('Arrêt en cours…', 0, true);
+  process.on('SIGINT', interrupt);
+  process.on('SIGTERM', hangup);
+  process.on('exit', () => { if (!terminalLost) fullscreenTerminal?.leave(); });
+  const previousLoss = terminalTitleEnabled && settingsResolution.agentDirTrusted && takeTerminalLoss(settingsResolution.agentDir);
+  if (terminalTitleEnabled) {
+    watchTerminalLoss(async () => {
+      terminalLost = true;
+      const agentDir = !shuttingDown && settingsResolution.agentDirTrusted && settingsResolution.agentDir;
+      shutdown('', 129, true);
+      // A failure during startup must not consume its own notice.
+      await previousLoss;
+      if (agentDir) await recordTerminalLoss(agentDir);
+      await shutdownWork;
+    });
+    process.on('SIGHUP', hangup);
+    if (process.platform === 'win32') process.on('SIGBREAK', hangup);
+  }
+  const trustedWorkspace = async () => await workspaceManager.resolve(workspaceCwd, { kind: 'directory' }) === workspaceCwd
+    && await checkProjectTrust(workspaceCwd);
+  if (wsl && /^\/mnt\/[a-z](?:\/|$)/i.test(workspaceCwd)) {
+    const poll = async (): Promise<void> => {
+      if (shuttingDown) return;
+      const branch = await trustedWorkspace().catch(() => false) ? await mountedBranch(workspaceCwd) : undefined;
+      if (shuttingDown) return;
+      if (branch !== gitBranch) {
+        gitBranch = branch;
+        await refreshTerminalStatus().catch(() => {});
+      }
+      if (!shuttingDown) setTimeout(poll, 1000).unref();
+    };
+    await poll();
+  }
+  dialogStatus?.update();
   componentResizeListener = () => terminalInteractions?.resize();
   if (terminalInteractions) process.stdout.on('resize', componentResizeListener);
   fullscreenTerminal?.setViewProvider(() => terminalInteractions?.render() ?? hotkeyView?.render(
     process.stdout.columns ?? 80, Math.max(1, (process.stdout.rows ?? 24) - 8),
   ));
   await refreshTerminalStatus();
+  if (shuttingDown) return;
   await activateSystemThemeProbe();
+  if (shuttingDown) return;
   const keyInput = new KeypressFilteredInput(process.stdin);
   filteredTerminalInput = keyInput;
   const startTerminalKeyboard = (): void => {
@@ -3236,9 +3357,41 @@ async function main(): Promise<void> {
   };
   process.once('exit', () => { keyInput.stopKeyboard(); terminalProgress.set(false); });
   const ownsEditorFocus=()=>!shuttingDown&&!externalEditorOpen&&!hotkeyView&&!terminalInteractions?.active&&!activeSessionNavigation;
+  if (wsl) {
+    const paste = async (): Promise<void> => {
+      const driver = inputDriver, draft = driver.getValue(), cursor = driver.getCursor?.(), revision = driver.getRevision?.();
+      const id = currentSessionId, source = sessionManager.get(id);
+      if (cursor === undefined || revision === undefined || source?.cwd !== workspaceCwd) return;
+      const controller = new AbortController();
+      pasteController = controller;
+      const signal = AbortSignal.any([controller.signal, hostControlLifetime.signal, providerHost.signal]);
+      const current = () => !signal.aborted && ownsEditorFocus() && currentSessionId === id && ctx.currentSessionId === id
+        && sessionManager.get(id) === source && driver === inputDriver && driver.getRevision?.() === revision
+        && driver.getValue() === draft && driver.getCursor?.() === cursor;
+      try {
+        if (!await trustedWorkspace()) {
+          if (current()) reportError('Clipboard paste requires a trusted workspace.');
+          return;
+        }
+        if (!current()) return;
+        const value = await readWslClipboard(signal);
+        if (!current() || !await trustedWorkspace() || !current()) return;
+        const remaining = 65_536 - Buffer.byteLength(draft);
+        if (!value || (typeof value === 'string' && (Buffer.byteLength(value) > remaining || redactOutput(value) !== value))) {
+          reportError('Clipboard paste unavailable.'); return;
+        }
+        const text = typeof value === 'string' ? value : saveClipboardImage(value, remaining);
+        driver.replaceValue(draft.slice(0, cursor) + text + draft.slice(cursor), cursor + text.length);
+      } catch { if (current()) reportError('Clipboard paste unavailable.'); }
+      finally { if (pasteController === controller) pasteController = undefined; controller.abort(); }
+    };
+    for (const modifier of ['alt', 'ctrl']) keyBindings.registerHandler({
+      keys: [modifier, 'v'], description: 'Paste clipboard into draft', when: ownsEditorFocus, handler: paste,
+    });
+  }
   const newKeyQueue=()=>({tail:Promise.resolve(),size:0,lifetime:new AbortController()});
   let keyQueue=newKeyQueue(), replayingKey=false;
-  const stopEditorKeys=()=>{keyQueue.lifetime.abort();keyQueue=newKeyQueue();};
+  const stopEditorKeys=()=>{closeFiles();keyQueue.lifetime.abort();keyQueue=newKeyQueue();};
   const enqueueEditorInput=(work:(current:()=>boolean,signal:AbortSignal)=>Promise<void>):void=>{
     const queue=keyQueue, driver=inputDriver,id=currentSessionId,cwd=workspaceCwd,source=sessionManager.get(id),workspace=source?.workspaceId;
     if(queue.size>=256)return;
@@ -3249,7 +3402,86 @@ async function main(): Promise<void> {
     queue.tail=queue.tail.then(async()=>{if(current())await work(current,signal);})
       .catch(()=>{/* The native editor must survive unusable events. */}).finally(()=>{queue.size--;});
   };
+  let files: { controller: AbortController; current(): boolean; items: string[]; selected: number; accept(name: string): void } | undefined;
+  function closeFiles(): void {
+    const previous = files;
+    files = undefined;
+    previous?.controller.abort();
+    if (previous?.items.length && !shuttingDown) inputDriver.showFiles?.([]);
+  }
+  function showFiles(): void {
+    if (!files) return;
+    const { items, selected } = files;
+    const count = settingsResolution.settings.autocompleteMaxVisible ?? 5;
+    const start = Math.max(0, selected - count + 1);
+    inputDriver.showFiles?.(items.slice(start, start + count).map((name, i) => `${start + i === selected ? '>' : ' '} ${name}`));
+  }
+  function fileAction(action: TerminalActionId): boolean {
+    if (!files && action !== 'editor.complete') return false;
+    if (files && !files.current()) closeFiles();
+    if (files?.items.length) {
+      if (action === 'editor.previous' || action === 'editor.next') {
+        files.selected = (files.selected + (action === 'editor.next' ? 1 : -1) + files.items.length) % files.items.length;
+        showFiles(); return true;
+      }
+      if (action === 'editor.complete' || action === 'input.submit' || action === 'input.followUp') {
+        files.accept(files.items[files.selected]!); return true;
+      }
+    }
+    closeFiles();
+    return action === 'editor.complete' && searchFiles(true);
+  }
+  function searchFiles(explicit = false): boolean {
+    if (!explicit && files?.current()) return true;
+    closeFiles();
+    if (!terminalTitleEnabled || !ownsEditorFocus()) return false;
+    const driver = inputDriver, draft = driver.getValue(), cursor = driver.getCursor?.(), revision = driver.getRevision?.();
+    const id = currentSessionId, source = sessionManager.get(id), cwd = workspaceCwd;
+    if (cursor === undefined || revision === undefined || source?.cwd !== cwd) return false;
+    const token = fileToken(draft, cursor);
+    if (!token || extensionRegistry.captureDraftCompletion(token) || redactOutput(draft) !== draft) return false;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, hostControlLifetime.signal, providerHost.signal]);
+    const current = () => !signal.aborted && ownsEditorFocus() && currentSessionId === id && ctx.currentSessionId === id
+      && sessionManager.get(id) === source && source.cwd === cwd && workspaceCwd === cwd && inputDriver === driver
+      && driver.getRevision?.() === revision && driver.getValue() === draft && driver.getCursor?.() === cursor;
+    let root: { dev: number; ino: number } | undefined;
+    const authorized = async () => {
+      if (await workspaceManager.resolve(cwd, { kind: 'directory' }) !== cwd || !(await projectTrustAt(cwd)).resourceTrusted) return false;
+      const identity = await lstat(cwd);
+      root ??= identity;
+      return identity.isDirectory() && identity.dev === root.dev && identity.ino === root.ino;
+    };
+    const accept = (name: string) => {
+      closeFiles();
+      enqueueEditorInput(async (active, lifetime) => {
+        const same = () => active() && driver.getRevision?.() === revision && driver.getValue() === draft && driver.getCursor?.() === cursor;
+        if (!same() || !await authorized() || !same() || !await ordinaryFile(cwd, name, lifetime)) return;
+        const mention = /\s/u.test(name) ? `@"${name}" ` : `@${name} `;
+        const before = draft.slice(0, cursor - token.length) + mention, next = before + draft.slice(cursor);
+        if (Buffer.byteLength(next) <= 65_536 && await authorized() && same() && redactOutput(next) === next) {
+          driver.replaceValue(next, before.length);
+        }
+      });
+    };
+    const search = { controller, current, items: [] as string[], selected: 0, accept };
+    files = search;
+    const load = async () => {
+      if (!current() || !await authorized() || !current()) return;
+      const items = await fileSuggestions(cwd, token, signal, redactOutput);
+      if (!items.length || !current() || !await authorized() || !current()) return;
+      if (explicit && items.length === 1) { accept(items[0]!); return; }
+      search.items = items; showFiles();
+    };
+    const timer = setTimeout(() => { void load().catch(() => {}).finally(() => {
+      if (files === search && !search.items.length) closeFiles();
+    }); }, explicit ? 0 : 20);
+    signal.addEventListener('abort', () => { clearTimeout(timer); if (files === search) closeFiles(); }, { once: true });
+    return true;
+  }
   function deferEditorKey(text:string,key:readline.Key):boolean {
+    if (files && key.name === 'escape' && !key.ctrl && !key.shift) { closeFiles(); return true; }
+    if (files && key.ctrl && (key.name === 'c' || key.name === 'd')) closeFiles();
     if(replayingKey)return false;
     if(!ownsEditorFocus()||key.name==='escape'||key.ctrl&&key.name==='c'){if(keyQueue.size)stopEditorKeys();return false;}
     const entry=process.stdout.isTTY&&process.stdin.isTTY?extensionRegistry.captureEditorInput():undefined;
@@ -3395,6 +3627,7 @@ async function main(): Promise<void> {
       prompt: () => fullscreenInput.prompt(),
       close: () => { stopEditorKeys(); process.stdout.off('resize', resize); releaseGate(); fullscreenInput.close(); },
       setPrompt: prompt => fullscreenInput.setPrompt(prompt),
+      showFiles: rows => rows.length ? fullscreenTerminal.showCompletions(rows) : fullscreenTerminal.clearCompletions(),
       getValue: () => fullscreenInput.getValue(),
       getCursor: () => fullscreenInput.getCursor(),
       getRevision: () => fullscreenInput.getRevision(),
@@ -3402,7 +3635,8 @@ async function main(): Promise<void> {
       replaceValue: (value, cursor) => fullscreenInput.replaceValue(value, cursor),
       performAction: action => fullscreenInput.performAction(action),
     };
-    fullscreenTerminal.onDraftChange=captureEditorFrames(frame=>fullscreenTerminal.setEditorFrame(frame));
+    const updateFrame = captureEditorFrames(frame=>fullscreenTerminal.setEditorFrame(frame));
+    fullscreenTerminal.onDraftChange = (text, cursor) => { searchFiles(); updateFrame(text, cursor); };
     // The operational screen must exist even when the welcome is suppressed.
     fullscreenTerminal.enter();
     if (startupDisplay.header) terminal.welcome();
@@ -3419,12 +3653,11 @@ async function main(): Promise<void> {
       // Node 24's native history normalizes/reverses multiline entries. Own exact drafts instead.
       historySize: 0,
     });
+    let regularPrompt = sessionPrompt(), filePrompt = '';
     const regularHistory: string[] = [];
     let historyIndex = 0, historyDraft = '';
     const rememberRegularLine = (value: string): void => {
-      if (!hotkeyView && value.trim()) {
-        regularHistory.push(value); if (regularHistory.length > 100) regularHistory.shift();
-      }
+      if (!hotkeyView) rememberPrompt(regularHistory, value);
       historyIndex = regularHistory.length; historyDraft = '';
     };
     let regularClosed = false;
@@ -3454,7 +3687,7 @@ async function main(): Promise<void> {
         frameQueued=false;
         if(regularClosed||shuttingDown)return;
         if(frameDraft!==rl.line||frameCursor!==rl.cursor) {
-          frameDraft=rl.line;frameCursor=rl.cursor;updateFrame(frameDraft,frameCursor);
+          frameDraft=rl.line;frameCursor=rl.cursor;searchFiles();updateFrame(frameDraft,frameCursor);
         } else if(editorFrame)drawPrompt();
       });
     };
@@ -3523,7 +3756,14 @@ async function main(): Promise<void> {
     inputDriver = {
       prompt: (preserveCursor = false) => drawPrompt(preserveCursor),
       close: () => { regularClosed = true; stopEditorKeys(); process.stdout.off('resize',resizeEditor); releaseGate(); escapeSequence.cancel(); rl.close(); },
-      setPrompt: prompt => rl.setPrompt(padPrompt(prompt)),
+      setPrompt: prompt => { regularPrompt = prompt; rl.setPrompt(padPrompt(filePrompt + prompt)); },
+      showFiles: rows => {
+        // Keep the selected item visible even when the other suggestions exceed one line.
+        const selected = rows.findIndex(row => row.startsWith('>'));
+        const visible = [...rows.slice(selected), ...rows.slice(0, selected)];
+        filePrompt = rows.length ? clipTerminalText(visible.join('  '), Math.max(20, (process.stdout.columns ?? 80) - 30)) + '  ' : '';
+        rl.setPrompt(padPrompt(filePrompt + regularPrompt)); drawPrompt();
+      },
       getValue: () => rl.line,
       getCursor: () => rl.cursor,
       getRevision: () => editor.revision,
@@ -3597,7 +3837,11 @@ async function main(): Promise<void> {
   }
 
   warnAboutAnthropicSubscription();
-  if (applicationMode === 'interactive' && process.stdout.isTTY && process.stdin.isTTY) {
+  if (await previousLoss && !shuttingDown) {
+    reportOutput('Terminal connection lost during a previous session. Use /resume to continue.');
+  }
+  if (shuttingDown) return;
+  if (terminalTitleEnabled) {
     try {
       await presentPackageReleaseNotes({ service: pluginService, cwd: workspaceCwd, projectTrusted: cliArguments.projectTrust ?? sessionProjectTrust,
         fresh: startupSession.messages.length === 0 && !(cliArguments.session || cliArguments.continueSession || cliArguments.resume || cliArguments.fork),
@@ -3608,6 +3852,7 @@ async function main(): Promise<void> {
         } });
     } catch { reportError('Package release notes could not be presented or acknowledged.'); }
   }
+  if (shuttingDown) return;
   process.stdout.write('\x1b[?2004h');
   startTerminalKeyboard();
 
@@ -3621,10 +3866,6 @@ async function main(): Promise<void> {
       }
     })().catch(error => reportError(error instanceof Error ? error.message : String(error)));
   }
-
-  process.on('SIGINT', interrupt);
-  process.on('SIGTERM', () => shutdown('Arrêt en cours…', 0));
-  process.on('exit', () => fullscreenTerminal?.leave());
 }
 
 main().catch(error => {

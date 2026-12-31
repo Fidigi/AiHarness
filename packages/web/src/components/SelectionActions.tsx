@@ -1,6 +1,8 @@
-import { useLayoutEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useI18n } from '../hooks/useI18n';
+import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { useSessionStore } from '../store/session-store';
+import './selection-actions.css';
 
 export interface CapturedSelection {
   text: string;
@@ -24,6 +26,7 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
   onQuote: (newChat: boolean) => void;
 }) {
   const { t } = useI18n();
+  const toolbar = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ x: number; y: number }>();
   useLayoutEffect(() => {
     let disposed = false, frame = 0;
@@ -36,7 +39,18 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
       if (!ownsSelection(capture, view) || !root?.contains(range.startContainer) || !root.contains(range.endContainer)) { dismiss(); return; }
       const rect = range.getBoundingClientRect();
       if (!rect.width || !rect.height) { dismiss(); return; }
-      const x = rect.left + rect.width / 2, y = rect.top;
+      const bar = toolbar.current;
+      if (!bar) return;
+      const { width, height } = bar.getBoundingClientRect();
+      const column = root.getBoundingClientRect();
+      const left = Math.max(4, column.left), right = Math.min(window.innerWidth - 4, column.right);
+      // A split pane can leave less room than the two actions need.
+      const [min, max] = right - left >= width ? [left, right] : [4, window.innerWidth - 4];
+      const x = Math.max(min, Math.min(max - width, rect.left + (rect.width - width) / 2));
+      const gap = 8;
+      const above = rect.top - height - gap, below = rect.bottom + gap;
+      const top = Math.max(0, column.top), bottom = Math.min(window.innerHeight, column.bottom);
+      const y = above < top && rect.bottom > top && below + height <= bottom ? below : above;
       setPosition(previous => previous?.x === x && previous.y === y ? previous : { x, y });
     };
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
@@ -44,6 +58,7 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
     if (!root) return () => { disposed = true; };
     const resize = new ResizeObserver(schedule);
     resize.observe(root);
+    if (toolbar.current) resize.observe(toolbar.current);
     if (start && start !== root) resize.observe(start);
     const changes = new MutationObserver(schedule);
     changes.observe(root, { childList: true, characterData: true, attributes: true, subtree: true });
@@ -58,10 +73,17 @@ export default function SelectionActions({ capture, view, setCapture, onQuote }:
     };
     // The captured lifetime owns observers; quote callbacks and coordinate observations do not.
   }, [capture, view, setCapture]);
-  if (!position || !ownsSelection(capture, view)) return null;
+  useEscapeLayer(true, 'navigation', () => {
+    const bar = toolbar.current;
+    if (!bar?.contains(document.activeElement) || !ownsSelection(capture, view)) return false;
+    setCapture(previous => previous === capture ? undefined : previous);
+    bar.closest('main')?.focus({ preventScroll: true });
+    return true;
+  }, toolbar);
+  if (!ownsSelection(capture, view)) return null;
   const quote = (newChat: boolean) => { if (ownsSelection(capture, view)) onQuote(newChat); };
-  return <div className="selection-actions" role="toolbar" aria-label={t('chat.selectionActions')}
-    style={{ left: position.x, top: position.y }}>
+  return <div ref={toolbar} className="selection-actions" role="toolbar" aria-label={t('chat.selectionActions')}
+    style={{ left: position?.x, top: position?.y, visibility: position ? undefined : 'hidden' }}>
     <button onClick={() => quote(false)}>{t('chat.askHere')}</button>
     <button onClick={() => quote(true)}>{t('chat.askNew')}</button>
   </div>;

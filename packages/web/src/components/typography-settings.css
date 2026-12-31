@@ -1,0 +1,18 @@
+.typography-settings { min-width: 0; display: grid; gap: .55rem; padding: .6rem; border: 1px solid var(--border-subtle); border-radius: 6px; }
+.typography-settings legend { padding-inline: .25rem; font-weight: 600; }
+.typography-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; align-items: center; }
+.typography-settings .typography-row label { display: block; }
+.typography-font .typography-row { grid-template-columns: minmax(0, 1fr) minmax(5rem, 1.4fr) auto; }
+.typography-font input[type='text'] {
+  width: 100%; min-width: 0; min-height: 36px; padding: .4rem; border: 1px solid var(--border-control); border-radius: 4px;
+  color: var(--text-primary); background: var(--surface-input); font: inherit;
+}
+.typography-font.mono input[type='text'] { font-family: var(--font-mono,) monospace; font-weight: var(--font-mono-weight, 400); }
+.typography-font [role='alert'] { color: var(--status-danger); }
+.typography-font > label { margin-block-start: .25rem; }
+.typography-settings input[type='range'] { display: block; min-height: 24px; }
+.typography-reset { display: inline-grid; place-items: center; min-width: 36px; min-height: 36px; }
+@media (pointer: coarse) {
+  .typography-reset, .typography-font input[type='text'] { min-width: 44px; min-height: 44px; }
+  .typography-font input[type='text'] { font-size: max(16px, var(--base-font-size)); }
+}

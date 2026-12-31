@@ -61,14 +61,16 @@ for (const scenario of [
     const sidebar = page.locator('.sidebar');
     const alert = sidebar.getByRole('alert');
     await expect(alert).toContainText(scenario.locale === 'fr' ? 'par défaut est indisponible' : 'default workspace is unavailable');
-    await expect(sidebar.locator('.workspace-button')).toContainText(scenario.locale === 'fr' ? 'Choisir un espace de travail' : 'Choose a workspace');
+    const choose = sidebar.locator('.workspace-button');
+    await expect(choose).toContainText(scenario.locale === 'fr' ? 'Choisir un espace de travail' : 'Choose a workspace');
+    expect((await choose.boundingBox())!.height).toBeGreaterThanOrEqual(28);
     expect(defaults).toBe(1);
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
     expect(api.requests.some(request => request.path === '/api/agent/runs' && request.method === 'POST')).toBe(false);
     expect((await new AxeBuilder({ page }).include('.workspace-selector').analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(scenario.width);
     await expect(sidebar.locator('.workspace-selector')).toHaveScreenshot(`workspace-unavailable-${scenario.name}.png`, { animations: 'disabled', caret: 'hide' });
-    await sidebar.locator('.workspace-button').click();
+    await choose.click();
     const picker = page.locator('.directory-picker');
     const input = picker.locator('input').first();
     await expect(input).toBeFocused();

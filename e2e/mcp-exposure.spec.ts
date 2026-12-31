@@ -72,7 +72,7 @@ test('bare /mcp navigates locally rather than sending a provider prompt', async 
   const api = await installMockApi(page, { sessions: [mockSession('mcp-navigation', 'MCP navigation')] });
   await page.goto('/chat/mcp-navigation?cwd=%2Fworkspace');
   const composer = page.getByRole('textbox', { name: 'Message composer', exact: true });
-  await composer.fill('/mcp'); await composer.press('Enter');
+  await composer.fill('/mcp'); await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page).toHaveURL(/\/settings#mcp$/);
   await expect(page.locator('#mcp')).toBeFocused();
   expect(api.requests.some(request => request.path === '/api/agent/runs' && request.method === 'POST')).toBe(false);

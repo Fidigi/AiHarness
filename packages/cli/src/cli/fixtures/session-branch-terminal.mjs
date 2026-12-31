@@ -99,12 +99,14 @@ const readyAfter = async marker => waitFor(() => { const text = visible(), start
 async function open(startupVeto = false) {
   output = ''; exited = undefined;
   const command = process.env.AIH_STATE_COMMAND || undefined;
+  // The installed copy checks start four fresh processes in the same disposable fixture.
+  const cache = command && phase === 'copies' ? { NODE_COMPILE_CACHE: path.join(root, 'compile-cache') } : {};
   terminal = pty.spawn(command ?? process.execPath, [...(command ? [] : [process.env.AIH_STATE_CLI ?? '/app/packages/cli/dist/index.js']),
     '--offline', '--approve', '--no-context-files', '--no-extensions', '-e', agent, '--model', 'statefixture/fixture-model', '--verbose',
     '--session-dir', sessions, '--session-id', startupVeto && durable ? 'branch-startup-rejected' : sourceId,
     ...(startupVeto ? ['--fork', durable ? sourceId : 'must-not-read-this-source'] : []),
     '--tui-mode', mode, '--theme', 'dark', ...(!durable ? ['--no-session'] : [])],
-  { cwd, cols: 200, rows: 40, env: { PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent,
+  { cwd, cols: 200, rows: 40, env: { ...cache, PATH: process.env.PATH, HOME: path.join(root, 'home'), AI_HARNESS_AGENT_DIR: agent,
     AIH_BRANCH_STARTUP_VETO: startupVeto ? '1' : '0', TERM: 'xterm-256color', NO_COLOR: '1' } });
   terminal.onData(value => { output += value; }); terminal.onExit(value => { exited = value; });
   if (startupVeto) {
@@ -116,7 +118,10 @@ async function open(startupVeto = false) {
 }
 async function observe(operation = 'read', name) {
   const tag = name ?? `generation-${++generation}`;
-  output = ''; terminal.write(`/branch-probe ${operation} ${tag}\r`);
+  // Paste the probe as one edit instead of repainting the full screen per character.
+  // Enter still submits it, and the branch commands themselves use ordinary input.
+  const probe = `/branch-probe ${operation} ${tag}`;
+  output = ''; terminal.write(mode === 'fullscreen' ? `\x1b[200~${probe}\x1b[201~\r` : `${probe}\r`);
   await waitFor(async () => (await records()).some(record => record.kind === 'observed' && record.operation === operation && record.tag === tag), `new observation ${tag}`);
   await readyAfter(`BRANCH_GENERATION_SETTLED_${tag}`);
   assert.ok(!visible().includes('NEVER_TERMINAL_STATE')); assert.ok(!visible().includes('NEVER_TERMINAL_DETAILS'));

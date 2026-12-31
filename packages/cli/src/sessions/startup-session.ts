@@ -51,17 +51,18 @@ function selectorPath(value: string, cwd: string, homeDir?: string): string {
   return path.resolve(cwd, expandHome(value, homeDir));
 }
 
-/** Resolve persistence before constructing JsonlSessionStore. Explicit session files keep their own directory. */
+export function resolveStartupSessionFile(session: string | undefined, cwd: string, homeDir?: string): string | undefined {
+  return session && isPathSelector(session) ? selectorPath(session, cwd, homeDir) : undefined;
+}
+
+/** Directory for new journals, independently of any explicitly opened file. */
 export function resolveStartupSessionDirectory(
-  args: Pick<StartupSessionArguments, 'session' | 'sessionDir'>,
+  args: Pick<StartupSessionArguments, 'sessionDir'>,
   cwd: string,
   environment: NodeJS.ProcessEnv = process.env,
   homeDir = os.homedir(),
   settingsDirectory?: string,
 ): string | undefined {
-  if (args.session && isPathSelector(args.session)) {
-    return path.dirname(selectorPath(args.session, cwd, homeDir));
-  }
   const configured = args.sessionDir
     ?? environment.AI_HARNESS_SESSIONS_DIR
     ?? settingsDirectory;
@@ -88,11 +89,11 @@ async function sessionFromSelector(
   cwd: string,
   homeDir?: string,
 ): Promise<Session | undefined> {
-  if (!isPathSelector(selector)) return sessionForId(manager, selector);
-  const filePath = selectorPath(selector, cwd, homeDir);
+  const filePath = resolveStartupSessionFile(selector, cwd, homeDir);
+  if (!filePath) return sessionForId(manager, selector);
   await assertRegularSessionFile(filePath);
-  const id = path.basename(filePath).replace(/\.jsonl$/i, '');
-  return manager.get(id);
+  const id = path.basename(filePath).replace(/\.jsonl$/iu, '');
+  return (await manager.loadFromStore(id)) ?? undefined;
 }
 
 interface StartupForkSource { id: string; store?: JsonlSessionStore }

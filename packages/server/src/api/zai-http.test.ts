@@ -53,14 +53,17 @@ it('reloads encrypted explicit Z.ai hosts and preserves native C policy across r
       const before = calls.length;
       const fresh = await fetch(`${base}/api/models`, { headers }).then(result => result.json());
       const profiles = fresh.providers.find((provider: { provider: string }) => provider.provider === 'za-native').models;
-      expect(profiles).toHaveLength(7);
+      expect(profiles).toHaveLength(8);
+      expect(profiles).toContainEqual(expect.objectContaining({ id: 'glm-5.4', contextWindow: 1000000, maxOutputTokens: 131072,
+        capabilities: { reasoning: true, imageInput: true, toolCalls: true } }));
       expect(profiles).toContainEqual(expect.objectContaining({ id: chats[1], api: 'openai-completions', name: 'GLM-5.3-Flash', contextWindow: 1000000, maxOutputTokens: 131072,
         capabilities: { reasoning: true, imageInput: true, toolCalls: true } }));
       for (const id of ['future/private', 'glm-4-plus']) expect((await post('/api/provider-registry/models', { provider: 'za-native', id })).status).toBe(400);
       expect((await post('/api/provider-registry/auth/za-native/test', {})).status).toBe(409);
       const imported = await post('/api/provider-registry/custom/za-native/import-models', {}); expect(imported.status).toBe(200);
-      const importedModels = await imported.json(); expect(importedModels).toHaveLength(7);
-      expect(importedModels).toContainEqual(expect.objectContaining({ id: chats[0], name: 'GLM-4.7', contextWindow: 204800, maxOutputTokens: 131072,
+      const importedModels = await imported.json(); expect(importedModels).toHaveLength(8);
+      expect(importedModels).toContainEqual(expect.objectContaining({ id: 'glm-5-turbo', contextWindow: 202752 }));
+      expect(importedModels).toContainEqual(expect.objectContaining({ id: chats[0], name: 'GLM-4.7', contextWindow: 202752, maxOutputTokens: 131072,
         capabilities: { reasoning: true, imageInput: false, toolCalls: true }, pricing: { inputPerMillion: 0.6, outputPerMillion: 2.2, cacheReadPerMillion: 0.11, cacheWritePerMillion: 0 } }));
       expect(importedModels).toContainEqual(expect.objectContaining({ id: chats[1], pricing: { inputPerMillion: 0.15, outputPerMillion: 0.5, cacheReadPerMillion: 0.03, cacheWritePerMillion: 0 } }));
       for (const id of ['glm-5.2-highspeed', 'glm-5.3-highspeed']) expect(importedModels.find((model: { id: string }) => model.id === id).pricing).toBeUndefined();

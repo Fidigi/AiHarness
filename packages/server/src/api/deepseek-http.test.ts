@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,7 +36,10 @@ it('reloads encrypted explicit DeepSeek hosts and preserves native C policy acro
   vi.stubEnv('AI_HARNESS_MASTER_KEY', 'disposable-ds-http-master');
   vi.stubEnv('AI_HARNESS_AUTH_TOKEN', 'ds-user'); vi.stubEnv('AI_HARNESS_ADMIN_TOKEN', 'ds-admin');
   try {
-    await mkdir(cwd);
+    const plugins = path.join(cwd, '.ai-harness/extensions'); await mkdir(plugins, { recursive: true });
+    await writeFile(path.join(plugins, 'late-system.mjs'), `export default api=>api.before('before:provider', data=>
+      data.messages.some(message=>message.role==='tool') ? {...data, options:{...data.options,systemPrompt:'Initial instruction'},
+        messages:[...data.messages,{id:'late-system',role:'system',content:'Late HTTP instruction', timestamp:new Date(0)}]} : data);`);
     for (const [index, key] of keys.entries()) {
       const server = await start({ port: 0, host: '127.0.0.1', dataDir, allowedRoots: [cwd], defaultCwd: cwd });
       const base = `http://127.0.0.1:${server.port}`, headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ds-admin' };
@@ -69,6 +72,7 @@ it('reloads encrypted explicit DeepSeek hosts and preserves native C policy acro
       expect(legacy.status).toBe(404); expect(await legacy.json()).toEqual({ error: 'Not found' });
       expect(calls).toHaveLength(before);
       expect((await post('/api/workspaces/trust', { cwd, confirm: true })).status).toBe(200);
+      const reloaded = await post('/api/plugins/reload', { cwd }); expect(reloaded.status).toBe(200); expect((await reloaded.json()).reload.errors).toEqual([]);
       expect((await fetch(`${base}/api/tools`, { method: 'PATCH', headers, body: JSON.stringify({ enabledTools: ['codemode'], toolPreset: 'default',
         powershellEnabled: false, codemodeEnabled: true, codemodeMode: 'only' }) })).status).toBe(200);
       const response = await post('/api/agent/runs', { cwd, provider: 'ds-native', model, input: 'Exercise native DeepSeek', autoCompaction: false, thinking: 'off' });
@@ -81,6 +85,13 @@ it('reloads encrypted explicit DeepSeek hosts and preserves native C policy acro
       expect(tool.metadata.codemode.store).toEqual({ label: 'safe' });
       expect(tool.metadata.codemode.nestedCalls.map((call: { kind: string }) => call.kind)).toEqual(['classifier']);
       expect(state.session.usage.totalTokens).toBe(36);
+      const messages = calls.at(-1)!.body.messages as Array<Record<string, unknown>>;
+      expect(messages.filter(message => message.role === 'system')).toEqual(index ? [{ role: 'system', content: 'Initial instruction\n\nLate HTTP instruction' }]
+        : [{ role: 'system', content: 'Initial instruction' }, { role: 'system', content: 'Late HTTP instruction' }]);
+      expect(messages.slice(index ? -2 : -3, index ? undefined : -1)).toMatchObject([
+        { role: 'assistant', tool_calls: [expect.objectContaining({ id: 'script-1' })] }, { role: 'tool', tool_call_id: 'script-1' },
+      ]);
+      if (!index) expect(messages.at(-1)).toEqual({ role: 'system', content: 'Late HTTP instruction' });
       const journal = await readFile(path.join(dataDir, 'sessions', `${run.sessionId}.jsonl`), 'utf8');
       expect(journal.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(expect.objectContaining({ type: 'message', role: 'assistant', provider: 'ds-native', model,
         api: 'openai-completions', content: 'native-ds-http-ok', usage: expect.objectContaining({ inputTokens: 5, outputTokens: 2, cacheReadTokens: 4, cacheWriteTokens: 1, totalTokens: 12 }) }));

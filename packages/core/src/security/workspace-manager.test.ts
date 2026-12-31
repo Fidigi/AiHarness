@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { link, mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdtemp, mkdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -108,15 +108,59 @@ describe('WorkspaceManager', () => {
 
     await manager.createWorktree({ cwd: repository, path: worktree, branch: 'feature/test', createBranch: true });
     expect(await manager.listWorktrees(repository)).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: worktree, branch: 'feature/test' }),
+      expect.objectContaining({ path: repository, main: true }),
+      expect.objectContaining({ path: worktree, branch: 'feature/test', main: false }),
     ]));
+    const main = await manager.describe(repository, true), linked = await manager.describe(worktree, true);
+    expect(linked.id).not.toBe(main.id);
+    expect(main.git?.projectId).toMatch(/^[a-f0-9]{24}$/);
+    expect(linked.git?.projectId).toBe(main.git?.projectId);
+    await mkdir(path.join(repository, 'nested'));
+    expect((await manager.describe(path.join(repository, 'nested'), true)).git?.projectId).toBeUndefined();
+    // A second checkout of an existing branch shares display identity, not cwd authority.
+    const other = path.join(base, 'other-worktree');
+    await execFileAsync('git', ['-C', repository, 'branch', 'review']);
+    await manager.createWorktree({ cwd: worktree, path: other, branch: 'review' });
+    const review = await manager.describe(other, true);
+    expect(review.git).toMatchObject({ root: other, branch: 'review', projectId: main.git!.projectId });
+    expect(new Set([main.id, linked.id, review.id]).size).toBe(3);
+    await execFileAsync('git', ['-C', other, 'switch', '--detach', 'HEAD']);
+    const detached = (await manager.listWorktrees(repository)).find(tree => tree.path === other);
+    expect(detached).toMatchObject({ main: false, detached: true }); expect(detached?.branch).toBeUndefined();
+    const restricted = new WorkspaceManager({ allowedRoots: [worktree], defaultCwd: worktree });
+    await restricted.initialize();
+    expect((await restricted.describe(worktree, true)).git?.projectId).toBeUndefined();
+    expect(await restricted.listWorktrees(worktree)).toEqual([expect.objectContaining({ path: worktree, main: false })]);
+    await expect(restricted.browse(worktree, true)).rejects.toMatchObject({ code: 'OUTSIDE_ALLOWED_ROOTS' });
+    expect((await manager.describe(base, true)).git).toBeUndefined();
+    const bare = path.join(base, 'child.git');
+    await execFileAsync('git', ['clone', '--bare', '--no-hardlinks', repository, bare]);
+    expect((await manager.describe(bare, true)).git).toBeUndefined();
+    await execFileAsync('git', ['-C', repository, '-c', 'protocol.file.allow=always', 'submodule', 'add', bare, 'child']);
+    const child = await manager.describe(path.join(repository, 'child'), true);
+    expect(child.git?.projectId).toMatch(/^[a-f0-9]{24}$/);
+    expect(child.git?.projectId).not.toBe(main.git?.projectId);
     const worktreeLink = path.join(base, 'feature-worktree-link');
     await symlink(worktree, worktreeLink);
     await writeFile(path.join(worktree, 'local-change.txt'), 'not committed');
     await expect(manager.removeWorktree(repository, worktreeLink)).rejects
       .toMatchObject<Partial<WorkspacePathError>>({ code: 'FORCE_REQUIRED' });
-    await manager.removeWorktree(repository, worktreeLink, true);
+    const branchHead = (await execFileAsync('git', ['-C', worktree, 'rev-parse', 'HEAD'])).stdout.trim();
+    const nested = path.join(worktree, 'nested'); await mkdir(nested);
+    const stop = manager.retainCheckoutUse(nested), otherUser = manager.retainCheckoutUse(repository);
+    await expect(manager.removeWorktree(repository, worktreeLink, true)).rejects.toMatchObject({ code: 'WORKTREE_OCCUPIED' });
+    stop();
+    const parked = `${worktree}-parked`;
+    await expect(manager.removeWorktree(repository, worktreeLink, true, async () => {
+      await rename(worktree, parked); await mkdir(worktree);
+    })).rejects.toMatchObject({ code: 'GIT_ERROR' });
+    await rm(worktree, { recursive: true }); await rename(parked, worktree);
+    await manager.removeWorktree(repository, worktreeLink, true, async () => {
+      expect(() => manager.retainCheckoutUse(nested)).toThrow('Le worktree est utilisé.');
+    });
+    otherUser();
     expect((await manager.listWorktrees(repository)).some(item => item.path === worktree)).toBe(false);
+    expect((await execFileAsync('git', ['-C', repository, 'rev-parse', '--verify', 'refs/heads/feature/test'])).stdout.trim()).toBe(branchHead);
 
     await expect(manager.createWorktree({ cwd: repository, path: worktree, branch: '--unsafe', createBranch: true }))
       .rejects.toMatchObject<Partial<WorkspacePathError>>({ code: 'INVALID_PATH' });
