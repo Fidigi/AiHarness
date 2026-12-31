@@ -184,9 +184,11 @@ test(`native signed ${dialect}${selectedModel ? `/${selectedModel}` : ''} blocks
         await expect(page.locator('body')).toContainText(resetMarker); expect(resetPeer).toBeDefined(); resetPeer!(); resetPeer = undefined;
       }
       let lastRun: { phase?: string } | undefined;
+      // Probe fast loopback completions before the default 100/250 ms backoff.
+      // Only the status GET repeats; the submission and deadlines are unchanged.
       await expect.poll(async () => {
         lastRun = await page.request.get(`${base}/api/agent/runs/${result.run.id}`).then(response => response.json()); return lastRun?.phase;
-      }).toBe(expectedPhase).catch(error => {
+      }, { intervals: [25, 50, 100, 250, 500, 1000] }).toBe(expectedPhase).catch(error => {
         console.error('Native signed run failed.', JSON.stringify({ dialect, lastRun, bodies, wires })); throw error;
       });
       return { ...result, settled: lastRun };
@@ -326,7 +328,11 @@ test(`native signed ${dialect}${selectedModel ? `/${selectedModel}` : ''} blocks
         expect(getCompactionModelMessages(runtime.sessionManager, sessionId)).toEqual(canonical);
         await page.getByRole('combobox', { name: 'Select the AI Provider', exact: true }).selectOption('native-signed');
         await closeSettings(page);
-        await page.locator(`a.session-main[href*="${sessionId}"]`).click();
+        // Closing Settings can already restore this exact conversation.
+        const session = page.locator(`a.session-main[href*="${sessionId}"]`);
+        await expect(session).toBeVisible();
+        if (await session.getAttribute('aria-current') !== 'page') await session.click();
+        await expect(session).toHaveAttribute('aria-current', 'page');
       };
       await restart(); expect(bodies).toHaveLength(7);
       await send('Recover after failed native publication'); expect(bodies).toHaveLength(8);
